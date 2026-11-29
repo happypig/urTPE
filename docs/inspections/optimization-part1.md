@@ -1,4 +1,4 @@
-# Optimization board — Part I: the deterministic update cycle (U1–U10, A1–A9)
+# Optimization board — Part I: the deterministic update cycle (U1–U11, A1–A10)
 
 > Part of the optimization board. The order table, the decisions table, Part II and
 > Part IV are in `optimization.md`. Item ids (U, A, M, D, O, N) are unchanged.
@@ -423,11 +423,59 @@ reads `rebuild: ok`, run by hand: `git add data/projects.json viewer/projects.da
 git commit -m "data: payload from the nightly sweep (<date>)" && git push`. This is a
 person's step, not automation, and it closes the dirty-tree window the same morning.
 
-### Automation items A1–A9
+### U11 — the status page cannot show the nightly sweep, so a failed sweep publication hides until the next gazette day (added 2026-11-29)
+
+`scripts/cycle_status.py` builds `cycle_status.html` in the archive root (outside the
+repository, local only) from `cycle_log.jsonl` alone. It never reads the sweep's record,
+`data/.link_cache/sweep_runs.jsonl`, and the word "sweep" does not appear in the page (read
+2026-11-29). The 04:00 cycle writes the page through `_finish` (`scripts/run_cycle.py:201`)
+on every outcome, after the 00:30 sweep has finished.
+
+The failure mode comes from A9. If the sweep's publisher refuses (`publish: failed`,
+`publish_exit: 2`, for example because someone left `scripts/` edited), the two payload files
+stay dirty. On a quiet morning `dirty_decision` (`urtpe/cycle.py:302`) refuses only when a
+gazette is ready, so the cycle records `nothing_new`, exit 0, and the page stays green. The
+failure then shows as `dirty_tree`, exit 6, on the next gazette day. This is the masking that
+created U10. Until then only two places show it: Task Scheduler's "last result" (exit 1) and
+a manual read of `sweep_runs.jsonl`. Neither is the page the person opens.
+
+**Recommendation (A10).** The page also reads the newest sweep records and shows, for each:
+start and finish time, `status`, `updated`, `rebuild`, `publish` and `publish_exit`. A
+`publish: failed` or `rebuild_failed` night shows as stopped. A banner shows when no sweep
+record is newer than about 36 hours. The page stays read-only: it reads the sweep log and
+writes only its own file. No new writer and no new schedule: the cycle already regenerates
+the page after the sweep. `cycle_status.py` knows the repository root (`ROOT`); the archive
+root alone does not lead to `data/.link_cache/`.
+
+**What A10 does NOT gain.** No change to `urtpe/cycle.py`, `run_cycle.py` or the sweep. No
+write to `sweep_runs.jsonl`. The spec `cycle-status-page` stays true: its second requirement
+limits what the generator writes, not what it reads, so the change adds requirements and
+modifies none.
+
+**Priority P2.** It is visibility, not a stop. The exposure is real but the person who reads
+Task Scheduler sees the failure; the page only makes it appear where the person already looks.
+
+**Timing.** The implementation edits `scripts/cycle_status.py`. An uncommitted edit under
+`scripts/` at 00:30 makes the sweep's publisher refuse with exit 2 (`check_code_clean`). Do not
+leave that file edited overnight. Finish, test and commit it in one sitting, or wait for the
+first unattended `--publish` night to be observed (2026-11-30 00:30).
+
+### U11 decision
+
+| # | Question | Recommendation | Status |
+|---|---|---|---|
+| U-D11 | Where does the person see the night's sweep result? | the existing cycle status page reads the newest `sweep_runs.jsonl` records, read-only | **decided 2026-11-29** (the user's word to log it and open the change) |
+
+**Alternative rejected.** Make the cycle record dirty owned paths even on `nothing_new` runs.
+That fixes the masking at its source, but it edits `urtpe/cycle.py` (A9 excluded it) and has a
+larger blast radius. Reading the sweep log from the page is the smaller change.
+
+### Automation items A1–A10
 
 | Item | Subject | Priority | Form | Depends on | Status |
 |---|---|---|---|---|---|
 | A9 | U10 — the sweep publishes its rebuilt payload through `publish_emission.py --sweep-triggered`; the interim hand commit closes the window tonight | **P1** | OpenSpec change | A4, A5, A8 | **implemented, archived and `--publish` added to the Windows task 2026-11-29; first unattended night not yet observed** |
+| A10 | U11 — the cycle status page shows the newest sweep records, so a failed sweep publication is visible on the page | **P2** | OpenSpec change | A9 | **change `a10-cycle-status-sweep-record` opened 2026-11-29 (artifacts only); implementation waits for the first unattended `--publish` night** |
 
 | Step | Item | Priority | Form | Depends on | Notes |
 |---|---|---|---|---|---|

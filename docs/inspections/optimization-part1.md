@@ -405,18 +405,20 @@ own. Rejected: it recreates the 2026-08-24 shape — two unattended writers of t
 payload, each deciding what is correct. A9 keeps one committer (`publish_emission.py`)
 with one set of refusals.
 
-**Implemented 2026-11-29 (local files only, not committed).** Change
+**Implemented 2026-11-29 (commits `f4afe9e`, `125f312`; archived).** Change
 `a9-sweep-payload-publication`: `publish_emission.py --sweep-triggered` and
 `fetch_remaining_national_portal.py --publish` (default off). Validated in a throwaway clone with
 a local bare remote (`openspec/changes/a9-sweep-payload-publication/validation.md`): the rebuild
 added exactly the 23 `twur` links the caches held and the payload lacked, with no other project
 changed; the sweep mode made one commit of the two owned paths, `chore: nightly sweep rebuild
 (twur links added: 23)`; a staged foreign file stayed staged; uncommitted `scripts/` gave exit 2
-and, through the sweep, `publish: failed, publish_exit: 2` and sweep exit 1. **`--publish` is not
-yet in the Windows task `urtpe-nightly-sweep`**: the user adds it after reviewing group 6. The
-first unattended night with it is not yet observed.
+and, through the sweep, `publish: failed, publish_exit: 2` and sweep exit 1. **`--publish` was added
+to the Windows task `urtpe-nightly-sweep` the same day** (only the `<Arguments>` line changed; the
+XML before the edit is `urtpe-nightly-sweep.before-publish-20261129.xml` in
+`D:\project\urtpe-gazettes\scheduler_backup_20261123\`; roll back by removing ` --publish` from
+the arguments). The first unattended night with it is not yet observed.
 
-**Interim manual step until `--publish` is in the task.** After any night whose `sweep_runs.jsonl` line
+**Interim manual step (no longer needed once the first unattended night with `--publish` succeeds).** After any night whose `sweep_runs.jsonl` line
 reads `rebuild: ok`, run by hand: `git add data/projects.json viewer/projects.data.js &&
 git commit -m "data: payload from the nightly sweep (<date>)" && git push`. This is a
 person's step, not automation, and it closes the dirty-tree window the same morning.
@@ -425,7 +427,7 @@ person's step, not automation, and it closes the dirty-tree window the same morn
 
 | Item | Subject | Priority | Form | Depends on | Status |
 |---|---|---|---|---|---|
-| A9 | U10 — the sweep publishes its rebuilt payload through `publish_emission.py --sweep-triggered`; the interim hand commit closes the window tonight | **P1** | OpenSpec change | A4, A5, A8 | **code written and validated 2026-11-29, uncommitted; `--publish` not yet in the Windows task** |
+| A9 | U10 — the sweep publishes its rebuilt payload through `publish_emission.py --sweep-triggered`; the interim hand commit closes the window tonight | **P1** | OpenSpec change | A4, A5, A8 | **implemented, archived and `--publish` added to the Windows task 2026-11-29; first unattended night not yet observed** |
 
 | Step | Item | Priority | Form | Depends on | Notes |
 |---|---|---|---|---|---|

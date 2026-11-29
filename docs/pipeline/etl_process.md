@@ -470,7 +470,7 @@ files that nothing commits. The coordinator watches both files, so the first new
 gazette would stop the cycle with `dirty_tree` (exit 6; measured 2026-11-29, board
 U10). The option `--publish` (default off, A9) closes that gap: after a rebuild that
 followed an update, the sweep runs `scripts/publish_emission.py --sweep-triggered`.
-The task definition does not carry `--publish` until the person adds it.
+The task `urtpe-nightly-sweep` has carried `--publish` since 2026-11-29. The first unattended night with it is not yet observed.
 
 ---
 

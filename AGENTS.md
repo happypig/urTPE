@@ -224,7 +224,7 @@ Violating any of these corrupts output silently rather than raising.
   (`fetch_remaining_national_portal.py`) rebuilds the payload after a night that links projects
   and commits nothing, so the tree would stay dirty until the first new gazette stopped the cycle
   with `dirty_tree` (exit 6; measured 2026-11-29). With `--publish` (**default off**; the task
-  `urtpe-nightly-sweep` does not carry it until the user adds it) the sweep runs the publisher once
+  `urtpe-nightly-sweep` has carried it since 2026-11-29, added by the user's word) the sweep runs the publisher once
   in this mode, after a rebuild that followed an update. The mode skips only the count-drop guard
   (a sweep never changes the record count), keeps the code-clean and readable-count refusals, and
   refuses (exit 2) when it cannot count the projects that gained a `twur` link. The commit reads

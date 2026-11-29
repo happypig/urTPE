@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 1938 collected, ~4-7min, fully offline
+python -m pytest                      # 1960 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -19,8 +19,8 @@ python scripts/sync_domain_model.py --check
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **1938 collected**;
-  the full run reports **1933 passed, 1 skipped, 4 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **1960 collected**;
+  the full run reports **1955 passed, 1 skipped, 4 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 4 xfails are strict and named: the
   offer step and the orphan name branch still refuse the anchor-parcel drifted cases of
@@ -233,6 +233,17 @@ Violating any of these corrupts output silently rather than raising.
   `chore: nightly sweep rebuild (twur links added: N)`, never "gazette". The sweep is not a second
   publisher: it commits nothing. A failed publication is `publish: failed` + `publish_exit` in
   `sweep_runs.jsonl` and exit 1; it never undoes the night's cache updates.
+  **The explained-diff guard** (A11, `a11-live-payload-validation`): in this mode the publisher also
+  refuses (exit 2, nothing committed, the first violations named) unless the change is one a sweep
+  makes. No owned path other than `data/projects.json` and `viewer/projects.data.js` may differ. In each
+  of those files the project ids and their order and every top-level field except `generated_at` and
+  `counts` stay the same, and each changed project gained or changed `links.twur` and differs only in
+  `links.twur`, `links.milestones_national`, `links.twur_name` and the node field `national_badges`,
+  with the same nodes in the same order (measured on the 23 links of `6a67faf`). The list fails
+  closed: a night outside it shows as `publish: failed` on the status page, and a reviewed change
+  widens `SWEEP_LINK_KEYS` or `SWEEP_NODE_KEYS`. A refusal does not clear itself: a cache change that
+  another writer made (a hand refresh) lands in every later night's diff, so a person must commit or
+  revert it. The default mode never runs the guard.
 - `scripts/publish_release_diff.py` — run by `run_cycle.py` after a finished ingest (the
   weekly `urtpe-poll` task that used to run it is disabled; the cycle, daily 04:00, is the
   only scheduled publisher). It owns four generated pages and no other path:

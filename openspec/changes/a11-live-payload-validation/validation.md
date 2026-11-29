@@ -73,7 +73,9 @@ Four mutations of the real working files, each from the same pre-event state:
 | `published_date` changed | 2 | no | no | `published_date`, in both files |
 | `viewer/index.html` edited | 2 | no | no | the path, "an owned path other than the two payload files" |
 
-## How the guard enters the real tree
+## How the guard entered the real tree
+
+**Applied on 2026-11-29**, in one sitting with its commit: `git apply`, `python scripts/sync_etl_process.py`, the `AGENTS.md` counts (1,960 collected), then the full suite on the combined state: 1955 passed, 1 skipped, 4 xfailed. The patch file was then deleted. The steps, kept as the record:
 
 `guard-implementation.patch` (in this change) holds `scripts/publish_emission.py`,
 `tests/test_publish_emission.py`, `AGENTS.md` and the publisher paragraph of

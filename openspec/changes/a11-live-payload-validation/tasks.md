@@ -55,8 +55,8 @@ Same sandbox as A5 and A9: a real temporary repository with a bare remote, `ROOT
 
 ## 6. Close
 
-- [x] 6.1 The full suite passes (`python -m pytest`); the count and the named skip/xfails are as in `AGENTS.md` (real tree with group 1: 1934 passed, 1 skipped, 4 xfailed, 1939 collected; re-run and update the `AGENTS.md` counts after the guard patch is applied)
+- [x] 6.1 The full suite passes (`python -m pytest`); the count and the named skip/xfails are as in `AGENTS.md` (real tree with group 1: 1934 passed, 1 skipped, 4 xfailed, 1939 collected; after the guard patch was applied, on the combined state: 1955 passed, 1 skipped, 4 xfailed, 1960 collected; `AGENTS.md` counts updated)
 - [x] 6.2 `openspec validate a11-live-payload-validation` passes
 - [x] 6.3 Do not edit `urtpe/cycle.py`, `scripts/run_cycle.py`, the sweep, the status page or a Windows task
-- [ ] 6.4 Timing: leave `scripts/` clean in the real tree at 00:30. The guard enters the real tree only with `git apply guard-implementation.patch` and its commit in one sitting, on the user's word
+- [x] 6.4 Timing: leave `scripts/` clean in the real tree at 00:30. The guard enters the real tree only with `git apply guard-implementation.patch` and its commit in one sitting, on the user's word (applied and committed 2026-11-29 at about 17:40, on the user's word; the patch file was deleted)
 - [ ] 6.5 Do not archive, commit or push without the user's word

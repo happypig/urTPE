@@ -455,3 +455,225 @@ def test_a_sweep_commit_leaves_the_published_date_and_the_project_ids_unchanged(
     old, new = parse("HEAD~1"), parse("HEAD")
     assert new["published_date"] == old["published_date"] == "2026-11-19"
     assert [p["project_id"] for p in new["projects"]] == [p["project_id"] for p in old["projects"]]
+
+
+# =============================================================================================
+# A11 - the explained-diff guard (openspec change a11-live-payload-validation, capability
+# `sweep-payload-publication`). The sweep mode used to publish whatever the rebuild left. Since the
+# sweep commits its own payload (A9), `HEAD` is the last published state, so the publisher can
+# check that the change is one a sweep makes. Measured on the 23-link event of 2026-11-29 (6a67faf~1
+# against 6a67faf, both payload files): only `links.twur`, `links.milestones_national`,
+# `links.twur_name` and the node field `national_badges` changed, in the projects that gained a link.
+# Anything else is refused (exit 2, nothing committed), and the first violation is named.
+# =============================================================================================
+
+PAYLOADS = ["data/projects.json", "viewer/projects.data.js"]
+
+
+def _proj(i, linked=False):
+    links = {"taipei": ["1070%04d" % i]}
+    node = {"recno": i, "stage": "擬訂", "links": {"taipei": ["1070%04d" % i]}}
+    if linked:
+        links.update(twur="https://twur.nlma.gov.tw/zh/urban/rebuild/view/%d" % i,
+                     milestones_national={"事業計畫核定日期": "108.07.25"},
+                     twur_name="擬訂案名%d" % i)
+        node["national_badges"] = True
+    return {"project_id": "p%03d" % i, "member_recnos": [i], "links": links, "nodes": [node],
+            "implementation": {}}
+
+
+def _world(projects, *, records=1450, generated="x", published="2026-11-19", source="s"):
+    """The payload as the viewer file and as the data file (same body, two wrappers)."""
+    body = {"schema_version": 2, "generated_at": generated, "source": source,
+            "published_date": published, "counts": {"projects": len(projects), "records": records},
+            "projects": projects}
+    return "window.PROJECTS = " + json.dumps(body) + ";", json.dumps(body)
+
+
+def _write_world(box, projects, json_projects=None, **kw):
+    viewer, _ = _world(projects, **kw)
+    _, data = _world(json_projects if json_projects is not None else projects, **kw)
+    box.write("viewer/projects.data.js", viewer)
+    box.write("data/projects.json", data)
+
+
+def _night(box, *, before=7, after=30, total=30, mutate=None, json_mutate=None, base_kw=None, **work_kw):
+    """The committed payloads hold `before` linked projects; the sweep's rebuild leaves `after`.
+    `mutate` edits the working projects (both files), `json_mutate` only those of data/projects.json."""
+    _write_world(box, [_proj(i, i < before) for i in range(total)], **(base_kw or {}))
+    box.git("add", *PAYLOADS)
+    box.git("commit", "-qm", "payloads for a test")
+    box.git("push", "-q", "origin", "main")
+    working = [_proj(i, i < after) for i in range(total)]
+    if mutate:
+        mutate(working)
+    json_working = None
+    if json_mutate:
+        json_working = json.loads(json.dumps(working))
+        json_mutate(json_working)
+    _write_world(box, working, json_working, **work_kw)
+
+
+def _subject(box):
+    return box.git("log", "-1", "--format=%s").stdout.strip()
+
+
+def _refused(box, capsys, *needles):
+    before = _head(box)
+    assert pub.main(SWEEP) == 2
+    err = capsys.readouterr().err
+    assert _head(box) == before, "a commit was made"
+    assert _remote_head(box) == before, "a push was made"
+    for needle in needles:
+        assert needle in err, "the refusal does not name %r: %s" % (needle, err.strip())
+
+
+# --- 2.1 the explained change is published ---------------------------------------------------
+
+def test_a_night_that_only_links_projects_is_published_in_both_files(sandbox):
+    _night(sandbox)                                           # 23 projects gain the link fields
+    assert pub.main(SWEEP) == 0
+    files = set(sandbox.git("show", "--name-only", "--format=", "HEAD").stdout.split())
+    assert files == set(PAYLOADS)
+    assert "twur links added: 23" in _subject(sandbox)
+    assert _remote_head(sandbox) == _head(sandbox)
+
+
+def test_a_different_count_and_a_new_stamp_with_an_explained_change_are_still_published(sandbox):
+    """The A9 scenario 'ignores the count guard' stays true: `counts` derives from the projects, which
+    the guard already checks, and `generated_at` is a stamp."""
+    _night(sandbox, records=1449, generated="sweep")
+    assert pub.main(SWEEP) == 0
+
+
+# --- 2.2-2.6 the refusals, each named ----------------------------------------------------------
+
+def _swap_first_two(ps):
+    ps[0], ps[1] = ps[1], ps[0]
+
+
+def _badge_only(ps):
+    ps[10]["nodes"][0]["national_badges"] = True              # p010 has no link and gains none
+
+
+def _lose_link(ps):
+    for key in ("twur", "milestones_national", "twur_name"):
+        ps[3]["links"].pop(key)                              # p003 had a link in the committed payload
+
+
+def _outside_project_field(ps):
+    ps[20]["implementation"] = {"x": 1}
+
+
+def _outside_member_recnos(ps):
+    ps[20]["member_recnos"] = [999]
+
+
+def _outside_link_key(ps):
+    ps[20]["links"]["view_verified_case_ids"] = ["10701311"]
+
+
+def _node_added(ps):
+    ps[20]["nodes"].append(dict(ps[20]["nodes"][0], recno=500))
+
+
+def _node_reordered(ps):
+    ps[20]["nodes"] = [dict(ps[20]["nodes"][0], recno=500)] + ps[20]["nodes"]
+
+
+def _node_link_changed(ps):
+    ps[20]["nodes"][0]["links"]["taipei"] = ["99999999"]
+
+
+def _node_field_changed(ps):
+    ps[20]["nodes"][0]["stage"] = "變更"
+
+
+@pytest.mark.parametrize("mutate, needles", [
+    (_swap_first_two, ("order",)),
+    (_badge_only, ("p010",)),
+    (_lose_link, ("p003", "lost")),
+    (_outside_project_field, ("p020", "implementation")),
+    (_outside_member_recnos, ("p020", "member_recnos")),
+    (_outside_link_key, ("p020", "view_verified_case_ids")),
+    (_node_added, ("p020", "nodes")),
+    (_node_reordered, ("p020", "nodes")),
+    (_node_link_changed, ("p020", "links")),
+    (_node_field_changed, ("p020", "stage")),
+], ids=["order", "badge-only", "lost-link", "project-field", "member-recnos", "link-key",
+        "node-added", "node-reordered", "node-links", "node-field"])
+def test_a_change_a_sweep_does_not_make_is_refused_and_named(sandbox, capsys, mutate, needles):
+    # the badge-only night links nothing, so the project that differs has no new link to explain it
+    _night(sandbox, mutate=mutate, after=7 if mutate is _badge_only else 30)
+    _refused(sandbox, capsys, *needles)
+
+
+@pytest.mark.parametrize("kw, needle", [({"published": "2026-12-03"}, "published_date"),
+                                        ({"source": "another.pdf"}, "source")])
+def test_a_changed_gazette_date_or_source_is_refused(sandbox, capsys, kw, needle):
+    _night(sandbox, **kw)
+    _refused(sandbox, capsys, needle)
+
+
+# --- 2.7 / 2.8 other owned paths and the second payload file -------------------------------------
+
+def test_another_owned_path_that_changed_is_refused_and_named(sandbox, capsys):
+    _night(sandbox)
+    sandbox.write("viewer/index.html", "someone's edit")
+    _refused(sandbox, capsys, "viewer/index.html")
+
+
+def test_the_same_rules_apply_to_the_second_payload_file(sandbox, capsys):
+    def only_in_data(ps):
+        ps[20]["implementation"] = {"x": 1}
+    _night(sandbox, json_mutate=only_in_data)
+    _refused(sandbox, capsys, "data/projects.json", "implementation")
+
+
+def test_the_same_rules_apply_to_the_viewer_file_when_the_data_file_is_clean(sandbox, capsys):
+    _night(sandbox)
+    viewer_text = (sandbox.repo / "viewer/projects.data.js").read_text(encoding="utf-8")
+    body = json.loads(viewer_text[viewer_text.index("{"):viewer_text.rindex("}") + 1])
+    body["projects"][20]["rewards"] = {"x": 1}
+    sandbox.write("viewer/projects.data.js", "window.PROJECTS = " + json.dumps(body) + ";")
+    _refused(sandbox, capsys, "viewer/projects.data.js", "rewards")
+
+
+# --- 2.10 / 2.11 dry run and a staged foreign file ---------------------------------------------
+
+def test_a_dry_run_names_the_first_violation_and_an_explained_one_names_the_commit(sandbox, capsys):
+    _night(sandbox, mutate=_outside_project_field)
+    assert pub.main(SWEEP + ["--dry-run"]) == 2
+    assert "implementation" in capsys.readouterr().err
+    sandbox.git("checkout", "-q", "--", *PAYLOADS)
+    _write_world(sandbox, [_proj(i, i < 30) for i in range(30)])
+    assert pub.main(SWEEP + ["--dry-run"]) == 0
+    assert "23" in capsys.readouterr().out
+
+
+def test_a_refusal_leaves_a_staged_foreign_file_staged(sandbox, capsys):
+    _night(sandbox, mutate=_outside_project_field)
+    sandbox.write("docs/other_session.md", "their work")
+    sandbox.git("add", "docs/other_session.md")
+    _refused(sandbox, capsys, "implementation")
+    assert sandbox.git("diff", "--cached", "--name-only").stdout.split() == ["docs/other_session.md"]
+
+
+# --- 2.12 / 2.13 the order, and the default mode ---------------------------------------------------
+
+def test_an_unparsable_committed_data_file_does_not_stop_a_no_op(sandbox, monkeypatch):
+    sandbox.write("data/projects.json", "{not json")
+    sandbox.git("add", "data/projects.json")
+    sandbox.git("commit", "-qm", "an unparsable committed data file")
+    sandbox.git("push", "-q", "origin", "main")
+    before = _head(sandbox)
+    monkeypatch.setattr(pub, "push", lambda: pytest.fail("a push was attempted"))
+    assert pub.main(SWEEP) == 0
+    assert _head(sandbox) == before
+
+
+def test_the_default_mode_does_not_run_the_guard(sandbox):
+    """A reordered project list is a gazette-day change: the default mode publishes it as before."""
+    _night(sandbox, mutate=_swap_first_two)
+    assert pub.main([]) == 0
+    assert _remote_head(sandbox) == _head(sandbox)

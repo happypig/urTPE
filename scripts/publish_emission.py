@@ -47,6 +47,24 @@ check runs first; a payload already committed, or a commit already ahead of the 
 next and needs no count, because neither makes a new commit; only a payload that needs a new
 commit is then checked for a readable record count and a countable link change.
 
+**The explained-diff guard** (openspec change a11-live-payload-validation, board U12/A11). Since
+the sweep commits its own payload (A9), `HEAD` is the last published state, so in the sweep mode the
+publisher checks that the change is one a sweep makes, and refuses (exit 2, nothing committed, the
+first violations named) when it is not. Measured on the 23-link event of 2026-11-29 (`6a67faf~1`
+against `6a67faf`, both payload files): only `links.twur`, `links.milestones_national`,
+`links.twur_name` and the node field `national_badges` changed, in the projects that gained a link.
+So: no owned path other than the two payload files may differ; in each payload file the project ids
+and their order and every top-level field except `generated_at` and `counts` stay the same; each
+changed project gained or changed `links.twur` and differs only in those fields, with the same nodes
+in the same order. `counts` is left out on purpose: it derives from the projects, which are checked,
+and the A9 scenario "ignores the count guard" stays true. The list rests on one event and fails
+closed: a night outside it fails visibly (`publish: failed` in the sweep's record, on the status
+page) and a later, reviewed change widens `SWEEP_LINK_KEYS` or `SWEEP_NODE_KEYS`. A refusal does not
+clear itself: the rebuild re-derives every project from the whole cache, so a cache change another
+writer made (a hand refresh) lands in every later night's diff and is refused until a person commits
+or reverts it. The default mode
+never runs the guard (a gazette moves project ids and `recno`, which the guard would refuse).
+
     python scripts/publish_emission.py [--dry-run] [--sweep-triggered]
 
 Exit codes: 0 published (or nothing to publish), 1 the push failed (a retry pushes the commit
@@ -183,44 +201,130 @@ def check_count_readable() -> int:
     return payload_records(path.read_text(encoding="utf-8"))
 
 
-def _twur_by_project(text: str) -> dict[str, bool]:
-    """project_id -> whether the project carries a `links.twur`, from a whole payload."""
-    body = json.loads(text[text.index("{"):text.rindex("}") + 1])
-    return {p["project_id"]: bool((p.get("links") or {}).get("twur")) for p in body["projects"]}
+#: What a nightly sweep changes (board U12/A11). Measured on `6a67faf~1` against `6a67faf`, in both
+#: payload files; anything else is refused in the sweep mode.
+SWEEP_PAYLOADS = ("data/projects.json", "viewer/projects.data.js")
+SWEEP_LINK_KEYS = frozenset({"twur", "milestones_national", "twur_name"})
+SWEEP_NODE_KEYS = frozenset({"national_badges"})
+SWEEP_TOP_FREE = frozenset({"generated_at", "counts", "projects"})   # a stamp; derived; the list itself
+_MAX_NAMED = 3                                       # violations named in one refusal
 
 
-def count_added_links() -> int:
-    """How many projects gained a `links.twur` between the committed payload and the working one.
+def _parse_payload(text: str) -> dict:
+    """A whole payload file: `viewer/projects.data.js` wraps the JSON, `data/projects.json` is it."""
+    return json.loads(text[text.index("{"):text.rindex("}") + 1])
 
-    Counted from the two payloads, not from the sweep's run log, so the message stays true when
-    a person ran the rebuild by hand. Any failure to compare is a refusal: the commit message
-    names this number, and an unattended commit must say what it holds (design D3). A project
-    the committed payload does not hold counts as lacking the link there. Nothing committed yet
-    counts every linked project."""
-    try:
-        new = _twur_by_project((ROOT / PAYLOAD).read_text(encoding="utf-8"))
-        proc = git("show", "HEAD:" + PAYLOAD)
-        old = _twur_by_project(proc.stdout) if proc.returncode == 0 else {}
-    except (ValueError, KeyError, TypeError, AttributeError, OSError) as exc:
+
+def _payload_pair(rel: str) -> tuple[dict | None, dict]:
+    """(the committed payload of one file, or None when nothing is committed; the working one)."""
+    new = _parse_payload((ROOT / rel).read_text(encoding="utf-8"))
+    proc = git("show", "HEAD:" + rel)
+    return (_parse_payload(proc.stdout) if proc.returncode == 0 else None), new
+
+
+def _twur(project: dict) -> str:
+    return (project.get("links") or {}).get("twur") or ""
+
+
+def explain_change(old: dict, new: dict) -> list[str]:
+    """The violations, in order, of one payload file's change against what a sweep makes. Empty
+    when the change is one a sweep makes. Pure: two parsed payloads in, text out."""
+    if [p["project_id"] for p in old["projects"]] != [p["project_id"] for p in new["projects"]]:
+        return ["the project ids or their order changed"]
+    out = ["the top-level field %r changed" % k
+           for k in sorted((set(old) | set(new)) - SWEEP_TOP_FREE) if old.get(k) != new.get(k)]
+    before = {p["project_id"]: p for p in old["projects"]}
+    for p in new["projects"]:
+        pid, q = p["project_id"], before[p["project_id"]]
+        if p == q:
+            continue
+        if _twur(q) and not _twur(p):
+            out.append("project %s lost its national-portal link" % pid)
+        elif _twur(p) == _twur(q):
+            out.append("project %s differs without a new or changed national-portal link" % pid)
+        for k in sorted((set(p) | set(q)) - {"links", "nodes"}):
+            if p.get(k) != q.get(k):
+                out.append("project %s: the field %r is outside what a sweep changes" % (pid, k))
+        pl, ql = p.get("links") or {}, q.get("links") or {}
+        for k in sorted(set(pl) | set(ql)):
+            if pl.get(k) != ql.get(k) and k not in SWEEP_LINK_KEYS:
+                out.append("project %s: links.%s is outside what a sweep changes" % (pid, k))
+        pn, qn = p.get("nodes") or [], q.get("nodes") or []
+        if [n.get("recno") for n in pn] != [n.get("recno") for n in qn]:
+            out.append("project %s: its nodes changed in number or order" % pid)
+            continue
+        for a, b in zip(pn, qn):
+            for k in sorted(set(a) | set(b)):
+                if a.get(k) != b.get(k) and k not in SWEEP_NODE_KEYS:
+                    out.append("project %s: node %s field %r is outside what a sweep changes"
+                               % (pid, a.get("recno"), k))
+    return out
+
+
+def changed_owned_paths() -> list[str]:
+    """The owned paths that differ from `HEAD` (modified, staged or untracked)."""
+    paths = stageable_paths()
+    if not paths:
+        return []
+    out = []
+    for line in git("status", "--porcelain", "--", *paths).stdout.splitlines():
+        if line.strip():
+            path = line[3:].strip()
+            if " -> " in path:
+                path = path.split(" -> ", 1)[1]
+            out.append(path.strip('"'))
+    return out
+
+
+def owned_paths_changed() -> bool:
+    return bool(changed_owned_paths())
+
+
+def sweep_review() -> int:
+    """The sweep mode's check of what changed. Returns the number of projects that gained a
+    `links.twur` (the commit message names it). Raises PublishError, with nothing committed, when an
+    owned path other than the two payload files changed, when a payload cannot be compared, or when
+    the change is not one a sweep makes (see `explain_change`).
+
+    Counted from the two payloads, not from the sweep's run log, so the message stays true when a
+    person ran the rebuild by hand. A payload file equal to `HEAD` is not read."""
+    changed = changed_owned_paths()
+    outside = [p for p in changed if p not in SWEEP_PAYLOADS]
+    if outside:
         raise PublishError(
-            "cannot count the projects that gained a twur link between the committed payload "
-            "and the working one (%s: %s); nothing is committed or pushed. A person looks at "
-            "the payload." % (type(exc).__name__, exc))
-    return sum(1 for pid, linked in new.items() if linked and not old.get(pid, False))
+            "an owned path other than the two payload files changed (%s); a nightly sweep writes only "
+            "%s, so this is not its change. Nothing is committed or pushed. A person looks at it."
+            % (", ".join(outside), " and ".join(SWEEP_PAYLOADS)))
+    added, found = 0, []
+    for rel in SWEEP_PAYLOADS:
+        if rel not in changed:
+            continue
+        try:
+            old, new = _payload_pair(rel)
+            if old is None:
+                raise ValueError("no committed copy of %s to compare with" % rel)
+            found += ["%s: %s" % (rel, v) for v in explain_change(old, new)]
+            if rel == PAYLOAD:
+                before = {p["project_id"]: p for p in old["projects"]}
+                added = sum(1 for p in new["projects"]
+                            if _twur(p) and not _twur(before.get(p["project_id"], {})))
+        except (ValueError, KeyError, TypeError, AttributeError, OSError) as exc:
+            raise PublishError(
+                "cannot count the projects that gained a twur link between the committed payload "
+                "and the working one in %s (%s: %s); nothing is committed or pushed. A person looks "
+                "at the payload." % (rel, type(exc).__name__, exc))
+    if found:
+        more = " (and %d more)" % (len(found) - _MAX_NAMED) if len(found) > _MAX_NAMED else ""
+        raise PublishError(
+            "the change is not one a nightly sweep makes: %s%s. Nothing is committed or pushed. A person "
+            "looks at the payload; a new, legitimate kind of change widens SWEEP_LINK_KEYS or "
+            "SWEEP_NODE_KEYS in a reviewed change." % ("; ".join(found[:_MAX_NAMED]), more))
+    return added
 
 
 def sweep_commit_message(added: int) -> str:
     """The sweep's commit names the sweep and the count, never a gazette."""
     return "chore: nightly sweep rebuild (twur links added: %d)" % added
-
-
-def owned_paths_changed() -> bool:
-    """Whether any owned path differs from `HEAD` (modified, staged or untracked)."""
-    paths = stageable_paths()
-    if not paths:
-        return False
-    proc = git("status", "--porcelain", "--", *paths)
-    return proc.returncode == 0 and bool(proc.stdout.strip())
 
 
 def commit_message() -> str:
@@ -318,7 +422,7 @@ def main(argv: list[str] | None = None) -> int:
             # A new commit is needed, so the count and the message are needed. A payload
             # already committed, or a commit already ahead, needs neither (the order, above).
             check_count_readable()
-            sweep_message = sweep_commit_message(count_added_links())
+            sweep_message = sweep_commit_message(sweep_review())
     except PublishError as exc:
         print("[ERROR] %s" % exc, file=sys.stderr)
         return 2

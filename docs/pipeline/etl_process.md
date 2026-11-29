@@ -704,6 +704,15 @@ other refusals, and it refuses when it cannot count the projects that gained a
 links added: N)`, never "gazette". A failure is recorded in `sweep_runs.jsonl` as
 `publish: failed` with `publish_exit`, and the sweep exits 1. The next night
 retries it.
+In that mode the publisher also checks that the change is one a sweep makes (A11).
+It refuses, and names the first violations, when another owned path changed, when a
+project id or the project order changed, when a changed project did not gain or change
+its `twur` link, or when a field other than `links.twur`, `links.milestones_national`,
+`links.twur_name` or the node field `national_badges` differs. It checks both payload
+files. A night outside that list is not published; the status page shows it, and a
+reviewed change widens the list. A refusal does not clear itself: a cache change that
+another writer made (a hand refresh) lands in every later night's diff, so a person must
+commit or revert it. The default mode never runs this check.
 `publish_release_diff.py` regenerates,
 commits and pushes only the four generated pages (`docs/release-diff.html`,
 `docs/coverage-report.html`, `docs/domain-model.html`, `docs/etl_process.html`),

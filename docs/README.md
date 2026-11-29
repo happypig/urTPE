@@ -24,6 +24,7 @@ document's status: **current**, **generated**, **historical** or **temporary**.
 |---|---|---|
 | `portals/facts_2_portals.md` | Portal reference: endpoints, field maps, open issues, priorities. Points to `portals/portal_operations_log.md` for dated narratives. | Table of contents and § anchors stable. |
 | `portals/portal_operations_log.md` | Append-only operational record. Anchors `§6.x` and `§16–§19` are preserved for citations. | **Append only**; new sessions append at the bottom. |
+| `portals/national_links_snapshot_2026-11-29.md` | Dated snapshot after commit `6a67faf`: the 23 projects that gained a national-portal (`twur`) link when the nightly sweep's payload was published (board U10 / A9), and the 27 projects that still have none, with the sweep ledger's class, last probe and next probe for each. | Dated; **not regenerated**. Section 1 is fixed by the commit. Section 2 reads a ledger outside git and drifts as the sweep runs. |
 | `portals/urotpe_api.md` | `gis.uro.taipei /ashx/` API inventory: 40 endpoints, 37 live, 3 dead, 5 used by pipeline. | Inventory is a dated probe; cross-references `portals/urotpe_district_pages.md`. |
 | `portals/urotpe_district_pages.md` | `uro.gov.taipei cp.aspx` district case tables: 12 pages, 3,655 rows, 3,651 IDs, four conflicting IDs, screening results. | Dated measurements; not a live contract. |
 | `portals/urotpe_api_vs_pdf.md` | Comparison of API-derived data against PDF gazette records. | Dated comparison. |

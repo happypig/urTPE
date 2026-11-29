@@ -12,10 +12,12 @@ Added 2026-11-29: `U10`, `A9` and `U-D10` (Part I) — a productive sweep night 
 uncommitted, and the next gazette stops the cycle on it. The item and its solution are in U10.
 Added 2026-11-29: `U11`, `A10` and `U-D11` (Part I) — the cycle status page cannot show the
 nightly sweep, so a failed sweep publication hides until the next gazette day.
+Added 2026-11-29: `U12`, `A11` and `U-D12` (Part I) — a productive sweep night moves the pinned
+populations of the live payload, so the next gazette's cycle stops at `tests`.
 
 | Part | Subject | Items | Priority | Origin |
 |---|---|---|---|---|
-| I | Run the PDF and city-platform update as one deterministic cycle | U1–U11, A1–A10, U-D1–U-D11 | **P1** | exploration 2026-11-19; U9, A8 and U-D6–U-D9 added 2026-11-22; A8 started and U-D6 decided that day; U-D7–U-D9 open; U10, A9 and U-D10 added 2026-11-29; U11, A10 and U-D11 added the same day |
+| I | Run the PDF and city-platform update as one deterministic cycle | U1–U12, A1–A11, U-D1–U-D12 | **P1** | exploration 2026-11-19; U9, A8 and U-D6–U-D9 added 2026-11-22; A8 started and U-D6 decided that day; U-D7–U-D9 open; U10, A9 and U-D10 added 2026-11-29; U11, A10 and U-D11 added the same day; U12, A11 and U-D12 added the same day |
 | II | Gen-1 membership: measurements that follow decisions D11 and S3/S5 | M1–M4, D11 | **P2** | moved here from `docs/inspections/inspection-batchF.md` |
 | III | Gen-2 viewer: one `project_uid` for applications and approvals | O1–O11, O-D1–O-D7 | **P3** | exploration 2026-11-19, re-measured 2026-11-20; O10 and O11 added 2026-11-21 |
 | IV | Gen-1 national-portal coverage: construction-stage projects with no twur view id | N1–N5, N-D1–N-D4 | **P2** | measured 2026-11-26; see "Part IV" |
@@ -60,6 +62,7 @@ Execute top to bottom. A row waits for every item in its "Depends on" column.
 | 5 | I | **A5** — report ownership and publication mode | **P1** | OpenSpec change | A4, U-D2, U-D3 |
 | 5b | I | **A9** — a productive sweep publishes its payload through the emission publisher | **P1** | OpenSpec change | A4, A5, A8, U-D10 |
 | 5c | I | **A10** — the cycle status page shows the newest sweep records | **P2** | OpenSpec change (implemented and validated 2026-11-29; the real page after the first unattended `--publish` night not yet observed) | A9, U-D11 |
+| 5d | I | **A11** — differential check, invariants and a frozen fixture instead of exact live counts; an explained-diff guard in the sweep publisher | **P1** | tests: fix only; guard: OpenSpec change | A9, U-D12 (decided) |
 | 6 | II | **D11 = A** — S1's own-parcel form adopts the count rule | **P2** | OpenSpec change (**implemented 2026-11-24**, `d11-search-guard-count-rule`; see Part II) | — |
 | 7 | II | S3/S5 choice and F8 option C | **P2** | one OpenSpec change each | D11 (done), M4 (measured) |
 | 7a | IV | **N1** — the sweep reads every result page and probes list-title hits first | **P2** | OpenSpec change `twur-sweep-coverage` (one change with 7b; **written and implemented 2026-11-26, not archived or committed**) | N-D1 (decided 2026-11-26) |
@@ -117,6 +120,7 @@ Four dependencies cross Part boundaries:
 | U-D9 | Is `refresh_whole_corpus.py` scheduled? | no. Run it on demand. A schedule needs its own OpenSpec change, a window outside 02:00–05:00, a start after ingest, and an explicit checkpoint reset. | **proposed 2026-11-22; open** |
 | U-D10 | After a productive sweep night, who publishes the two rebuilt payload files (`data/projects.json`, `viewer/projects.data.js`)? | the sweep hands them to `publish_emission.py`, triggered by its own `rebuild: ok`; the sweep gains no publisher of its own (see U10) | **decided 2026-11-29**; A9 archived 2026-11-29; `--publish` added to the Windows task the same day |
 | U-D11 | Where does the person see the night's sweep result? | the existing cycle status page reads the newest `sweep_runs.jsonl` records, read-only (see U11) | **decided 2026-11-29** (the user's word to log it and open the change) |
+| U-D12 | Must a sweep-made or gazette-made move of a pinned count of the live payload stop the next ingest? | no: validate by a differential check, invariants, frozen-fixture counts and, for a sweep, an explained-diff guard in the publisher; no person re-pins (see U12) | **decided 2026-11-29** (the user accepted the recommendation: no stop for sweep- or gazette-made drift; four layers, no re-pin by a person) |
 | D11 | Does S1's own-parcel form adopt the count rule? | **A** | **decided 2026-11-15: A.** Implemented 2026-11-24 (`d11-search-guard-count-rule`; see Part II). |
 | S3/S5 | Does S5 adopt the gate rule? | measure first (M4), then decide | **decided 2026-11-15: measure first.** M4 is that measurement. The choice after it is open. |
 | F8-C | Remove a cross-listed case from the wrong holder? | wait for D11 and the S3/S5 choice | **decided 2026-11-15: wait** |
@@ -160,7 +164,7 @@ Text is unchanged; only the file changed. References such as "see Part II" or
 | Part | Items | File |
 |---|---|---|
 | header, order, decisions | all | this file |
-| I — deterministic update cycle | U1–U11, A1–A10, U-D1–U-D11 | `optimization-part1.md` |
+| I — deterministic update cycle | U1–U12, A1–A11, U-D1–U-D12 | `optimization-part1.md` |
 | II — gen-1 membership | M1–M4, D11 | this file |
 | III — gen-2 viewer | O1–O11, O-D1–O-D7 | `optimization-part3.md` |
 | IV — national-portal coverage | N1–N5, N-D1–N-D4 | this file |

@@ -1,4 +1,4 @@
-# Optimization board — Part I: the deterministic update cycle (U1–U11, A1–A10)
+# Optimization board — Part I: the deterministic update cycle (U1–U12, A1–A11)
 
 > Part of the optimization board. The order table, the decisions table, Part II and
 > Part IV are in `optimization.md`. Item ids (U, A, M, D, O, N) are unchanged.
@@ -470,12 +470,112 @@ first unattended `--publish` night to be observed (2026-11-30 00:30).
 That fixes the masking at its source, but it edits `urtpe/cycle.py` (A9 excluded it) and has a
 larger blast radius. Reading the sweep log from the page is the smaller change.
 
-### Automation items A1–A10
+### U12 — a productive sweep night moves the pinned populations of the live payload, so the next gazette's cycle stops at `tests` (added 2026-11-29)
+
+Measured 2026-11-29. The 23 `twur` links of commit `6a67faf` (the first sweep payload published
+through A9) made `tests/test_national_badge.py::test_the_counters_on_the_live_payload` fail.
+The test pins two populations of the live payload. Run with the test's own rule on the payloads
+before and after `6a67faf`: today's rule 1,197 → 1,229 (+32), the narrowed rule 809 → 832
+(+23). Every project whose count moved is one of the 23; none outside them moved. The first
+assert fired and hid the second pin, so both moved unseen. The pins were re-pinned the same day
+(`75355af`).
+
+The failure mode. The cycle's `tests` step runs the whole suite (`python -m pytest -q`,
+`urtpe/cycle.py:133`, 1,800 s limit). A single red test makes the step exit 1, and the cycle
+stops at `tests` for a new gazette. The runbook calls this stop "the one review gate that
+remains" (`docs/pipeline/etl_process.md`, section 11, the A4 decision), so it is by design. The
+design assumed that a gazette moves the populations. A sweep moves them too, every productive
+night, and nobody reviews a sweep night. Re-pin history: 2026-11-13, 11-14, 11-15, 11-25 and
+11-29, five times in 16 days; at least two (11-14 and 11-29) followed a sweep.
+
+How many tests are exposed. A search of `tests/` for the wording "moved:" found 8 exact-count
+assertions in 5 tests across 4 files: `test_joined_node_callouts.py` (3), `test_national_badge.py`
+(2), `test_section8_anchor_parcel_drift.py` (1), `test_viewer_labels.py` (2). The search can miss
+a pin written in other words. On the 23-link event only `test_national_badge.py` moved; the full
+suite passed otherwise, so the other pins did not move on that payload. They are exposed to a
+sweep that changes the nodes they count.
+
+**Recommendation (A11, revised 2026-11-29 after the advisor's review).** The user asked for the
+validation to stay and for no person to review a new gazette. A re-pinned number is a human step,
+so the exact live counts go. Four layers keep the validation and need no re-pin:
+
+1. **A differential check on the badge rule (blocks, no number).** The payload carries its own
+   flag, `national_badges: true`, on each badged node. The test recomputes the narrowed rule
+   independently. Assert that the two node sets are equal. Measured 2026-11-29 on the payloads
+   before and after `6a67faf`: 809 and 832 nodes, and 0 nodes differ in either direction. A bug in
+   the pipeline's rule or in the test's rule fails the suite. A sweep, a gazette or a cache refresh
+   does not, because both sides read the same payload.
+2. **Invariants on live data (block).** Facts that hold on any correct payload, for example: no
+   badged node sits in a project without `twur`; area pairs never exceed joined nodes; by-case nodes
+   never exceed joined nodes (today 36 and 32 against 39). Each invariant is measured on the current
+   payload before it is adopted.
+3. **Exact counts on a frozen fixture (block).** A small payload kept in `tests/` fixes the exact
+   counts of each rule. A rule bug still fails the suite, and the numbers never depend on the data.
+4. **Sweep nights: an explained-diff guard in `publish_emission.py --sweep-triggered` (blocks,
+   exit 2).** The sweep commits its own payload (A9), so `HEAD` is the last published state and the
+   baseline is free. The guard refuses unless the project ids and their order, `published_date` and
+   `counts` are unchanged, and only projects that gained or changed `links.twur` differ, and inside
+   them only `links.twur`, `links.milestones_national`, `links.twur_name` and the node field
+   `national_badges`. Measured on the 23-link event (`6a67faf~1` against `6a67faf`): exactly those
+   four fields changed, in 23 projects; no `links.taipei` and no node `links` changed. This is one
+   event. The guard fails closed: a change outside the list makes the publication fail (exit 2,
+   recorded as `publish: failed`), and the list is widened once, by naming the new kind of change.
+   A sweep commit that passes the guard is a reviewed baseline without a person.
+
+**What the exact live counts become.** They stop failing the suite. Layers 1 and 2 replace the
+badge pins. A drift line (not an assert) may report them in `post_ingest_check`; this is optional.
+
+**Which pins a sweep can move (measured by reading the 8 asserts).** The two badge pins read
+`national_badges` and the twur fields, which a sweep writes. The view-rejected pin (7 ids in 7
+projects) reads `links.view_rejected`, which comes from matching a national page, so a sweep can
+move it. The other five pins (joined nodes 3, unanchored entries 1, sibling label groups 1) read
+`links.taipei`, `orphan_nodes` and `candidate_names`, which the 23-link event did not change; they
+move with gazettes and city-cache refreshes. On a gazette day they need an invariant, a fixture, or
+a note on why the pin can go. Measure each in the change; some may have no invariant.
+
+**What does not work on a gazette day.** A per-node delta against `HEAD` across a new gazette:
+`project_id` churns and `recno` shifts (`AGENTS.md` forbids keying identity on either). Use layers
+1 to 3 there. The reconcile gate (`gazette-reconciliation`) already refuses an unexplained change
+of the record list, but it compares gazette rows, not derived populations such as badges, so it
+does not replace layers 1 to 3.
+
+**A clean tree makes the delta check trivial.** When the working payload equals `HEAD`, the guard
+compares nothing; layers 1 to 3 still run. A pass must not be read as coverage of the data.
+
+**Form.** The test changes (layers 1 to 3) are fix only. The guard (layer 4) adds a refusal to the
+`sweep-payload-publication` capability: an OpenSpec change with an ADDED requirement only. It edits
+`scripts/publish_emission.py`, so it is finished, tested and committed in one sitting, never left
+edited at 00:30.
+
+**Priority P1.** The stop is unattended and blocks the PDF cycle, like U10. The interim step makes
+it recoverable in minutes, which is why it is not higher.
+
+**Interim step until A11.** After any night whose `sweep_runs.jsonl` line reads `publish:
+published` (or `rebuild: ok`), run `python -m pytest tests/test_national_badge.py
+tests/test_joined_node_callouts.py tests/test_viewer_labels.py -q` before the next gazette. On a
+failure, re-measure with the test's own rule, re-pin both numbers and name the drift in the
+docstring, as `75355af` did.
+
+### U12 decision
+
+| # | Question | Recommendation | Status |
+|---|---|---|---|
+| U-D12 | Must a sweep-made or gazette-made move of a pinned count of the live payload stop the next ingest? | no: validate by a differential check, invariants, frozen-fixture counts and, for a sweep, an explained-diff guard in the publisher; no person re-pins | **decided 2026-11-29** (the user accepted the recommendation: no stop for sweep- or gazette-made drift; four layers, no re-pin by a person) |
+
+**Alternatives rejected.** (a) Re-pin by hand after every productive night, or raise a floor by
+hand at each gazette review: both need a person, and a missed night stops the next gazette. (b) Let
+the sweep or the publisher edit the pins: a second writer of tracked files, and it hides the drift
+the pin exists to name. (c) Skip the test in the cycle's `tests` step: it removes the guard for
+gazette-made drift as well. (d) Auto re-pin after each ingest: the pin then records the defect it
+should catch.
+
+### Automation items A1–A11
 
 | Item | Subject | Priority | Form | Depends on | Status |
 |---|---|---|---|---|---|
 | A9 | U10 — the sweep publishes its rebuilt payload through `publish_emission.py --sweep-triggered`; the interim hand commit closes the window tonight | **P1** | OpenSpec change | A4, A5, A8 | **implemented, archived and `--publish` added to the Windows task 2026-11-29; first unattended night not yet observed** |
 | A10 | U11 — the cycle status page shows the newest sweep records, so a failed sweep publication is visible on the page | **P2** | OpenSpec change | A9 | **implemented and validated 2026-11-29 (openspec `a10-cycle-status-sweep-record`; validation on the real sweep record and two drills); task 5.3, the real page after the first unattended `--publish` night, not yet observed** |
+| A11 | U12 — replace the exact live counts with a differential check, invariants and a frozen fixture, and add an explained-diff guard to the sweep publisher | **P1** | tests: fix only; publisher guard: OpenSpec change (ADDED only), after U-D12 | A9 | **U-D12 decided 2026-11-29; not started. The test layers are fix only; the publisher guard needs an OpenSpec change opened on the user's word** |
 
 | Step | Item | Priority | Form | Depends on | Notes |
 |---|---|---|---|---|---|

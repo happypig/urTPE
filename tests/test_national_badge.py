@@ -165,30 +165,23 @@ def test_the_field_survives_a_rebuild():
     assert node["national_badges"] is True
 
 
-# --- the counters on the live payload -----------------------------------------
+# --- the live payload: a differential check, not a pinned number -------------
 
-def test_the_counters_on_the_live_payload():
-    """1,186 nodes carry 國 today (binding OR view-verified); 735 under the
-    rule; 451 lose it; 0 gain it. Re-pinned 2026-11-13 to 1,192 / 801 after the
-    ledger merges gave five reunified families their national pages; re-pinned
-    2026-11-14 to 1,197 / 806 after the nightly sweep matched five twur-less
-    projects (one node each: 通化202, 康寧811, 光華761, 三玉482, 臨沂412);
-    re-pinned 2026-11-15 to 1,197 / 808 after section8-gate-anchor-parcel-drift
-    returned 華中247's 09305081 and 09407302 (two nodes gain the registration
-    badge; the per-label binding count does not move); re-pinned 2026-11-25 to 1,197 / 809 after
-    the cycle ingested the 2026-11-19 gazette; re-pinned 2026-11-29 to 1,229 / 832 after the
-    nightly sweeps of 2026-11-28 and 2026-11-29 matched 23 twur-less projects (commit 6a67faf,
-    the first sweep payload published through `publish_emission.py --sweep-triggered`, A9):
-    +32 nodes under today's rule and +23 under the narrowed rule, and every project whose
-    count moved is one of those 23 (a node-by-node tally measured on the payloads before and
-    after that commit). Re-measured against the current payload —
-    the figures move when the payload does, and the test names the drift."""
-    doc = json.loads(PAYLOAD.read_text(encoding="utf-8"))
-    def roc_iso(v):
-        m = re.match(r"^(\d{2,3})\.(\d{1,2})\.(\d{1,2})$", str(v))
-        return f"{1911+int(m.group(1))}-{int(m.group(2)):02d}-{int(m.group(3)):02d}" if m else None
+_CH = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
 
-    today = new = 0
+
+def _roc_iso(v):
+    m = re.match(r"^(\d{2,3})\.(\d{1,2})\.(\d{1,2})$", str(v))
+    return f"{1911+int(m.group(1))}-{int(m.group(2)):02d}-{int(m.group(3)):02d}" if m else None
+
+
+def _rule_nodes(doc):
+    """(today_nodes, narrowed_nodes): the sets of (project_id, recno) that carry the national badge
+    under the legacy rule (per-label binding OR view-verified) and under the decided narrowed rule
+    (view-verified case, exact 案名, or the 擬訂 section+parcel fallback). The narrowed rule is the
+    one the pipeline emits as `national_badges` (`urtpe/graph.py::_mark_national_badges`); this is an
+    independent re-implementation of it, which is what makes the comparison below a validation."""
+    today, new = set(), set()
     for p in doc["projects"]:
         links = p.get("links") or {}
         twur = links.get("twur") or ""
@@ -204,9 +197,7 @@ def test_the_counters_on_the_live_payload():
                 if not m:
                     continue
                 raw = m.group(2) or ""
-                CH = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5,
-                      "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
-                ordinal = 0 if raw == "" else (int(raw) if raw.isdigit() else CH.get(raw, 0))
+                ordinal = 0 if raw == "" else (int(raw) if raw.isdigit() else _CH.get(raw, 0))
                 stage = "擬訂" if ordinal == 0 else ("變更" if ordinal == 1 else f"變更(第{raw}次)")
                 track = "權利變換" if m.group(3) == "權利變換計畫" else m.group(3)
                 cands = [n for n in nodes
@@ -215,7 +206,7 @@ def test_the_counters_on_the_live_payload():
                               or (n.get("track") == "事業計畫、權利變換"
                                   and track in ("事業計畫", "權利變換")))]
                 if len(cands) > 1:
-                    iso = roc_iso(date)
+                    iso = _roc_iso(date)
                     hits = [n for n in cands if n.get("date") == iso]
                     if len(hits) != 1:
                         continue
@@ -231,18 +222,63 @@ def test_the_counters_on_the_live_payload():
                 or (tn and n.get("case_name") == tn)
                 or (tn and n.get("stage") == "擬訂"
                     and _name_matches_core(n, tn)))
+            key = (p["project_id"], n.get("recno"))
             if has_today:
-                today += 1
+                today.add(key)
             if has_new:
-                new += 1
-    # The board's figures (2026-11-19, the decided rule WITH the 擬訂
-    # fallback). They move when the payload moves; the assertion names the
-    # drift instead of passing silently. The board's 735 was the
-    # pre-fallback measure (registration + exact name only).
-    assert today == 1229, f"today's badged population moved: {today} (board says 1186; 1197 since the 2026-11-14 sweep; 1229 since the 2026-11-29 sweep payload)"
-    # 2026-11-25 (cycle ingested the 2026-11-19 gazette): 808 -> 809, one
-    # further node joins the narrowed rule. 2026-11-29 (23 sweep links published): 809 -> 832.
-    assert new == 832, f"the narrowed rule's population moved: {new} (board says 800; 809 after the 2026-11-19 ingest; 832 since the 2026-11-29 sweep payload)"
+                new.add(key)
+    return today, new
+
+
+def _flagged_nodes(doc):
+    """The nodes the pipeline itself marked `national_badges: true`."""
+    return {(p["project_id"], n.get("recno")) for p in doc["projects"]
+            for n in p.get("nodes", []) if n.get("national_badges")}
+
+
+def _live():
+    return json.loads(PAYLOAD.read_text(encoding="utf-8"))
+
+
+def test_the_payloads_badge_flag_equals_the_independent_rule_on_the_live_payload():
+    """openspec a11-live-payload-validation (board U12, decided U-D12 on 2026-11-29). This test used
+    to pin two counts (1,197 and 809, re-pinned five times between 2026-11-13 and 2026-11-29, twice
+    after a sweep). A pinned number moves with every sweep night and every gazette, and a person had
+    to re-measure it or the cycle stopped at `tests`. The pipeline's own flag and this file's
+    re-implementation of the rule must agree node by node on ANY payload, so there is no number to
+    keep. Measured 2026-11-29 on the payloads before and after the 23 links of 6a67faf: 809 and 832
+    nodes, 0 differences each way."""
+    doc = _live()
+    _, narrowed = _rule_nodes(doc)
+    flagged = _flagged_nodes(doc)
+    assert flagged == narrowed, (
+        f"the payload's national_badges and the rule disagree: {len(flagged - narrowed)} flagged but "
+        f"not by the rule (e.g. {sorted(flagged - narrowed)[:3]}), {len(narrowed - flagged)} by the rule "
+        f"but not flagged (e.g. {sorted(narrowed - flagged)[:3]})")
+
+
+def test_the_differential_check_can_fail():
+    """A check that cannot fail proves nothing: remove one badge, then add one, on a copy."""
+    doc = _live()
+    _, narrowed = _rule_nodes(doc)
+    assert _flagged_nodes(doc) == narrowed
+    victim = next(n for p in doc["projects"] for n in p["nodes"] if n.get("national_badges"))
+    del victim["national_badges"]
+    assert _flagged_nodes(doc) != narrowed, "a removed badge went unnoticed"
+    victim["national_badges"] = True
+    extra = next(n for p in doc["projects"] for n in p["nodes"]
+                 if not n.get("national_badges") and n.get("recno") is not None)
+    extra["national_badges"] = True
+    assert _flagged_nodes(doc) != narrowed, "an added badge went unnoticed"
+
+
+def test_every_badged_node_belongs_to_a_project_with_a_national_link():
+    """The rule starts from `twur`: a badge on a project without a national page is a defect on any
+    payload."""
+    stray = [(p["project_id"], n.get("recno")) for p in _live()["projects"]
+             if not (p.get("links") or {}).get("twur")
+             for n in p.get("nodes", []) if n.get("national_badges")]
+    assert not stray, f"badged nodes in projects with no twur link: {stray[:3]}"
 
 
 def _name_matches_core(node, twur_name):

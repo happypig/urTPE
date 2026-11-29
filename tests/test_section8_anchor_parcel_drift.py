@@ -369,11 +369,13 @@ def test_the_view_rejected_population_on_the_live_payload():
         vr = (p.get("links") or {}).get("view_rejected") or {}
         if vr:
             ids[p["project_id"]] = set(vr)
-    n_ids = sum(len(v) for v in ids.values())
-    assert (n_ids, len(ids)) == (7, 7), (
-        f"the rejected population moved: {n_ids} ids in {len(ids)} projects "
-        "(7 in 7 after the 2026-11-15 land-core repair; 8 in 8 before it; "
-        "11 in 10 before the anchor-parcel correction)")
+    # Invariants, not a count (openspec a11-live-payload-validation, U-D12 2026-11-29). The count
+    # was 11 in 10 projects, then 8 in 8, then 7 in 7 (2026-11-15). A matched national page can add
+    # a foreign id on any sweep night, so the count is not a defect measure. What must hold on any
+    # payload: the four ids this change returned stay absent from every project's rejected set.
+    # ("A rejected id is never held" is NOT an invariant: 09608220 on 犁和段一小段-102 is rejected
+    # and still held on purpose, the refusal this file's header names. Measured 2026-11-29: the
+    # only such case.)
     for returned in ("09305081", "09407302", "09102220", "09609301"):
         assert not any(returned in v for v in ids.values()), returned
 

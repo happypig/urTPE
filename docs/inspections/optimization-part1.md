@@ -521,6 +521,8 @@ so the exact live counts go. Four layers keep the validation and need no re-pin:
    event. The guard fails closed: a change outside the list makes the publication fail (exit 2,
    recorded as `publish: failed`), and the list is widened once, by naming the new kind of change.
    A sweep commit that passes the guard is a reviewed baseline without a person.
+   **The guard stays closed once it refuses.** A refusal does not clear itself. The sweep's rebuild re-derives every project from the whole cache, so a cache change that another writer made between two commits (`refresh_awaiting_caches.py` and `refresh_whole_corpus.py` take the lock and rebuild; `harvest_case_names.py` rebuilds and takes no lock; the hand refresh `6b97a83` of 2026-11-20 is an example) lands in the sweep's diff. That diff holds fields outside the list (`links.taipei`, `implementation`, case milestones), never reaches `HEAD`, and is refused again every night. The payload stays dirty until a person commits or reverts the extra change, and the next gazette stops at `dirty_tree`, exit 6. This needs a person and conflicts with
+   U-D12's "no person"; the user accepted it on 2026-11-29 (option A); no mitigation is built, and it is reconsidered with real evidence if a refusal ever happens.
 
 **What the exact live counts become.** They stop failing the suite. Layers 1 and 2 replace the
 badge pins. A drift line (not an assert) may report them in `post_ingest_check`; this is optional.
@@ -560,7 +562,7 @@ docstring, as `75355af` did.
 
 | # | Question | Recommendation | Status |
 |---|---|---|---|
-| U-D12 | Must a sweep-made or gazette-made move of a pinned count of the live payload stop the next ingest? | no: validate by a differential check, invariants, frozen-fixture counts and, for a sweep, an explained-diff guard in the publisher; no person re-pins | **decided 2026-11-29** (the user accepted the recommendation: no stop for sweep- or gazette-made drift; four layers, no re-pin by a person) |
+| U-D12 | Must a sweep-made or gazette-made move of a pinned count of the live payload stop the next ingest? | no: validate by a differential check, invariants, frozen-fixture counts and, for a sweep, an explained-diff guard in the publisher; no person re-pins | **decided 2026-11-29** (the user accepted the recommendation: no stop for sweep- or gazette-made drift; four layers, no re-pin by a person; and, the same day, option A: the explained-diff guard may stay closed after a refusal until a person commits or reverts the extra change) |
 
 **Alternatives rejected.** (a) Re-pin by hand after every productive night, or raise a floor by
 hand at each gazette review: both need a person, and a missed night stops the next gazette. (b) Let
@@ -575,7 +577,7 @@ should catch.
 |---|---|---|---|---|---|
 | A9 | U10 — the sweep publishes its rebuilt payload through `publish_emission.py --sweep-triggered`; the interim hand commit closes the window tonight | **P1** | OpenSpec change | A4, A5, A8 | **implemented, archived and `--publish` added to the Windows task 2026-11-29; first unattended night not yet observed** |
 | A10 | U11 — the cycle status page shows the newest sweep records, so a failed sweep publication is visible on the page | **P2** | OpenSpec change | A9 | **implemented and validated 2026-11-29 (openspec `a10-cycle-status-sweep-record`; validation on the real sweep record and two drills); task 5.3, the real page after the first unattended `--publish` night, not yet observed** |
-| A11 | U12 — replace the exact live counts with a differential check, invariants and a frozen fixture, and add an explained-diff guard to the sweep publisher | **P1** | tests: fix only; publisher guard: OpenSpec change (ADDED only), after U-D12 | A9 | **U-D12 decided 2026-11-29; not started. The test layers are fix only; the publisher guard needs an OpenSpec change opened on the user's word** |
+| A11 | U12 — replace the exact live counts with a differential check, invariants and a frozen fixture, and add an explained-diff guard to the sweep publisher | **P1** | tests: fix only; publisher guard: OpenSpec change (ADDED only), after U-D12 | A9 | **U-D12 decided 2026-11-29. OpenSpec `a11-live-payload-validation`: the test layers are implemented in the real tree (114 tests pass on payloads before and after the 23 links and before and after the 2026-11-19 gazette; uncommitted); the guard is built and validated in a scratch clone and kept as `guard-implementation.patch` in the change, waiting to be applied in one sitting with its commit** |
 
 | Step | Item | Priority | Form | Depends on | Notes |
 |---|---|---|---|---|---|

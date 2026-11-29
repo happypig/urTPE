@@ -1054,20 +1054,12 @@ def test_the_list_marks_an_unanchored_entry_and_never_a_superseded_one():
         "the no-node note must skip a superseded entry"
 
 
-def test_the_unanchored_list_entries_on_the_live_payload_are_28():
-    """F8 (26 + the walk's and the admission's 7 = 33 with 5 superseded): 28
-    entries get the note. A change names the drift."""
-    import json
-    doc = json.loads((APP_JS.parents[1] / "data" / "projects.json").read_text(encoding="utf-8"))
-    n = 0
-    for p in doc["projects"]:
-        links = p.get("links") or {}
-        anchored = {c for nd in p["nodes"] for c in (nd.get("links") or {}).get("taipei") or []}
-        anchored |= {g["case_id"] for g in links.get("orphan_nodes") or []
-                     if g.get("case_name") and g.get("stage") and g.get("track")}
-        sup = set((links.get("superseded_by") or {}).keys())
-        n += sum(1 for c in links.get("taipei") or [] if c not in anchored and c not in sup)
-    assert n == 28, f"unanchored list entries moved: {n} (28 on 2026-11-15)"
+# The pin "the unanchored list entries on the live payload are 28" (F8) is removed:
+# openspec a11-live-payload-validation, board U12, decided U-D12 on 2026-11-29. It counted city-
+# platform entries with no graph node and had no independent oracle, only "a change names the
+# drift", and it moved with every gazette and city-cache refresh (26, then 33 less 5 superseded =
+# 28). The viewer behaviour it observed (the 圖中無節點 note, `caseHasGraphNode`, the superseded
+# skip) keeps its own tests above in this file.
 
 
 def test_the_live_payload_has_sibling_label_groups_for_the_smoke_check_to_judge():
@@ -1086,4 +1078,7 @@ def test_the_live_payload_has_sibling_label_groups_for_the_smoke_check_to_judge(
                 if tok.search(nm[nm.rfind("案") + 1:]):
                     by.setdefault((g["stage"], g["track"], g.get("node_date") or ""), []).append(g)
         groups += sum(1 for v in by.values() if len(v) >= 2)
-    assert groups == 5, f"sibling label groups moved: {groups} (5 on the 2026-11-18 rebuilt payload)"
+    # Non-vacuity, not a pin (openspec a11-live-payload-validation, U-D12 2026-11-29): the stated
+    # purpose is that the smoke check must not prove nothing on the live payload, so one group is
+    # enough. The exact number was 6, then 5 (2026-11-18) and moved with the data.
+    assert groups >= 1, f"the live payload has no sibling label group for the smoke check to judge ({groups}; 5 on 2026-11-18)"

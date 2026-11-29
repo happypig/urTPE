@@ -711,10 +711,14 @@ as one set, when the report or the payload's project or record count changed. Do
 not use it to publish a new payload: its path-limited commit excludes the
 dataset, the viewer and every other path.
 
-The cycle stops by design at `tests` when a pinned population drifts (the
-national-badge and joined-node counters). A person re-measures, updates the pin
-with the drift named, and resumes the hash (section 11.5). That is the one
-review gate that remains.
+The cycle stops by design at `tests` when a check of the live payload fails. Since
+A11 (decided 2026-11-29, U-D12) those checks do not pin a count that a sweep night or
+a gazette moves. The badge test compares the payload's own `national_badges` flag with
+an independent recomputation of the rule, node by node. The joined-node test keeps floors
+at its first documented values. So routine drift does not stop the cycle, and no person
+re-pins. A stop at `tests` now names a real defect: a flag that disagrees with the rule,
+a badge on a project with no national page, or a population that fell below its floor.
+Diagnose it, and resume the hash (section 11.5).
 
 A manual PDF-to-publication run follows these steps.
 

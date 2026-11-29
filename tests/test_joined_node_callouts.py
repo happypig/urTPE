@@ -110,9 +110,15 @@ def test_the_joined_node_counters_on_the_live_payload():
     # 2026-11-19 (refresh-awaiting-approval-caches): the city parcel search
     # returned 木柵623's missing B case, 10804122. It joins 10804121 on the
     # 2021-04-15 record and carries its own implementation payload.
-    assert joined == 39, f"joined nodes moved: {joined} (39 after the cache refresh)"
-    assert area_pairs == 36, f"area pairs moved: {area_pairs} (36 on the 2026-11-18 rebuilt payload)"
-    assert with_by_case == 32, f"by_case nodes moved: {with_by_case} (32 after the cache refresh)"
+    # Floors, not pins (openspec a11-live-payload-validation, board U12, decided U-D12 2026-11-29).
+    # The first documented values of this population were 30 joined nodes, 28 area pairs and 30
+    # by-case nodes (2026-11-13). The exact values then moved with every city-cache refresh and
+    # gazette (39 / 36 / 32 on 2026-11-19), and a person re-pinned each time or the cycle stopped
+    # at `tests`. A floor at the first documented value never needs raising and still catches a
+    # collapse of the population. The rule itself keeps its exact tests on small synthetic data.
+    assert joined >= 30, f"joined nodes fell below their first documented value: {joined} (30 on 2026-11-13; 39 on 2026-11-19)"
+    assert area_pairs >= 28, f"area pairs fell below their first documented value: {area_pairs} (28 on 2026-11-13; 36 on 2026-11-19)"
+    assert with_by_case >= 30, f"by_case nodes fell below their first documented value: {with_by_case} (30 on 2026-11-13; 32 on 2026-11-19)"
 
 
 # --- the round trip (task 1.2) -------------------------------------------------

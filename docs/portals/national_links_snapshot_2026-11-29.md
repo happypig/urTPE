@@ -102,6 +102,13 @@ not recompute it. A dagger (†) marks a class that the cache now contradicts.
 2 of the 27 rows carry one: #4 (`no-cases`, but 2 city cases are held now); #18 (`no-cases`, but 4 city cases are held now).
 Their class is stale. Treat it as unknown until a person re-classifies them.
 
+**Re-classified on 2026-11-29 (evening).** Both rows are now `has-approved` in the ledger. The class was
+measured with the rule of `scripts/explore_twurless_status.py` on the live city platform (`top.ashx`, 2 and 4
+cases) and agrees with the cached case headers: each project has one approved case and one lapsed case. The
+table above keeps the class as it stood after the 2026-11-29 sweep. The sweep's skip policy does not change:
+only `never-approved` is skipped, so both projects stay on the 14-day re-probe. The ledger before the change
+is saved as `ledger_backup_20261129/no_match_ledger.before-reclassify.json` in the archive root.
+
 `Current approval` is the date of the project's current (現況) record in the gazette. `City cases` is
 the number of city case ids in the project's cache. `Next probe` assumes the sweep's 14-day rule
 (`DEFAULT_REPROBE_DAYS`, `scripts/fetch_remaining_national_portal.py`) and a sweep at 00:30.

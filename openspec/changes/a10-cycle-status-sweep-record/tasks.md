@@ -50,7 +50,7 @@ The generator is pure over records and a clock. Tests build sweep records in mem
 
 ## 6. Close
 
-- [ ] 6.1 (2026-11-29, NOT met: 1 failed, 1932 passed, 1 skipped, 4 xfailed. The failure is `tests/test_national_badge.py::test_the_counters_on_the_live_payload`, which pins the live payload's badged population at 1197; it reads 1229 since the 23 links of commit `6a67faf`. The same test passes on the payload of `6a67faf~1`. It is not caused by this change; all 53 tests of `tests/test_cycle_status.py` pass) The full suite passes (`python -m pytest`); the count and the named skip/xfails are as in `AGENTS.md`
+- [x] 6.1 (2026-11-29: after re-pinning `tests/test_national_badge.py` to 1,229 / 832 for the 23 sweep links of `6a67faf`, which were not caused by this change: 1933 passed, 1 skipped, 4 xfailed, 1938 collected; AGENTS.md counts updated) The full suite passes (`python -m pytest`); the count and the named skip/xfails are as in `AGENTS.md`
 - [x] 6.2 `openspec validate a10-cycle-status-sweep-record` passes
 - [x] 6.3 Do not edit `urtpe/cycle.py`, `scripts/run_cycle.py`, `scripts/fetch_remaining_national_portal.py` or a Windows task
 - [ ] 6.4 Timing: do not leave `scripts/cycle_status.py` edited overnight (the sweep's publisher refuses on a dirty tracked file under `scripts/`). Before stopping, run `python -m py_compile scripts/cycle_status.py` and `python -m pytest tests/test_cycle_status.py`, and either commit or revert the edit

@@ -175,7 +175,13 @@ def test_the_counters_on_the_live_payload():
     projects (one node each: 通化202, 康寧811, 光華761, 三玉482, 臨沂412);
     re-pinned 2026-11-15 to 1,197 / 808 after section8-gate-anchor-parcel-drift
     returned 華中247's 09305081 and 09407302 (two nodes gain the registration
-    badge; the per-label binding count does not move). Re-measured against the current payload —
+    badge; the per-label binding count does not move); re-pinned 2026-11-25 to 1,197 / 809 after
+    the cycle ingested the 2026-11-19 gazette; re-pinned 2026-11-29 to 1,229 / 832 after the
+    nightly sweeps of 2026-11-28 and 2026-11-29 matched 23 twur-less projects (commit 6a67faf,
+    the first sweep payload published through `publish_emission.py --sweep-triggered`, A9):
+    +32 nodes under today's rule and +23 under the narrowed rule, and every project whose
+    count moved is one of those 23 (a node-by-node tally measured on the payloads before and
+    after that commit). Re-measured against the current payload —
     the figures move when the payload does, and the test names the drift."""
     doc = json.loads(PAYLOAD.read_text(encoding="utf-8"))
     def roc_iso(v):
@@ -233,10 +239,10 @@ def test_the_counters_on_the_live_payload():
     # fallback). They move when the payload moves; the assertion names the
     # drift instead of passing silently. The board's 735 was the
     # pre-fallback measure (registration + exact name only).
-    assert today == 1197, f"today's badged population moved: {today} (board says 1186; 1197 since the 2026-11-14 sweep)"
+    assert today == 1229, f"today's badged population moved: {today} (board says 1186; 1197 since the 2026-11-14 sweep; 1229 since the 2026-11-29 sweep payload)"
     # 2026-11-25 (cycle ingested the 2026-11-19 gazette): 808 -> 809, one
-    # further node joins the narrowed rule.
-    assert new == 809, f"the narrowed rule's population moved: {new} (board says 800; 809 after the 2026-11-19 ingest)"
+    # further node joins the narrowed rule. 2026-11-29 (23 sweep links published): 809 -> 832.
+    assert new == 832, f"the narrowed rule's population moved: {new} (board says 800; 809 after the 2026-11-19 ingest; 832 since the 2026-11-29 sweep payload)"
 
 
 def _name_matches_core(node, twur_name):

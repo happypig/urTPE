@@ -49516,22 +49516,18 @@
             "StateLand1_Owner": "中華民國/財政部國有財產署",
             "StateLand1_Area": "1092.0",
             "case_id": "11509030"
-          },
-          "national_badges": true
+          }
         }
       ],
       "edges": [],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/1277",
+        "twur": "",
         "taipei": [
           "09607080",
           "09607081",
           "11509030"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "98.01.15",
-          "事業計畫核定日期": "115.09.30"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "計畫公聽會日期": "2008/10/24",
           "概要公聽會日期": "2007/07/08",
@@ -49607,7 +49603,6 @@
           "09607080": "已核准",
           "11509030": "已核定"
         },
-        "twur_name": "擬訂臺北市中正區永昌段五小段248地號等47筆土地都市更新事業計畫案",
         "view_verified_case_ids": [],
         "orphan_nodes": [
           {
@@ -87650,24 +87645,18 @@
             "Settle_Doors": "0.0",
             "Road_Area": "5.0",
             "case_id": "11509029"
-          },
-          "national_badges": true
+          }
         }
       ],
       "edges": [],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/1278",
+        "twur": "",
         "taipei": [
           "11110171",
           "11410008",
           "11509029"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "111.10.13",
-          "事業計畫核定日期": "115.10.01",
-          "權利變換計畫申請日期": "111.10.13",
-          "權利變換計畫核定日期": "115.10.01"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "計畫公聽會日期": "2022/08/12",
           "權變公聽會日期": "2022/08/12",
@@ -87769,7 +87758,6 @@
           "11410008": "無",
           "11509029": "已核定"
         },
-        "twur_name": "擬訂臺北市信義區雅祥段一小段599地號等22筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [],
         "orphan_nodes": [
           {
@@ -97420,21 +97408,17 @@
             "StateLand1_Area": "109.0",
             "StateLand2_Area": "1.0",
             "case_id": "11505022"
-          },
-          "national_badges": true
+          }
         }
       ],
       "edges": [],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/1269",
+        "twur": "",
         "taipei": [
           "10012111",
           "11505022"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "104.11.26",
-          "事業計畫核定日期": "115.09.15"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "概要公聽會日期": "2011/12/11",
           "申請計畫日期": "2015/11/26",
@@ -97505,7 +97489,6 @@
           "10012111": "已失效",
           "11505022": "已核定"
         },
-        "twur_name": "擬訂臺北市內湖區文德段二小段231-3地號等4筆土地都市更新事業計畫案",
         "view_verified_case_ids": [],
         "orphan_nodes": [
           {
@@ -115078,20 +115061,16 @@
             "Landkind1": "工業區",
             "Landkind1_Area": "2729.0",
             "case_id": "11409010"
-          },
-          "national_badges": true
+          }
         }
       ],
       "edges": [],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/1273",
+        "twur": "",
         "taipei": [
           "11409010"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "111.07.19",
-          "事業計畫核定日期": "115.09.17"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "計畫公聽會日期": "2022/06/24",
           "申請計畫日期": "2022/07/19",
@@ -115142,7 +115121,6 @@
         "case_schedules": {
           "11409010": "已核定"
         },
-        "twur_name": "擬訂臺北市北投區奇岩段五小段615地號等5筆土地都市更新事業計畫案",
         "view_verified_case_ids": [],
         "permit": {
           "permit_no": "093使字第0253號",
@@ -120624,22 +120602,16 @@
             "Landkind1": "第三種商業區",
             "Landkind1_Area": "2300.0",
             "case_id": "11305061"
-          },
-          "national_badges": true
+          }
         }
       ],
       "edges": [],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/1290",
+        "twur": "",
         "taipei": [
           "11305061"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "113.05.06",
-          "事業計畫核定日期": "115.08.27",
-          "權利變換計畫申請日期": "113.05.06",
-          "權利變換計畫核定日期": "115.08.27"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "計畫公聽會日期": "2024/03/26",
           "權變公聽會日期": "2024/03/26",
@@ -120737,7 +120709,6 @@
         "case_schedules": {
           "11305061": "已核定"
         },
-        "twur_name": "擬訂臺北市北投區振興段四小段166地號等7筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [],
         "permit": {
           "permit_no": "114使字第0051號",
@@ -126912,23 +126883,17 @@
             "Landkind1": "第三種住宅區(特)(原屬第二種住宅區)",
             "Landkind1_Area": "4120.66",
             "case_id": "11407012"
-          },
-          "national_badges": true
+          }
         }
       ],
       "edges": [],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/1264",
+        "twur": "",
         "taipei": [
           "10911221",
           "11407012"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "111.09.20",
-          "事業計畫核定日期": "115.07.23",
-          "權利變換計畫申請日期": "111.09.20",
-          "權利變換計畫核定日期": "115.07.23"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "計畫公聽會日期": "2022/06/25",
           "申請計畫日期": "2022/09/20",
@@ -127024,7 +126989,6 @@
           "10911221": "自行撤回",
           "11407012": "已核准"
         },
-        "twur_name": "擬訂臺北市北投區桃源段四小段111地號等2筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [],
         "orphan_nodes": [
           {
@@ -131119,23 +131083,17 @@
             "Landkind1": "第三種住宅區",
             "Landkind1_Area": "858.0",
             "case_id": "11409026"
-          },
-          "national_badges": true
+          }
         }
       ],
       "edges": [],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/1281",
+        "twur": "",
         "taipei": [
           "11211211",
           "11409026"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "113.02.06",
-          "事業計畫核定日期": "115.08.18",
-          "權利變換計畫申請日期": "113.02.06",
-          "權利變換計畫核定日期": "115.08.18"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "計畫公聽會日期": "2023/11/21",
           "權變公聽會日期": "2023/11/21",
@@ -131255,7 +131213,6 @@
         "superseded_by": {
           "11211211": "11409026"
         },
-        "twur_name": "擬訂臺北市北投區立農段五小段163-2地號等4筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": []
       },
       "published_date": "2026-11-19",
@@ -137922,8 +137879,7 @@
             "StateLand1_Area": "226.4",
             "StateLand2_Area": "610.4",
             "case_id": "09606233"
-          },
-          "national_badges": true
+          }
         },
         {
           "recno": 474,
@@ -138054,7 +138010,7 @@
         }
       ],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/81",
+        "twur": "",
         "taipei": [
           "09407091",
           "09606230",
@@ -138062,13 +138018,7 @@
           "10212062",
           "11502014"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "97.01.09",
-          "事業計畫核定日期": "98.02.12",
-          "權利變換計畫申請日期": "103.03.18",
-          "權利變換計畫核定日期": "111.05.31",
-          "第一次變更事業計畫核定日期": "111.05.31"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "概要公聽會日期": "2007/06/23",
           "申請概要日期": "2007/06/25",
@@ -138238,7 +138188,6 @@
           "09606233": "施工中",
           "10212062": "已核准"
         },
-        "twur_name": "擬訂臺北市南港區南港段一小段366地號等21筆土地都市更新事業計畫案",
         "view_verified_case_ids": [],
         "orphan_nodes": [
           {
@@ -139143,8 +139092,7 @@
             "StateLand1_Owner": "中華民國(財政部國有財產局)",
             "StateLand1_Area": "30.0",
             "case_id": "09404141"
-          },
-          "national_badges": true
+          }
         },
         {
           "recno": 1256,
@@ -139248,21 +139196,13 @@
         }
       ],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/82",
+        "twur": "",
         "taipei": [
           "09404140",
           "09404141",
           "09404142"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "96.09.11",
-          "事業計畫核定日期": "98.03.19",
-          "權利變換計畫申請日期": "96.09.11",
-          "權利變換計畫核定日期": "98.03.19",
-          "第一次變更事業計畫核定日期": "101.01.11",
-          "第一次變更權利變換計畫核定日期": "101.01.11",
-          "使用核發日期": "101.01.19"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "計畫公聽會日期": "2007/06/15",
           "權變公聽會日期": "2007/06/15",
@@ -139409,7 +139349,6 @@
           "09404142": "施工中",
           "09404141": "施工中"
         },
-        "twur_name": "擬訂臺北市南港區南港段一小段384地號等11筆土地(R13)都市更新事業計畫及權利變換計畫",
         "view_verified_case_ids": [],
         "orphan_nodes": [
           {
@@ -139686,8 +139625,7 @@
             "Landkind2_Area": "0.0",
             "Landkind3_Area": "0.0",
             "case_id": "09511061"
-          },
-          "national_badges": true
+          }
         },
         {
           "recno": 1068,
@@ -139838,21 +139776,13 @@
         }
       ],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/93",
+        "twur": "",
         "taipei": [
           "09511060",
           "09511061",
           "09511062"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "96.11.07",
-          "事業計畫核定日期": "98.11.16",
-          "權利變換計畫申請日期": "96.11.07",
-          "權利變換計畫核定日期": "98.11.16",
-          "第一次變更事業計畫核定日期": "105.03.31",
-          "第一次變更權利變換計畫核定日期": "105.03.31",
-          "使用核發日期": "105.04.11"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "計畫公聽會日期": "2011/04/22",
           "權變公聽會日期": "2011/04/22",
@@ -140000,7 +139930,6 @@
           "09511061": "施工中",
           "09511062": "施工中"
         },
-        "twur_name": "擬訂臺北市南港區南港段一小段412-2地號等48筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [],
         "orphan_nodes": [
           {
@@ -141209,8 +141138,7 @@
             "Landkind2_Area": "0.0",
             "Landkind3_Area": "0.0",
             "case_id": "09406021"
-          },
-          "national_badges": true
+          }
         },
         {
           "recno": 1184,
@@ -141297,20 +141225,13 @@
         }
       ],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/69",
+        "twur": "",
         "taipei": [
           "09406020",
           "09406021",
           "09406022"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "95.10.26",
-          "事業計畫核定日期": "97.10.04",
-          "權利變換計畫申請日期": "98.02.05",
-          "權利變換計畫核定日期": "99.06.01",
-          "第一次變更權利變換計畫核定日期": "102.09.06",
-          "使用核發日期": "102.05.21"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "計畫公聽會日期": "2006/06/02",
           "權變公聽會日期": "2008/11/03",
@@ -141440,7 +141361,6 @@
           "09406022": "施工中",
           "09406021": "施工中"
         },
-        "twur_name": "擬訂臺北市南港區南港段一小段527地號等4筆土地(R13)都市更新權利變換計畫案",
         "view_verified_case_ids": [],
         "orphan_nodes": [
           {
@@ -141652,8 +141572,7 @@
             "Landkind2_Area": "0.0",
             "Landkind3_Area": "0.0",
             "case_id": "09406100"
-          },
-          "national_badges": true
+          }
         },
         {
           "recno": 1333,
@@ -141752,21 +141671,13 @@
         }
       ],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/58",
+        "twur": "",
         "taipei": [
           "09406100",
           "09406101",
           "09406102"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "95.11.02",
-          "事業計畫核定日期": "97.01.15",
-          "權利變換計畫申請日期": "95.11.02",
-          "權利變換計畫核定日期": "97.01.15",
-          "第一次變更事業計畫核定日期": "98.07.03",
-          "第一次變更權利變換計畫核定日期": "98.07.03",
-          "使用核發日期": "100.04.12"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "計畫公聽會日期": "2006/09/30",
           "權變公聽會日期": "2006/09/30",
@@ -141890,7 +141801,6 @@
           "09406101": "變更臺北市南港區南港段一小段531-4地號等2筆土地(R13)都市更新事業計畫及權利變換計畫案",
           "09406102": "擬訂臺北市南港區南港段一小段531-4、537地號等2筆土地都市更新概要案"
         },
-        "twur_name": "擬訂臺北市南港區南港段一小段531-4地號等2筆土地(R13)都市更新事業計畫及權利變換計",
         "view_verified_case_ids": [],
         "orphan_nodes": [
           {
@@ -142949,24 +142859,17 @@
             "StateLand5_Area": "0.0",
             "StateLand6_Area": "0.0",
             "case_id": "09311171"
-          },
-          "national_badges": true
+          }
         }
       ],
       "edges": [],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/38",
+        "twur": "",
         "taipei": [
           "09311170",
           "09311171"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "95.01.18",
-          "事業計畫核定日期": "96.01.23",
-          "權利變換計畫申請日期": "95.01.18",
-          "權利變換計畫核定日期": "96.01.23",
-          "使用核發日期": "98.06.11"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "計畫公聽會日期": "2005/04/15",
           "權變公聽會日期": "2005/04/15",
@@ -143075,7 +142978,6 @@
         "case_schedules": {
           "09311171": "施工中"
         },
-        "twur_name": "擬訂臺北市南港區南港段一小段560地號等16筆土地(R13)都市更新事業計畫及權利變換計畫",
         "view_verified_case_ids": [],
         "orphan_nodes": [
           {
@@ -143964,8 +143866,7 @@
             "Landkind2_Area": "0.0",
             "Landkind3_Area": "0.0",
             "case_id": "09409280"
-          },
-          "national_badges": true
+          }
         },
         {
           "recno": 1322,
@@ -144061,17 +143962,12 @@
         }
       ],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/39",
+        "twur": "",
         "taipei": [
           "09409280",
           "09409281"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "95.03.17",
-          "事業計畫核定日期": "96.03.28",
-          "第一次變更事業計畫核定日期": "98.12.01",
-          "使用核發日期": "99.04.19"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "計畫公聽會日期": "2008/08/25",
           "概要公聽會日期": "2005/09/28",
@@ -144143,7 +144039,6 @@
           "09409280": "擬訂臺北市南港區南港段一小段619地號等6筆土地(R14)都市更新事業計畫案",
           "09409281": "變更臺北市南港區南港段一小段619地號1筆(原6筆)土地(R14)都市更新事業計畫案"
         },
-        "twur_name": "擬訂臺北市南港區南港段一小段619地號等6筆土地(R14)都市更新事業計畫案",
         "view_verified_case_ids": [],
         "permit": {
           "permit_no": "099使字第0133號",
@@ -149547,8 +149442,7 @@
             "StateLand5_Area": "0.0",
             "StateLand6_Area": "0.0",
             "case_id": "10006032"
-          },
-          "national_badges": true
+          }
         },
         {
           "recno": 752,
@@ -149721,20 +149615,13 @@
         }
       ],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/252",
+        "twur": "",
         "taipei": [
           "10006032",
           "10708311",
           "10708312"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "100.07.05",
-          "事業計畫核定日期": "105.02.26",
-          "第一次變更事業計畫核定日期": "108.11.21",
-          "第二次變更事業計畫核定日期": "112.04.20",
-          "第二次變更權利變換計畫核定日期": "112.04.30",
-          "使用核發日期": "113.05.31"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "申請計畫日期": "2011/07/05",
           "審議通過日期": "2015/10/19",
@@ -149821,7 +149708,6 @@
           "10708312": "已核准",
           "10708311": "已核准"
         },
-        "twur_name": "擬訂臺北市南港區南港段四小段566地號(原391地號)等6筆土地都市更新事業計畫案",
         "view_verified_case_ids": [],
         "permit": {
           "ambiguous": true,
@@ -165653,22 +165539,16 @@
             "Landkind1_Area": "596.0",
             "Landkind2_Area": "813.0",
             "case_id": "11010141"
-          },
-          "national_badges": true
+          }
         }
       ],
       "edges": [],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/1282",
+        "twur": "",
         "taipei": [
           "11010141"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "110.10.14",
-          "事業計畫核定日期": "115.08.26",
-          "權利變換計畫申請日期": "110.10.14",
-          "權利變換計畫核定日期": "115.08.26"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "計畫公聽會日期": "2021/08/16",
           "權變公聽會日期": "2021/08/16",
@@ -165755,7 +165635,6 @@
         "case_schedules": {
           "11010141": "已核定"
         },
-        "twur_name": "擬訂臺北市士林區光華段二小段956地號等26筆(原22筆)土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": []
       },
       "published_date": "2026-11-19",
@@ -203652,23 +203531,17 @@
             "StateLand1_Area": "213.25",
             "StateLand2_Area": "84.0",
             "case_id": "11409014"
-          },
-          "national_badges": true
+          }
         }
       ],
       "edges": [],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/1283",
+        "twur": "",
         "taipei": [
           "10205301",
           "11409014"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "104.07.06",
-          "事業計畫核定日期": "115.10.27",
-          "權利變換計畫申請日期": "104.07.06",
-          "權利變換計畫核定日期": "115.10.27"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "概要公聽會日期": "2013/05/30",
           "申請概要日期": "2013/07/02",
@@ -203780,7 +203653,6 @@
           "10205301": "已核准",
           "11409014": "已核定"
         },
-        "twur_name": "擬訂臺北市大同區玉泉段二小段452-2地號等83筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [],
         "orphan_nodes": [
           {
@@ -241990,8 +241862,7 @@
               "概要審議會通過日期": "2021/08/16",
               "概要召開審議會日期": "2021/08/16"
             }
-          },
-          "national_badges": true
+          }
         },
         {
           "recno": 42,
@@ -242072,8 +241943,7 @@
             "StateLand1_Owner": "國防部政治作戰局/中華民國",
             "StateLand1_Area": "1859.0",
             "case_id": "10912292"
-          },
-          "national_badges": true
+          }
         }
       ],
       "edges": [
@@ -242084,15 +241954,12 @@
         }
       ],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/1263",
+        "twur": "",
         "taipei": [
           "10912291",
           "10912292"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "111.11.17",
-          "事業計畫核定日期": "115.07.08"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "概要公聽會日期": "2020/12/29",
           "申請概要日期": "2021/01/13",
@@ -242161,7 +242028,6 @@
         "case_schedules": {
           "10912292": "已核准"
         },
-        "twur_name": "擬訂臺北市大安區通化段五小段447地號等5筆土地都市更新事業計畫案",
         "view_verified_case_ids": []
       },
       "published_date": "2026-11-19",
@@ -250045,20 +249911,16 @@
             "StateLand5_Area": "228.0",
             "StateLand6_Area": "75.0",
             "case_id": "10407121"
-          },
-          "national_badges": true
+          }
         }
       ],
       "edges": [],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/1288",
+        "twur": "",
         "taipei": [
           "10407121"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "104.07.30",
-          "事業計畫核定日期": "115.08.19"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "計畫公聽會日期": "2015/07/12",
           "申請計畫日期": "2015/07/30",
@@ -250113,7 +249975,6 @@
         "case_schedules": {
           "10407121": "已核定"
         },
-        "twur_name": "擬訂臺北市大安區龍泉段一小段217-7地號等21筆(原217-6地號等20筆)土地都市更新事業計畫案",
         "view_verified_case_ids": []
       },
       "published_date": "2026-11-19",
@@ -275814,19 +275675,12 @@
         }
       ],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/239",
+        "twur": "",
         "taipei": [
           "09906201",
           "09906202"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "99.06.29",
-          "事業計畫核定日期": "104.11.02",
-          "權利變換計畫申請日期": "105.07.19",
-          "權利變換計畫核定日期": "108.01.24",
-          "第一次變更事業計畫核定日期": "108.01.24",
-          "使用核發日期": "112.09.08"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "計畫公聽會日期": "2010/06/22",
           "申請計畫日期": "2016/07/19",
@@ -275942,7 +275796,6 @@
           "09906201": "已完工",
           "09906202": "已核定"
         },
-        "twur_name": "擬訂臺北市松山區寶清段一小段51-13地號土地都市更新事業計畫案",
         "view_verified_case_ids": [],
         "permit": {
           "permit_no": "112使字第0125號",
@@ -298064,20 +297917,16 @@
             "Settle_Doors": "0.0",
             "Road_Area": "0.0",
             "case_id": "11505015"
-          },
-          "national_badges": true
+          }
         }
       ],
       "edges": [],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/1276",
+        "twur": "",
         "taipei": [
           "11505015"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "104.07.30",
-          "事業計畫核定日期": "115.09.24"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "計畫公聽會日期": "2015/05/28",
           "申請計畫日期": "2015/07/30",
@@ -298134,7 +297983,6 @@
         "case_schedules": {
           "11505015": "已核定"
         },
-        "twur_name": "擬訂臺北市松山區西松段二小段54地號等9筆土地都市更新事業計畫案",
         "view_verified_case_ids": []
       },
       "published_date": "2026-11-19",
@@ -303483,22 +303331,16 @@
             "StateLand1_Area": "1.81",
             "StateLand2_Area": "20.05",
             "case_id": "11508002"
-          },
-          "national_badges": true
+          }
         }
       ],
       "edges": [],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/1289",
+        "twur": "",
         "taipei": [
           "11508002"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "111.01.26",
-          "事業計畫核定日期": "115.08.20",
-          "權利變換計畫申請日期": "111.01.26",
-          "權利變換計畫核定日期": "115.08.20"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "計畫公聽會日期": "2021/12/13",
           "權變公聽會日期": "2021/12/13",
@@ -303597,7 +303439,6 @@
         "case_schedules": {
           "11508002": "已核定"
         },
-        "twur_name": "擬訂臺北市萬華區福星段四小段393-1地號等18筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": []
       },
       "published_date": "2026-11-19",
@@ -312255,23 +312096,17 @@
             "Landkind1_Area": "1233.0",
             "Landkind2_Area": "10.0",
             "case_id": "11507019"
-          },
-          "national_badges": true
+          }
         }
       ],
       "edges": [],
       "links": {
-        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/1268",
+        "twur": "",
         "taipei": [
           "11010191",
           "11507019"
         ],
-        "milestones_national": {
-          "事業計畫申請日期": "111.01.14",
-          "事業計畫核定日期": "115.09.10",
-          "權利變換計畫申請日期": "111.01.14",
-          "權利變換計畫核定日期": "115.09.10"
-        },
+        "milestones_national": {},
         "milestones_taipei": {
           "計畫公聽會日期": "2021/11/02",
           "權變公聽會日期": "2021/11/02",
@@ -312386,7 +312221,6 @@
         "superseded_by": {
           "11010191": "11507019"
         },
-        "twur_name": "擬訂臺北市萬華區萬華段二小段894地號等22筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": []
       },
       "published_date": "2026-11-19",

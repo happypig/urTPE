@@ -475,7 +475,7 @@ larger blast radius. Reading the sweep log from the page is the smaller change.
 | Item | Subject | Priority | Form | Depends on | Status |
 |---|---|---|---|---|---|
 | A9 | U10 — the sweep publishes its rebuilt payload through `publish_emission.py --sweep-triggered`; the interim hand commit closes the window tonight | **P1** | OpenSpec change | A4, A5, A8 | **implemented, archived and `--publish` added to the Windows task 2026-11-29; first unattended night not yet observed** |
-| A10 | U11 — the cycle status page shows the newest sweep records, so a failed sweep publication is visible on the page | **P2** | OpenSpec change | A9 | **change `a10-cycle-status-sweep-record` opened 2026-11-29 (artifacts only); implementation waits for the first unattended `--publish` night** |
+| A10 | U11 — the cycle status page shows the newest sweep records, so a failed sweep publication is visible on the page | **P2** | OpenSpec change | A9 | **implemented and validated 2026-11-29 (openspec `a10-cycle-status-sweep-record`; validation on the real sweep record and two drills); task 5.3, the real page after the first unattended `--publish` night, not yet observed** |
 
 | Step | Item | Priority | Form | Depends on | Notes |
 |---|---|---|---|---|---|

@@ -59,7 +59,7 @@ Execute top to bottom. A row waits for every item in its "Depends on" column.
 | 4 | I | **A4** — deterministic PDF-cycle coordinator | **P1** | OpenSpec change | A1–A3, U-D1 |
 | 5 | I | **A5** — report ownership and publication mode | **P1** | OpenSpec change | A4, U-D2, U-D3 |
 | 5b | I | **A9** — a productive sweep publishes its payload through the emission publisher | **P1** | OpenSpec change | A4, A5, A8, U-D10 |
-| 5c | I | **A10** — the cycle status page shows the newest sweep records | **P2** | OpenSpec change (opened 2026-11-29; implementation waits for the first unattended `--publish` night) | A9, U-D11 |
+| 5c | I | **A10** — the cycle status page shows the newest sweep records | **P2** | OpenSpec change (implemented and validated 2026-11-29; the real page after the first unattended `--publish` night not yet observed) | A9, U-D11 |
 | 6 | II | **D11 = A** — S1's own-parcel form adopts the count rule | **P2** | OpenSpec change (**implemented 2026-11-24**, `d11-search-guard-count-rule`; see Part II) | — |
 | 7 | II | S3/S5 choice and F8 option C | **P2** | one OpenSpec change each | D11 (done), M4 (measured) |
 | 7a | IV | **N1** — the sweep reads every result page and probes list-title hits first | **P2** | OpenSpec change `twur-sweep-coverage` (one change with 7b; **written and implemented 2026-11-26, not archived or committed**) | N-D1 (decided 2026-11-26) |

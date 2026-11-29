@@ -150,7 +150,9 @@ Violating any of these corrupts output silently rather than raising.
   reversing U-D2 for the emission). A failure of either child is `publish_failed`, never
   `stopped`: the hash stays finished. `cycle_log.jsonl`
   and `cycle_state.json` live in the archive root; `cycle_status.html` there is a local,
-  unpublished status page. Resume a stopped hash with
+  unpublished status page. It also reads, and never writes, the newest 14 nightly sweep records
+  (`data/.link_cache/sweep_runs.jsonl`, A10): a night with `publish: failed` or `rebuild_failed`
+  shows as stopped, and a second banner warns when no sweep record is newer than 36 hours. Resume a stopped hash with
   `python scripts/run_cycle.py --resume <sha256>`; `--dry-run` writes nothing.
 - **The publisher serves one PDF link at a time and repoints it on every publication**, so
   the live link names "whatever is newest", not any particular gazette. A *version-specific*

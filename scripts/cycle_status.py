@@ -16,6 +16,17 @@ never appear. The newest record's time is embedded, and a small inline script co
 the clock when the page is OPENED. The page is self-contained (no script, stylesheet or font
 from anywhere else), light-only, with the project's cream tokens.
 
+A second table shows the nightly sweep (openspec change a10-cycle-status-sweep-record, board
+U11/A10). Since A9 a refused sweep publication leaves the payload dirty, and `dirty_decision`
+refuses only when a gazette is ready, so a quiet 04:00 records `nothing_new` exit 0 and the cycle
+table stays green until the next gazette day. The page therefore also READS the newest records of
+`data/.link_cache/sweep_runs.jsonl` and never writes them. That file is under the repository, not
+the archive root, so its path is resolved from this module's `ROOT`; a test pins the path to the
+sweep's own (`ROOT / RUN_LOG_NAME` in `fetch_remaining_national_portal.py`), because importing the
+sweep from here would reconfigure stdout and load the network adapters. The sweep writes naive
+LOCAL times, so a time without an offset is read as the machine's local time. A missing or
+damaged sweep record gives an empty sweep table, never an error.
+
     python scripts/cycle_status.py [--archive-root PATH] [--out PATH]
 """
 from __future__ import annotations
@@ -37,6 +48,17 @@ PAGE_NAME = "cycle_status.html"
 LOG_NAME = "cycle_log.jsonl"
 STALE_HOURS = 36
 SHOW_RUNS = 60
+
+#: The sweep's own record, relative to the repository. A copy of `ROOT / RUN_LOG_NAME` in
+#: `scripts/fetch_remaining_national_portal.py`; `tests/test_cycle_status.py` pins the two together.
+SWEEP_LOG_REL = Path("data/.link_cache/sweep_runs.jsonl")
+SWEEP_LOG = ROOT / SWEEP_LOG_REL
+SHOW_SWEEP_RUNS = 14            # one run a night: two weeks
+
+#: sweep style -> label. The same four styles as the cycle table, so a failed night is not mistaken
+#: for a quiet one: finished (linked projects and rebuilt), quiet (nothing to do), stopped (needs
+#: a person), waiting (another writer held the lock).
+SWEEP_LABEL = {"finished": "完成", "quiet": "沒有更新", "stopped": "失敗", "waiting": "鎖被占用"}
 
 #: outcome word -> (style, label). Four styles, so a stopped run is not mistaken for a quiet
 #: one: finished, quiet (nothing to do), stopped (needs a person), waiting (a busy moment).
@@ -80,6 +102,60 @@ def _read_records(archive_root: Path) -> list[dict]:
     return out
 
 
+def _read_sweep_records(path: Path | str) -> list[dict]:
+    """The sweep's run lines. READ ONLY. A missing file is no record; a line that is not a JSON
+    object is skipped, so one damaged line never hides the other nights."""
+    log = Path(path)
+    if not log.is_file():
+        return []
+    out = []
+    for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.strip():
+            try:
+                rec = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(rec, dict):
+                out.append(rec)
+    return out
+
+
+def _parse_time(text: str) -> datetime:
+    """An ISO time as an aware datetime. A time with no offset is the machine's LOCAL time: the
+    sweep writes `datetime.now().isoformat()`, and reading it as UTC would shift it by the offset."""
+    when = datetime.fromisoformat(text)
+    return when.astimezone() if when.tzinfo is None else when
+
+
+def _sweep_age_hours(sweep_records: list[dict], now_iso: str) -> float | None:
+    """Hours since the newest sweep started, or None when no record has a readable start."""
+    times = []
+    for r in sweep_records:
+        try:
+            times.append(_parse_time(str(r.get("started_at", ""))))
+        except ValueError:
+            continue
+    if not times:
+        return None
+    return (_parse_time(now_iso) - max(times)).total_seconds() / 3600.0
+
+
+def _sweep_style(r: dict) -> str:
+    """finished / quiet / stopped / waiting. An unknown status word is `stopped`, so a state the
+    page does not know is never hidden. A record with no `publish` field (written before A9) is
+    not stopped for that reason."""
+    status = r.get("status")
+    if status == "lock_held":
+        return "waiting"
+    if status == "rebuild_failed" or r.get("rebuild") == "failed" or r.get("publish") == "failed":
+        return "stopped"
+    if status not in ("ok", "no_candidates"):
+        return "stopped"
+    if status == "no_candidates" or not r.get("updated"):
+        return "quiet"
+    return "finished"
+
+
 _CSS = """
 :root{--bg:#fff8f4;--panel:#ffffff;--ink:#211d1d;--muted:#686362;--line:#f3d9bf;--accent:#ad4d2a;
       --tint:#fff1e8;--sun:#fde272;--ok:#3fae74;--ok-bg:#f0fdf4;--gate:#8e2626;--gate-bg:#fdf0ef;
@@ -102,28 +178,70 @@ th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);verti
 th{color:var(--muted);font-weight:600;font-size:12.5px;background:var(--tint);white-space:nowrap}
 td.nowrap{white-space:nowrap}
 td.num{text-align:right;font-variant-numeric:tabular-nums}
-tr.run.finished td.out{color:var(--ok);font-weight:700}
-tr.run.quiet td.out{color:var(--muted)}
-tr.run.stopped{background:var(--gate-bg)}
-tr.run.stopped td.out{color:var(--gate);font-weight:700}
-tr.run.waiting{background:var(--mrg-bg)}
-tr.run.waiting td.out{color:var(--mrg);font-weight:700}
+tr.run.finished td.out,tr.sweep.finished td.out{color:var(--ok);font-weight:700}
+tr.run.quiet td.out,tr.sweep.quiet td.out{color:var(--muted)}
+tr.run.stopped,tr.sweep.stopped{background:var(--gate-bg)}
+tr.run.stopped td.out,tr.sweep.stopped td.out{color:var(--gate);font-weight:700}
+tr.run.waiting,tr.sweep.waiting{background:var(--mrg-bg)}
+tr.run.waiting td.out,tr.sweep.waiting td.out{color:var(--mrg);font-weight:700}
+h2{font-size:17px;margin:28px 0 4px}
 .wrap{overflow-x:auto}
 """
 
+#: Two checks, run when the page is OPENED: the cycle's and the sweep's. `Date.parse` reads a time
+#: with no offset as local time, which is how the sweep wrote it.
 _SCRIPT = """
 (function () {
-  var n = document.getElementById('newest');
-  var s = document.getElementById('stale');
-  if (!n || !s) return;
-  var t = Date.parse(n.getAttribute('data-newest'));
-  if (isNaN(t) || (Date.now() - t) / 3600000 > %d) s.classList.add('show');
+  [['newest', 'stale'], ['newest-sweep', 'stale-sweep']].forEach(function (p) {
+    var n = document.getElementById(p[0]);
+    var s = document.getElementById(p[1]);
+    if (!n || !s) return;
+    var t = Date.parse(n.getAttribute('data-newest'));
+    if (isNaN(t) || (Date.now() - t) / 3600000 > %d) s.classList.add('show');
+  });
 })();
 """ % STALE_HOURS
 
 
-def render(records: list[dict], now_iso: str) -> str:
-    """The page as one HTML string. Pure: records and a clock in, text out."""
+def _render_sweep(sweep_records: list[dict], now_iso: str) -> str:
+    """The sweep section: heading, its own warning, its newest time, and the newest nights."""
+    esc = _html.escape
+    ordered = sorted(sweep_records, key=lambda r: str(r.get("started_at", "")), reverse=True)
+    newest = str(ordered[0].get("started_at", "")) if ordered else ""
+    age = _sweep_age_hours(sweep_records, now_iso)
+    stale_now = age is None or age > STALE_HOURS
+    rows = []
+    for r in ordered[:SHOW_SWEEP_RUNS]:
+        klass = _sweep_style(r)
+        status = str(r.get("status", ""))
+        rows.append(
+            '<tr class="sweep %s" data-status="%s">'
+            '<td class="nowrap">%s</td><td class="nowrap">%s</td><td class="out">%s <code>%s</code></td>'
+            '<td class="num">%s</td><td>%s</td><td>%s</td><td class="num">%s</td></tr>' % (
+                klass, esc(status), esc(str(r.get("started_at", ""))), esc(str(r.get("finished_at", ""))),
+                esc(SWEEP_LABEL[klass]), esc(status), esc(str(r.get("updated", ""))),
+                esc(str(r.get("rebuild", ""))), esc(str(r.get("publish", ""))),
+                esc(str(r.get("publish_exit", "")))))
+    body = "\n".join(rows) if rows else '<tr class="sweep-empty"><td colspan="7">沒有任何掃描執行紀錄。</td></tr>'
+    return """<h2 id="sweep">夜間掃描</h2>
+<p class="sub">national-portal sweep 的最近執行紀錄。資料來自 <code>data/.link_cache/sweep_runs.jsonl</code>；本頁只讀取，不寫入。</p>
+<div id="stale-sweep" class="warn%(show)s">超過 %(hours)d 小時沒有新的掃描紀錄，夜間掃描可能已停止。</div>
+<p class="newest">最新掃描紀錄：<span id="newest-sweep" data-newest="%(newest)s">%(newest_text)s</span></p>
+<div class="wrap">
+<table class="sweep-table">
+<thead><tr><th>開始</th><th>結束</th><th>結果</th><th>更新數</th><th>重建</th><th>發布</th><th>發布結束碼</th></tr></thead>
+<tbody>
+%(rows)s
+</tbody>
+</table>
+</div>
+""" % {"show": " show" if stale_now else "", "hours": STALE_HOURS, "newest": esc(newest),
+       "newest_text": esc(newest) if newest else "沒有任何掃描執行紀錄", "rows": body}
+
+
+def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None = None) -> str:
+    """The page as one HTML string. Pure: records, the sweep's records and a clock in, text out.
+    Without `sweep_records` the sweep table is empty and its warning is on."""
     esc = _html.escape
     ordered = sorted(records, key=lambda r: r.get("time", ""), reverse=True)
     newest = ordered[0]["time"] if ordered else ""
@@ -166,22 +284,25 @@ def render(records: list[dict], now_iso: str) -> str:
 </tbody>
 </table>
 </div>
-<script>%(script)s</script>
+%(sweep)s<script>%(script)s</script>
 </main>
 </body>
 </html>
 """ % {"css": _CSS, "show": " show" if stale_now else "", "hours": STALE_HOURS,
-       "newest": esc(newest), "newest_text": newest_text, "rows": body_rows, "script": _SCRIPT}
+       "newest": esc(newest), "newest_text": newest_text, "rows": body_rows, "script": _SCRIPT,
+       "sweep": _render_sweep(sweep_records or [], now_iso)}
 
 
 def write_page(archive_root: Path | str, now_iso: str | None = None,
-               out: Path | str | None = None) -> Path:
-    """Read the record, write the page. The only file written is the page itself."""
+               out: Path | str | None = None, sweep_log: Path | str | None = None) -> Path:
+    """Read the records, write the page. The only file written is the page itself: the cycle
+    record and the sweep record are read, never written."""
     root = Path(archive_root)
     target = Path(out) if out else default_output_path(root)
     assert_outside_repo(target)
     now_iso = now_iso or datetime.now().astimezone().isoformat(timespec="seconds")
-    page = render(_read_records(root), now_iso)
+    page = render(_read_records(root), now_iso,
+                  _read_sweep_records(Path(sweep_log) if sweep_log else SWEEP_LOG))
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name(target.name + ".tmp")
     tmp.write_text(page, encoding="utf-8")

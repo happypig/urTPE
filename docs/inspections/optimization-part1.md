@@ -1,0 +1,479 @@
+# Optimization board — Part I: the deterministic update cycle (U1–U10, A1–A9)
+
+> Part of the optimization board. The order table, the decisions table, Part II and
+> Part IV are in `optimization.md`. Item ids (U, A, M, D, O, N) are unchanged.
+
+## Part I — Run the PDF and city-platform update as one deterministic cycle (U1–U8)
+
+This section follows the gen-2 source exploration. It concerns the current approved-record
+pipeline. It does not depend on gen-2 and does not put district-page applications into the
+approved graph.
+
+**Source and state.** The measured payload at `6b97a83` holds 1,448 records and 676
+projects, 統計至 2026-11-12. A targeted refresh selected 101 projects and updated 8 approval
+dates, changed 14 statuses, added 6 cases and reported 0 failures. A later dry run selected
+94 projects. The rebuild preserved all 1,448 records and 676 project ids. The full suite
+reported 1,494 passed, 1 skipped, 4 xfailed. All 12 deployed artifacts matched the commit.
+
+**Current boundary (re-measured 2026-11-22).** Two Windows tasks run. `urtpe-poll` runs both
+pollers and `publish_release_diff.py` on Sundays at 05:10 (changed from Mondays 06:30 on
+2026-11-22). It does not ingest a PDF or update the
+Viewer. `urtpe-nightly-sweep` runs the national-portal sweep every night. It can rewrite the
+Viewer payload (U9). Nothing schedules an ingest or `refresh_whole_corpus.py`. The full manual
+runbook is `docs/pipeline/etl_process.md` §11. `openspec list` reported no active change on
+2026-11-19 and again on 2026-11-22. The decisions in the table above stay as ratified. This
+section records recommendations, not new decisions. U9, A8 and U-D6 to U-D9 were added on
+2026-11-22. The user then decided A8 and U-D6. U-D7 to U-D9 stay proposals.
+
+**Current boundary after A4 (2026-11-23).** Two Windows tasks run. `urtpe-cycle` runs daily at 04:00. It polls both sources, and when the archive holds a verified gazette newer than the dataset it ingests it, refreshes, rebuilds, checks and tests, then runs `publish_release_diff.py`. `urtpe-nightly-sweep` runs daily 00:30 to 03:30. `urtpe-poll` is disabled, not deleted. U-D2 is amended for the generated pages only: the cycle still never commits the emission (`data/`, `viewer/`, the TSVs), which stays uncommitted for a person, but `publish_release_diff.py` publishes `docs/release-diff.html`, `docs/coverage-report.html`, `docs/domain-model.html` and `docs/etl_process.html` as one set when the report or the payload counts changed. U-D3 is settled as "supersede": the cycle is the report's only scheduled publisher. A push sends every commit that is ahead of `origin/main`. **Observed 2026-11-25 (7.5b, hand-started):** the cycle's first report publication landed — commit `3ed2f53` (the four generated pages, path-limited) pushed to `origin/main` with the two unpushed doc commits; the remote held it. The cycle stopped twice first, both refusals that waited for a person and then resumed: `post_ingest_check` exit 1 (its initial validation runs before the generation that updates the count sentence in `openspec/config.yaml`, so an ingest that moves the record count stops unattended) and `tests` exit 1 (three pinned-fact tests named their drift; one located its node by `recno`, a coordinate, and now locates by case ids). The hash is finished; the emission stayed uncommitted for a person, per U-D2 = A. A4 is archived; A5 (the cycle commits and pushes the emission) opens only on the user's word.
+
+**A5 decision (2026-11-23).** The user decided that, after a finished cycle, `urtpe-cycle` commits and pushes the emission (`data/`, `viewer/` and the tracked TSVs) to `main`, with no review step. This reverses U-D2 ("generate and stop") for the emission. The user chose to carry it out as a new OpenSpec change, A5, and not to amend A4. A5 opens only on the user's word, after task 7.5 of A4 (the first observed scheduled runs) and after A4 is archived. Nothing in the cycle commits the emission today. A5 must modify the A4 requirement that the coordinator's own use of git is read-only, and it must carry every scenario of that requirement. Open design points, none decided: a path-limited commit of the emission paths only, so another session's staged file is never swept in; a commit only after the tests and the viewer smoke run pass; a verified push; about 23 MB of diff per ingest, which grows the repository; whether the user wants one more check before the push, such as a limit on a drop in record count; how to roll back a bad emission that is already served; and one consistent publication of the emission and the four generated pages, which also removes the A4 risk of pages that describe data the viewer does not serve yet.
+
+**A5 implementation (2026-11-25; openspec `a5-cycle-emission-publication`, opened at the user's word that day).** The seven open design points above are decided in its `design.md`:
+
+| Point | Decision |
+|---|---|
+| Path-limited commit | yes. A new child script, `scripts/publish_emission.py`, names its nine paths on the commit command (the five tracked `data/` files, `viewer/projects.data.js`, `viewer/index.html`, `viewer/dashboard.html`, `openspec/config.yaml`). |
+| Commit only after tests and smoke | yes. It runs after the hash is recorded finished, so after both. |
+| Verified push | yes. The remote is asked whether it holds the commit; `GIT_TERMINAL_PROMPT=0`; 120 s limits. |
+| About 23 MB per ingest | accepted. No pruning and no LFS: both would break the `file://` viewer and the deploy check. |
+| One more check before the push | **a record-count drop only.** A payload below the committed record count stops the publication. Equal and higher proceed. The trajectory so far only grows (1,444, 1,448, 1,450). A project-count guard was rejected: projects can shrink when families merge. |
+| Rollback of a served emission | a person runs `git revert` on its commit. The cycle never rewrites history and never ingests a finished hash again. |
+| One consistent publication | the emission publisher runs first, the pages publisher second. These are **two pushes and two Pages builds**, not one: between them the site may show the new data with the old pages, and if the second child fails the lag stays until a retry (`check_deploy.py` reports it stale; the record names the failed stage). The pages never describe data the viewer does not serve. |
+
+Three decisions were not on the board's list. (1) The publisher is a **child script**, not code in the coordinator: the coordinator's own git use stays read-only, and a failed publication is `publish_failed`, never `stopped`, because the hash is already finished. (2) `viewer/dashboard.html` joins the dirty-tree gate's owned paths. The ingest rewrites it and the unattended commit takes it, but the gate did not watch it. (3) `post_ingest_check.py` no longer stops on the config count sentence that its own generation step updates. That ordering bug caused the 2026-11-25 first stop (task 7.5b of A4). The check after generation stays strict.
+
+**What A5 does not promise.** It removes the review of the 23 MB emission. It does not make a gazette run unattended end to end. The pinned populations (the national-badge and joined-node counters) still stop the cycle at `tests` when they drift, and a person re-measures them. Measured rate: **one observation, one stop.** The 2026-11-19 gazette is the only one ingested since all the pins existed, and it moved two judgment pins and the doc-sync pins. Other pin changes came from non-gazette events (the 2026-11-15 membership work, the 2026-11-20 city refresh). The rate is unmeasured. Task 4.2 of A5 (the first new-gazette cycle) will measure it. **Archive waits for that gazette, about a week out.** A5 is not archived, and no cycle was hand-run to tick 4.2.
+
+**Gazette 2026-11-12 is ingested (read 2026-11-22).** Commit `a17a880` (2026-11-18 22:56)
+recovered its 4 truncated records and gave 1,448 records and 676 projects. The `ingested: false`
+field in `poll_log.jsonl` was true when the poller archived the PDF (2026-11-18 20:31). Nothing
+updates it afterwards. A coordinator must not read that field as the present state (U3). Not
+read: `index.jsonl`.
+
+### U1 — one deterministic cycle, not polling inside ingestion
+
+**The gap.** `poll_gazette.py` detects a new PDF by content hash. Normal `--links` discovery
+returns an existing cache without re-querying the city (`urtpe/links.py:618`). The refresh
+changes the cache, not the Viewer payload. Three successful commands can therefore leave
+three different layers current at different times.
+
+**Proposed full cycle:**
+
+1. Run `python scripts/poll_gazette.py`.
+2. Run `python scripts/poll_p168.py`.
+3. Detect a newly archived PDF by content hash and archive entry, not by timestamp or mtime.
+4. Ingest the archived PDF with `python -m urtpe.cli <archived.pdf> -o data --viewer viewer
+   --links --recover-truncated`.
+5. Run `python scripts/refresh_awaiting_caches.py` after a successful ingest when its
+   offline selector finds candidates.
+6. Rebuild with `python -m urtpe.cli --from-js viewer/projects.data.js -o data --viewer
+   viewer --links`.
+7. Run `python scripts/post_ingest_check.py`.
+8. Run `python -m pytest` and `node scripts/viewer_smoke.js`.
+9. Review the result, commit only the owned paths and push `main` only if publication was
+   approved for that cycle.
+10. Verify the remote commit and run `python scripts/check_deploy.py` after the Pages build.
+
+The cycle coordinator calls the existing commands. It does not move scheduling into
+`urtpe.cli`, the pollers, or `post_ingest_check.py`. A 168-list change alone does not trigger
+PDF ingestion. The separate city-only cadence remains undecided (U7).
+
+**Form: OpenSpec change.** `openspec/specs/gazette-cadence/spec.md` currently requires an
+unattended check never to initiate ingestion. The coordinator may initiate a later gated
+act, but the specification must say when that act is authorized and what evidence gates it.
+This is not a scheduler-only fix.
+
+### U2 — acquisition, cache state, emission and publication stay separate
+
+| Layer | Owner of the write | What success proves | What it does not prove |
+|---|---|---|---|
+| Archive | poller | the hash-identified PDF or 168 snapshot is held | the PDF was ingested |
+| City cache | targeted refresh | selected city replies were merged and reported | the Viewer contains the result |
+| Emission | CLI ingest/rebuild | the graph and payload were written | the city reply was current or the case join was correct |
+| Reports | `post_ingest_check.py` | checks passed and dependent artifacts regenerated | anything was committed or deployed |
+| Deployment | explicit publication step | `origin/main` holds the commit and served bytes match it | unresolved source semantics were reviewed |
+| National sweep (added 2026-11-22; this row describes the state before A8) | `urtpe-nightly-sweep`, unattended | a probed candidate was merged into the cache and the no-match ledger | that the crawl held the lock, or that its own rebuild of `viewer/projects.data.js` was accepted, checked or even run |
+
+The sweep is a second emitter of the Viewer payload. It rebuilds through `python -m urtpe.cli
+--from-js viewer/projects.data.js -o data --viewer viewer --links` after any run that processes
+a candidate (`scripts/fetch_remaining_national_portal.py:568-602`, `:748`). No
+`post_ingest_check.py` follows it. U4 assumes a check follows every emission. This is a gap
+(U9).
+
+The selected refresh population is evidence-limited. It includes a payload project with an
+anchor search key when a cached case has an application date but no approval date. Terminal,
+superseded and `無` cases do not qualify. The 101 selections were not a count of stale caches,
+changed projects, or every project that might hold an undiscovered case. See
+`scripts/refresh_awaiting_caches.py:39` and `urtpe/links.py:2354`.
+
+A completely missing case cannot itself trigger this selector. The 木柵623 project qualified
+through existing pending cases; the refresh then found `10804122`. Gen-1 discovery coverage
+is not closed by running this refresh every week.
+
+**Form: fix only** to document these boundaries or add a machine-readable refresh candidate
+count to an existing report. **Form: OpenSpec change** to widen discovery, change case
+membership or claim citywide freshness.
+
+### U3 — make the small safety gaps executable before scheduling
+
+| Gap | Current evidence | Required boundary | Form |
+|---|---|---|---|
+| Structured gazette result | `poll_gazette.py` prints text; `poll_p168.py` has `--json` | preserve the poller contract; read the archive index for gazette id, SHA-256 and verified path | **fix only** adapter/tests |
+| Refresh lock | `refresh_awaiting_caches.py` warns about concurrent writers but takes no lock | acquire `SingleWriterLock` over the `data` tree, as `scripts/refresh_second_id_source.py:96` does; report `LockHeld` and write nothing | **fix only** existing safety contract |
+| Lock on the other cache writers (proposed 2026-11-22) | `urtpe/cli.py:567` takes `SingleWriterLock` over `data`. A search of `urtpe/` and `scripts/` found 15 files that mention it: 9 scripts, 4 tests and 2 modules (`urtpe/cli.py`, `urtpe/lock.py`). `fetch_remaining_national_portal.py`, `refresh_whole_corpus.py` and `refresh_awaiting_caches.py` are not among them. Not checked: whether any of them reaches the lock through another module. | the sweep must not write `data/.link_cache/` while another holder has the lock. It reports `LockHeld` and writes nothing except its own run-log line. This is A8. `refresh_whole_corpus.py` stays outside A8 and U-D9 | **fix only** (A8) |
+| Candidate-only refresh | `select_candidates()` is offline; 96 cases still awaiting does not mean 96 defects | select first; skip network and cache writes when no candidates exist | **fix only** if kept inside existing command semantics |
+| Processed hash | the archive records acquisition, not successful full-cycle publication | an idempotency record names the PDF hash and reached stage; it does not replace archive history | **OpenSpec change** with U1 |
+
+The coordinator must not parse a recno, current payload counts, or `new_gazette` text as
+proof that an archived PDF is ready for ingestion. It must use the archived path and verify
+its content against the archive entry. A previously processed hash must not be ingested again
+merely because a later run started.
+
+The processed-cycle state is operational state, not domain identity. It must not use recno
+or `project_id` as the PDF key. A failed cycle remains resumable, but no retry may cross a
+CLI refusal. Recovery starts with diagnosis of the recorded failed stage.
+
+### U4 — failure stops the cycle before publication
+
+**Required behavior:**
+
+- Stop immediately on a failed check or command refusal.
+- Never use `--allow-reconcile-block` or `--no-archive` to pass a refusal.
+- Keep the single-writer lock around cache mutation.
+- Publish no output from a failed cycle.
+- Leave the previously deployed Viewer untouched after a pre-commit failure.
+- Record the PDF hash, command, exit code, failed stage and observation time.
+- Do not call an unchanged payload proof that no city case changed.
+- Do not treat `post_ingest_check.py` as proof that a case-id binding is semantically right.
+
+A push failure differs from a generation failure. It can leave a local commit ahead of
+`origin/main`. The coordinator must report that state rather than discard the commit or
+claim deployment. `check_deploy.py` distinguishes fresh, stale and missing served artifacts.
+A failed deployment check must not trigger a new ingest or a payload rewrite.
+
+**Not measured:** whether a Pages build can remain green while one or more served artifacts
+still lag. `check_deploy.py` currently returns 1 for that state. A bounded deployment wait
+needs its own exit contract; it must not turn a failed ingest into a retryable condition.
+
+**Form: OpenSpec change** for cycle states and unattended retry policy. **Fix only** for
+structured logs and preservation of the existing refusal behavior.
+
+### U5 — publication needs an explicit mode and one report owner
+
+| Option | Behavior | Consequence |
+|---|---|---|
+| **A — generate and stop** | run acquisition through verification; write no git commit or push | safest first automation; an operator reviews and publishes |
+| **B — publish after all gates pass** | path-limited commit, verified push, Pages build and `check_deploy.py` | removes manual work; requires an explicit standing publication decision |
+| C — agent chooses repairs and publishes | model judgment can change the cycle | **rejected**; non-deterministic and outside the bounded repair contract |
+
+`publish_release_diff.py` regenerates, commits and pushes only `docs/release-diff.html`.
+`post_ingest_check.py` also regenerates that report. Running both publishers in one cycle
+can produce two commits with different timestamps and two Pages builds for unrelated payload
+states. Path-limited commits protect unrelated work; they do not merge concurrent commits to
+the same report.
+
+A full-cycle run must therefore have one publication owner. The scheduled report-only path
+must not commit the same report concurrently. A report-only run outside a full cycle keeps
+its existing narrow scope. The solution must state whether the full cycle suppresses,
+serializes or supersedes the report-only action. A simple flag that silently disables the
+third scheduled action is not enough.
+
+A path-limited commit includes only the cycle's declared paths. It must also protect against
+concurrent payload writers and same-path report changes. The commit must contain a coherent
+checked state, not files assembled from two different runs. A later successful push does not
+repair an earlier failed payload check.
+
+**Form: OpenSpec change** for automatic commit/push and shared report ownership.
+**Recommendation: A first; B only after an explicit user decision and failure drills.** No
+automatic commit, push or deployment is authorized by this board.
+
+### U6 — validation must cover the cycle, not only its commands
+
+The current commands already supply most gates. The coordinator must preserve their order
+and add cycle-level proofs:
+
+1. An unchanged PDF performs no ingest and creates no payload commit.
+2. A newly archived, hash-verified PDF reaches ingest exactly once.
+3. A refresh with no candidates performs no network calls or cache writes.
+4. A `LockHeld` result stops before any cache write.
+5. CLI exit 2, 3, 4 or 5 stops without bypass flags or publication.
+6. A failed refresh does not get hidden by a later successful rebuild.
+7. A rebuild preserves the recno partition and the payload's project ids.
+8. Generated reports describe the same payload revision that the Viewer carries.
+9. The commit excludes unrelated staged and modified paths.
+10. A push or deployment failure is reported separately from an ingest failure.
+11. Rerunning a completed PDF cycle does not ingest the same PDF again.
+12. A new PDF after a failed cycle cannot make the failed stage look successful.
+
+Test doubles simulate network, CLI refusals, locks and git results. The offline suite must
+stay offline. One read-only live smoke run can exercise a temporary archive and output tree.
+It must not mutate the real cache, repository or deployed site.
+
+**Form: OpenSpec change** with U1 and U5; test-first tasks precede implementation.
+
+### U7 — a city-platform change can need a different trigger
+
+The PDF cadence and city-platform cadence are independent. A pending case can gain approval
+before the next PDF publication. The 2026-11-19 refresh selected 101 projects and found
+changes that ordinary cached discovery would not fetch.
+
+A city-only scheduled refresh could run more often than PDF ingestion. It would still need
+the candidate selector, single-writer lock, rebuild, checks and publication policy. It must
+not re-read or rewrite the four PDF-derived layers as though a new gazette had arrived. The
+last rebuild left `raw.tsv`, `clean.tsv`, `merged.tsv` and `review_report.txt` unchanged.
+
+**Options:**
+
+| Option | Trigger | Limit |
+|---|---|---|
+| **A** | full refresh/rebuild only after successful PDF ingest | simple; pending city approvals wait for the next PDF |
+| **B** | PDF cycle plus a less frequent city-only cycle | fresher statuses; needs its own state, cadence and publication decision |
+| C | full city discovery for every project on every poll | broad and costly; changes cache semantics and is not justified by this measurement |
+
+**Form: OpenSpec change** for a city-only cadence. **Recommendation: decide it separately
+from the PDF coordinator.** The 168-list poller remains an archived programme snapshot; its
+change hash is not a complete pending-case change detector.
+
+### U8 — optional agent expansion belongs after deterministic failure logs
+
+**The question:** should an agent participate in periodic ingestion?
+
+**Recommendation: no agent in the normal path.** Poll, ingest, refresh, rebuild, verify and
+publish have fixed commands and success conditions. An agent must not decide whether a
+refusal is safe to bypass, infer missing data, edit the cache or emitted payload directly,
+or publish its own repair.
+
+An optional diagnostic agent can start only after the deterministic coordinator stops. It
+can classify the failed stage, compare the archived PDF, cache, payload and saved city reply,
+and propose an existing bounded repair or a code change. It must identify records by land
+core and approval date, not recno alone.
+
+| Agent permission | Recommendation |
+|---|---|
+| Read saved logs and source evidence | allowed in a future diagnostic mode |
+| Classify a failure and draft an incident report | allowed; not verification |
+| Propose an existing bounded repair | allowed; deterministic checks still decide the result |
+| Edit production cache or emitted payload | forbidden |
+| Add a case id, date or parcel by inference | forbidden |
+| Select `--allow-reconcile-block` or `--no-archive` | forbidden |
+| Commit, push or publish autonomously | forbidden |
+| Replace the coordinator's control flow | forbidden |
+
+Useful triggers are a changed PDF table structure, a repeated case-name mismatch, or a
+missing case outside the refresh selector's evidence. A routine pending approval needs no
+model judgment.
+
+**Form: fix only** to preserve structured failure bundles for manual diagnosis.
+**Form: OpenSpec change** for any agent invocation, tool permissions or repair handoff.
+Add this only if failure triage becomes frequent; it is not a prerequisite for U1–U6.
+
+### U9 — the nightly sweep is an unattended writer, and the clock is not a lock (added 2026-11-22; fixed by A8, `2e37855`)
+
+**What exists.** The task `urtpe-nightly-sweep` starts daily at 02:00 and runs
+`scripts/fetch_remaining_national_portal.py --deadline 05:00`. This session registered it on
+2026-11-18 at the user's request. It is outside the Order table. The task XML holds no
+registration date. The first trigger boundary is 2026-11-18 02:00.
+
+**Measured 2026-11-22** (Windows Task Scheduler, the XML of both tasks, the script, `urtpe/cli.py`):
+
+| Fact | Evidence |
+|---|---|
+| Runs: 11-19, 11-20, 11-22 at 02:00, each exit 0 | `schtasks /query /v` (11-19, 11-20 read earlier; 11-22 read today). The 11-21 run was not read. |
+| Only the 11-19 run processed a candidate (1 probe; ledger 73 → 74) | `no_match_ledger.json` last write 11-19 02:01:35. `regen_log.txt` last write 11-19 02:01:46. Both are unchanged on 11-22. |
+| A run with no candidate returns before the rebuild and writes nothing | `fetch_remaining_national_portal.py:653-655` |
+| A run with any processed candidate rebuilds the payload, match or not | `:746-748`. The 11-19 log shows 676 projects and 1,448 records. |
+| The crawl holds no lock. Its child `urtpe.cli` takes `SingleWriterLock` over `data` | `urtpe/cli.py:567`. The sweep's own code has no lock call (search, 2026-11-22). |
+| The result of the rebuild does not reach the exit code | `:748` ignores `regenerate_viewer()` and `:750` returns 0 |
+| The task keeps no stdout or stderr | task XML has no redirect. Evidence of a run: file times, the ledger and `regen_log.txt` |
+| The task needs the user logged on, the machine awake and on AC power | `InteractiveToken`, `DisallowStartIfOnBatteries`. No wake setting. Not tested. |
+| The 2026-11-14 probes leave the 14-day window about 2026-11-28 | `no_match_ledger.json` TTL. The first real crawl then runs up to 3 hours. |
+
+**Why the clock is not the guarantee.** Other sessions edit this repository near 02:00. The
+payload was rewritten at 2026-11-20 01:55 and the report at 02:06. Commit `6b97a83`
+(2026-11-20 03:17) holds both. The sweep that night exited at once. On a night with
+candidates, that rebuild would have overlapped the crawl.
+
+**Proposed fix (A8, fix only).**
+
+1. Take `SingleWriterLock` over `data` before the first cache write. On `LockHeld`, write
+   nothing except its own run-log line, and exit non-zero.
+2. Release it before `regenerate_viewer()`. The child takes the same lock; a held parent lock
+   makes the child exit 5. This is a design inference. It is not measured.
+3. Skip the rebuild when the run updated no project.
+4. Return a non-zero exit when the rebuild fails.
+5. Write one line per run (start, candidates, updated, rebuild result) to a log file.
+
+**Not measured:** whether the 11-19 rewrite changed any byte of `viewer/projects.data.js`. A
+clean `git status` does not show it, because commits `d9d9eec` (11-19) and `6b97a83` (11-20)
+both touched the file after the run. Not measured either: any real crawl, since no candidate
+has aged out yet.
+
+**A8 result (2026-11-22, committed as `2e37855` and pushed to `main`).** All five points are in `scripts/fetch_remaining_national_portal.py`.
+The crawl lives in `_sweep()`. `main()` takes the lock, calls `_sweep()`, releases the lock,
+then rebuilds only if `updated > 0`. Exit codes: 0 ok, 1 rebuild failed, 2 bad `--deadline`,
+5 lock held. One line per run goes to `data/.link_cache/sweep_runs.jsonl`. The new tests are in
+`tests/test_sweep_lock.py` (17 cases, written before the fix; the first run errored on the
+missing `LOCK_ROOT`, and no single assertion was seen failing on its own. Two cases also pass
+on the old code). The scheduled task runs the script from the working tree. The committed
+code runs at the next 02:00 (2026-11-23); no real run has used it yet. `Last Result` can now be 1 (rebuild failed) or 5 (lock held): read
+`sweep_runs.jsonl`, not `Last Result` alone. The full suite reported
+1,511 passed, 1 skipped, 4 xfailed. A real dry run of the script exited 0, left no lock file
+and wrote no ledger or payload.
+
+**Not measured after A8:** the live child. The tests replace `regenerate_viewer()`. That the
+child `urtpe.cli` exits 5 against a parent that holds the lock follows from `urtpe/cli.py:567`
+and `tests/test_lock.py:124`. No test starts the real child. No real crawl has run, because
+no candidate has aged out.
+
+**Found while doing A8, not changed:** `scripts/run_sweep_until.py` sets `DEADLINE_HOUR` and
+`DEADLINE_MINUTE` on the sweep module. Nothing reads those names any more, and it clears
+`sys.argv`, so the wrapper runs with the default `06:30` stop. It was already so before A8.
+The docstring of the sweep still names `06:30` in its first behaviour list.
+
+**Form: fix only** (A8). Moving the sweep into the A4 coordinator is a separate question
+(U-D8).
+
+### U10 — a productive sweep leaves the payload uncommitted, and the next gazette stops on it (added 2026-11-29)
+
+Two measured nights made this visible. On 2026-11-28 00:30 the sweep updated 13 project
+caches and rebuilt the payload (`sweep_runs.jsonl`, `status: ok, updated: 13, rebuild: ok`);
+on 2026-11-29 00:30 it updated 10 and rebuilt again (`updated: 10, rebuild: ok`). Each
+rebuild runs `urtpe.cli --from-js`, which rewrites `data/projects.json` and
+`viewer/projects.data.js` (both tracked, both in `urtpe.cycle.OWNED_PATHS` — read from
+`urtpe/cycle.py` on 2026-11-29). `git status` after the 11-29 night shows both files
+modified and uncommitted.
+
+The failure mode: `dirty_decision` (`urtpe/cycle.py:302`) refuses a cycle run only when a
+new gazette is ready AND an owned path is dirty. Quiet mornings hide the state — the cycle
+runs detection, exits 0, and never reaches the dirty check (this is why the 11-26 to 11-29
+runs at 04:00 all recorded `nothing_new`, exit 0, with the tree dirty since the night of
+11-28). The first night a gazette arrives, the cycle stops with `dirty_tree`, exit 6, and a
+person must commit two files by hand before any ingest runs. This is the 2026-11-25 shape
+(the uncommitted coordinator edits of another session), but with a new cause: the sweep's
+own deliberate rebuild.
+
+**Why A8 and A5 did not cover it.** A8 (committed `2e37855`) is a locking fix: take the
+lock, release it before the rebuild, skip a rebuild with no update, report a failed
+rebuild, log one line. Publication was never in its five points, and the user's word of
+2026-11-22 was "start A8, keep the sweep running" — not "let the sweep publish". A5
+(2026-11-23) ties `publish_emission.py` to a finished gazette ingest, and its refusal
+logic (a record count lower than the committed payload names a defect) presupposes a new
+gazette. Neither omission is a defect inside its own scope; the unowned case sits between
+them. Until 11-28 no sweep night had updated a project, so the interaction had never run.
+
+**Recommendation (A9), built from the single-publisher principle rather than against it.**
+The sweep does not gain a publisher of its own. After a rebuild with updates, the sweep
+calls the existing `scripts/publish_emission.py`, which already owns the nine emission
+paths, already commits path-limited, already pushes and verifies against the remote, and
+already refuses on a dirty `urtpe/` or `scripts/` file. Two adaptations, both
+investigated 2026-11-29:
+
+1. **A trigger.** The publisher today has no mode for "publish what the sweep produced".
+   Add `--sweep-triggered` (name to settle in the change): the publisher skips the
+   record-count drop rule (a sweep never changes the record count) but keeps every other
+   refusal — dirty owned paths, unreadable count, the 120 s no-prompt git limits, the
+   remote verification. Its own no-op guard still applies: if the payload is already
+   committed (a quiet sweep night, or a night where the rebuild wrote identical bytes),
+   nothing is committed and exit 0.
+2. **A strictness for the sweep specifically.** The sweep's rebuild is a candidate for a
+   second `--dry-run`-first step: with `--sweep-triggered --dry-run` the publisher
+   reports what it would commit (the byte diff, the record and project counts). The
+   04:00 `urtpe-cycle` log then reads `publish_failed`, never a silent drop, if the
+   sweep's publisher failed.
+
+**What the sweep does NOT gain.** No second publisher process, no new ownership of
+`release-diff.html` (the cycle keeps that), no write to any path outside the nine. The
+sweep's only change is one child call after `regenerate_viewer()` returns true. `run_cycle`
+is untouched: a `nothing_new` morning with a clean tree stays exit 0, and the sweep's own
+`dirty_tree` risk disappears because the sweep commits its own product before morning.
+
+**Priority P1** because the stop is unattended and blocks the entire PDF cycle: the next
+gazette will sit in the archive un-ingested until a person notices the cycle log. The
+measured exposure window is already open — the tree has been dirty since the 11-28 night.
+Steps: read 5b in the order table. It depends on A4, A5 and A8 only because
+`publish_emission.py` and `OWNED_PATHS` live in the A4/A5 code; no functional wait.
+
+### U10 decision
+
+| # | Question | Recommendation | Status |
+|---|---|---|---|
+| U-D10 | After a productive sweep night, who publishes the two rebuilt payload files? | the sweep hands them to `publish_emission.py` under a new `--sweep-triggered` mode; one publisher, no new owner | **proposed 2026-11-29; open** |
+
+**Alternative rejected.** Let the sweep commit directly with `git add`+`git commit` on its
+own. Rejected: it recreates the 2026-08-24 shape — two unattended writers of the tracked
+payload, each deciding what is correct. A9 keeps one committer (`publish_emission.py`)
+with one set of refusals.
+
+**Interim manual step until A9 lands.** After any night whose `sweep_runs.jsonl` line
+reads `rebuild: ok`, run by hand: `git add data/projects.json viewer/projects.data.js &&
+git commit -m "data: payload from the nightly sweep (<date>)" && git push`. This is a
+person's step, not automation, and it closes the dirty-tree window the same morning.
+
+### Automation items A1–A9
+
+| Item | Subject | Priority | Form | Depends on | Status |
+|---|---|---|---|---|---|
+| A9 | U10 — the sweep publishes its rebuilt payload through `publish_emission.py --sweep-triggered`; the interim hand commit closes the window tonight | **P1** | OpenSpec change | A4, A5, A8 | **proposed 2026-11-29; open, waits for the user's word** |
+
+| Step | Item | Priority | Form | Depends on | Notes |
+|---|---|---|---|---|---|
+| A1 | U3 — refresh takes the single-writer lock over `data` | **P1** | **fix only** | — | existing safety contract; test `LockHeld` before the first write. **Done 2026-11-22; committed as `efc5c32`.** See "A1 to A3 result". |
+| A2 | U3 — offline candidate-only fast path | **P1** | **fix only** | A1 | no candidates means no network and no rebuild. **Done 2026-11-22; committed as `efc5c32`.** |
+| A3 | U3/U4 — structured poll adapter and failure logs | **P1** | **fix only** | — | no change to acquisition or refusal semantics. **Done 2026-11-22; committed as `28e146a`.** |
+| A4 | U1/U3/U4/U6 — deterministic PDF-cycle coordinator | **P1** | **OpenSpec change** | A1–A3 | amend `gazette-cadence`; hash idempotency and failure drills required. **Implemented 2026-11-23** (openspec `a4-pdf-cycle-coordinator`: coordinator `c09eabe`, status page `cb8e6b2`, publisher `fd2a0b5` and `095bd73`; scheduler edited the same day). The first scheduled runs ran on 2026-11-24 and were quiet: the cycle at 04:00 read `nothing_new` (exit 0), the sweep at 00:30 read `no_candidates` (exit 0); nothing was written outside the records (task 7.5, first half). The first new gazette (2026-11-19) arrived on 2026-11-25: the cycle stopped by design with exit 6 `dirty_tree` — the uncommitted code it named was the 6.24 change itself, committed as `070bed0` that morning — and the gazette waited for the next scheduled run. It was then hand-started the same afternoon (7.5b, observed 2026-11-25): the cycle finished, published `3ed2f53` and pushed it. **Archived 2026-11-25** as `2026-11-25-a4-pdf-cycle-coordinator` (`dc98636`). |
+| A5 | U5 — report ownership and publication mode | **P1** | **OpenSpec change** | A4; explicit user decision for automatic publication | start with generate-and-stop; one writer for `release-diff.html`. **Shrinks 2026-11-23:** the cycle publishes the four generated pages, so A5 now covers only committing and pushing the emission. **Decided 2026-11-23:** the cycle will commit and push the emission to `main` by itself after every gate passed (U-D2 reversed for the emission). A5 opens as a new change after A4 is archived, on the user's word. **Opened 2026-11-25** as `a5-cycle-emission-publication`, and implemented the same day: see "A5 implementation". The change is not archived. |
+| A6 | U7 — independent city-only cadence | **P2** | **OpenSpec change** | A4; separate cadence decision | not triggered by a 168 hash alone |
+| A7 | U8 — optional read-only diagnostic agent | **P3** | **OpenSpec change** | A4–A6 and measured triage need | never in the normal ingest or publication path |
+| A8 | U9 — the nightly sweep takes the lock, releases it before its rebuild, skips a rebuild with no update, reports a failed rebuild | **P1** | **fix only** | — | **started at the user's word 2026-11-22; written, tests green, committed as `2e37855` and pushed to `main`.** It landed before the 2026-11-28 limit. It does not widen A1. See "A8 result" in U9. |
+
+A1–A3 can land independently without opening a periodic ingest change. They do not authorize
+A4. A4 without A5 can generate and verify but cannot publish. A5 decides who may commit and
+push. A6 and A7 are separate expansions, not hidden parts of the PDF-cycle implementation.
+
+**A1 to A3 result (2026-11-22; A1 and A2 in `efc5c32`, A3 in `28e146a`; not pushed).** The user said "proceed A1~A3 fix".
+
+- **A1.** `scripts/refresh_awaiting_caches.py` takes `SingleWriterLock` over the parent of the
+  cache directory (`data/` for the default). On `LockHeld` it exits 5 and writes nothing. It
+  releases the lock in `finally`, also when a refresh raises. `--dry-run` writes nothing and
+  takes no lock. Checked on the real tree: a run against a lock held by another process
+  exited 5 and left no lock file.
+- **A2.** The script selects the candidates first, offline, with no lock. A run with no
+  candidate takes no lock and exits 0. Otherwise it takes the lock and selects again, because
+  another writer may have changed the cache in between. "No candidate, no network" already held
+  before A2. What is new is the order, the missing lock on a no-op run, and the second
+  selection. The script still has no rebuild step, so there was none to skip.
+- **A3.** `poll_gazette.py --json` prints the status, the gazette id, the SHA-256, the archived
+  path and `verified`, which comes from `assert_matches_entry`. `verified` is `null` when there
+  is no gazette to check, and `false` with a reason when the file no longer matches the index.
+  `Poller.record_failure()` records an exception that `poll()` does not catch. Before, such an
+  exception escaped as a traceback with no row in `poll_log.jsonl`. `poll_p168.py --json` now
+  has a `status` word (`first_seen`, `changed`, `unchanged`, `failed`) and keeps its old keys. A
+  failed check prints a `failed` object, appends a `failed` row to `p168_log.jsonl`, and keeps
+  `p168_state.json`. The default text output and the exit codes did not change; a golden test
+  pins the gazette text.
+- **Tests.** `tests/test_refresh_awaiting_lock.py` (10 cases) and `tests/test_poll_adapter.py`
+  (20 cases), written before the code. Before the fix, 3 of the 10 and 15 of the 20 failed. Of
+  those 15, 8 failed on a missing interface (`--json`, `record_failure`) and 7 on behaviour.
+  The rest pin behaviour that already held.
+- **Not measured.** No real gazette download ran with the new code: a live `--dry-run --json`
+  of both pollers worked and wrote nothing. `refresh_whole_corpus.py` took no lock when A1 to A3 were written; see the last bullet. No
+  coordinator reads these results yet (A4).
+- **The task runs the working tree.** `urtpe-poll` starts both pollers from the working tree
+  on 2026-11-29 at 05:10. Whatever the tree holds then is what runs.
+- **Whole-corpus refresh lock (2026-11-23).** `scripts/refresh_whole_corpus.py` took no lock,
+  although its docstring and design D1 of the archived change `refresh-whole-corpus` say each
+  slice does. It now takes `SingleWriterLock` over `data/` once per slice and gives it back
+  after the slice and its checkpoint, so the sweep or a rebuild can run in the gaps. On
+  `LockHeld` it exits 5, and the checkpoint keeps the finished slices. `--dry-run` and a run
+  with no slice left take no lock. 11 tests in `tests/test_refresh_whole_corpus_lock.py`; 7
+  failed before the change, on behaviour. The U3 row above, written on 2026-11-22, lists this
+  script as not taking the lock. That was true then. The script stays unscheduled (U-D9).
+
+### Automation decisions
+
+U-D1 to U-D5 are in the "Decisions to make" table at the top of this board. All five were ratified on 2026-11-22. U-D6 to U-D9 sit in the same table and are open.
+
+**If Part III goes ahead.** The district tables add a second lane to this cycle. See O9. Part I
+stays correct for the approved lane and is not rewritten.
+

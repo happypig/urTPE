@@ -1,0 +1,530 @@
+# Optimization board — Part III: gen-2 viewer, plus appendix, corrections and provenance
+
+> Part of the optimization board. The order table, the decisions table, Part II and
+> Part IV are in `optimization.md`. Item ids (U, A, M, D, O, N) are unchanged.
+
+## Part III — Gen-2 viewer: one `project_uid` for applications and approvals (O1–O9)
+
+Eleven items. O1–O7 explore whether the current Viewer interface can be reused for a
+generation-2 Viewer that holds district-page applications and gazette approvals under one
+stable `project_uid`. O8 and O9 were added on 2026-11-20 from the design discussion. O10 and
+O11 were added on 2026-11-21 at the user's request. They are proposals, and each one says
+what was measured. Priority P3: it adds a source and an identity layer, and it waits for
+Part II. Everything below was measured offline unless it says it made requests. The
+2026-11-20 re-measurements read three live case headers (3 requests, read-only).
+
+### O1 — one `project_uid` for applications and approval records
+
+**The question.** Can one Viewer show an application from the district pages and an
+approval from the gazette as entries of the same project history?
+
+**Measurement.** No repository code assigns a stable unit id across the two sources. The
+Viewer keys on `project_id` (the slug of the latest approval's land core), and every node
+carries `recno`. District-page rows carry neither. They carry `case_id`, `case_name`,
+`district`, `place`, `implementer` and a status.
+
+The Viewer holds three ids that the district tables do not: `11510011`, `11510014` and
+`11510015`. They are not extra projects. They are the 松山 cases' own ids (O2).
+
+| Identifier | Meaning | Stable? | Safe as a durable key? |
+|---|---|---|---|
+| `project_uid` | Stable id of one renewal unit | yes, if assigned by evidence | **yes** |
+| `project_id` | Slug of the latest approval's land core | churns (~11% of families moved) | no |
+| `case_id` | Taipei portal lookup key per application | four printed ids conflict (O2) | no |
+| `recno` | Gazette row coordinate within one PDF | not assigned to district rows | no |
+
+**Proposed form.** Each pending application and each approval record points to one
+`project_uid`. One unit can hold several applications. A later `project_id` change never
+moves the UID. The assignment lives in an append-only ledger, so a wrong match can be split
+or merged later.
+
+**Recommendation: build gen-2 on a new identity layer.** Do not reuse `project_id` or
+`case_id` as the durable unit key.
+
+### O2 — `case_id` is an application key, not a project key
+
+**The question.** Can the Viewer's `links.taipei` set stay as it is under one `project_uid`?
+
+**Measurement.** Four ids print two cases each on the district pages. The live header of
+the printed id names only one of the two. For three of the four, the other id is known.
+The Viewer holds `11510011`, `11510014` and `11510015` on the 松山 projects. On 2026-11-20
+their live headers named the same 松山 cases whose rows the district tables print under
+`11509011`, `11509014` and `11509015`. The case header answers under a different id than
+the one the district table prints. This board does not say why.
+
+| Printed `case_id` | Row A | Row B | Header of the printed id names | The id of Row B |
+|---|---|---|---|---|
+| `11509011` | 大同區 大同段一小段393地號等19筆 (品陽建設) | 松山區 敦化段二小段449-12地號28筆(原25筆) (金朋建設) | Row A | `11510011`; header application date 2026/08/31 |
+| `11509014` | 大同區 圓環段一小段184地號等30筆 (柏合投資) | 松山區 寶清段二小段353-2地號等21筆 (A基地) (北碁建設) | Row A | `11510014`; header application date 2026/10/08 |
+| `11509015` | 中正區 臨沂段一小段357地號等16筆 (璞永建設) | 松山區 寶清段二小段353-2地號等21筆 (B基地) (北碁建設) | Row A | `11510015`; header application date 2026/10/08 |
+| `11510016` | 信義區 信義段二小段133地號等12筆 (友座建設) | 大安區 仁愛段五小段480地號等2筆(原1筆) (合作金庫資產管理) | Row B (大安) | not established for the 信義 row |
+
+The headers of `11510014` and `11510015` carry the same case name, with no A基地 or B基地
+suffix, so the headers do not tell the two apart. The pairing comes from the Viewer's
+`candidate_names`: `11510014` is named `…(A基地及道路用地)` and `11510015` is named
+`…(B基地)`. The district rows carry `(A基地)` and `(B基地)`. For `11510015` the names are
+exactly equal. For `11510014` they differ by the suffix `及道路用地`. The Viewer holds both
+ids on one project, `松山區-寶清段二小段-353-2地號等21筆`.
+
+**Proposed form.** Each application keeps its own `application_id` and `case_id`.
+`case_id` links to `r_progress_detail.aspx?case_id=<id>` for status. `project_uid` groups
+applications by unit evidence, not by `case_id`. The four conflicts stay flagged. The
+evidence above supports the three 11510xxx ids; this board corrects no id by inference.
+
+**Recommendation: treat `case_id` as one application's portal key.** One project can hold
+several `case_id` values. Do not group pending applications by `case_id` alone.
+
+### O3 — meeting-label records cannot join projects
+
+**The question.** Do the three `審議會` rows count as pending cases?
+
+**Measurement.** All three sit in 大安區. Their headers repeat the label. They are not case
+names, and no land core parses from them.
+
+| `case_id` | 案名 | District status | Header status | Note |
+|---|---|---|---|---|
+| `11011301` | `516次審議會` | 事業計畫階段─業經幹事會審查 | same | no applicant, location or date |
+| `11011021` | `511次審議會` | 事業計畫階段─業申請審議會審議 | same | same |
+| `11010261` | `第522次審議會` | 事業計畫階段─業申請審議會審議 | same | same |
+
+**Proposed form.** Keep them out of project counts. Keep them as labelled rows if gen-2
+ever lists district rows verbatim.
+
+**Recommendation: exclude meeting-label records from pending-project counts.** They need
+separate review before any identity assignment.
+
+### O4 — the Viewer graph assumes `recno`; district pages have none
+
+**The question.** Can `viewer/app.js` render district rows without changes?
+
+**Measurement.** `viewer/index.html` and `viewer/app.js` read `project_id`, `anchor_recno`,
+`member_recnos`, `nodes[].recno`, `published_date`, `implementation`, `rewards`, `edges` and
+`links.taipei`. The pipeline fills every node's `recno` and every project's `anchor_recno`.
+`viewer/app.js:147` checks `(node.links || {}).taipei` for badge membership. Line 935 uses
+`p.member_recnos.length`. Line 1359 prints `共 ${p.member_recnos.length} 筆`. District rows
+carry none of `recno`, `anchor_recno`, `member_recnos`, a gazette date, an approval stage or
+an edge history.
+
+**Proposed form.** Gen-2 can reuse the list layout and the graph drawing code. Its payload
+differs:
+
+- `application_id` instead of `recno` per row
+- `application_date` instead of the gazette approval date
+- a pending-review stage vocabulary instead of the gazette stage
+- `links.taipei` still works as a `case_id` set for the detail link
+- no `member_recnos`; use `member_applications`, or leave it absent
+- no edges until an amendment links to a base application by unit evidence
+
+**Recommendation: gen-2 needs its own payload and its own field handling.** Reuse the UI
+components, not the schema. This step comes after O6 and O8.
+
+### O5 — attach amendments to units by land core, through `membership_verdict`
+
+**The question.** Can an amendment join an existing unit under one `project_uid`?
+
+**Measurement (2026-11-20, offline dry run).** The existing `gate` policy of
+`membership_verdict` (`urtpe/links.py:1582`) ran over the 497 active-review rows of the
+district screen. Each of the 676 projects supplied one `Unit`: the land core from its
+project id, the parcels and counts from its nodes. Only units of the same district were
+tried.
+
+| Rows | Result |
+|---|---|
+| 485 new (擬訂) applications | 484 match no unit. 1 matches one unit by the own-parcel rule: `11510012` → `信義區-雅祥段一小段-6地號等21筆`. The counts are equal (21). It is not judged. |
+| 9 amendments (變更) | 8 match exactly one unit. 1 matches two: `11511010` matches `內湖區-文德段二小段-232地號等4筆` by land core and `…-231-3地號等4筆` by the own-parcel rule (equal count 4). |
+| 3 meeting labels | no land core parses |
+
+By district, section and first parcel, each of the nine amendments names a unit that the
+Viewer already holds. Three of the nine (`11509011`, `11509014`, `11509015`) are the 松山
+rows of O2. The Viewer holds them under `11510011`, `11510014` and `11510015`. The district
+screen counted them as absent for two reasons. The printed id differs. The probe also
+compared names against node case names only, and it did not read `candidate_names`.
+
+**Recomputed 2026-11-20** on the saved distinct rows and the current payload, with the
+candidate names read. The active-review rows fall from 497 to **493**, and those outside the
+168 list from 421 to **417**. The new applications stay at 485. The amendments fall from
+nine to **five**. Four are held in the Viewer under another id and drop out: `11508005`
+(`10806012`), `11509011` (`11510011`), `11509015` (`11510015`) and `11505026`
+(`11510009`). `11509014` stays because its name differs by a suffix. So O5's population is
+five amendments that the Viewer lacks and four that it already holds under another id.
+The table above ran on the older screen, so its first row and third row are unchanged.
+Also, 387 of the 485 new applications sit in a section where the Viewer holds a
+unit, on other parcels. Those are separate units, not amendments.
+
+Two limits. The unit's land core came from the project id, not from the cache. The
+own-parcel rule is the one whose width Batch F measured (F7, M-series below): it can admit
+a neighbour. The ambiguous row `11511010` shows it.
+
+**Proposed form.** Add one named policy to `membership_verdict` for "application to unit".
+Add a golden table over the nine amendments and the one new application. Pair an
+amendment with its base unit by:
+
+1. the land-core rule of the `gate` policy,
+2. the same district and section,
+3. a shared implementer where the district row carries one,
+4. manual review for every ambiguous match and for the conflicting ids.
+
+Do not use `case_id` equality. A基地 and B基地 stay separate applications inside one unit's
+pending history.
+
+**Recommendation: match by land-core evidence, through the one membership function.** Wait
+for D11 and M4: if S5 moves onto the gate rule, this policy moves with it.
+
+### O6 — a separate pending dataset is the safe first shape
+
+**The question.** Should pending applications merge into the approved-project graph?
+
+**Measurement.** The approved graph has strict invariants. Every node has `recno`. Every
+project has `anchor_recno`. Stages are gazette-approval stages. The tripwire and coverage
+guards run over the emitted caches. A row with no `recno` in that graph corrupts it
+silently rather than raising.
+
+**Proposed form.** A separate dataset, for example `projects.pending.json` (name to be
+decided), keyed by `project_uid`, holding:
+
+- one entry per pending unit,
+- one entry per application: `application_id`, `case_id`, status, district, applicant,
+  location, application date,
+- links to an approved Viewer project only where evidence supports it,
+- flags for conflicting ids, missing headers and meeting-label names,
+- the observation time, so the age of a status is visible.
+
+The Viewer can render both datasets from one shell page. They remain two payloads with two
+contracts. Acquisition stays separate from ingestion (`gazette-cadence`): the poller of
+district pages must not write the emitted dataset.
+
+**Recommendation: keep a separate pending dataset.** Merge only after the identity ledger
+and the membership rule have run on known approvals. Refresh it at the pace of A6.
+
+### O7 — gen-2 proof population: the nine matched units
+
+**The question.** Which units prove the UID design without guessing?
+
+**Measurement (2026-11-20).** The nine amendments of O5 name nine applications on eight
+units, plus one conflicting id on a ninth unit. Each unit exists in the Viewer.
+
+| Viewer project | Application | Note |
+|---|---|---|
+| `北投區-大業段三小段-184-1地號等10筆` | amendment `11509024` | application date 2026/09/22 |
+| `南港區-玉成段二小段-253-1地號等16筆` | amendment `10405044` | header status moved on to 業經幹事會審查 |
+| `內湖區-文德段二小段-232地號等4筆` | amendment `11511010` | **ambiguous** under the own-parcel rule (O5) |
+| `內湖區-東湖段一小段-14-2地號等1筆` | amendment `11508005` | no applicant on the district table |
+| `大同區-雙連段三小段-98地號等25筆` | amendment `11511007` | `等25筆(原23筆)` |
+| `松山區-寶清段二小段-353-2地號等21筆` | amendments `11509014` (A) and `11509015` (B) | held as `11510014` and `11510015`; one unit, two applications |
+| `松山區-敦化段二小段-449-12地號等28筆` | amendment `11509011` | held as `11510011` |
+| `大安區-仁愛段一小段-92地號等11筆` | amendment `11505026` | no header row on the live check |
+| `大安區-仁愛段五小段-480地號等2筆` | conflict row `11510016` | the 大安 row; the 信義 row has no Viewer unit |
+
+These units cover the amendment shapes and the one conflict whose second id is not
+established. The other three conflict rows (大同 393, 大同 圓環184, 中正 臨沂357) and the
+信義 row have no Viewer unit. They are new applications.
+
+**Recommendation: prove gen-2 on these nine units first.** Add units only by user decision
+after each match is checked.
+
+### O8 — what the gen-2 Viewer shows
+
+**The question.** What does a reader see once one unit holds both pending applications and
+approvals?
+
+**Measured 2026-11-20.** The district table gives each application one of many statuses. The
+mix over the 3,655 rows is far wider than "pending":
+
+| Status in the district table | Rows |
+|---|---:|
+| 業經本府核定 / 業經本府核准 | 726 / 236 |
+| 事業概要業已失效 | 498 |
+| 實施者自行撤回 / 申請人自行撤回 | 364 / 75 |
+| 執行階段 (completed, finished, under construction) | 295 / 259 / 194 |
+| 業經本府駁回 | 236 |
+| 業已提出申請審查 | 178 |
+| 無 | 120 |
+| 業已辦理公開展覽 | 102 |
+| 業經幹事會審查 | 85 |
+| 業申請幹事會審查 | 45 |
+
+The 168 list holds 468 of the 3,651 district ids (12.8%). So an application can end
+approved, withdrawn, rejected or expired. A gen-2 page must show all of these. It must not
+call every district row "pending".
+
+**Proposed form (not measured).** One timeline per unit. Each application is one entry.
+Each approval is one entry. An entry carries its source: the district table, the live
+header, or the gazette. The reader sees:
+
+- a filter for pending only, approved only, or both;
+- a filter for the review stage (the eleven phrases of the screen) and for the closed
+  outcomes;
+- the district, applicant and location;
+- a link to `r_progress_detail.aspx?case_id=<id>`;
+- a flag on a conflicting id, a missing header or a status that the district table and the
+  header disagree on (82 of 495 active rows on 2026-11-19).
+
+A district status and a gazette approval stay on separate lines. A pending application must
+never read as an approval. The district table and the header are two observations. Store
+both with their times, and do not pick one as the single current status.
+
+**Limits.** An application can end withdrawn or rejected and never reach a gazette.
+Several applications can run in one unit at the same time (O5: A基地 and B基地). A wrong
+`project_uid` needs a split entry in the ledger, so the ledger must support split and merge.
+
+**Recommendation: design the page from the status mix, then build a read-only page on the
+pending dataset.** Do this after O6 and O7.
+
+### O9 — fit the pending lane into the ETL and the update cycle
+
+**The question.** If the district tables join gen-2, what changes in the full ETL and in the
+Part I cycle?
+
+**Proposed form.** Gen-2 adds a second lane. It does not change the first.
+
+```text
+Lane A (approved, unchanged)  poll_gazette → archive → ingest → refresh → rebuild → payload
+Lane B (pending, new)         district crawl → snapshot → parse + dedup → header check
+Join   (new, after rebuild)   identity ledger + membership policy → pending dataset
+Publish                       post_ingest_check → one commit → push → check_deploy
+```
+
+Lane B follows the existing rule that acquisition never ingests. The crawl saves a
+snapshot, as the 168 poller does. A separate step builds the pending dataset. The approved
+graph, `projects.json` and the four PDF-derived layers do not change.
+
+**Effect on Part I.**
+
+| Item | Effect |
+|---|---|
+| U1 | The cycle gains a second acquisition step (the district snapshot) and a join step after the rebuild. A new gazette hash or a new district hash can start a cycle. |
+| U2 | Three new layers: the district snapshot (owner: the crawler), the pending dataset (owner: the join step) and the identity ledger (owner: a person appends). |
+| U3 | The processed-state record names both hashes and the payload revision the join step read. The crawl needs a completeness gate: all 12 districts fetched, no rejected rows, and a row-count check against the last snapshot. On failure it writes nothing. |
+| U4 | A Lane B failure stops Lane B. Lane A may still publish. The old pending file stays and is marked stale (O-D4). |
+| U5 | The pending dataset joins the commit's owned paths. The commit records which payload revision the join step read. |
+| U6 | New proofs: an unchanged district hash causes no rebuild; Lane B writes nothing under `data/`; the pending file names its payload revision. |
+| U7 | The district hash is a better trigger for a city-only cycle than the 168 hash, which covers 12.8% of district ids. Option B then means a district-hash cycle that runs Lane B and the join only, with no PDF layers. |
+| U8 | No change. An ambiguous match goes to a person through the ledger. |
+
+**The identity ledger follows the correction ledger.** `correction-ledger` entries are
+append-only, keyed on land core and approval date, never on 編號, and a mistake is
+corrected by a superseding entry. The 14 entries on file carry `match_land_core`,
+`match_iso_date`, `field`, `to`, `why`, `by`, `at`, `supersedes` and the two merge
+flags. An identity entry needs different fields (a `project_uid`, the evidence and a
+split or merge action). Decide that in O-D1.
+
+**The full ETL from scratch** gains Lane B: crawl, parse, dedup, screen, header check,
+match, ledger, emit. `docs/pipeline/etl_process.md` §11 needs a matching section. It stays
+untouched until a change opens.
+
+**Measured 2026-11-20:** a re-run of the crawl gave the same counts as 2026-11-19: 3,655
+rows, 3,651 ids, 497 active-review rows. I compared counts only, not row content.
+**Not measured:** how often the district tables change, and how long a full header pass
+takes. O-D6 waits for the first.
+
+**Recommendation: build the pending lane as its own lane, with its own tree and lock.**
+Open it as one OpenSpec change after O6, because it extends `gazette-cadence`.
+
+### O10 — a reconciliation page: from the release-diff count to the Viewer count
+
+**The question.** The release-diff report and the Viewer give two counts for the same
+gazette. Which steps lie between them, and how does a reader see each step?
+
+**Measured 2026-11-21** (payload at `6b97a83`, report of 2026-11-20 02:06 +08:00):
+
+| Step | Projects | Records | Owner |
+|---|---:|---:|---|
+| `docs/release-diff.html` reads the 2026-11-12 PDF | 674 | 1,444 | `scripts/release_diff_report.py` |
+| The reader refuses 4 truncated rows (編號 194, 1011, 1137, 1212) | — | — | already inside the report as "excluded" |
+| Ingest completes those 4 rows from the city API (`recovery` nodes) | +2 | +4 | `--recover-truncated` |
+| The Viewer payload | 676 | 1,448 | `data/projects.json` |
+
+The four recovery nodes carry the same four 編號 that the report excludes. Two of them
+make a project that has no other record (`中正區-永昌段四小段-46-4地號等117筆`,
+`南港區-南港段一小段-720地號等105筆`). The other two join a family that the PDF already
+holds (萬華 雙園段二小段-505, 文山 萬隆段二小段-623). So +4 records and +2 projects.
+
+The 14 ledger entries do not move either count. The report applies the same ledger to every
+release, so both sides hold it.
+
+**A defect in the report, found while reading the step above.** The gap note on
+`docs/release-diff.html` says "652 個家族是復原列自行成立的". The right number is 2. The
+code (`scripts/release_diff_report.py:656-668`) builds the PDF-side key from the 案名's land
+core (`content_key()`) and the payload-side key from the normalized 地號 cell. The two keys
+have different shapes, so 652 of 676 projects find no match. The note then lists them as
+"created by recovery". The page names 652 families under a total that moves by 2. I read the
+code and the printed note. I did not re-run `_render_payload_note` with a corrected key.
+
+**Proposed form.** A page in the gen-2 Viewer, "數字從哪裡來", that walks the chain above for
+the current payload. Each row names its step, its owner, the count in, the delta, the count
+out, and the rows that make the delta (編號, land core, approval date). It reads the
+payload and the archive. It holds no copy of the numbers.
+
+It extends to the pending lane (O9) with a second chain: district rows (3,655) → distinct
+`case_id` (3,651) → active-review rows → rows outside the 168 list → pending units. The
+page shows each step with the same layout.
+
+**How the page mitigates the gap.**
+
+1. **Name the delta.** A reader who sees 674 and 676 finds the two projects and the four
+   rows that explain them.
+2. **Refuse a chain that does not sum.** `post_ingest_check.py` (or the page build) checks
+   that read count + recovered rows = the Viewer's record count, and read count +
+   recovery-only projects = its project count. A mismatch stops the page. It does not print
+   an estimate.
+3. **Fix the report first.** Use one key shape on both sides of the comparison. Add a test
+   that the "created by recovery" count equals the project delta.
+4. **Show what the report cannot see.** The report reads PDFs only. The page says so and
+   points at the stages after the PDF: recovery, targeted refresh, ledger.
+
+**Form.** Step 3 is **fix only** and independent of gen-2: it can land now. Steps 1, 2 and
+the pending chain are a design, then a read-only page, after O6 and O8.
+
+**Not measured:** whether the chain still sums for the older releases. The report re-reads
+them under today's reader, so recovery rows there are not tied to a payload.
+
+**Recommendation: fix the 652 note first. Then add the chain as the first page of gen-2.**
+
+### O11 — marks on patched values, with the original value on hover
+
+**The question.** The Viewer shows a value that a patch changed. How does a reader tell, and
+see what the city printed?
+
+**Measured 2026-11-21 on the 1,448 nodes of the payload at `6b97a83`:**
+
+| Patch | Where it is today | Count | Original value in the payload? |
+|---|---|---:|---|
+| API completion of a truncated row (`recovery`) | node field `recovery` | 4 nodes | no. The node holds the completed 地號 cell. The printed fragment is not kept. |
+| Cleanse fix (`auto_fixes`) | node field `auto_fixes` | 13 nodes | partly. `name_raw` keeps the printed 案名. It differs from `case_name` on 37 nodes, more than the 13 fixes. |
+| Manual correction (`corrections.jsonl`) | outside the repository | 14 entries | no. An entry holds `to` and `why`, not the old value. |
+| Review flag (`review_flags`) | node field | 322 nodes | not a patch. A flag names a doubt and changes no value. |
+
+So a hover with the original value needs data that the payload does not carry. `auto_fixes`
+holds a reason only, as text (for example "案名補事業(都市更新計畫案簡寫)", 10 nodes). The
+ledger records the new value and its reason, not the value that the PDF printed.
+
+**Proposed form.**
+
+- One mark per patched value, in three kinds that look different: 復原 (API), 自動修正
+  (cleanse) and 人工修正 (ledger). A fourth mark, 待查, is for a review flag. A flag must not
+  look like a patch.
+- On hover or focus: the original value, the new value, the reason, the source and the date.
+- A touch screen has no hover. The mark must also open on tap, and a `title` attribute alone
+  is not enough.
+- The mark goes on the field it changed (案名, 地號, stage, date), not on the whole node.
+
+**Where the original value lives (O-D7).** A sidecar file, keyed by land core and approval
+date (never 編號), built at emission from the three sources. It does not rewrite
+`projects.json`. A node field is the alternative. It changes the gen-1 payload shape, so it
+needs an OpenSpec change under `history-graph`.
+
+**Limits.** The ledger has no "old value" field, so an entry written before this change has
+no original on record. The emitter can read the PDF value at apply time for new entries. For
+the 14 old entries, a person must supply it, or the hover says "not recorded". It must not
+infer it. A patch that the cross-release completion makes in the release-diff report is not
+a payload patch. Whether the payload carries the same completion was not measured.
+
+**Form.** An OpenSpec change for the sidecar and for the ledger's new field. The mark and
+the hover are a UI step after O6 and O8.
+
+**Recommendation: record the original value at apply time, in a sidecar keyed by land core
+and date. Then draw the marks from it.**
+
+
+---
+
+## Appendix — method
+
+- **Viewer payload:** read `data/projects.json`; counted projects, nodes, `recno`,
+  `anchor_recno`, `member_recnos`, `implementation`, `rewards`, `edges`, `links`. Named
+  case ids: 2,022 before commit `6b97a83`, 2,028 after.
+- **District rows and the Venn counts:** reproduce with the three scripts in
+  `docs/portals/urotpe_district_pages.md` §7. They write under `data_test/district_probe/`.
+- **Amendments and meeting labels:** `special-records.json` was written by hand from the
+  header evidence. No script makes it.
+- **Header evidence:** `district_header_summary.json` (594 candidates, 495 successful active
+  rows, 4 failures). On 2026-11-20 three more read-only requests read `11510011`,
+  `11510014` and `11510015`.
+- **Membership dry run (O5):** ad hoc, not kept. One `Unit` per project from
+  `expected_land_core_of_project_id`, the anchor node's parcels and the counts of all nodes;
+  `membership_verdict(name, unit, "gate")` over the active rows, same district only.
+- **Viewer graph fields:** `viewer/app.js` lines 147, 935 and 1359 and `viewer/index.html`.
+- **O8 status mix:** counted `status` over the 3,655 distinct district rows on 2026-11-20
+  (the rows of 2026-11-19; the re-run gave identical counts). The 12.8% is 468 of 3,651
+  ids. The existing ledger was read from `urtpe-gazettes/corrections.jsonl` (14 entries).
+- **O10 and O11 (2026-11-21):** read `docs/release-diff.html` (text), `scripts/release_diff_report.py:616-708`
+  and `scripts/release_diff.py:69`. Counted `recovery`, `auto_fixes`, `review_flags` and
+  `name_raw != case_name` over the 1,448 nodes of `viewer/projects.data.js`; counted projects
+  made only of `recovery` nodes; read the 14 entries of `corrections.jsonl`. Ad hoc, not kept.
+  No request, no ingest.
+- **Part I:** read the scripts and specs it names. It cites `scripts/refresh_awaiting_caches.py:39`,
+  `urtpe/links.py:618` and `:2354`, `openspec/specs/gazette-cadence/spec.md` and
+  `docs/pipeline/etl_process.md` §11. The 2026-11-19 refresh figures (101 and 94 projects,
+  8 dates, 14 statuses, 6 cases) come from the session that ran it. Their run output is not
+  kept, and this board did not re-measure them. The 101 selections, the 94 later candidates
+  and the 96 still-awaiting cases are different populations and are not interchangeable.
+  The scheduled-task description of `urtpe-poll` comes from the runbook. On 2026-11-22 this
+  session read the XML of both tasks (`schtasks /query /xml`). It changed neither.
+- **Part I automation options:** work was classified against the existing acquisition-only
+  specification, the single-writer contract, the bounded repairs, path-limited publication
+  and the byte-for-byte deploy check. No automatic commit, push or agent invocation was
+  performed. One scheduling act happened: the user asked this session to register
+  `urtpe-nightly-sweep` (2026-11-18). See U9.
+- **U9 and U-D6 to U-D9 (2026-11-22):** read the XML of both tasks, `urtpe/lock.py`,
+  `urtpe/cli.py` (lock at `:567`), `scripts/fetch_remaining_national_portal.py`,
+  `scripts/publish_release_diff.py` (`main`, `regenerate`, `_strip_stamp`), the tail of
+  `data/.link_cache/regen_log.txt`, `git log` for the report, the payload and this file, and
+  `openspec list`. Ran `refresh_whole_corpus.py --dry-run`: 1 slice of 3 projects, because the
+  checkpoint holds 682 finished ids against 676 payload projects. No request, no ingest.
+  Not read: `check_tree()`, `index.jsonl`, any other module that might take the lock.
+- **Part IV (2026-11-26):** ran `scripts/temp_unjoined_projects.py` (56 projects, 7
+  stranded). Selected the 13 rows whose live cases include 施工中 or 已完工, read each
+  `result.json` (`city_case_ids`, `case_schedules`, `search_rejected`) and `no_match_ledger.json`.
+  Then made live read-only requests to twur: the section search (pages until empty, 1.5 s
+  between requests), every result view page, and `view_page_matches` from
+  `scripts/fetch_remaining_national_portal.py` on each page that shared a case id.
+  Also searched four alternate title forms for the three Class C rows. Checked the 8 rows that
+  left the table (all hold a view id), and found the 萬華段 → 萬大段 rename by case id in
+  `data/projects.json`. Read `openspec/specs/fetch-remaining-portal/spec.md`,
+  `urtpe/links.py:2185` and `sweep_runs.jsonl`. The probe script was a scratch file and is not
+  kept. No write to `data/.link_cache/`, the ledger or `twur_overrides.json`. Not read: the
+  other 43 unjoined projects' twur pages.
+- **Part II:** the method of M1–M4 is the Batch F appendix
+  (`docs/inspections/inspection-batchF.md`, "Appendix — method"). The scripts were ad hoc.
+
+No pipeline run, ingest or deployment happened for this board. No file under `urtpe/` or
+`viewer/` changed.
+
+## Corrections made when this board was reorganized (2026-11-20)
+
+| Earlier text | Correction |
+|---|---|
+| O1: the three Viewer-only ids sit "in the 松山 conflict cluster" | They are the 松山 cases' own ids, read live. See O2. |
+| Order table: step labels did not match the section ids (O4 for the pending payload, O6 for the proof population, O7 for UI reuse) | The table names each item by its own section id. |
+| O4: `viewer/app.js` line 146 | Line 147. |
+| O5: nine amendments are "outside the Viewer" | Each of the nine names a unit the Viewer holds. Recomputed with `candidate_names`: five amendments are absent from the Viewer; four are held under another id (`10806012`, `11510011`, `11510015`, `11510009`). The 497 active rows become 493. |
+| O7: seven units, "cover the four conflicts" | Nine units. They cover the amendments and one conflict. |
+| Source line: 1,444 records, 675 projects, 2026-10-28 | 1,448 records, 676 projects, 2026-11-12. |
+| Probe outputs "live in the session scratchpad" | Three scripts reproduce them. |
+| Items O8 and O9 | New on 2026-11-20. Proposals from the design discussion. The status mix, the 12.8% and the ledger shape were measured; the page design and the lane layout were not. |
+| Items O10 and O11 | New on 2026-11-21, at the user's request. The two chains and the patch counts were measured; the page design, the sidecar and the hover were not. The report's "652" note is a defect found while measuring O10. |
+| Part I: `docs/etl_process.md`, `urtpe/links.py:617`, `SingleWriterLock("data")` | `docs/pipeline/etl_process.md`; `urtpe/links.py:618`; a lock over the `data` output tree, as `scripts/refresh_second_id_source.py:96` takes it. |
+| Part I, "Current boundary": one scheduled task; "did not inspect or change the Windows task" (2026-11-20 text) | Two tasks. `urtpe-nightly-sweep` was added on 2026-11-18 and was missing from the board. Its XML was read on 2026-11-22. See U9. |
+| Session talk of 2026-11-22: gazette 2026-11-12 "awaits ingestion" | It was ingested on 2026-11-18 (`a17a880`). The poll-log field `ingested: false` records the state at acquisition only. |
+| Session talk of 2026-11-22: the 2026-11-19 sweep re-emit was "byte-identical"; the 2026-11-20 01:55 write was a "no-op" | Neither was measured. Commit `6b97a83` ("refresh pending case approvals and rebuild viewer", 2026-11-20 03:17) holds the 01:55 write. It was a real rebuild by another session. |
+| Session talk of 2026-11-22: the whole-corpus refresh "finds no slices" | The dry run reports 1 slice of 3 projects. |
+| `inspection-batchD.md:1128`: `urtpe-poll` runs "weekly on Sunday 06:30" | The task trigger was Monday 06:30 (`DaysOfWeek` 2) from 2026-11-01. Nobody measured Sunday. |
+| `urtpe-poll`: Mondays 06:30 (`inspection.md` lines 32 and 196, `inspection-batchD.md:1222`, `optimization.md` Part I) | The user changed the trigger to Sundays 05:10 on 2026-11-22 (`DaysOfWeek` 1). Next run 2026-11-29. Only the live statements (`inspection.md:32`, Part I) were updated. The dated log lines keep the schedule that was true on their dates. |
+
+## Provenance
+
+Parts I and II were written by another session (transcript `1db9b1d5…`, 2026-11-20) and kept
+uncommitted in this file. A `git checkout` run in this session discarded them. They were
+rebuilt from the diff that this session had printed before the revert.
+
+**Checked 2026-11-20.** The rebuilt text was compared line by line with the text of that
+session's own `Edit` calls on the file, read from its transcript. Part I differs in 0
+lines. Part II differs in 1 line, which is a trailing `## Order` heading that belongs to the
+next section. The edits this session made on purpose are the new part titles, the `docs/`
+path updates, `urtpe/links.py:617` corrected to `:618`, the labels `M1–M4`, the move of the
+five automation decisions into one table, and the corrections table above.
+
+That session also edited the top of the file and the appendix (edits 4113 to 4118). Those
+edits are carried in the reorganized header, the Rules for this board and the appendix. The
+appendix lines about the different refresh populations and the Windows task were first
+dropped in the rewrite and are restored.

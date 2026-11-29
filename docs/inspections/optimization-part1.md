@@ -552,11 +552,10 @@ edited at 00:30.
 **Priority P1.** The stop is unattended and blocks the PDF cycle, like U10. The interim step makes
 it recoverable in minutes, which is why it is not higher.
 
-**Interim step until A11.** After any night whose `sweep_runs.jsonl` line reads `publish:
-published` (or `rebuild: ok`), run `python -m pytest tests/test_national_badge.py
-tests/test_joined_node_callouts.py tests/test_viewer_labels.py -q` before the next gazette. On a
-failure, re-measure with the test's own rule, re-pin both numbers and name the drift in the
-docstring, as `75355af` did.
+**Interim step until A11 (obsolete since 2026-11-29).** A11 is applied: the badge pins are a differential
+check and the joined-node pins are floors, so a sweep night or a gazette no longer moves a number that a
+person must re-pin. The step that stood here (run the three pinned test files after a productive night and
+re-pin by hand, as `75355af` did) is not needed. A test that fails now names a real defect.
 
 ### U12 decision
 

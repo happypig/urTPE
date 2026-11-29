@@ -37,5 +37,5 @@ Existing tests that encode the A4 contract and must change (listed so the red-to
 
 ## 4. Observation (before archive; not reachable on the day of implementation)
 
-- [ ] 4.1 A cycle with nothing new ends `already_done` or `nothing_new`, exit 0, no emission commit (the 04:00 run after implementation)
+- [x] 4.1 A cycle with nothing new ends `already_done` or `nothing_new`, exit 0, no emission commit (the 04:00 run after implementation) (observed 2026-11-29, read from `cycle_log.jsonl`: the 04:00 runs of 2026-11-26, 11-27, 11-28 and 11-29 each ended `nothing_new`, last stage `detect`, no failed stage, exit 0; `git log` shows no commit at 04:0x on those days; the commits that touch an emission path after the 2026-11-25 ingest are the ingest's own `f65e8eb`, the 11-29 hand commit `41c9a07` with its revert `81d66a6`, and the manual sweep publication `6a67faf`, none from a 04:00 run)
 - [ ] 4.2 The first new-gazette cycle runs the full unattended path: emission committed and pushed, then the pages, `check_deploy.py` fresh; the record and the status page say so. Do not hand-run a cycle to satisfy this task

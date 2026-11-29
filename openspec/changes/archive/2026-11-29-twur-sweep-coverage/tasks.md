@@ -30,4 +30,4 @@
 ## 5. Board and docs
 
 - [x] 5.1 In `docs/inspections/optimization.md`: record N-D1 and N-D2 as decided on 2026-11-26 by the user's word; mark steps 7a and 7b as one change `twur-sweep-coverage` (the step ids stay); correct N1 (the list-title screen is required: paging alone fixes 0 of 5 under a limit of 8, paging with the screen fixes 5 of 5; the probes have no 1.5 s delay, the sweep waits 60 to 180 s between projects); write the live-check result.
-- [ ] 5.2 Do not archive, commit or push. These wait for the user's word.
+- [x] 5.2 Do not archive, commit or push. These wait for the user's word. (the user gave the word to archive on 2026-11-29)

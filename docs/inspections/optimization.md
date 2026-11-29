@@ -3,8 +3,8 @@
 Collected 2026-11-15 to 2026-11-20. Item identifiers do not change: `U1–U8`, `A1–A7`,
 `U-D1–U-D5`, `M1–M4`, `D11`, `O1–O11` and `O-D1–O-D7`.
 Added 2026-11-26: Part IV (`N1–N5`, `N-D1–N-D4`). The user decided N-D1 and N-D2 the same day, as one
-OpenSpec change, `twur-sweep-coverage` (written and implemented, not archived or committed; see "N1 and N2
-result"). N-D3, N-D4, N3, N4 and N5 are not decided or started.
+OpenSpec change, `twur-sweep-coverage` (implemented, committed as `f13b998`, archived 2026-11-29 as
+`2026-11-29-twur-sweep-coverage`; see "N1 and N2 result"). N-D3, N-D4, N3, N4 and N5 are not decided or started.
 Added 2026-11-22: `U9`, `A8` and `U-D6–U-D9`. The user started A8 and decided U-D6 the same
 day. A8 is committed as `2e37855`. `U-D7` and `U-D8` were decided on 2026-11-23, and A4 was implemented
 the same day (see the A4 row and "Current boundary after A4"). `U-D9` is proposed and awaits the user's word.
@@ -65,7 +65,7 @@ Execute top to bottom. A row waits for every item in its "Depends on" column.
 | 5d | I | **A11** — differential check, invariants and a frozen fixture instead of exact live counts; an explained-diff guard in the sweep publisher | **P1** | OpenSpec change `a11-live-payload-validation`: tests and guard implemented and committed 2026-11-29; the first unattended night with the guard not yet observed | A9, U-D12 (decided) |
 | 6 | II | **D11 = A** — S1's own-parcel form adopts the count rule | **P2** | OpenSpec change (**implemented 2026-11-24**, `d11-search-guard-count-rule`; see Part II) | — |
 | 7 | II | S3/S5 choice and F8 option C | **P2** | one OpenSpec change each | D11 (done), M4 (measured) |
-| 7a | IV | **N1** — the sweep reads every result page and probes list-title hits first | **P2** | OpenSpec change `twur-sweep-coverage` (one change with 7b; **written and implemented 2026-11-26, not archived or committed**) | N-D1 (decided 2026-11-26) |
+| 7a | IV | **N1** — the sweep reads every result page and probes list-title hits first | **P2** | OpenSpec change `twur-sweep-coverage` (one change with 7b; **implemented 2026-11-26, committed as `f13b998`, archived 2026-11-29**) | N-D1 (decided 2026-11-26) |
 | 7b | IV | **N2** — a title with no 等N筆 can still match | **P2** | the same change `twur-sweep-coverage` | N-D2 (decided 2026-11-26) |
 | 7c | IV | **N4** — record the nine hand-checked links as overrides | **P2** | data entry, no code | N-D4; the N1 live check for the five Class A rows is done (2026-11-26) |
 | 7d | IV | **N5** — first re-measure | **P2** | read-only measurement | N1, N2, N4 |
@@ -372,8 +372,9 @@ Test-first.
 
 **State.** OpenSpec change `twur-sweep-coverage` (proposal, spec delta over three requirements of
 `fetch-remaining-portal`, design, tasks), implemented in `scripts/fetch_remaining_national_portal.py`.
-Not archived, not committed, not pushed. The nightly task runs the script from the working tree, so
-the new code runs at its next start, unless the edit is reverted.
+Committed as `f13b998` and archived on 2026-11-29 (`2026-11-29-twur-sweep-coverage`; its three
+MODIFIED requirements are synced into `openspec/specs/fetch-remaining-portal/spec.md`: 13 scenarios
+added, none removed). The nightly task runs the script from the working tree.
 
 **Tests.** 57 new cases in `tests/test_sweep_coverage.py`, written first. On the old code 42 failed,
 each for the stated reason (a missing helper, no paging, no ordering, no countless rule). 15 passed:

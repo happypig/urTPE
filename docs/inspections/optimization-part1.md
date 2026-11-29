@@ -398,14 +398,25 @@ Steps: read 5b in the order table. It depends on A4, A5 and A8 only because
 
 | # | Question | Recommendation | Status |
 |---|---|---|---|
-| U-D10 | After a productive sweep night, who publishes the two rebuilt payload files? | the sweep hands them to `publish_emission.py` under a new `--sweep-triggered` mode; one publisher, no new owner | **proposed 2026-11-29; open** |
+| U-D10 | After a productive sweep night, who publishes the two rebuilt payload files? | the sweep hands them to `publish_emission.py` under a new `--sweep-triggered` mode; one publisher, no new owner | **decided 2026-11-29** (the user's word to proceed; two sub-choices reviewed the same day: a failed publication shows as a failed run, exit 1; the mode refuses when it cannot count the links added) |
 
 **Alternative rejected.** Let the sweep commit directly with `git add`+`git commit` on its
 own. Rejected: it recreates the 2026-08-24 shape — two unattended writers of the tracked
 payload, each deciding what is correct. A9 keeps one committer (`publish_emission.py`)
 with one set of refusals.
 
-**Interim manual step until A9 lands.** After any night whose `sweep_runs.jsonl` line
+**Implemented 2026-11-29 (local files only, not committed).** Change
+`a9-sweep-payload-publication`: `publish_emission.py --sweep-triggered` and
+`fetch_remaining_national_portal.py --publish` (default off). Validated in a throwaway clone with
+a local bare remote (`openspec/changes/a9-sweep-payload-publication/validation.md`): the rebuild
+added exactly the 23 `twur` links the caches held and the payload lacked, with no other project
+changed; the sweep mode made one commit of the two owned paths, `chore: nightly sweep rebuild
+(twur links added: 23)`; a staged foreign file stayed staged; uncommitted `scripts/` gave exit 2
+and, through the sweep, `publish: failed, publish_exit: 2` and sweep exit 1. **`--publish` is not
+yet in the Windows task `urtpe-nightly-sweep`**: the user adds it after reviewing group 6. The
+first unattended night with it is not yet observed.
+
+**Interim manual step until `--publish` is in the task.** After any night whose `sweep_runs.jsonl` line
 reads `rebuild: ok`, run by hand: `git add data/projects.json viewer/projects.data.js &&
 git commit -m "data: payload from the nightly sweep (<date>)" && git push`. This is a
 person's step, not automation, and it closes the dirty-tree window the same morning.
@@ -414,7 +425,7 @@ person's step, not automation, and it closes the dirty-tree window the same morn
 
 | Item | Subject | Priority | Form | Depends on | Status |
 |---|---|---|---|---|---|
-| A9 | U10 — the sweep publishes its rebuilt payload through `publish_emission.py --sweep-triggered`; the interim hand commit closes the window tonight | **P1** | OpenSpec change | A4, A5, A8 | **proposed 2026-11-29; open, waits for the user's word** |
+| A9 | U10 — the sweep publishes its rebuilt payload through `publish_emission.py --sweep-triggered`; the interim hand commit closes the window tonight | **P1** | OpenSpec change | A4, A5, A8 | **code written and validated 2026-11-29, uncommitted; `--publish` not yet in the Windows task** |
 
 | Step | Item | Priority | Form | Depends on | Notes |
 |---|---|---|---|---|---|

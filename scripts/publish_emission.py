@@ -33,11 +33,26 @@ A failed push is reported as a failure, never swallowed, and a push is only beli
 remote has been asked whether it holds the commit (`git push origin main` on a detached HEAD
 says "Everything up-to-date" and exits 0 while the remote never moves).
 
-    python scripts/publish_emission.py [--dry-run]
+**`--sweep-triggered`** (openspec change a9-sweep-payload-publication, board U10/A9). The nightly
+national-portal sweep (`fetch_remaining_national_portal.py --publish`) rebuilds the payload when it
+links projects and reads no gazette, so it cannot change the record count. In this mode the
+count-drop guard is the ONE guard skipped: it would have nothing to catch, and it would block a
+publication for a reason the sweep did not cause (a lower count an earlier ingest already
+committed). Kept: the code-clean guard, the readable record count, the path-limited commit, the
+no-prompt environment, the 120 s limits and the remote check. Added: the mode refuses (exit 2,
+nothing committed) when it cannot count the projects that gained a `twur` link, because it names
+that count in the commit message (`chore: nightly sweep rebuild (twur links added: N)`, never
+"gazette": history must not present a sweep rebuild as an ingest). The order matters. The code
+check runs first; a payload already committed, or a commit already ahead of the remote, comes
+next and needs no count, because neither makes a new commit; only a payload that needs a new
+commit is then checked for a readable record count and a countable link change.
+
+    python scripts/publish_emission.py [--dry-run] [--sweep-triggered]
 
 Exit codes: 0 published (or nothing to publish), 1 the push failed (a retry pushes the commit
 that is already ahead), 2 the step is not in a state to publish from (uncommitted code, a count
-that dropped, a count that cannot be read): a person decides.
+that dropped, a count that cannot be read, a link change that cannot be counted in the sweep
+mode): a person decides.
 
 Rollback of an emission that is already served: `git revert` its commit, push, and fix the cause.
 The cycle never rewrites history, and it does not ingest a finished hash again.
@@ -46,6 +61,7 @@ The cycle never rewrites history, and it does not ingest a finished hash again.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import pathlib
 import re
@@ -158,6 +174,55 @@ def check_count_not_dropped() -> None:
             "diagnoses it (a truncated gazette accepted? a reconcile block missed?)." % (old, new))
 
 
+def check_count_readable() -> int:
+    """The sweep-triggered mode's share of the count guard: the working payload's record count
+    must be readable. The comparison with the committed count is the part the mode skips."""
+    path = ROOT / PAYLOAD
+    if not path.exists():
+        raise PublishError("the payload %s does not exist; there is no emission to publish" % PAYLOAD)
+    return payload_records(path.read_text(encoding="utf-8"))
+
+
+def _twur_by_project(text: str) -> dict[str, bool]:
+    """project_id -> whether the project carries a `links.twur`, from a whole payload."""
+    body = json.loads(text[text.index("{"):text.rindex("}") + 1])
+    return {p["project_id"]: bool((p.get("links") or {}).get("twur")) for p in body["projects"]}
+
+
+def count_added_links() -> int:
+    """How many projects gained a `links.twur` between the committed payload and the working one.
+
+    Counted from the two payloads, not from the sweep's run log, so the message stays true when
+    a person ran the rebuild by hand. Any failure to compare is a refusal: the commit message
+    names this number, and an unattended commit must say what it holds (design D3). A project
+    the committed payload does not hold counts as lacking the link there. Nothing committed yet
+    counts every linked project."""
+    try:
+        new = _twur_by_project((ROOT / PAYLOAD).read_text(encoding="utf-8"))
+        proc = git("show", "HEAD:" + PAYLOAD)
+        old = _twur_by_project(proc.stdout) if proc.returncode == 0 else {}
+    except (ValueError, KeyError, TypeError, AttributeError, OSError) as exc:
+        raise PublishError(
+            "cannot count the projects that gained a twur link between the committed payload "
+            "and the working one (%s: %s); nothing is committed or pushed. A person looks at "
+            "the payload." % (type(exc).__name__, exc))
+    return sum(1 for pid, linked in new.items() if linked and not old.get(pid, False))
+
+
+def sweep_commit_message(added: int) -> str:
+    """The sweep's commit names the sweep and the count, never a gazette."""
+    return "chore: nightly sweep rebuild (twur links added: %d)" % added
+
+
+def owned_paths_changed() -> bool:
+    """Whether any owned path differs from `HEAD` (modified, staged or untracked)."""
+    paths = stageable_paths()
+    if not paths:
+        return False
+    proc = git("status", "--porcelain", "--", *paths)
+    return proc.returncode == 0 and bool(proc.stdout.strip())
+
+
 def commit_message() -> str:
     text = (ROOT / PAYLOAD).read_text(encoding="utf-8")[:8192]
     date = _DATE_RE.search(text)
@@ -238,21 +303,42 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true",
                     help="apply the guards and report what would be published, without "
                          "committing or pushing")
+    ap.add_argument("--sweep-triggered", action="store_true",
+                    help="called by the nightly sweep after a rebuild: skip the record-count-drop "
+                         "guard (a sweep never changes the count), keep every other refusal, and "
+                         "commit with a message that names the sweep and the links it added")
     args = ap.parse_args(argv)
 
+    sweep_message = None          # set only in the sweep mode, and only when a commit is needed
     try:
         check_code_clean()
-        check_count_not_dropped()
+        if not args.sweep_triggered:
+            check_count_not_dropped()
+        elif owned_paths_changed():
+            # A new commit is needed, so the count and the message are needed. A payload
+            # already committed, or a commit already ahead, needs neither (the order, above).
+            check_count_readable()
+            sweep_message = sweep_commit_message(count_added_links())
     except PublishError as exc:
         print("[ERROR] %s" % exc, file=sys.stderr)
         return 2
 
     if args.dry_run:
-        print("[INFO] dry run: the guards passed; not committing, not pushing")
+        if not args.sweep_triggered:
+            print("[INFO] dry run: the guards passed; not committing, not pushing")
+        elif sweep_message:
+            print("[INFO] dry run: the guards passed; would commit the emission as %r; "
+                  "not committing, not pushing" % sweep_message)
+        else:
+            print("[INFO] dry run: the guards passed; no owned path changed; would push only "
+                  "a commit that is already ahead; not pushing")
         return 0
 
     try:
-        made = commit(commit_message())
+        if not args.sweep_triggered:
+            made = commit(commit_message())
+        else:
+            made = commit(sweep_message) if sweep_message else False
         if made:
             print("[INFO] committed the emission")
         if made or unpushed_owned():

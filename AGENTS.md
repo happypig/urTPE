@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 1814 collected, ~4-7min, fully offline
+python -m pytest                      # 1914 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -19,8 +19,8 @@ python scripts/sync_domain_model.py --check
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **1814 collected**;
-  the full run reports **1809 passed, 1 skipped, 4 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **1914 collected**;
+  the full run reports **1909 passed, 1 skipped, 4 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 4 xfails are strict and named: the
   offer step and the orphan name branch still refuse the anchor-parcel drifted cases of
@@ -220,6 +220,17 @@ Violating any of these corrupts output silently rather than raising.
   with `--dry-run` first. Roll back a served emission with `git revert`; the cycle never
   rewrites history. Every path it commits is in `urtpe.cycle.OWNED_PATHS` (a test asserts it),
   so another session's uncommitted edit to one stops the cycle before the ingest.
+  **`--sweep-triggered`** (A9, `a9-sweep-payload-publication`, board U10): the nightly sweep
+  (`fetch_remaining_national_portal.py`) rebuilds the payload after a night that links projects
+  and commits nothing, so the tree would stay dirty until the first new gazette stopped the cycle
+  with `dirty_tree` (exit 6; measured 2026-11-29). With `--publish` (**default off**; the task
+  `urtpe-nightly-sweep` does not carry it until the user adds it) the sweep runs the publisher once
+  in this mode, after a rebuild that followed an update. The mode skips only the count-drop guard
+  (a sweep never changes the record count), keeps the code-clean and readable-count refusals, and
+  refuses (exit 2) when it cannot count the projects that gained a `twur` link. The commit reads
+  `chore: nightly sweep rebuild (twur links added: N)`, never "gazette". The sweep is not a second
+  publisher: it commits nothing. A failed publication is `publish: failed` + `publish_exit` in
+  `sweep_runs.jsonl` and exit 1; it never undoes the night's cache updates.
 - `scripts/publish_release_diff.py` — run by `run_cycle.py` after a finished ingest (the
   weekly `urtpe-poll` task that used to run it is disabled; the cycle, daily 04:00, is the
   only scheduled publisher). It owns four generated pages and no other path:

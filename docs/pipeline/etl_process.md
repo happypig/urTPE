@@ -109,7 +109,7 @@ What is planned next is on the optimization board
 
 | Script | Stage | Source | Purpose | Lock | Writes |
 | --- | --- | --- | --- | --- | --- |
-| `fetch_remaining_national_portal.py` [2] | 6, then 7–8 | National portal | Backfill national-portal links for projects still missing them, then rebuild. | crawl only | `data/.link_cache/`, `no_match_ledger.json`, `sweep_runs.jsonl` |
+| `fetch_remaining_national_portal.py` [2] | 6, then 7–8 | National portal | Backfill national-portal links for projects still missing them, then rebuild. With `--publish` (default off), then call `publish_emission.py --sweep-triggered` once. | crawl only | `data/.link_cache/`, `no_match_ledger.json`, `sweep_runs.jsonl`, `publish_log.txt` (the sweep commits nothing itself) |
 
 **By hand: routine steps.**
 
@@ -145,9 +145,11 @@ no cache. **no** means a cache writer that takes no lock.
    appends a `failed` row to `p168_log.jsonl` and keeps the last good state.
 2. The sweep takes the lock for the crawl and releases it before the rebuild. It
    starts the rebuild only after a run that updated a project. It writes one
-   line per run to `sweep_runs.jsonl`. Exit 1: the rebuild failed. Exit 5: the
-   lock is held. It is the only unattended step that can rewrite the viewer
-   payload.
+   line per run to `sweep_runs.jsonl`. Exit 1: the rebuild failed, or the
+   `--publish` publication failed. Exit 5: the lock is held. It is the only
+   unattended step that can rewrite the viewer payload. It never commits or
+   pushes by itself. With `--publish`, it runs the emission publisher once, after
+   the rebuild and with no lock held (section 11).
 3. `--dry-run` and a run with no candidate (or no slice left) take no lock.
    `refresh_whole_corpus.py` gives the lock back between slices and writes its
    checkpoint inside each slice. On exit 5 the checkpoint keeps the finished
@@ -463,7 +465,12 @@ spawning `--from-js --links --viewer`. The task `urtpe-nightly-sweep` runs it
 daily at 00:30 with `--deadline 03:30`. Since 2026-11-22 (A8, `2e37855`) it
 takes the single-writer lock over `data/` for the crawl, releases it before the
 rebuild, rebuilds only when a project changed, and logs each run to
-`data/.link_cache/sweep_runs.jsonl`.
+`data/.link_cache/sweep_runs.jsonl`. A productive night leaves two rebuilt payload
+files that nothing commits. The coordinator watches both files, so the first new
+gazette would stop the cycle with `dirty_tree` (exit 6; measured 2026-11-29, board
+U10). The option `--publish` (default off, A9) closes that gap: after a rebuild that
+followed an update, the sweep runs `scripts/publish_emission.py --sweep-triggered`.
+The task definition does not carry `--publish` until the person adds it.
 
 ---
 
@@ -689,6 +696,14 @@ defect. The pages are committed and pushed after the emission they describe, so
 they never describe data the viewer does not serve. Two pushes, two Pages builds:
 between them the site may show the new data with the old pages, and if the second
 child fails that lag stays until a retry (`check_deploy.py` reports it stale).
+The nightly sweep can call the same script with `--sweep-triggered`
+(A9, only when the sweep runs with `--publish`). That mode skips the
+record-count check, because a sweep never changes the record count. It keeps the
+other refusals, and it refuses when it cannot count the projects that gained a
+`twur` link. It commits with the message `chore: nightly sweep rebuild (twur
+links added: N)`, never "gazette". A failure is recorded in `sweep_runs.jsonl` as
+`publish: failed` with `publish_exit`, and the sweep exits 1. The next night
+retries it.
 `publish_release_diff.py` regenerates,
 commits and pushes only the four generated pages (`docs/release-diff.html`,
 `docs/coverage-report.html`, `docs/domain-model.html`, `docs/etl_process.html`),

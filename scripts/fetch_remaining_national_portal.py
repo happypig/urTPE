@@ -23,11 +23,21 @@ Behavior:
 - Holds the single-writer lock over data/ for the crawl and releases it before the rebuild
   (the child urtpe.cli takes the same lock). Exit 5: another writer holds it. Exit 1: the
   rebuild failed. One line per run goes to data/.link_cache/sweep_runs.jsonl (board U9/A8)
+- With --publish (default OFF; board U10/A9, openspec a9-sweep-payload-publication), a run that
+  updated at least one project and rebuilt successfully runs
+  `scripts/publish_emission.py --sweep-triggered` ONCE as a child command, after the rebuild and
+  with no lock held. The sweep commits and pushes nothing itself: the emission publisher is the
+  single committer of the tracked payload. The run record's `publish` field reads published,
+  skipped or failed (`publish_exit` carries the child's exit code when failed). A failed
+  publication exits 1 so Task Scheduler shows it, but it never changes `status` and never undoes
+  the night's cache updates or the rebuilt payload. The child's output goes to
+  data/.link_cache/publish_log.txt.
 
 Usage:
     python scripts/fetch_remaining_national_portal.py
     python scripts/fetch_remaining_national_portal.py --dry-run
     python scripts/fetch_remaining_national_portal.py --max-projects 10
+    python scripts/fetch_remaining_national_portal.py --deadline 03:30 --publish
 """
 
 from __future__ import annotations
@@ -728,6 +738,43 @@ def regenerate_viewer() -> bool:
         return False
 
 
+#: Seconds the publisher child may run. Its own git commands carry 120 s limits and it parses an
+#: 11 MB payload twice; this bound only stops a child that is stuck for another reason.
+PUBLISH_TIMEOUT = 900
+
+
+def publish_payload() -> int:
+    """Run `scripts/publish_emission.py --sweep-triggered` as one child command and return its
+    exit code (0 published or nothing to publish, 1 the push failed, 2 not fit to publish).
+    A child that cannot start or does not finish returns -1: that is a failed publication, never
+    a crash, so the run record is still written and the night's work stays as it is.
+
+    The sweep commits nothing itself (board U10/A9, design D1): a second committer of the tracked
+    payload is the 2026-08-24 shape. The child's output goes to a log beside `regen_log.txt`."""
+    import subprocess
+    cmd = [sys.executable, str(REPO_ROOT / "scripts" / "publish_emission.py"), "--sweep-triggered"]
+    log_path = ROOT / "publish_log.txt"
+    print("Publishing the rebuilt payload...")
+    try:
+        ROOT.mkdir(parents=True, exist_ok=True)
+        with open(log_path, "ab") as log:
+            log.write(f"\n=== publish start {time.strftime('%Y-%m-%dT%H:%M:%S')} ===\n".encode("utf-8"))
+            log.flush()
+            result = subprocess.run(cmd, cwd=REPO_ROOT, stdout=log, stderr=log,
+                                    timeout=PUBLISH_TIMEOUT)
+        if result.returncode == 0:
+            print("Payload published")
+        else:
+            print(f"Publication failed with exit {result.returncode} (see {log_path})", file=sys.stderr)
+        return result.returncode
+    except subprocess.TimeoutExpired:
+        print(f"Publication timed out after {PUBLISH_TIMEOUT}s (see {log_path})", file=sys.stderr)
+        return -1
+    except Exception as e:
+        print(f"Publication error: {e}", file=sys.stderr)
+        return -1
+
+
 def _append_run_log(entry: dict) -> None:
     """One JSON line per run. The scheduled task keeps no stdout, so file times and this
     line are the only evidence of what a night did (U9)."""
@@ -756,6 +803,10 @@ def _parser() -> argparse.ArgumentParser:
                         help="Stop initiating fetches at this local time; resolves to the next "
                              "occurrence after launch (default: %(default)s). Malformed input is "
                              "refused rather than defaulted.")
+    parser.add_argument("--publish", action="store_true",
+                        help="After a rebuild that follows an update, run "
+                             "scripts/publish_emission.py --sweep-triggered once (default off). "
+                             "The sweep commits nothing itself.")
     return parser
 
 
@@ -878,7 +929,8 @@ def _sweep(args, resolved_deadline: datetime) -> dict:
 
 
 def main() -> int:
-    """Exit 0 ok, 1 the rebuild failed, 2 bad --deadline, 5 another writer holds the lock."""
+    """Exit 0 ok, 1 the rebuild or the --publish publication failed, 2 bad --deadline, 5 another
+    writer holds the lock."""
     args = _parser().parse_args()
 
     print("=" * 60)
@@ -908,7 +960,8 @@ def main() -> int:
     except LockHeld as exc:
         print(f"[ERROR] {exc}", file=sys.stderr)
         _log_run({"started_at": started_at, "status": "lock_held", "candidates": 0,
-                  "processed": 0, "updated": 0, "failed": 0, "rebuild": "skipped"})
+                  "processed": 0, "updated": 0, "failed": 0, "rebuild": "skipped",
+                  "publish": "skipped"})
         return EXIT_LOCK_HELD
     try:
         result = _sweep(args, resolved_deadline)
@@ -926,11 +979,26 @@ def main() -> int:
         print("\nNo project updated; viewer not regenerated.")
         rebuild = "skipped"
 
+    # Publication (U10/A9): only when asked, and only after a rebuild that followed an update
+    # (rebuild == "ok" implies updated > 0). The sweep holds no lock here and writes no payload
+    # path; the emission publisher is the one committer. A failure is recorded in its own field
+    # and never undoes the cache updates or the rebuilt payload.
+    publish = "skipped"
+    record_extra: dict = {}
+    if args.publish and rebuild == "ok":
+        code = publish_payload()
+        if code == 0:
+            publish = "published"
+        else:
+            publish = "failed"
+            record_extra["publish_exit"] = code
+
     status = "rebuild_failed" if rebuild == "failed" else result["status"]
     _log_run({"started_at": started_at,
               "finished_at": datetime.now().isoformat(timespec="seconds"),
-              **result, "status": status, "rebuild": rebuild})
-    return 1 if rebuild == "failed" else 0
+              **result, "status": status, "rebuild": rebuild, "publish": publish,
+              **record_extra})
+    return 1 if rebuild == "failed" or publish == "failed" else 0
 
 
 if __name__ == "__main__":

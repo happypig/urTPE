@@ -349,6 +349,29 @@ The risk becomes real in two ways:
    date). The cache then becomes a `refresh_awaiting_caches.py` candidate, and the next cycle
    after a new gazette cuts the ids.
 
+**Is a different land core alone a risk? (checked 2026-11-30, offline).** All 722 view-verified
+ids held in the caches, against their project's land core:
+
+| Case land core against the project's | 原 in the names? | Ids | Passes the gate today because |
+|---|---|---:|---|
+| Same | — | 611 | same land core |
+| Count differs only (185等21筆 against 185等23筆), ≥ 0.7 | no 原 | 55 | land core ≥ 0.7 |
+| Section spelling only (河堤段五小段 against 河堤五小段), 0.95 | no 原 | 2 | land core ≥ 0.7 |
+| First parcel differs, 0.45 | no 原 | 2 | own-parcel rule |
+| First parcel differs, 0.45 | 原 names an area, not a parcel | 1 | own-parcel rule |
+| Count differs only, ≥ 0.7 | 原 is a count, "(原N筆)" | 38 | land core ≥ 0.7 |
+| Count differs only, ≥ 0.7 | 原 parcel | 3 | land core ≥ 0.7 |
+| **Parcel and count differ, 0.35** | **原 parcel** | **5** | **nothing: the cases above** |
+| No parcel in the name (4), or no city name held (1) | — | 5 | no evidence, so no rejection |
+
+The three first-parcel cases are 華中247's `09305081` (A區) and `09407302` (B區), titled
+"201-2、352地號等26筆", and 吳興163-2's `09102220`, titled "247地號等2筆(原吳興街二期整宅地區)".
+Their title parcels are in the anchor's own 地號 cell, so the own-parcel rule
+(`section8-gate-anchor-parcel-drift`) keeps them. A different land core is therefore not the risk.
+The risk is a title parcel missing from `own_parcels`, and in our data that occurs only after a
+renumbering or merger with "原…地號". The 5 ids above are the complete list of latent
+rejections, and fix 1 covers all of them. Script: `measure_vv_landcore.py` (session scratchpad).
+
 Effect on the board: none. M6 adds no decision and opens no change. A fix needs an openspec
 change on the user's word, with a test first that shows the 5 rejections.
 

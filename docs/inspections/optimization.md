@@ -1,7 +1,7 @@
 # Optimization board — update automation, gen-1 membership, gen-2 viewer
 
 Collected 2026-11-15 to 2026-11-20. Item identifiers do not change: `U1–U8`, `A1–A7`,
-`U-D1–U-D5`, `M1–M5`, `D11`, `O1–O11` and `O-D1–O-D7`.
+`U-D1–U-D5`, `M1–M6`, `D11`, `O1–O11` and `O-D1–O-D7`.
 Added 2026-11-26: Part IV (`N1–N5`, `N-D1–N-D4`). The user decided N-D1 and N-D2 the same day, as one
 OpenSpec change, `twur-sweep-coverage` (implemented, committed as `f13b998`, archived 2026-11-29 as
 `2026-11-29-twur-sweep-coverage`; see "N1 and N2 result"). N-D3, N-D4, N3, N4 and N5 are not decided or started.
@@ -18,7 +18,7 @@ populations of the live payload, so the next gazette's cycle stops at `tests`.
 | Part | Subject | Items | Priority | Origin |
 |---|---|---|---|---|
 | I | Run the PDF and city-platform update as one deterministic cycle | U1–U12, A1–A11, U-D1–U-D12 | **P1** | exploration 2026-11-19; U9, A8 and U-D6–U-D9 added 2026-11-22; A8 started and U-D6 decided that day; U-D7–U-D9 open; U10, A9 and U-D10 added 2026-11-29; U11, A10 and U-D11 added the same day; U12, A11 and U-D12 added the same day |
-| II | Gen-1 membership: measurements that follow decisions D11 and S3/S5 | M1–M5, D11 | **P2** | moved here from `docs/inspections/inspection-batchF.md` |
+| II | Gen-1 membership: measurements that follow decisions D11 and S3/S5 | M1–M6, D11 | **P2** | moved here from `docs/inspections/inspection-batchF.md` |
 | III | Gen-2 viewer: one `project_uid` for applications and approvals | O1–O11, O-D1–O-D7 | **P3** | exploration 2026-11-19, re-measured 2026-11-20; O10 and O11 added 2026-11-21 |
 | IV | Gen-1 national-portal coverage: construction-stage projects with no twur view id | N1–N5, N-D1–N-D4 | **P2** | measured 2026-11-26; see "Part IV" |
 
@@ -187,14 +187,14 @@ Text is unchanged; only the file changed. References such as "see Part II" or
 |---|---|---|
 | header, order, decisions | all | this file |
 | I — deterministic update cycle | U1–U12, A1–A11, U-D1–U-D12 | `optimization-part1.md` |
-| II — gen-1 membership | M1–M5, D11 | this file |
+| II — gen-1 membership | M1–M6, D11 | this file |
 | III — gen-2 viewer | O1–O11, O-D1–O-D7 | `optimization-part3.md` |
 | IV — national-portal coverage | N1–N5, N-D1–N-D4 | this file |
 | appendix, corrections, provenance | — | `optimization-part3.md` |
 
 ---
 
-## Part II — Gen-1 membership: measurements after decisions D11 and S3/S5 (M1–M5)
+## Part II — Gen-1 membership: measurements after decisions D11 and S3/S5 (M1–M6)
 
 These measurements concern the gen-1 membership rules, not the district-page source.
 They moved here from `docs/inspections/inspection-batchF.md` without content changes. Their D11,
@@ -284,6 +284,54 @@ parcels (`api/Case` `CaseMode`, `api/Ward`). Tested on the drifted M4 cases:
   share unit 102610 and are told apart by parcel). Its hit rate in S3 is not measured.
 
 Effect on the board: none. M5 adds no decision and opens no change; S3/S5 stays open.
+
+**M6. A renamed unit loses its former-parcel cases at the next §8 gate (2026-11-30, offline,
+read-only).** Found on 萬隆段二小段-623. The city merged the unit's parcels and retitled it
+"623地號1筆(原519地號等23筆)", so the project id moved from `519地號等23筆` to `623地號等1筆`
+(`data/project_aliases.json`). Its three 519 cases (09611281, 10303241, 10303242) came in
+through the national view page's 相關連結 while the land core was still 519. The cache now holds
+`land_core` 623地號等1筆 and `own_parcels` `['623']`: the anchor's 地號 cell lists 623 only, and
+the "原519" of the 案名 is not read. Run on the cache as it is now, `verify_view_verified_ids`
+rejects all three (shape A, similarity 0.35). The next refresh (`urtpe/links.py:3014`) would move
+them to `view_rejected` and drop them from `city_case_ids`. The offer step would find no owner,
+because no cache holds the 519 core any more.
+
+Which checkers read the unit's parcel list: S1 (the search guard, and the refresh's search list
+`parcels_to_try`) and S2 (`_names_an_own_parcel_in_the_own_section`). S3 and S5 compare land cores
+only, S4 reads the node's own parcels, S6 and S7 read dates and area words. So a fix to
+`own_parcels` is an S1 + S2 change. It does not touch S3/S5.
+
+| Measure, over 677 projects | Count |
+|---|---:|
+| Anchor text holds 原 at all (mostly a count, "(原N筆)") | 98 |
+| Anchor names a 原 parcel | 11 (8 in the 案名, 3 in the 地號 cell only) |
+| … a 原 parcel not already in `own_parcels` | 8 |
+| Caches with view-verified ids, gate run again offline | 562 |
+| **Caches the next refresh would cut** | **3 (5 ids)** |
+
+| Project | Ids the next refresh would reject | Case name starts |
+|---|---|---|
+| 萬隆段二小段-623 | 09611281, 10303241, 10303242 | 519地號等56筆 / 等23筆 |
+| 萬隆段二小段-461 | 09506160 | 468地號等58筆 |
+| 華江段三小段-274 | 10104272 | 215-2地號等22筆 |
+
+All three are units renamed after a parcel merger; the alias file marks their old ids orphaned.
+
+| Candidate fix | Projects whose list grows | Parcels added | Latent rejections kept |
+|---|---:|---:|---:|
+| 1. Add the 原 parcels of the anchor 案名 | 8 | 9 | 5 of 5 |
+| 2. Use the parcels of every member record | 58 | 459 | 5 of 5 |
+
+Each added parcel is also one more city search in S1, so fix 1 does the same work with about 2%
+of fix 2's extra parcels. A fix must keep the section with the parcel: 中正44's 原 parcel 224-1 is
+in 臨沂段二小段, not in the unit's 中正段一小段.
+
+Not measured: which new cases the wider S1 search would find with each fix, and whether any is a
+neighbour's. `view_rejected` is empty on all three caches today, so no refresh has cut them yet.
+Scripts: `measure_yuan_anchor.py`, `measure_latent_gate.py` (session scratchpad).
+
+Effect on the board: none. M6 adds no decision and opens no change. A fix needs an openspec
+change on the user's word, with a test first that shows the 5 rejections.
 
 ---
 

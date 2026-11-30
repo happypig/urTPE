@@ -394,7 +394,7 @@ held. Fix 1 adds the 原 parcels of the anchor 案名 in the unit's own section 
 - Fix 2 also moves `09608220` (犁和段一小段165, held by 犁和102). `urtpe/links.py:1502` names
   this case as a parcel that is *not* the unit's, but `data/project_aliases.json` maps
   `犁和165等20筆 → 犁和102等3筆`. Either the comment or the holding is wrong. Look at it before
-  fix 2; fix 1 does not touch it.
+  fix 2; fix 1 does not touch it. *Answered below: the holding is right.*
 - S4 reads the node's own parcels, and S6 and S7 read no names, so neither fix changes them.
   S4 was not run here.
 
@@ -418,6 +418,33 @@ What this means for S3/S5:
   two caches accept. How many offers that changes is not measured.
 - Order: fix 1 first (small, no false accept, needed by both), then S5 on M4's evidence, then S3
   separately. Each step needs the user's word and its own openspec change.
+
+**`09608220`: the holding is right, the comment is stale (checked 2026-11-30).** The case is
+犁和102's own 擬訂 (recno 1351, "165地號等20筆", 2009). The city renamed the unit: its later case
+names read "102地號(原165地號)等3筆(原20筆)" (`09608221`, `09608224`, `09608225`, `11507028`), and
+the national page title reads "102地號等3筆(原165地號等20筆)". The ledger's `confirm_merge` entry
+of 2026-11-13 (user-confirmed; commit `600442a`, with the three M6 units) says that 09608220 and
+09608221 are consecutive filings of one unit.
+
+| Date | Event | "09608220 is foreign" |
+|---|---|---|
+| 2026-11-03 | `reject-foreign-view-cases` rejects it from 犁和102 and offers it to 犁和165, then a separate project | true that day |
+| 2026-11-13 | the ledger merges 犁和165 into 犁和102 | no longer true |
+| 2026-11-15 | `section8-gate-anchor-parcel-drift` keeps it as the "same section, not an own parcel" example | stale |
+| later | a11 sees it "rejected and held on purpose" and drops the invariant | seen, not resolved |
+
+The stale claim is in four places: `urtpe/links.py:1502` (comment),
+`openspec/specs/cache-freshness/spec.md:410` (scenario: "`165` is not one of the unit's own
+parcels"), `tests/test_section8_anchor_parcel_drift.py:77` (docstring: "a neighbour's case"), and
+the cache's `view_rejected["09608220"]` (shape A). The rule is not wrong: with `own_parcels`
+`['102','159','161']`, a same-section name with another parcel is refused, and the frozen-input
+test still checks that. Only the claim that the case is foreign is false.
+
+So fix 2's one extra accept is correct, and the warning above is resolved. Fix 1 does not
+accept it: the anchor (recno 528) is titled "102地號等3筆" with no 原. The sibling `09608222`
+(165地號等17筆, 概要) is also the unit's; even fix 2 refuses it, because 17 is not in `own_counts`
+`[3, 20]`. A correction needs a really foreign example in the four places and the `view_rejected`
+record cleared; the spec text changes only through an openspec change.
 
 Scripts: `measure_consistency.py`, `consistency_detail.py` (session scratchpad).
 

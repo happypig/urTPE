@@ -922,3 +922,50 @@ a good full parcel list: exact half the time, and nearly always equal by mother 
 reaches only 47 of 677 projects. Prefer 已公告 / 已核准 units; 已失效 and 已駁回 units are often
 larger than the project that followed. The bearing on the S3/S5 choice is recorded in
 `docs/inspections/optimization.md` Part II (M5).
+
+### 10.7 The 區位 column: a 街廓 statement for project cases (2026-11-30)
+
+`api/Case` (§10.1) gives the 街廓 type only for 劃定 units. The URO page 更新審議辦理情形,
+`https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F`, gives a free-text 區位 for 8-digit
+project cases. It is server-rendered HTML with 12 district tabs (`&s=<code>`), columns 行政區,
+案件編號, 案名, 區位, 實施者, 目前辦理情形. Read-only; the script was a scratch file.
+
+**What the page holds.** 2,424 distinct case ids, ROC year 100 (2011) to now. It is a long
+record, not only cases under review: 374 rows are 施工中, 已完工 or 成果備查. The 區位 text says
+完整街廓 in 189 rows and 非完整街廓 in 703. 1,532 rows say neither and only name the bounding
+roads.
+
+The negative wording varies: 「非屬完整街廓」, 「屬於非完整街廓」, 「非為完整街廓」, 「所圍不完整街廓」.
+A rule that looks only for 完整街廓 reads these as positive. Case 11012303 says 「非為完整街廓」.
+
+**Join.** Join by the land core of the 案名 (section + first parcel) against every node of our
+projects. No page row matches more than one project. Do not join by case id: 252 page ids are
+held in more than one project's links, so an id join crosses projects.
+
+| Result over our 677 projects | Projects |
+|---|---:|
+| on the page | 508 |
+| — 區位 says 非完整街廓 | 190 |
+| — 區位 says 完整街廓 | 40 |
+| — 區位 says neither | 277 |
+| — cases disagree | 1 |
+| not on the page (mostly approved before 2011) | 169 |
+
+The disagreement is 吳興段二小段871-13: three cases say 完整街廓 and the 2021 case says
+非完整街廓, while the parcel count moved (原4筆 → 3筆 → 6筆).
+
+**Against the 劃定 block of §10.3:**
+
+| 區位 says | 完整街廓 block found | No block |
+|---|---:|---:|
+| 完整街廓 | 32 | 8 |
+| 非完整街廓 | 46 | 144 |
+
+The 8 are 完整街廓 projects that §10.3 did not reach. The 46 fit §10.3: most of those blocks are
+089/091 renewal areas over many street blocks, not the project's own block.
+
+**What it means.** The column gives a 街廓 statement for 230 projects, project ids included,
+which `api/Case` cannot. It gives no parcels: for the 40 完整街廓 projects the block's parcels
+still come from a matching `api/Ward` unit (32 of 40). A 非完整街廓 project covers part of a
+block, so the block's parcels are not the project's. It does not change §10.3: the block is a
+filter, not a merge key, and it does not fill project parcels.

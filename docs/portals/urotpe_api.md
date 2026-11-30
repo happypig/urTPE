@@ -29,6 +29,9 @@ datasets that hold parcels, and the measured coverage of the open-data old→new
 §9 (added 2026-11-30) repeats the question with direct HTTP probes across the URO and UDD
 sites. It confirms 271 parcels for 劃定 case 091001, no parcels for 事業計畫 case 09407071,
 and no case-to-parcel join on the inspected UDD services.
+§10 (added 2026-11-30) lists the 完整街廓 units and their parcels from two bulk downloads,
+maps the UDDPlanMap renewal layers to the WFS, and measures how many of our projects reach
+a block.
 
 ---
 
@@ -291,7 +294,9 @@ Measured behaviour baked into `urtpe/recovery_sources.py` (full record in
 `openspec/changes/recover-truncated-rows-via-api/poc_findings.md` T8/T10):
 
 - **The boundary id space is R-form and group-level.** ids look like `R089601`; numeric
-  case ids (`09610233`) have **no** polygons on any probed layer. One id can return
+  事業計畫 case ids (`09610233`) have **no** polygons on any probed layer. Correction
+  (2026-11-30, §10.2): the R-form id is `R` plus a 6-digit 劃定 id, so `R091001` is unit
+  091001, and a 劃定 id does have polygons. One id can return
   **several features** — `ID='R089305'` returns two, and *neither* is the 203-1 unit's
   boundary: the id spans sibling units (190/203-1/208/219/517). Any reconstruction
   therefore has to re-prove itself against the unit's own fragment; the adapter unions
@@ -465,7 +470,7 @@ a 事業計畫 case that twur shares). The scope is these tested ids, not every 
 | 劃定 id (6 digits) | 102514 | 9 rows | a record | yes |
 | 劃定 id (6 digits) | 091001 (南港經貿園區特定專用區R13街廓) | 271 rows (§9.1) | a record (§9.1) | 271 rows |
 | 事業計畫 id (8 digits) | 09407071, 10209291, 09303021 | 0 rows | `[]` | no (09407071, 09407070) |
-| R-form id | `R104501` | 0 rows | not tested | no |
+| R-form id | `R104501` | 0 rows | not tested | no (the 劃定 id is `104501` without the `R`, §10.2) |
 
 The 8-digit ids are the ones the `Get_project168_*` handlers take and the ones twur view
 pages carry. The same parcel search (`Get_updcase_list`, 南港段一小段 520-2) returns both
@@ -735,3 +740,146 @@ Not probed:
 An automated research workflow assisted source discovery but its verifier encountered
 provider rate limits. The results above come from subsequent direct HTTP probes, repeated
 positive calls and inspection of the returned JSON fields and service schemas.
+
+---
+
+## 10. 完整街廓 units, their parcels, and the UDDPlanMap renewal layers (2026-11-30)
+
+**Question.** Can we list every 完整街廓 (complete planned street block) unit with its
+parcels, and use the block to tell whether two cases with different title parcels are in the
+same block? All calls were read-only. The measurement scripts were scratch files and are not
+kept.
+
+**Answer.** Yes for the list: two bulk downloads give 534 完整街廓 units and 38,789 parcel
+rows, with no per-case calls. But the block reaches only 233 of our 677 projects, and most of
+those blocks are large city-designated renewal areas. It is a weak extra signal, not a merge
+key (§10.3).
+
+The legal basis is 臺北市都市更新自治條例 Art. 12 §1 item 1, 「為完整之計畫街廓者」: one of the
+ways to draw a renewal unit. Cross-block units are a separate way (`(跨)`).
+
+### 10.1 `api/Case` `CaseMode` is the 街廓 type
+
+`GET https://gis.uro.taipei/UpdateAreaWebAPI/api/Case` (decode as in §1; split on `},{"`)
+parsed to 2,655 records, 1 unparsed. `CaseMode` was checked against the live
+`GetUpdCase.mode_name` for 3 ids per value: 15 of 15 equal.
+
+| `CaseMode` | Units |
+|---|---:|
+| 非完整街廓 | 1,921 |
+| 完整街廓 | 523 |
+| 非完整街廓(跨) | 158 |
+| 完整街廓(跨) | 11 |
+| blank (`" "`) | 42 |
+
+`Define`: 自行劃定 1,958, 市府劃定 688, 都市計畫劃定 7, 內政部劃定 1. `Status`: 已公告 1,240,
+已核准 558, 已失效 251, 已駁回 177, 已撤回 175, 單元階段已審查完畢 133, 申請中 74, others small.
+
+The **534 完整街廓 units** (with `(跨)`) are 292 自行劃定, 239 市府劃定 and 3 都市計畫劃定. 528 of
+them have rows in `api/Ward` (38,789 rows). Parcels per unit, median and 90th percentile:
+自行劃定 20 / 48, 市府劃定 56 / 387, 都市計畫劃定 81 / 271.
+
+Ground truth: unit 101609 (犁和段二小段470地號等20筆, 完整街廓, 已核准) returns exactly 470–479
+and 481–490 in `api/Ward`; 480 is absent, as the unit's own document says.
+
+`GetUpdQuery` and the `ua_frmEasyQuery.aspx` form have no 街廓 filter. Filter `api/Case` on
+`CaseMode` instead.
+
+### 10.2 How UDDPlanMap serves the 都市更新審議 layers
+
+The menu is a static config: `https://bim.udd.gov.taipei/UDDPlanMap/bim/Layer_Redevelop.json`
+(siblings: `Layer_Basic`, `Layer_Advanced`, `Layer_business`, `layer_Rebuild`,
+`Layer_buildmore50y`, `Layer_Bim`, `Layer_OldAge`, `Layer_Disaster`). Almost every sublayer
+is the §6 WFS layer `Taipei:uro-redevelop-ALL-5` with `cql_filter=layer=<code>`. Its pop-up
+opens `https://gis.uro.taipei/showproj_uro.html?case_id=${ID}`. The layer has only `ID`, `NO`,
+`layer` and geometry: no parcels, no 街廓 type. A full download returned 7,624 features (§6
+counted 7,588 on 2026-10-25).
+
+**The `ID` is `R` + the `api/Case` id.** Strip the `R` (and any `-NN` suffix) to join to
+`api/Case`, and through it to `CaseMode` and `api/Ward`.
+
+| Menu label | `layer` | Distinct ids | Joined to `api/Case` | Note |
+|---|---|---:|---:|---|
+| 公劃更新地區(依都更條例) | 10 | 86 | 77 | |
+| 公劃地區內事業(權變案件) | 12 | 934 | 776 | ids like `R091001-08`; suffix meaning not checked |
+| 廢止89.91年公劃更新地區 | 17 | 194 | 194 | all 市府劃定 / 完整街廓 / 已公告 |
+| 公告自劃單元(自劃事業(權變)計劃案件) | 20 | 570 | 436 | |
+| 核准自劃單元(自劃事業(權變)計劃案件) | 30 | 511 | 458 | |
+| 都市計畫劃定更新地區 | 40 | 27 | 9 | ids mostly `P…` (plan ids) |
+| (停止適用)107年公劃更新地區 | 42 | 85 | 82 | |
+| 高氯離子混凝土建築地區 | 44 | 125 | 115 | |
+| 迅行劃定更新地區 | 48 | 59 | 58 | |
+| 已失效/廢止 | 50 | 276 | 251 | 已失效 113, 已核准 72, 已駁回 28, 已撤回 18 |
+| 115年修訂公劃更新地區 | 52 | 93 | 93 | also `Taipei:115PublicPlanREArea-5` (`113編號`) |
+| 臺北好好看系列二 | 55 | 78 | — | ids like `52(98)` |
+| 都市更新單元及事業計畫併送案 | 57 | 179 | 128 | 已公告 49, 申請中 26, 單元階段已審查完畢 25 |
+| (not in the menu) | 22, 26, 28, 34 | 74 | — | `R-C…` ids, 整建維護 cases |
+
+The other sublayers are not on this WFS layer: 整建住宅 is
+`taipei/geojson/113_RenovateHome.geojson` (name only), 63年以前建築物 is WFS `Taipei:63yAgoBud`,
+and 產業生活特定專用區 is `queryData_Tudd.aspx?qitem=rs` (one plan, `P108005`). 422 of the 534
+完整街廓 units have a polygon on `uro-redevelop-ALL-5`.
+
+A project case (8-digit) has no polygon of its own. The parcel search ties it to its block:
+`Get_updcase_list` for 南港段一小段 520-2 returns block 091001 and seven project cases, among them
+09407070/09407071/09407073 (520-2地號等18筆), 522地號等45筆, 467地號等41筆, 403-2地號等28筆 and
+561地號等5筆.
+
+### 10.3 Coverage over our projects
+
+Method: for each of the 677 projects in `data/projects.json`, take the current node's
+`section`, `first_parcel` and `parcels`. Key = (section, mother, sub), with 犁/犂, the U+E0EA
+glyph, 褔/福 and 台/臺 folded. Look the key up in `api/Ward`, keep units whose `CaseMode` is
+完整街廓 or 完整街廓(跨).
+
+| First title parcel reaches | Projects |
+|---|---:|
+| one 完整街廓 unit | 226 |
+| several | 7 |
+| none | 444 |
+| — parcel only in a 非完整 / blank unit | 370 |
+| — parcel in no 劃定 unit at all | 74 |
+
+Any parcel instead of the first: 241 / 9 / 427. Dropping units that are 已失效, 已駁回, 已撤回 or
+編輯中: 224 / 4 / 449. 4 projects have a section that `api/Ward` does not hold.
+
+The label 完整街廓 covers three kinds of designation:
+
+| Designated by | Projects | Blocks | Parcels per block (median / max) | Projects sharing a block | All project parcels inside |
+|---|---:|---:|---:|---:|---:|
+| 自行劃定 (a unit) | 47 | 46 | 15 / 72 | 2 | 31 |
+| 市府劃定 (089/091 renewal areas) | 173 | 113 | 87 / 1,052 | 98 | 76 |
+| 都市計畫劃定 | 13 | 2 | 271 / 271 | 12 | 6 |
+
+- All 173 市府劃定 hits are 089/091 renewal areas, which span many street blocks (089B02, 捷運北投站東側,
+  694 parcels). Block 091001 alone holds 12 of our projects.
+- Of the 233 reached projects, 113 have all their parcels inside the block and 120 only part
+  (median 83%). Renumbering after designation or a project larger than its unit may explain
+  this; not checked.
+
+**What it means.** A different block rules a same-unit match out, for about a third of the
+projects, and coarsely for the 089/091 areas. A same block proves nothing: 98 of 173 projects in
+city areas share theirs. 444 projects (66%) have no block. Use it as an extra signal beside the
+similarity score, never as a merge key. The 47 projects inside a 自行劃定 unit may get their full
+parcel list from that unit; not measured.
+
+### 10.4 Also closed: the 都更／地政資訊平台 `LN_*` views
+
+§9.4 named `maps.land.gov.taipei/urlandwa/api/LN_*` as the most plausible remaining lead. Probed
+2026-11-30, direct and through `cloud.land.gov.taipei/urland/HandlerSimpleDataURL.ashx?tempURL=`:
+
+| View | Page use | Result |
+|---|---|---|
+| `LN_VZN_EPNv` | 區段徵收範圍 | HTTP 500 both ways |
+| `LN_VLN_CSNv` | 市地重劃範圍 | 55 readjustment districts via the proxy (`LN_ID`, `LN_NAME`, `LN_STATUS`, …); 500 direct |
+| `LN_EXPRRBLOWv?EBNAME=` | 徵收土地 by name | `[]` for empty, 都市更新, 南港 |
+| `LN_EXPRLANDv?EL00=` | parcels of an expropriation | `[]` for 09407071, 102514, 091001 |
+
+They cover expropriation and land readjustment, not urban renewal. The Bearer token in the
+script belongs to `ltgis.info/resim` (real-estate agents), not to these views.
+
+### 10.5 Not done
+
+- What the `-NN` suffix of a layer-12 id (`R091001-08`) points to.
+- Whether the 47 自行劃定-unit projects match their unit's parcel list exactly.
+- Why 120 projects are only partly inside their block.

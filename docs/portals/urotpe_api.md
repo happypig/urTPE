@@ -880,7 +880,7 @@ script belongs to `ltgis.info/resim` (real-estate agents), not to these views.
 
 ### 10.5 Not done
 
-- What the `-NN` suffix of a layer-12 id (`R091001-08`) points to.
+- ~~What the `-NN` suffix of a layer-12 id points to~~ — answered in §10.8.
 - Why 120 projects are only partly inside their block (§10.6 explains the 自行劃定 share).
 
 ### 10.6 Do the 47 projects inside a 自行劃定 unit match that unit's parcels? (2026-11-30)
@@ -969,3 +969,64 @@ which `api/Case` cannot. It gives no parcels: for the 40 完整街廓 projects t
 still come from a matching `api/Ward` unit (32 of 40). A 非完整街廓 project covers part of a
 block, so the block's parcels are not the project's. It does not change §10.3: the block is a
 filter, not a merge key, and it does not fill project parcels.
+
+### 10.8 The `-NN` suffix: one 事業計畫 project inside a 劃定 unit (2026-11-30)
+
+810 `uro-redevelop-ALL-5` ids carry a suffix (`R091001-08`): 800 on layer 12 (公劃地區內事業(權變案件)),
+9 on layer 22 (整建維護) and 1 on layer 57. The map pop-up
+`https://gis.uro.taipei/showproj_uro.html?case_id=<layer ID>` resolves them through a handler
+the §3 inventory does not list:
+
+```
+POST https://gis.uro.taipei/ashx/Get_updcase_id.ashx?case_id=<layer ID>    (empty body)
+→ [{item, case_id, case_name, schedule, details, map}]
+```
+
+`details` names the case page: `r_progress_detail.aspx?case_id=<8-digit project id>`,
+`ua_frmEasyCase.aspx?case_id=<劃定 id>`, or `m_progress_detail.aspx?case_id=M…` (整建維護).
+
+**What the suffix means.** It numbers the 事業計畫 projects drawn inside one 劃定 unit. Each
+suffixed feature is that project's footprint:
+
+| Layer id | Returns |
+|---|---|
+| `R091001` (no suffix) | unit 091001, then every 概要 and 計畫 case filed in it (21 rows; approved, lapsed and rejected) |
+| `R091001-01` | 09407070 + 09407071, 520-2地號等18筆 (概要 and 計畫) |
+| `R091001-02` | 09606233, 366地號等21筆, 施工中 |
+| `R091001-03` | 09607091, 379-1地號等43筆, 已核定 |
+| `R091001-04` | 09407112, 379-2地號等18筆, 已駁回 |
+| `R091001-05` | 09404141, 384地號等11筆, 完成成果備查 |
+| `R091001-06` | 09607092, 388地號等113筆, 已失效 |
+
+The number is a sequence, not a stage: one suffix can hold a project's 概要 and 計畫, and a
+變更 plan can take its own number (`R089714-01` 擬訂, `R089714-02` 變更, both 龍泉段一小段712).
+
+**All 810, called at one request a second, no errors:**
+
+| Rows per id | Ids |
+|---|---:|
+| 0 (`[]`) | 83, all layer 12 |
+| 1 | 687 |
+| 2–7 | 40 |
+
+- 778 rows point to a project page and 9 to a 整建維護 page (`R-C…-NN`, `M…` ids).
+- They name 773 distinct 8-digit project ids. Only one id is reached from two suffixes
+  (`10805101` from `R089004-08` and `R089004-11`).
+- Stages per suffix: 計畫 554, 概要 100, 權變 57, mixed 16.
+- **280 of our 677 projects hold an 8-digit id that a suffix reaches**, so 280 projects have
+  a project-level polygon. 09407071 is `R091001-01`.
+
+**Behaviour.** The handler answers only for R-form layer ids. It returns `[]` for 09407071,
+091001, `R091001-99` and `R999999`. It ignores letter case and trailing spaces. For a base id,
+the first row is sometimes a *different* 劃定 id: `R100605` → 100606, `R109205` → 109207,
+`R110A23` → 110A26, `R100606` → 100607. So not every layer id equals its unit's `api/Case` id.
+That may explain part of the unjoined ids in §10.2; not checked.
+
+**This corrects §10.2.** An 8-digit project id has no polygon under its own id. Inside a city
+劃定 area it does have one, under `R<unit>-NN`.
+
+**Use for parcel drift.** A project footprint can be overlaid on the cadastral WFS
+(`LAND-ALL-TWD97`, §6) to rebuild the project's parcel list, the same method the recovery
+adapter uses at unit level. It covers only projects drawn inside a city 劃定 area (layer 12),
+and the footprint is the map's drawing, not a survey. Not measured: how closely an overlaid
+footprint reproduces a known parcel list.

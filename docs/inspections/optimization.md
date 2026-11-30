@@ -1,7 +1,7 @@
 # Optimization board — update automation, gen-1 membership, gen-2 viewer
 
 Collected 2026-11-15 to 2026-11-20. Item identifiers do not change: `U1–U8`, `A1–A7`,
-`U-D1–U-D5`, `M1–M4`, `D11`, `O1–O11` and `O-D1–O-D7`.
+`U-D1–U-D5`, `M1–M5`, `D11`, `O1–O11` and `O-D1–O-D7`.
 Added 2026-11-26: Part IV (`N1–N5`, `N-D1–N-D4`). The user decided N-D1 and N-D2 the same day, as one
 OpenSpec change, `twur-sweep-coverage` (implemented, committed as `f13b998`, archived 2026-11-29 as
 `2026-11-29-twur-sweep-coverage`; see "N1 and N2 result"). N-D3, N-D4, N3, N4 and N5 are not decided or started.
@@ -18,7 +18,7 @@ populations of the live payload, so the next gazette's cycle stops at `tests`.
 | Part | Subject | Items | Priority | Origin |
 |---|---|---|---|---|
 | I | Run the PDF and city-platform update as one deterministic cycle | U1–U12, A1–A11, U-D1–U-D12 | **P1** | exploration 2026-11-19; U9, A8 and U-D6–U-D9 added 2026-11-22; A8 started and U-D6 decided that day; U-D7–U-D9 open; U10, A9 and U-D10 added 2026-11-29; U11, A10 and U-D11 added the same day; U12, A11 and U-D12 added the same day |
-| II | Gen-1 membership: measurements that follow decisions D11 and S3/S5 | M1–M4, D11 | **P2** | moved here from `docs/inspections/inspection-batchF.md` |
+| II | Gen-1 membership: measurements that follow decisions D11 and S3/S5 | M1–M5, D11 | **P2** | moved here from `docs/inspections/inspection-batchF.md` |
 | III | Gen-2 viewer: one `project_uid` for applications and approvals | O1–O11, O-D1–O-D7 | **P3** | exploration 2026-11-19, re-measured 2026-11-20; O10 and O11 added 2026-11-21 |
 | IV | Gen-1 national-portal coverage: construction-stage projects with no twur view id | N1–N5, N-D1–N-D4 | **P2** | measured 2026-11-26; see "Part IV" |
 
@@ -187,14 +187,14 @@ Text is unchanged; only the file changed. References such as "see Part II" or
 |---|---|---|
 | header, order, decisions | all | this file |
 | I — deterministic update cycle | U1–U12, A1–A11, U-D1–U-D12 | `optimization-part1.md` |
-| II — gen-1 membership | M1–M4, D11 | this file |
+| II — gen-1 membership | M1–M5, D11 | this file |
 | III — gen-2 viewer | O1–O11, O-D1–O-D7 | `optimization-part3.md` |
 | IV — national-portal coverage | N1–N5, N-D1–N-D4 | this file |
 | appendix, corrections, provenance | — | `optimization-part3.md` |
 
 ---
 
-## Part II — Gen-1 membership: measurements after decisions D11 and S3/S5 (M1–M4)
+## Part II — Gen-1 membership: measurements after decisions D11 and S3/S5 (M1–M5)
 
 These measurements concern the gen-1 membership rules, not the district-page source.
 They moved here from `docs/inspections/inspection-batchF.md` without content changes. Their D11,
@@ -257,6 +257,33 @@ So the effect would be 12 orphan flags cleared and **12 orphan nodes drawn** (24
 become 12); nothing else moves. Caveats: the dry run uses the cache's land core, not the
 anchor record's built core; it covers S5 only, not S3 (the offer step); a node's
 "ghost" status is a viewer judgement, since each name carries a stage and a track.
+
+**M5. Does the city's 完整街廓 block data help the S3/S5 choice? (2026-11-30, read-only,
+`docs/portals/urotpe_api.md` §10.)** The city publishes 534 完整街廓 units with their
+parcels (`api/Case` `CaseMode`, `api/Ward`). Tested on the drifted M4 cases:
+
+| Project (title parcel) | Case-name parcel | Block of title parcel | Block of case-name parcel | In the project's own parcels? |
+|---|---|---|---|---|
+| 華中段一小段 247 (`09305080`) | 201-2, 352 | 089113 | 201-2 none; 352 089113 | yes, both |
+| 吳興段二小段 163-2 (3 cases) | 247 | 091601 | 091601 | yes |
+| 臨沂段三小段 412 (`10010221`) | 414 | none | 091211, 100202 | yes |
+
+- **The block never contradicts these cases, and cannot confirm them.** 089113, 091601 and
+  091211 are 089/091 市府劃定 renewal areas over many street blocks, and a shared area does not
+  show a shared unit (§10.3: 98 of 173 projects in such areas share theirs). For 臨沂 the title
+  parcel has no block.
+- **What resolves them is already in the payload.** Each case-name parcel is in the project's
+  own gazette parcel list. S1, S2 and S4 accept on that test; S3 and S5 refuse only because
+  they get no parcel list. So the S5 choice stays the gate rule (own parcel plus count), as M4
+  measured. External block data does not decide it.
+- **Where block data could help later.** (1) A missing parcel list: a 自行劃定 完整街廓 unit's
+  list matches its project exactly for 23 of 47 projects, and fills a declared-count gap for 1
+  (§10.6). (2) A refusal guard after S5 adopts the gate rule: a case parcel in a *different*
+  block refutes a similar name. None of the 12 M4 cases is such a case. (3) The S3 offer step,
+  where a unit-sized 自行劃定 unit names the owner of a drifted id (the 雅祥段一小段 599/614 pair
+  share unit 102610 and are told apart by parcel). Its hit rate in S3 is not measured.
+
+Effect on the board: none. M5 adds no decision and opens no change; S3/S5 stays open.
 
 ---
 

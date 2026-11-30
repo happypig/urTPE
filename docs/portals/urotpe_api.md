@@ -881,5 +881,44 @@ script belongs to `ltgis.info/resim` (real-estate agents), not to these views.
 ### 10.5 Not done
 
 - What the `-NN` suffix of a layer-12 id (`R091001-08`) points to.
-- Whether the 47 自行劃定-unit projects match their unit's parcel list exactly.
-- Why 120 projects are only partly inside their block.
+- Why 120 projects are only partly inside their block (§10.6 explains the 自行劃定 share).
+
+### 10.6 Do the 47 projects inside a 自行劃定 unit match that unit's parcels? (2026-11-30)
+
+Method: the 47 projects of §10.3 whose first title parcel reaches a 完整街廓 unit designated
+自行劃定 (46 units). Compare the current node's `parcels` (folded as in §10.3) with the unit's
+`api/Ward` rows. Read-only; the script was a scratch file.
+
+| Match | Projects | Meaning |
+|---|---:|---|
+| exact | 23 | the project's parcels are exactly the unit's |
+| unit ⊂ project | 9 | the project has extra parcels, nearly all sub-parcels (`17-1`, `86-2`) |
+| project ⊂ unit | 8 | the unit is larger than the project |
+| overlap | 7 | each side has parcels the other lacks |
+
+The project's declared count (等N筆) equals the unit's row count in 25 cases. The count in the
+unit's own name equals its `api/Ward` rows in 41 of 46 units; the other 5 names carry no count.
+
+**Why the other 24 differ.**
+
+- **A project-only parcel is a split after designation.** 79 parcels are in a project and not
+  in its unit. For 77 of them the unit holds the same mother number (the unit lists 西松段一小段17,
+  the project lists 17 and 17-1).
+- **A unit-only parcel is mostly land the project did not take.** 196 parcels are in a unit
+  and not in its project; only 4 share a mother number with a project-only parcel. Two shapes:
+  a lapsed or rejected unit that a smaller project followed (102613 已駁回, 72 parcels, project
+  11; 103B24 and 101101 已失效), and a large unit around a small project (金華段一小段719, 1
+  parcel in a 16-parcel unit).
+- **One unit, two projects.** Unit 102610 (雅祥段一小段, 30 parcels, 已失效) holds 599地號等22筆
+  (21 of 22 inside) and 614地號等10筆 (9 of 10 inside). The two share no parcel and nearly fill
+  the unit; the outside parcels are sub-parcels (606-1, 618-3). The block links them; the parcel
+  sets keep them apart.
+
+**Gap filling.** 2 projects show fewer parcels than they declare. The unit fills the gap
+exactly for 1: 漢中段三小段24地號等39筆 shows 37, and unit 101101 adds 75 and 76.
+
+**What it means.** For a project inside a 自行劃定 完整街廓 unit, the unit's `api/Ward` list is
+a good full parcel list: exact half the time, and nearly always equal by mother number. It
+reaches only 47 of 677 projects. Prefer 已公告 / 已核准 units; 已失效 and 已駁回 units are often
+larger than the project that followed. The bearing on the S3/S5 choice is recorded in
+`docs/inspections/optimization.md` Part II (M5).

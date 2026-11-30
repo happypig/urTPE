@@ -483,6 +483,52 @@ every newly accepted case must lie in the same unit or block as its project, and
 flags a false accept — and (2) as a refute-only guard for S3 offers and F8-C, if those
 measurements show a need.
 
+**The audit, measured (2026-11-30).** Population: the 29 cases that fix 1 and S5-with-the-gate-
+rule newly accept (the 28 of M7) plus fix 2's `09608220`. Control: the 1,059 rejected cases
+(`search_rejected`, not held). Three tests, all read-only:
+
+- **A. Parcel → 劃定 unit** (offline, `api/Ward`): the case's title parcels against every member
+  record's parcels.
+- **B. The city's case list per unit** (live, `Get_updcase_id.ashx` on 14 base ids, no errors,
+  merged with the §10.8 suffix lists — the base call alone missed 15 cases that the city lists
+  only under a suffix such as `R089113-01`).
+- **C. Footprint overlap** (layer 12, the light-blue `R<unit>-NN` project footprints, 999 features
+  from one WFS request in EPSG:3826): the share of the case's footprint inside the union of its
+  project's other footprints, by point-in-polygon on a sample grid.
+
+The UDDPlanMap colours (`Layer_Redevelop.json`): light blue `#6495ED` = layer 12, one project
+inside a 市府劃定 area; blue `#0000FF` = layer 20 公告自劃單元 and orange `#FF7F00` = layer 30
+核准自劃單元, each about one project (test A covers them through `api/Ward`); cyan = layer 57
+併送案 (`#00ADCD`) and 50 已失效/廢止 (`#00FFFF`).
+
+| Test | Audit (29) | Control (rejected) |
+|---|---|---|
+| A: same unit | 29 (26 only a 市府劃定 area; 3 a 自行劃定 unit: 犁和102 096601, 華興8 096809, 臨沂412 100202) | 575 of 1,059 (54%) |
+| A: different unit | **0** | 171 |
+| B: listed with the project's other cases | 26 | not run |
+| B: different unit | **0** | — |
+| B: not listed (臨沂412 `10010221`; 犁和102 `09608220`, 華興8 `09708111`) | 3, the 3 with a shared 自行劃定 unit in A | — |
+| C: footprint share ≥ 0.9 | **14** (all 1.0) | 20 of 253 with both footprints (8%) |
+| C: 0.01–0.9 | 0 | 16 |
+| C: outside (0) | **0** | **217 (86%)** |
+| C: no footprint (case or project) | 15 | 806 |
+
+- No audit case is in a different unit or outside its project's footprint. The drift cases with
+  a footprint (華中247, 吳興163-2, 萬隆623/461, 華江274, 金華455-3) all lie fully inside.
+- The footprint is the sharp test: a shared 市府 area passes 54% of foreign cases, a shared
+  footprint 8%. Its limit is coverage: 15 audit cases have no footprint, mostly 概要 filings
+  (華中 `09305080`, 吳興 `09102222`) or cases outside a layer-12 area (臨沂412, 雙連197, 犁和102,
+  華興8). The city draws footprints mainly for 計畫 and 權變 cases.
+- The 20 foreign cases at ≥ 0.9 share one shape: one footprint holds several separate filings
+  (正義段四小段115 with 131/132/133; 永昌142-1 with 河堤段四小段664, `R109208-04`), as
+  `R089305-10` in `urotpe_api.md` §10.9. A full overlap is support, not proof.
+
+So the audit has three tiers: **footprint outside the project's → stop**; same footprint →
+support; same 市府 area only → no evidence. The footprints could also serve as a refute-only
+guard for the S3 offer step and F8-C (a case outside a candidate's footprint rules it out); that
+use is not measured. Scripts: `audit_units.py`, `audit_footprints.py`; data
+`audit_unit_listing.json`, `footprints.json` (session scratchpad).
+
 Effect on the board: none. M8 adds no decision and opens no change; S3/S5 stays open.
 
 ---

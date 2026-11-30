@@ -330,6 +330,25 @@ Not measured: which new cases the wider S1 search would find with each fix, and 
 neighbour's. `view_rejected` is empty on all three caches today, so no refresh has cut them yet.
 Scripts: `measure_yuan_anchor.py`, `measure_latent_gate.py` (session scratchpad).
 
+**Exposure: which runs would cut them (checked 2026-11-30).** Only `refresh_project`
+(`urtpe/links.py:2511`) runs the gate. No scheduled task reaches these 3 caches today:
+
+| Task | Reaches the gate for these 3? | Why |
+|---|---|---|
+| `urtpe-nightly-sweep` (00:30) | No | It never calls `refresh_project`. It selects only projects without a `twur` link (`fetch_remaining_national_portal.py:322`); all 3 have one (view/51, /153, /216). Its `--from-js --links` rebuild returns the cache as it is. |
+| `urtpe-cycle` (04:00) | Not now | Its `refresh` step (`refresh_awaiting_caches.py`) runs only after a new gazette, and only on caches with a case awaiting approval. The dry run chose 90 candidates; none of the 3. |
+| `urtpe-poll` | No | Disabled. |
+
+The risk becomes real in two ways:
+
+1. A hand run of a script that calls `refresh_project` on these caches:
+   `refresh_whole_corpus.py`, `verify_view_verified_ids.py`, `refresh_rederive_pass.py`,
+   `refresh_second_id_source.py`, `refresh_unplaced_by_cell_section.py`. Do not run one of
+   these over the whole corpus before the fix, or check the 3 caches after it.
+2. A new pending case on one of the 3 units (a new 變更 with an application date and no approval
+   date). The cache then becomes a `refresh_awaiting_caches.py` candidate, and the next cycle
+   after a new gazette cuts the ids.
+
 Effect on the board: none. M6 adds no decision and opens no change. A fix needs an openspec
 change on the user's word, with a test first that shows the 5 rejections.
 

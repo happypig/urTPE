@@ -1,7 +1,7 @@
 # Optimization board — update automation, gen-1 membership, gen-2 viewer
 
 Collected 2026-11-15 to 2026-11-20. Item identifiers do not change: `U1–U8`, `A1–A7`,
-`U-D1–U-D5`, `M1–M8`, `D11`, `O1–O11` and `O-D1–O-D7`.
+`U-D1–U-D5`, `M1–M9`, `D11`, `O1–O11` and `O-D1–O-D7`.
 Added 2026-11-26: Part IV (`N1–N5`, `N-D1–N-D4`). The user decided N-D1 and N-D2 the same day, as one
 OpenSpec change, `twur-sweep-coverage` (implemented, committed as `f13b998`, archived 2026-11-29 as
 `2026-11-29-twur-sweep-coverage`; see "N1 and N2 result"). N-D3, N-D4, N3, N4 and N5 are not decided or started.
@@ -18,7 +18,7 @@ populations of the live payload, so the next gazette's cycle stops at `tests`.
 | Part | Subject | Items | Priority | Origin |
 |---|---|---|---|---|
 | I | Run the PDF and city-platform update as one deterministic cycle | U1–U12, A1–A11, U-D1–U-D12 | **P1** | exploration 2026-11-19; U9, A8 and U-D6–U-D9 added 2026-11-22; A8 started and U-D6 decided that day; U-D7–U-D9 open; U10, A9 and U-D10 added 2026-11-29; U11, A10 and U-D11 added the same day; U12, A11 and U-D12 added the same day |
-| II | Gen-1 membership: measurements that follow decisions D11 and S3/S5 | M1–M8, D11 | **P2** | moved here from `docs/inspections/inspection-batchF.md` |
+| II | Gen-1 membership: measurements that follow decisions D11 and S3/S5 | M1–M9, D11 | **P2** | moved here from `docs/inspections/inspection-batchF.md` |
 | III | Gen-2 viewer: one `project_uid` for applications and approvals | O1–O11, O-D1–O-D7 | **P3** | exploration 2026-11-19, re-measured 2026-11-20; O10 and O11 added 2026-11-21 |
 | IV | Gen-1 national-portal coverage: construction-stage projects with no twur view id | N1–N5, N-D1–N-D4 | **P2** | measured 2026-11-26; see "Part IV" |
 
@@ -187,14 +187,14 @@ Text is unchanged; only the file changed. References such as "see Part II" or
 |---|---|---|
 | header, order, decisions | all | this file |
 | I — deterministic update cycle | U1–U12, A1–A11, U-D1–U-D12 | `optimization-part1.md` |
-| II — gen-1 membership | M1–M8, D11 | this file |
+| II — gen-1 membership | M1–M9, D11 | this file |
 | III — gen-2 viewer | O1–O11, O-D1–O-D7 | `optimization-part3.md` |
 | IV — national-portal coverage | N1–N5, N-D1–N-D4 | this file |
 | appendix, corrections, provenance | — | `optimization-part3.md` |
 
 ---
 
-## Part II — Gen-1 membership: measurements after decisions D11 and S3/S5 (M1–M8)
+## Part II — Gen-1 membership: measurements after decisions D11 and S3/S5 (M1–M9)
 
 These measurements concern the gen-1 membership rules, not the district-page source.
 They moved here from `docs/inspections/inspection-batchF.md` without content changes. Their D11,
@@ -526,10 +526,53 @@ inside a 市府劃定 area; blue `#0000FF` = layer 20 公告自劃單元 and ora
 So the audit has three tiers: **footprint outside the project's → stop**; same footprint →
 support; same 市府 area only → no evidence. The footprints could also serve as a refute-only
 guard for the S3 offer step and F8-C (a case outside a candidate's footprint rules it out); that
-use is not measured. Scripts: `audit_units.py`, `audit_footprints.py`; data
-`audit_unit_listing.json`, `footprints.json` (session scratchpad).
+use is not measured. *Measured in M9: no use for S3; review evidence only for F8-C. "Stop" above
+means stop and review: M9 found a true owner drawn outside its own footprint.* Scripts:
+`audit_units.py`, `audit_footprints.py`; data `audit_unit_listing.json`, `footprints.json`
+(session scratchpad).
 
 Effect on the board: none. M8 adds no decision and opens no change; S3/S5 stays open.
+
+**M9. The footprint guard on the S3 offer step and F8-C (2026-11-30, offline, read-only).** Guard
+rule tested: rule out a candidate project when the case's layer-12 footprint lies fully outside
+the union of that project's footprints; no footprint on either side = no evidence.
+
+*S3 offer step.* Simulated with `membership_verdict(…, "offer")` against every other cache's land
+core, with and without the guard. "Known owner" = another project holds the id.
+
+| Population | Ids | Offer today | With the guard | Known owner |
+|---|---:|---|---|---|
+| `view_rejected` (the real S3 input) | 7 | 6 to one project, 1 to none | no change | all 6 offers go to the owner |
+| `search_rejected` (wider stress test) | 1,059 | 452 to one, 606 to none, **0 to two or more** | 1 offer lost | 446 go to the owner, **0 to a non-owner** |
+
+- Nothing to fix: no id matches two candidates and no offer goes to a wrong project.
+- One false refute, `10211142` of 市府段二小段-613. Its 擬訂 `10211141` is drawn in `R089318-03`;
+  its 變更 `10211142`, same title 613地號等33筆, is drawn in `R109309-01`, about 100 m away. The
+  city can draw a later filing of one project in another unit, so "outside" is not safe as an
+  automatic refusal.
+
+*F8-C.* Ids held by two projects, or held where only S1 (`stem` / `exact`) accepts. The holder's
+footprint comes from the cases on its own gazette nodes only (a first run that used all its
+`city_case_ids` was circular: 265-7's footprint then contained the very ids under test).
+
+| Holder | Ids | Outside | Inside | No footprint |
+|---|---:|---:|---:|---:|
+| Holds the id only at project level, not on its own nodes (suspect) | 13 | **4** (大龍265-7's 1090827x) | 1 (興安628-1 `09810242`, 0.95) | 8 (265-7's 1141101x, 玉成253-1 ×3, 253地號等9筆, 文林176 ×2) |
+| Holds the id on its own node (true holder) | 8 | **0** | 4 (大龍265, 0.94–1.00) | 4 |
+
+- The guard never rules out a true holder here, and flags 4 of the 13 suspect holdings, all the
+  265-7 over-attachment. For 興安628-1 it supports keeping the case (a 628 → 628-1 predecessor
+  the stem rule admits).
+- A free payload signal does better: "held at project level only, not on any own node" marks the
+  suspect side of every cross-listing above, with no city data. The footprint can confirm some of
+  them but cannot reach 玉成 and 文林 (no footprint).
+
+Conclusion: do not add the footprint guard to S3. For F8-C, base the rule on "project level only,
+not on an own node", and use the footprint as review evidence, never as automatic removal (the
+`10211142` shape). Script: `guard_offer_f8.py` (session scratchpad).
+
+Effect on the board: none. M9 adds no decision and opens no change; F8-C still waits, S3/S5 stays
+open.
 
 ---
 

@@ -44,7 +44,7 @@ The generator is pure over records and a clock. Tests build sweep records in mem
 
 - [x] 5.1 Generate the page from the real sweep record with `--out` set to a file in the scratchpad directory. The real `cycle_status.html` and the real sweep record stay untouched (compare hashes before and after)
 - [x] 5.2 Read the generated page: the nights of 2026-11-27 (quiet), 2026-11-28 (finished, 13 updated) and 2026-11-29 (finished, 10 updated) appear in that order, newest first; no failure mark on any of them
-- [ ] 5.3 After the first unattended `--publish` night (2026-11-30 00:30): the 04:00 cycle's real `cycle_status.html` shows that night with a `publish` result
+- [x] 5.3 After the first unattended `--publish` night (2026-11-30 00:30): the 04:00 cycle's real `cycle_status.html` shows that night with a `publish` result (observed 2026-11-30 08:03: the page was rewritten at 04:00:08; its sweep table has the row `2026-11-30T00:30:03`, `no_candidates`, 0 updated, `publish: skipped`, styled quiet; the 04:00 cycle ended `nothing_new`, exit 0. The night had no update, so the row shows `skipped`, not `published`; the `failed` display is covered by drill 5.4)
 - [x] 5.4 Drill, in a scratch copy of the record: append a line with `publish: failed, publish_exit: 2` and confirm the page shows it as stopped; append a line older than 36 hours as the newest and confirm the banner turns on
 - [x] 5.5 Record the measured results in the change, not in memory (`validation.md`)
 
@@ -53,5 +53,5 @@ The generator is pure over records and a clock. Tests build sweep records in mem
 - [x] 6.1 (2026-11-29: after re-pinning `tests/test_national_badge.py` to 1,229 / 832 for the 23 sweep links of `6a67faf`, which were not caused by this change: 1933 passed, 1 skipped, 4 xfailed, 1938 collected; AGENTS.md counts updated) The full suite passes (`python -m pytest`); the count and the named skip/xfails are as in `AGENTS.md`
 - [x] 6.2 `openspec validate a10-cycle-status-sweep-record` passes
 - [x] 6.3 Do not edit `urtpe/cycle.py`, `scripts/run_cycle.py`, `scripts/fetch_remaining_national_portal.py` or a Windows task
-- [ ] 6.4 Timing: do not leave `scripts/cycle_status.py` edited overnight (the sweep's publisher refuses on a dirty tracked file under `scripts/`). Before stopping, run `python -m py_compile scripts/cycle_status.py` and `python -m pytest tests/test_cycle_status.py`, and either commit or revert the edit
-- [ ] 6.5 Do not archive, commit or push without the user's word
+- [x] 6.4 (2026-11-30: `py_compile` clean, 53 passed in `tests/test_cycle_status.py`, no dirty tracked file under `scripts/` or `urtpe/`; the edit is committed as `8c97fd1`) Timing: do not leave `scripts/cycle_status.py` edited overnight (the sweep's publisher refuses on a dirty tracked file under `scripts/`). Before stopping, run `python -m py_compile scripts/cycle_status.py` and `python -m pytest tests/test_cycle_status.py`, and either commit or revert the edit
+- [x] 6.5 (the user gave the word to tick, archive, commit and push on 2026-11-30) Do not archive, commit or push without the user's word

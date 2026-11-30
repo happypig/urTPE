@@ -416,9 +416,9 @@ and, through the sweep, `publish: failed, publish_exit: 2` and sweep exit 1. **`
 to the Windows task `urtpe-nightly-sweep` the same day** (only the `<Arguments>` line changed; the
 XML before the edit is `urtpe-nightly-sweep.before-publish-20261129.xml` in
 `D:\project\urtpe-gazettes\scheduler_backup_20261123\`; roll back by removing ` --publish` from
-the arguments). The first unattended night with it is not yet observed.
+the arguments). The first unattended night with it (2026-11-30 00:30) ran and ended `no_candidates`, `publish: skipped`. The publish path itself has not yet run on a real night.
 
-**Interim manual step (no longer needed once the first unattended night with `--publish` succeeds).** After any night whose `sweep_runs.jsonl` line
+**Interim manual step (no longer needed once a night with `--publish` publishes; the night of 2026-11-30 was quiet, so none has yet).** After any night whose `sweep_runs.jsonl` line
 reads `rebuild: ok`, run by hand: `git add data/projects.json viewer/projects.data.js &&
 git commit -m "data: payload from the nightly sweep (<date>)" && git push`. This is a
 person's step, not automation, and it closes the dirty-tree window the same morning.
@@ -458,7 +458,7 @@ Task Scheduler sees the failure; the page only makes it appear where the person 
 **Timing.** The implementation edits `scripts/cycle_status.py`. An uncommitted edit under
 `scripts/` at 00:30 makes the sweep's publisher refuse with exit 2 (`check_code_clean`). Do not
 leave that file edited overnight. Finish, test and commit it in one sitting, or wait for the
-first unattended `--publish` night to be observed (2026-11-30 00:30).
+first unattended `--publish` night to be observed (met: that night was 2026-11-30 00:30, and the file was committed as `8c97fd1`).
 
 ### U11 decision
 
@@ -574,9 +574,9 @@ should catch.
 
 | Item | Subject | Priority | Form | Depends on | Status |
 |---|---|---|---|---|---|
-| A9 | U10 — the sweep publishes its rebuilt payload through `publish_emission.py --sweep-triggered`; the interim hand commit closes the window tonight | **P1** | OpenSpec change | A4, A5, A8 | **implemented, archived and `--publish` added to the Windows task 2026-11-29; first unattended night not yet observed** |
-| A10 | U11 — the cycle status page shows the newest sweep records, so a failed sweep publication is visible on the page | **P2** | OpenSpec change | A9 | **implemented and validated 2026-11-29 (openspec `a10-cycle-status-sweep-record`; validation on the real sweep record and two drills); task 5.3, the real page after the first unattended `--publish` night, not yet observed** |
-| A11 | U12 — replace the exact live counts with a differential check, invariants and a frozen fixture, and add an explained-diff guard to the sweep publisher | **P1** | tests: fix only; publisher guard: OpenSpec change (ADDED only), after U-D12 | A9 | **U-D12 decided 2026-11-29. OpenSpec `a11-live-payload-validation`: implemented and committed 2026-11-29: the test layers (114 tests pass on payloads before and after the 23 links and before and after the 2026-11-19 gazette) and the guard (validated on the real 23-link event and four mutations; full suite 1,955 passed, 1 skipped, 4 xfailed). The first unattended night that runs the guard is not yet observed (task 5.5); the change is not archived** |
+| A9 | U10 — the sweep publishes its rebuilt payload through `publish_emission.py --sweep-triggered`; the interim hand commit closes the window tonight | **P1** | OpenSpec change | A4, A5, A8 | **implemented, archived and `--publish` added to the Windows task 2026-11-29; the first unattended night (2026-11-30 00:30) was quiet (`no_candidates`, `publish: skipped`); the publish path has not yet run on a real night** |
+| A10 | U11 — the cycle status page shows the newest sweep records, so a failed sweep publication is visible on the page | **P2** | OpenSpec change | A9 | **implemented and validated 2026-11-29 (openspec `a10-cycle-status-sweep-record`; validation on the real sweep record and two drills); task 5.3 observed 2026-11-30 (the 04:00 page shows the 00:30 row `no_candidates`, `publish: skipped`); archived 2026-11-30 as `2026-11-30-a10-cycle-status-sweep-record` (`d3b1f2d`)** |
+| A11 | U12 — replace the exact live counts with a differential check, invariants and a frozen fixture, and add an explained-diff guard to the sweep publisher | **P1** | tests: fix only; publisher guard: OpenSpec change (ADDED only), after U-D12 | A9 | **U-D12 decided 2026-11-29. OpenSpec `a11-live-payload-validation`: implemented and committed 2026-11-29: the test layers (114 tests pass on payloads before and after the 23 links and before and after the 2026-11-19 gazette) and the guard (validated on the real 23-link event and four mutations; full suite 1,955 passed, 1 skipped, 4 xfailed). The night of 2026-11-30 was quiet, so the guard has not run on a live diff (task 5.5 is open on purpose; the first eligible probe is 2026-12-03). The change is not archived. It can be archived with 5.5 open on the user's word (the archive warns but allows it)** |
 
 | Step | Item | Priority | Form | Depends on | Notes |
 |---|---|---|---|---|---|

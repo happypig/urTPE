@@ -61,8 +61,8 @@ Execute top to bottom. A row waits for every item in its "Depends on" column.
 | 4 | I | **A4** — deterministic PDF-cycle coordinator | **P1** | OpenSpec change | A1–A3, U-D1 |
 | 5 | I | **A5** — report ownership and publication mode | **P1** | OpenSpec change | A4, U-D2, U-D3 |
 | 5b | I | **A9** — a productive sweep publishes its payload through the emission publisher | **P1** | OpenSpec change | A4, A5, A8, U-D10 |
-| 5c | I | **A10** — the cycle status page shows the newest sweep records | **P2** | OpenSpec change (implemented and validated 2026-11-29; the real page after the first unattended `--publish` night not yet observed) | A9, U-D11 |
-| 5d | I | **A11** — differential check, invariants and a frozen fixture instead of exact live counts; an explained-diff guard in the sweep publisher | **P1** | OpenSpec change `a11-live-payload-validation`: tests and guard implemented and committed 2026-11-29; the first unattended night with the guard not yet observed | A9, U-D12 (decided) |
+| 5c | I | **A10** — the cycle status page shows the newest sweep records | **P2** | OpenSpec change (implemented 2026-11-29; **archived 2026-11-30** as `2026-11-30-a10-cycle-status-sweep-record`, `d3b1f2d`; task 5.3 observed) | A9, U-D11 |
+| 5d | I | **A11** — differential check, invariants and a frozen fixture instead of exact live counts; an explained-diff guard in the sweep publisher | **P1** | OpenSpec change `a11-live-payload-validation`: tests and guard implemented and committed 2026-11-29; the guard has not run on a live diff (the night of 2026-11-30 was quiet; first eligible probe 2026-12-03; task 5.5 open) | A9, U-D12 (decided) |
 | 6 | II | **D11 = A** — S1's own-parcel form adopts the count rule | **P2** | OpenSpec change (**implemented 2026-11-24**, `d11-search-guard-count-rule`; see Part II) | — |
 | 7 | II | S3/S5 choice and F8 option C | **P2** | one OpenSpec change each | D11 (done), M4 (measured) |
 | 7a | IV | **N1** — the sweep reads every result page and probes list-title hits first | **P2** | OpenSpec change `twur-sweep-coverage` (one change with 7b; **implemented 2026-11-26, committed as `f13b998`, archived 2026-11-29**) | N-D1 (decided 2026-11-26) |
@@ -104,6 +104,28 @@ Four dependencies cross Part boundaries:
    the effect on U1–U7.
 
 ---
+
+## Open after 2026-11-30
+
+Written 2026-11-30 (the day A10 was archived). Each row names what it waits for and the check to run.
+The 2026-11-30 00:30 sweep ended `no_candidates` with `publish: skipped` and the 04:00 cycle ended
+`nothing_new`, so nothing below moved that night.
+
+| Open item | Waits for | Check when it arrives |
+|---|---|---|
+| A11 task 5.5, then archive of `a11-live-payload-validation` | the first night that updates a project (first eligible probe **2026-12-03**) | read `sweep_runs.jsonl` and `publish_log.txt`; record `published` or the named violation; tick 5.5; archive. The user may instead archive with 5.5 open |
+| A9: the publish path on a real night | the same night | `publish: published` in `sweep_runs.jsonl`, the commit `chore: nightly sweep rebuild (twur links added: N)` on `origin/main`, then `python scripts\check_deploy.py` |
+| A5 task 4.2 | the first new gazette that runs the full unattended cycle (do not hand-run a cycle) | `cycle_log.jsonl`, the emission commit, whether the cycle stops at `tests` |
+| The first unattended push to GitHub (second half of A4 task 7.5) | the first productive sweep night or the first gazette cycle | the push lands; the 2026-11-25 push of `3ed2f53` came from a hand-started cycle, so the scheduled credential path is unproven |
+| 27 projects still without a twur link | probes on 2026-12-03, 12-10 and 12-13 | the list and the class of each are in `docs/portals/national_links_snapshot_2026-11-29.md` |
+| 25 stale ledger entries | the next sweep clears them on its own | none needed |
+| Parked: a mitigation for a guard that stays closed after a refusal | a refusal that actually happens (option A of U12, accepted 2026-11-29) | reconsider with the real evidence |
+| Decisions still open | the user | U-D9, N-D3, N-D4, N3, N4, N5, S3/S5 (see the table below) |
+
+Done and recorded only in other files: the 23 twur links were published as `6a67faf` (2026-11-29;
+the list is in the snapshot note above), and two ledger entries (信義區-吳興一小段-330, 大安區-復興段一小段-3)
+changed from `no-cases` to `has-approved` that day, under the lock, with a backup in
+`D:\project\urtpe-gazettes\ledger_backup_20261129\`.
 
 ## Decisions to make
 

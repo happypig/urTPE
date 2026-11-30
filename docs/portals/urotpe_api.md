@@ -939,8 +939,12 @@ The negative wording varies: 「非屬完整街廓」, 「屬於非完整街廓�
 A rule that looks only for 完整街廓 reads these as positive. Case 11012303 says 「非為完整街廓」.
 
 **Join.** Join by the land core of the 案名 (section + first parcel) against every node of our
-projects. No page row matches more than one project. Do not join by case id: 252 page ids are
-held in more than one project's links, so an id join crosses projects.
+projects. No page row matches more than one project. ~~Do not join by case id: 252 page ids are
+held in more than one project's links, so an id join crosses projects.~~ Corrected in §10.9: the
+252 came from a match over every 8-digit string in `links`, which includes the ids the search
+guard refused (`links.search_rejected` keys). Counting only held ids, 9 page ids are in two
+projects, and an id join reaches 513 projects (38 完整, 181 非完整, 292 neither, 2 conflicts).
+The land-core result below is unchanged.
 
 | Result over our 677 projects | Projects |
 |---|---:|
@@ -1013,8 +1017,9 @@ The number is a sequence, not a stage: one suffix can hold a project's 概要 an
 - They name 773 distinct 8-digit project ids. Only one id is reached from two suffixes
   (`10805101` from `R089004-08` and `R089004-11`).
 - Stages per suffix: 計畫 554, 概要 100, 權變 57, mixed 16.
-- **280 of our 677 projects hold an 8-digit id that a suffix reaches**, so 280 projects have
-  a project-level polygon. 09407071 is `R091001-01`.
+- ~~**280 of our 677 projects hold an 8-digit id that a suffix reaches**~~ — corrected in §10.9:
+  **250**. The 280 counted ids the search guard refused. So 250 projects have a project-level
+  polygon. 09407071 is `R091001-01`.
 
 **Behaviour.** The handler answers only for R-form layer ids. It returns `[]` for 09407071,
 091001, `R091001-99` and `R999999`. It ignores letter case and trailing spaces. For a base id,
@@ -1030,3 +1035,62 @@ That may explain part of the unjoined ids in §10.2; not checked.
 adapter uses at unit level. It covers only projects drawn inside a city 劃定 area (layer 12),
 and the footprint is the map's drawing, not a survey. Not measured: how closely an overlaid
 footprint reproduces a known parcel list.
+
+### 10.9 The suffix against S3/S5, and the suffixes that span projects (2026-11-30)
+
+Offline, from the §10.8 results (`suffix_all.json`) and `data/projects.json`. No new requests.
+
+**Which ids a project holds.** A project *holds* a case id when the id is in `links.taipei`,
+in a node's `links.taipei`, or in `links.orphan_nodes[].case_id`. A match over every 8-digit
+string in `links` is wrong: it also finds the keys of `links.search_rejected` (ids the search
+guard refused for that project) and of `links.candidate_names`. That loose match made the first
+counts in §10.7 and §10.8 too high. The table shows both:
+
+| Measure | Loose match | Held ids |
+|---|---:|---:|
+| Projects that hold an id a suffix reaches | 280 | **250** |
+| 劃定 units that reach our projects | 207 | **179** |
+| … reach one project / 2 / 3 / 4 / 5 / more | 136 / 36 / 18 / 12 / 3 / 2 | **133 / 28 / 12 / 4 / 1 / 1** (10) |
+| Suffixes whose ids are held by 2+ projects | 105 | **5** |
+| 區位 page ids (§10.7) held by 2+ projects | 252 | **9** |
+
+335 `search_rejected` entries name an id that a suffix reaches. In 95 of them another project
+holds that id, so there the guard refused a case that belongs elsewhere.
+
+**The five suffixes held by two projects:**
+
+| Suffix | Case ids | Held by | Reading |
+|---|---|---|---|
+| `R109301-01`…`-04` | 10908271–10908274 (265地號等27筆 A區/B區, 擬訂 and 變更) | `大龍段一小段-265地號等30筆` (in its nodes) and `大龍段一小段-265-7地號等2筆` (only in its project-level `links.taipei`) | Over-attached link. The 265-7 project (2008–2012, parcels 265-7 and 265-39) also lists 11411016/7 at project level. Its nodes hold only 0960321x. Not a missed merge. |
+| `R089305-10` | 09512122 (208地號等55筆 權變) and 10408242 (517地號等31筆 變更) | `雙連段二小段-208地號等55筆` and `雙連段二小段-517地號等31筆`, each in its own nodes | The city draws two projects under one footprint. Parcel sets differ (203–212 against 517/518-x). The suffix is not always one project. |
+
+The same two 大龍 projects hold 6 of the 9 shared 區位 page ids. The other 3 are 玉成段二小段
+253/253-1/166. These were not examined.
+
+**The S3/S5 drift cases.** The four strict xfails (`tests/test_membership_verdict.py:205`) are
+華中247 and 吳興163-2. Their drifted cases all lie in one 劃定 unit each, and no other project
+of ours is in that unit:
+
+| Project | Drifted cases | Suffixes | Our projects in the unit |
+|---|---|---|---|
+| 華中段一小段247 | 09305081, 09305082, 09407301, 09407303, 09407304 (201-2、352 A區/B區) | `R089113-01`, `-02`, `-03`, `-05`, `-06` | 1 |
+| 吳興段二小段163-2 | 09102220, 09102221, 10405235 (吳興段二小段247) | `R091601-01`, `-02`, `-03` | 1 |
+
+Each stage of 華中247 has its own suffix. The key that holds the project together is the
+unit base (`R089113`), not `R089113-NN`.
+
+**What this means for S3/S5.** This is evidence, not a decision. S3/S5 stays open.
+
+- A case id is held at S5 (the orphan has one). So "same unit base, and the unit reaches one
+  project only" is a test that the title parcel cannot break. It would accept both xfail cases.
+- The unit base is a filter, like the 完整街廓 block (§10.3): 46 of 179 units reach two or more
+  projects.
+- Coverage: 250 of 677 projects. Projects outside a city 劃定 area get no help, and 83 suffixes
+  return nothing.
+- The rule needs a stored snapshot (810 calls) or a live call per case.
+- The S3 offer step works from names before a case is held, so the id is not always there.
+- Not measured: how many of today's orphans (`links.orphan_nodes`) the rule would accept, and
+  whether any of those would be wrong.
+
+Scripts (scratchpad): `suffix_s3s5.py`, `suffix_shared.py`, `suffix_strict.py`,
+`measure_quwei_held.py`.

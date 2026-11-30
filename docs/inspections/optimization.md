@@ -1,7 +1,7 @@
 # Optimization board — update automation, gen-1 membership, gen-2 viewer
 
 Collected 2026-11-15 to 2026-11-20. Item identifiers do not change: `U1–U8`, `A1–A7`,
-`U-D1–U-D5`, `M1–M6`, `D11`, `O1–O11` and `O-D1–O-D7`.
+`U-D1–U-D5`, `M1–M7`, `D11`, `O1–O11` and `O-D1–O-D7`.
 Added 2026-11-26: Part IV (`N1–N5`, `N-D1–N-D4`). The user decided N-D1 and N-D2 the same day, as one
 OpenSpec change, `twur-sweep-coverage` (implemented, committed as `f13b998`, archived 2026-11-29 as
 `2026-11-29-twur-sweep-coverage`; see "N1 and N2 result"). N-D3, N-D4, N3, N4 and N5 are not decided or started.
@@ -18,7 +18,7 @@ populations of the live payload, so the next gazette's cycle stops at `tests`.
 | Part | Subject | Items | Priority | Origin |
 |---|---|---|---|---|
 | I | Run the PDF and city-platform update as one deterministic cycle | U1–U12, A1–A11, U-D1–U-D12 | **P1** | exploration 2026-11-19; U9, A8 and U-D6–U-D9 added 2026-11-22; A8 started and U-D6 decided that day; U-D7–U-D9 open; U10, A9 and U-D10 added 2026-11-29; U11, A10 and U-D11 added the same day; U12, A11 and U-D12 added the same day |
-| II | Gen-1 membership: measurements that follow decisions D11 and S3/S5 | M1–M6, D11 | **P2** | moved here from `docs/inspections/inspection-batchF.md` |
+| II | Gen-1 membership: measurements that follow decisions D11 and S3/S5 | M1–M7, D11 | **P2** | moved here from `docs/inspections/inspection-batchF.md` |
 | III | Gen-2 viewer: one `project_uid` for applications and approvals | O1–O11, O-D1–O-D7 | **P3** | exploration 2026-11-19, re-measured 2026-11-20; O10 and O11 added 2026-11-21 |
 | IV | Gen-1 national-portal coverage: construction-stage projects with no twur view id | N1–N5, N-D1–N-D4 | **P2** | measured 2026-11-26; see "Part IV" |
 
@@ -187,14 +187,14 @@ Text is unchanged; only the file changed. References such as "see Part II" or
 |---|---|---|
 | header, order, decisions | all | this file |
 | I — deterministic update cycle | U1–U12, A1–A11, U-D1–U-D12 | `optimization-part1.md` |
-| II — gen-1 membership | M1–M6, D11 | this file |
+| II — gen-1 membership | M1–M7, D11 | this file |
 | III — gen-2 viewer | O1–O11, O-D1–O-D7 | `optimization-part3.md` |
 | IV — national-portal coverage | N1–N5, N-D1–N-D4 | this file |
 | appendix, corrections, provenance | — | `optimization-part3.md` |
 
 ---
 
-## Part II — Gen-1 membership: measurements after decisions D11 and S3/S5 (M1–M6)
+## Part II — Gen-1 membership: measurements after decisions D11 and S3/S5 (M1–M7)
 
 These measurements concern the gen-1 membership rules, not the district-page source.
 They moved here from `docs/inspections/inspection-batchF.md` without content changes. Their D11,
@@ -374,6 +374,54 @@ rejections, and fix 1 covers all of them. Script: `measure_vv_landcore.py` (sess
 
 Effect on the board: none. M6 adds no decision and opens no change. A fix needs an openspec
 change on the user's word, with a test first that shows the 5 rejections.
+
+**M7. Agreement of S1, S2 and S3/S5 with each M6 fix (2026-11-30, offline, read-only).** Every
+named case in the 677 caches, run through `membership_verdict` with the cache's land core and
+counts. *Held* = in the project's `city_case_ids`; *rejected* = in its `search_rejected` and not
+held. Fix 1 adds the 原 parcels of the anchor 案名 in the unit's own section (中正44's 原224-1 of
+臨沂段二小段 is left out); fix 2 adds every member record's parcels. S3 and S5 share one policy.
+
+| Group | Today | Fix 1 | Fix 2 |
+|---|---:|---:|---:|
+| Held (2,035): all three accept | 1,992 | 1,992 | 1,992 |
+| Held: S1 + S2 accept, S3/S5 refuses | 22 | **28** | 29 |
+| Held: S1 accepts only | 10 | 10 | 10 |
+| Held: all three refuse | 11 | **5** | 4 |
+| Rejected (1,059): all three refuse | 1,059 | 1,059 | 1,059 |
+
+- Fix 1 moves 6 held cases to accept in S1 and S2: the 5 M6 ids and `09506161` (萬隆461's 468
+  計畫 case). No rejected case starts to pass, so fix 1 adds no false accept.
+- Fix 2 also moves `09608220` (犁和段一小段165, held by 犁和102). `urtpe/links.py:1502` names
+  this case as a parcel that is *not* the unit's, but `data/project_aliases.json` maps
+  `犁和165等20筆 → 犁和102等3筆`. Either the comment or the holding is wrong. Look at it before
+  fix 2; fix 1 does not touch it.
+- S4 reads the node's own parcels, and S6 and S7 read no names, so neither fix changes them.
+  S4 was not run here.
+
+Disagreements left after fix 1:
+
+| Group | Ids | Cases | Question it belongs to |
+|---|---:|---|---|
+| S1 + S2 accept, S3/S5 refuses | 28 | 華中247 ×7, 吳興163-2 ×6, renamed units ×6 (萬隆623 ×3, 萬隆461 ×2, 華江274), others ×9 (臨沂412 `10010221`, 潭美579-2, 光華508-6, 雙連197 ×2, 雙連407, 大安590, 金華455-3, 華興8) | S3/S5 |
+| S1 accepts only (`stem` / `exact`) | 10 | 大龍265-7 ×6 (the over-attached link of `urotpe_api.md` §10.9), 玉成253-1, 興安628-1, 文林176 ×2 (`exact`, but the name is 振興段四小段176, another section) | F8-C (waits) |
+| All refuse, still held | 5 | 臨沂412 `10205151` (D11 `count_refused`, held-here pair), 犁和102 ×2 (165), 玉成253-1 ×2 (166's A/B, M3) | cross-listings and history |
+
+What this means for S3/S5:
+
+- Fix 1 does not change S3/S5: both compare land cores only and never read `own_parcels`. It
+  makes the gap more visible (22 → 28).
+- If S5 adopts the gate rule (M4), S5 reads `own_parcels` and receives fix 1 with it. The 28
+  become all-accept for S5, and the 1,059 rejected cases stay refused, because S2 refuses all of
+  them.
+- S3, the offer step, gives a rejected id to the one other cache whose land core matches. To use
+  the gate rule it must run S2 against each candidate cache's `own_parcels`, and still refuse when
+  two caches accept. How many offers that changes is not measured.
+- Order: fix 1 first (small, no false accept, needed by both), then S5 on M4's evidence, then S3
+  separately. Each step needs the user's word and its own openspec change.
+
+Scripts: `measure_consistency.py`, `consistency_detail.py` (session scratchpad).
+
+Effect on the board: none. M7 adds no decision and opens no change; S3/S5 stays open.
 
 ---
 

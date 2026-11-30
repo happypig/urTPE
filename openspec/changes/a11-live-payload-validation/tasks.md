@@ -51,7 +51,7 @@ Same sandbox as A5 and A9: a real temporary repository with a bare remote, `ROOT
 - [x] 5.2 Scratch clone: four mutations of the real working files each exit 2 with the right name: a removed project, a changed `links.taipei` of one project, a changed `published_date`, an edited `viewer/index.html`
 - [x] 5.3 Real tree: the full suite passes with the group 1 changes; a re-run on the payload at `6a67faf~1` also passes (no re-pin is needed in either direction) (2026-11-29: real tree, full suite 1934 passed, 1 skipped, 4 xfailed; the four changed test files also pass on the payloads of `6a67faf~1`, `6a67faf`, `f65e8eb~1` and `f65e8eb`; the full suite is re-run after the patch is applied)
 - [x] 5.4 Record the measured results in the change (`validation.md`), not in memory
-- [ ] 5.5 After the guard is applied and the first unattended night runs it: read `sweep_runs.jsonl` and `publish_log.txt` and record whether it published or named a violation
+- [ ] 5.5 After the guard is applied and the first unattended night runs it: read `sweep_runs.jsonl` and `publish_log.txt` and record whether it published or named a violation (open on purpose, 2026-11-30: the only night since the guard was applied, 11-30 00:30, ended `no_candidates` with `publish: skipped`, so the publisher never ran and the guard saw no live diff; tick it after the first night that updates a project, first eligible probe 2026-12-03)
 
 ## 6. Close
 
@@ -59,4 +59,4 @@ Same sandbox as A5 and A9: a real temporary repository with a bare remote, `ROOT
 - [x] 6.2 `openspec validate a11-live-payload-validation` passes
 - [x] 6.3 Do not edit `urtpe/cycle.py`, `scripts/run_cycle.py`, the sweep, the status page or a Windows task
 - [x] 6.4 Timing: leave `scripts/` clean in the real tree at 00:30. The guard enters the real tree only with `git apply guard-implementation.patch` and its commit in one sitting, on the user's word (applied and committed 2026-11-29 at about 17:40, on the user's word; the patch file was deleted)
-- [ ] 6.5 Do not archive, commit or push without the user's word
+- [x] 6.5 (the user gave the word to commit and push on 2026-11-30; the archive waits on 5.5) Do not archive, commit or push without the user's word

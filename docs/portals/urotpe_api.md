@@ -24,8 +24,11 @@ with `P_project168.aspx` and measured data-quality findings are in
 parcel→case, case→full parcel list, and the 街廓-type field — each with a live-tested
 example, plus the measured network block on the land office's 新舊地建號 page.
 §8 (added 2026-11-27) answers where the parcels of a project case are kept: not on this
-host, with the id-space limit of `GetUpdSect`, the open-data datasets that hold parcels, and
-the measured coverage of the open-data old→new parcel CSV.
+host for the tested 事業計畫 id, with the id-space limit of `GetUpdSect`, the open-data
+datasets that hold parcels, and the measured coverage of the open-data old→new parcel CSV.
+§9 (added 2026-11-30) repeats the question with direct HTTP probes across the URO and UDD
+sites. It confirms 271 parcels for 劃定 case 091001, no parcels for 事業計畫 case 09407071,
+and no case-to-parcel join on the inspected UDD services.
 
 ---
 
@@ -396,8 +399,8 @@ Traps, measured:
 
 **No 街廓編號 is published anywhere on this host.** The city publishes:
 
-- the 街廓 *type* per case — `GetUpdCase.mode_name`: `非完整街廓`, `非完整街廓(跨)`
-  (and, by symmetry, presumably `完整街廓`), and
+- the 街廓 *type* per case — `GetUpdCase.mode_name`: `非完整街廓`, `非完整街廓(跨)`,
+  and `完整街廓` (measured for case 091001 on 2026-11-30), and
 - a prose 街廓 *description* — `Get_project168_First.Place`, the 「所圍街廓內之東側」
   style of text above, and
 - polygon boundaries — but on the UDD GeoServer, §6's `uro-redevelop-ALL-5` layer, not
@@ -407,9 +410,10 @@ The 更新地區範圍圖 (`uro.gov.taipei/cp.aspx?n=3C7DB2F1081E962B`, 便民�
 更新地區範圍) exists only as per-district PDF downloads; no queryable geometry.
 
 For urTPE the parcel list (`GetUpdSect`) is the closest thing to a 街廓範圍 the city
-exposes for a **劃定** case: its parcel set matches the gazette's 「等N筆」 (case 102514 →
-9 parcels). It exists only for 劃定 ids. A 事業計畫 case has no parcel list on this host
-(§8.1, §8.2).
+exposes for the tested **劃定** cases: the parcel set matches the gazette's 「等N筆」 for
+case 102514 (9 parcels), and case 091001 returns 271 rows (§9.1). The tested 事業計畫 case
+09407071 has no parcel list on this host (§8.1, §8.2). These examples do not prove the
+response for every id.
 
 ### 7.3 The post-construction parcel-renumbering source — unreachable from here
 
@@ -447,18 +451,19 @@ merged or split since; NOLB (or its equivalent) is the authority for the after p
 **Question.** Does `gis.uro.taipei` keep the full parcel list of a 事業計畫 case, so that a
 twur page match could be checked by comparing parcels instead of by title?
 
-**Answer.** No. The host keeps a parcel list only for 劃定 (更新單元) cases. For a 事業計畫
-case the list is in the gazette and, maybe, on the twur view page (not checked). The one
-open-data source that records parcels after construction is the old→new parcel CSV on
-`data.taipei` (§8.5). All calls below were read-only. The test case is 09407071
-(南港段一小段 520-2地號等18筆, a 事業計畫 case that twur shares).
+**Answer.** No parcel-list response was found for the tested 事業計畫 case. The host returned
+parcel lists for the two tested 劃定 cases (102514 and 091001). The project list remains in
+the gazette and, maybe, on the twur view page (not checked). The one open-data source that
+records parcels after construction is the old→new parcel CSV on `data.taipei` (§8.5). All
+calls below were read-only. The project test case is 09407071 (南港段一小段 520-2地號等18筆,
+a 事業計畫 case that twur shares). The scope is these tested ids, not every id on the host.
 
-### 8.1 `GetUpdSect` and `GetUpdCase` answer only for 劃定 ids
+### 8.1 `GetUpdSect` and `GetUpdCase` answer only for the tested 劃定 ids
 
 | Id | Example | `GetUpdSect` | `GetUpdCase` | In `UpdateAreaWebAPI/api/Ward` |
 |---|---|---|---|---|
 | 劃定 id (6 digits) | 102514 | 9 rows | a record | yes |
-| 劃定 id (6 digits) | 091001 (南港經貿園區特定專用區R13街廓) | not tested | not tested | yes |
+| 劃定 id (6 digits) | 091001 (南港經貿園區特定專用區R13街廓) | 271 rows (§9.1) | a record (§9.1) | 271 rows |
 | 事業計畫 id (8 digits) | 09407071, 10209291, 09303021 | 0 rows | `[]` | no (09407071, 09407070) |
 | R-form id | `R104501` | 0 rows | not tested | no |
 
@@ -472,7 +477,9 @@ of the same project says 等16筆. So the count drift is on the twur side.
 
 | Handler | What it carries for this case | Parcels? |
 |---|---|---|
-| `First` | 實施者, `District`, `Lie`, `Place` (a prose address), contacts, dates | no |
+| `get_project168_top` | case header, `CASE_NAME`, phase and approval dates | no; the 地號 text is inside `CASE_NAME` |
+| `Get_project168.ashx` | paged list, not case-keyed; called with `case_id` only, it returned 3 bytes. It needs `type=project168&pageIndex=&pageSize=` (§3 row 10), so this is not a valid negative test. | not tested validly |
+| `First` | 實施者, `District`, `Lie`, `Place` (a short block description), contacts, dates | no |
 | `second` | 782 rows (756 KB) of stage dates | no |
 | `third` | land use and areas (`Landkind1–3`, `*_Area`, `Base_Area`), owner counts (`Land_Owners_Pir` 35, `Land_Owners_Pub` 0), 開工 / 使照 / 成果報備 dates | no; counts and areas only |
 | `fourth` | 容積獎勵 fields. The `ward_no` substring in the response is `name_reward_no`, not a parcel field. | no |
@@ -482,6 +489,13 @@ of the same project says 等16筆. So the count drift is on the twur side.
 | `Ninth`, `ten` | 0 bytes for this case | no |
 | `Ninth_bottom` | 5 rows of stage progress | no |
 | `updcase`, `release` | the related unit's `case_name`; a flag | no |
+
+Fresh POST calls on 2026-11-30 covered all 16 family members named above for both 09407071
+and 102514. None returned a structured parcel list. Only 15 of these are valid tests;
+`Get_project168.ashx` needs paging parameters (see its row). For 102514 the family generally returned
+`[]` or an empty body; `Ninth_bottom` returned stage progress, not parcels. Parcel-shaped
+matches in `top` were the land core in its title or dates, and in `First` were telephone
+numbers. They are not parcel records.
 
 The case page `r_progress_detail.aspx?case_id=09407071` names no handler outside the
 inventory of §3. Its only parcel pointer is a link to 「地政局地號查詢」, which is the blocked
@@ -493,13 +507,14 @@ were not called with this id (the inventory shows header fields only).
 - **`UpdateAreaWebAPI/api/Ward`** — 72,126 rows and 2,468 distinct ids on 2026-11-27 (the
   72,039 rows of §1 were read on 2026-10-25). Fields `ID`, `Name`, `No1`, `No2`. The ids are
   劃定 ids (`089001`, `091001`, `102514`), never project ids. 790 rows name 南港段一小段.
-  Decoding is in §1.
+  Decoding is in §1. A fresh download on 2026-11-30 again returned 72,126 rows. Filtering
+  locally on `ID` gave 9 matches for 102514, 271 for 091001 and none for 09407071 (§9.1).
 - **The map page behind a project case** (`https://bim.udd.gov.taipei/UDDPlanMap/?r=09407071`,
-  the `map` field of the parcel search) names three other hosts. They were **not probed**:
-  `webgis.udd.gov.taipei/planMap/showproj40_uro.aspx`,
-  `www.bim.udd.gov.taipei/QLandSegment/QueryData.aspx` and
-  `60.251.111.29/HandBIM2/projectequipment.aspx`. The second is the only lead left for a
-  project-case parcel list on a city host.
+  the `map` field of the parcel search) names three other hosts. On 2026-11-30,
+  `bim.udd.gov.taipei/QLandSegment/QueryData.aspx?case_id=<id>` returned `[]` for both
+  09407071 and 102514 (§9.3). `webgis.udd.gov.taipei/planMap/showproj40_uro.aspx` answered
+  404 or timed out on 2026-11-27. `60.251.111.29/HandBIM2/projectequipment.aspx` has no
+  recorded response. Neither is a verified parcel-list API.
 
 ### 8.4 Open-data sets (`data.taipei`) that hold parcels
 
@@ -599,12 +614,124 @@ Save the file in its own new folder and read it with `python -I`. Open it with
 
 ```powershell
 Invoke-WebRequest "https://gis.uro.taipei/ashx/GetUpdSect.ashx" -Method POST -Body @{case_id="09407071"}
-# → [] ; the same call with case_id=102514 returns 9 parcels
+# → [] ; case_id=102514 returns 9 parcels; case_id=091001 returns 271 (§9.1)
 ```
 
 ### 8.7 Still unknown
 
 - Whether the 2014-and-earlier partial coverage is real or an artefact.
-- What the three map-page hosts of §8.3 return for a project case.
+- Whether the two remaining map-page applications of §8.3 expose a project parcel list.
 - Whether a twur view page lists the parcels of its project.
 - How often the CSV is refreshed. The catalogue says only 不定期更新.
+
+---
+
+## 9. Direct HTTP probes of the URO and UDD sites (2026-11-30)
+
+**Question.** Does an API on the URO or UDD web estate return a parcel list for an
+urban-renewal `case_id`? This section records direct HTTP calls, not endpoint descriptions
+copied from another document. All calls were read-only and used no login.
+
+**Result.** `GetUpdSect.ashx` is the only confirmed direct case-to-parcel API. It returned
+parcels for both tested 劃定 ids and none for the tested 事業計畫 id. The bulk
+`UpdateAreaWebAPI/api/Ward` also supports parcel lookup by case id after client-side
+filtering. No inspected UDD service joined the tested 事業計畫 id to parcels.
+
+### 9.1 Confirmed parcel responses
+
+| Source | Request | 09407071 (事業計畫) | 102514 (劃定) | 091001 (劃定) |
+|---|---|---:|---:|---:|
+| `ashx/GetUpdSect.ashx` | POST form `case_id=<id>` | `[]` | 9 rows | 271 rows |
+| `UpdateAreaWebAPI/api/Ward` | GET; filter rows locally on `ID` | 0 matches | 9 matches | 271 matches |
+
+The direct response for 102514 starts with this genuine parcel record, not a case-title
+match:
+
+```json
+{"ward_area":"松山區","ward_name":"西松段二小段","ward_no1":"0054","ward_no2":"0000"}
+```
+
+Its nine rows run from `0054`/`0000` through `0062`/`0000`. The 091001 response runs from
+`0366`/`0000` to `0622`/`0000`, including sub-parcels. Repeat POSTs reproduced the counts 0
+and 9. For 091001, `GetUpdSect` and the Ward dataset agree on 271 rows.
+
+The Ward response contains 72,126 rows with fields `ID`, `Name`, `No1` and `No2`. It accepts
+no `case_id` request parameter. The caller downloads the dataset and filters it. It is a
+second parcel source, not a second case-id lookup endpoint. Decode its double-encoded body
+as described in §1.
+
+`GetUpdCase.ashx` returned case metadata but no parcel list for both 劃定 ids. It returned
+`[]` for 09407071. The 091001 record supplied the previously unconfirmed 街廓 type
+`mode_name="完整街廓"` (§7.2).
+
+```powershell
+Invoke-WebRequest "https://gis.uro.taipei/ashx/GetUpdSect.ashx" `
+  -Method POST -Body @{case_id="091001"}
+# → 271 parcel rows; case_id=102514 → 9; case_id=09407071 → []
+
+Invoke-WebRequest "https://gis.uro.taipei/UpdateAreaWebAPI/api/Ward"
+# → double-encoded bulk JSON; filter the decoded rows by ID
+```
+
+### 9.2 URO pages and handlers that did not supply case parcels
+
+| Page or handler | Direct observation |
+|---|---|
+| `GetUpdQuery.ashx` | POST with `type=query&page_index=1&page_size=20&case_id=<id>` ignored `case_id`. All three ids returned the same first case-list page. Parcel text occurs inside `case_name`, not in parcel fields. A request without the paging parameters returned `[]`; that is not a valid negative parcel test. |
+| 核定案 list, `uro.gov.taipei/News.aspx?n=84B16ECE22E9FD00&sms=CC49E1BF66CBBEB8` | Server-rendered titles contain land-core parcel summaries. No `case_id` parcel API is exposed. |
+| 事業計畫核定一覽表, `uro.gov.taipei/cp.aspx?n=963B15B39CADB94E` | The case-data link is the gazette PDF. |
+| 更新地區範圍, `uro.gov.taipei/cp.aspx?n=3C7DB2F1081E962B` | District PDF maps, not a case-keyed parcel query. |
+| All 16 `Get_project168_*` handlers | No structured parcel list for 09407071. 15 are valid tests; `Get_project168.ashx` was not (§8.2). |
+
+The main URO site links `gis.uro.taipei/Main.aspx`,
+`gis.uro.taipei/ua_frmEasyQuery.aspx` and
+`cloud.land.gov.taipei/urland/ur_index.html`. The last is the 都更／地政資訊平台. The
+hostname `gis.uro.gov.taipei` did not resolve; the working hostname is `gis.uro.taipei`.
+
+### 9.3 UDD services and catalogues probed
+
+| Service | Result for the case-id question |
+|---|---|
+| `bim.udd.gov.taipei/QLandSegment/QueryData.aspx?case_id=<id>` | `[]` for both 09407071 and 102514. |
+| `bim.udd.gov.taipei/uddZone/QueryData_Zone.aspx?case_id=09407071` | HTML page, not parcel data. |
+| `zonegeo.udd.gov.taipei/geoserver/Taipei/wfs`, layer `Taipei:uro-redevelop-ALL-5` | Zero features for all three ids through each of the filters `ID='<id>'` and `NO='<id>'`. Its schema has geometry, `NO`, `ID` and `layer`; no parcel fields. |
+| WFS layers `Taipei:LAND-ALL-TWD97` and `Taipei:LAND-ALL-TWD97-TEXT` | Schemas contain `sect_id`, `dist_name`, `sect_name`, `land_no`, `land_pnum`, `land_snum` and map-number fields. They contain no renewal `case_id` with which to select one case's parcels. |
+| WFS layer `Taipei:115PublicPlanREArea-5` | Geometry, 行政區 and `113編號`; no parcel list. §6 does not cover this layer. |
+| WFS layer `Taipei:Redraw-Polygon` | Geometry and rezoning-level fields (`lev_code`, `lev_name`, style fields); no parcel list. |
+| `www.historygis.udd.gov.taipei/arcgis/rest/services` | Catalogues inspected: `UrbanPlan2`, `Urban`, `Urban_97`, `udd4_02`, `Hosted` and `True`. The `Urban/UrbanPlan` service is zoning-only. |
+| ArcGIS `Urban/Land_Dynamic/MapServer/4,5` and `Urban/Land_tmp/MapServer/4,5` | Cadastral layers. Their id-like fields (`sect_id`, `land_no`, `land_pnum`, `land_snum`, map numbers) were queried with 09407071, 102514 and 091001: no features. `OBJECTID` queries returned an error. Their schemas have no renewal-case field. |
+| `cloud.land.gov.taipei/urland/urban.html` and its application scripts | The scripts name general parcel, zoning and land-price APIs (`tmap.land.gov.taipei/LNCL_API/...`, `maps.land.gov.taipei/...`). The names were read from the scripts; the APIs were not called (§9.4). This is a linked land-agency application, not a host on the URO or UDD domain. |
+| `udd.gov.taipei/collection/phym13f` | Online-query navigation. No renewal-case parcel endpoint. |
+
+The WFS requests used `service=WFS`, `request=GetFeature`, `version=1.1.0`,
+`outputFormat=json`, `srsName=EPSG:4326`, `maxFeatures=5` and
+`propertyName=ID,NO,layer`. `DescribeFeatureType` supplied the schemas. A `GetCapabilities`
+request with Python's default user agent received HTTP 403. The same request with a browser
+user agent answered 200. Send a browser user agent to this host.
+
+### 9.4 Scope and unresolved surface
+
+The positive result applies to the two tested 劃定 ids. It does not prove that every
+six-digit id works. The negative result applies to the tested 事業計畫 id and the endpoints
+listed above. It does not prove that no private, newly deployed or undiscovered service
+exists.
+
+Not probed:
+
+- **The 都更／地政資訊平台 data views.** `cloud.land.gov.taipei/urland/Map/agsjs/MainLayer.js`
+  calls `../HandlerSimpleDataURL.ashx?tempURL=https://maps.land.gov.taipei/urlandwa/api/<view>`
+  for the views `LN_EXPRLANDv` (`?EL00=`), `LN_EXPRRBLOWv` (`?EBNAME=`), `LN_VLN_CSNv` and
+  `LN_VZN_EPNv`. Their parameters are not explained. Some calls in the same script send a
+  Bearer `reaimToken`, so a token may be needed. These views are the most plausible
+  remaining lead.
+- **`gis.iot.gov.taipei`.** It did not resolve from this machine, so its GeoServer could not
+  be inspected.
+- **The historygis catalogue folders not opened:** `Aerial`, `Aerial_97`, `Image`, `RB3D`,
+  `TOPO`, `TOPO_97`, `TP_History`, `Utilities`, and the root service `CP2`.
+- **The two remaining map-page applications of §8.3.** Neither yielded a verified
+  parcel-list API.
+- **A twur view page.** It has not been checked for a project parcel list.
+
+An automated research workflow assisted source discovery but its verifier encountered
+provider rate limits. The results above come from subsequent direct HTTP probes, repeated
+positive calls and inspection of the returned JSON fields and service schemas.

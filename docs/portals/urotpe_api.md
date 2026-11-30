@@ -1068,26 +1068,42 @@ The same two 大龍 projects hold 6 of the 9 shared 區位 page ids. The other 3
 253/253-1/166. These were not examined.
 
 **The S3/S5 drift cases.** The four strict xfails (`tests/test_membership_verdict.py:205`) are
-華中247 and 吳興163-2. Their drifted cases all lie in one 劃定 unit each, and no other project
-of ours is in that unit:
+華中247 and 吳興163-2. The orphans that S5 refuses today are the M4 list
+(`docs/inspections/optimization.md` Part II): 華中247 `09305080`, and 吳興163-2 `09102222`,
+`10103231` and `11510019`. **No suffix reaches any of them.** The suffixes reach only the
+cases these projects already hold in nodes:
 
-| Project | Drifted cases | Suffixes | Our projects in the unit |
-|---|---|---|---|
-| 華中段一小段247 | 09305081, 09305082, 09407301, 09407303, 09407304 (201-2、352 A區/B區) | `R089113-01`, `-02`, `-03`, `-05`, `-06` | 1 |
-| 吳興段二小段163-2 | 09102220, 09102221, 10405235 (吳興段二小段247) | `R091601-01`, `-02`, `-03` | 1 |
+| Project | Cases reached by a suffix (held, not orphans) | Suffixes |
+|---|---|---|
+| 華中段一小段247 | 09305081, 09305082, 09407301, 09407303, 09407304 | `R089113-01`, `-02`, `-03`, `-05`, `-06` |
+| 吳興段二小段163-2 | 09102220, 09102221, 10405235 | `R091601-01`, `-02`, `-03` |
 
-Each stage of 華中247 has its own suffix. The key that holds the project together is the
-unit base (`R089113`), not `R089113-NN`.
+The orphans are listed under the **base unit id**. Two read-only calls on 2026-11-30:
+
+| Call | Rows |
+|---|---|
+| `Get_updcase_id.ashx?case_id=R089113` | 089113 寶興街、長泰街附近更新地區, then **09305080** (概要, 已失效), 09407302, 09407303, 09407304 |
+| `Get_updcase_id.ashx?case_id=R091601` | 091601 吳興街二期整宅更新地區, then **09102222** (概要), **10103231** (自行撤回), **11510019** (審查中) |
+
+So a unit test for S5 must read the base id, not the suffixes. The §10.8 run called only
+suffixed ids; the base ids were not swept. In both units, only one of our projects holds a
+case. Each stage of 華中247 has its own suffix, so the key that holds the project together is
+the unit (`R089113`), not `R089113-NN`. Both units are 市府劃定 renewal areas over several
+street blocks (M5), so "one project in the unit" is a fact about our data, not about the city's.
+臨沂412's `10010221`, the fifth drifted M4 orphan, was not checked.
 
 **What this means for S3/S5.** This is evidence, not a decision. S3/S5 stays open.
 
-- A case id is held at S5 (the orphan has one). So "same unit base, and the unit reaches one
-  project only" is a test that the title parcel cannot break. It would accept both xfail cases.
+- A case id is held at S5 (the orphan has one). So "the orphan is listed under a unit whose
+  cases only this project holds" is a test that the title parcel cannot break. With the base-id
+  listing, it would accept the four drifted orphans of 華中247 and 吳興163-2. With the suffixes
+  alone, it accepts none of them.
 - The unit base is a filter, like the 完整街廓 block (§10.3): 46 of 179 units reach two or more
   projects.
 - Coverage: 250 of 677 projects. Projects outside a city 劃定 area get no help, and 83 suffixes
   return nothing.
-- The rule needs a stored snapshot (810 calls) or a live call per case.
+- The rule needs a stored snapshot (the base ids as well as the 810 suffixed ids) or a live
+  call per case.
 - The S3 offer step works from names before a case is held, so the id is not always there.
 - Not measured: how many of today's orphans (`links.orphan_nodes`) the rule would accept, and
   whether any of those would be wrong.

@@ -1,7 +1,7 @@
 # Optimization board — update automation, gen-1 membership, gen-2 viewer
 
 Collected 2026-11-15 to 2026-11-20. Item identifiers do not change: `U1–U8`, `A1–A7`,
-`U-D1–U-D5`, `M1–M7`, `D11`, `O1–O11` and `O-D1–O-D7`.
+`U-D1–U-D5`, `M1–M8`, `D11`, `O1–O11` and `O-D1–O-D7`.
 Added 2026-11-26: Part IV (`N1–N5`, `N-D1–N-D4`). The user decided N-D1 and N-D2 the same day, as one
 OpenSpec change, `twur-sweep-coverage` (implemented, committed as `f13b998`, archived 2026-11-29 as
 `2026-11-29-twur-sweep-coverage`; see "N1 and N2 result"). N-D3, N-D4, N3, N4 and N5 are not decided or started.
@@ -18,7 +18,7 @@ populations of the live payload, so the next gazette's cycle stops at `tests`.
 | Part | Subject | Items | Priority | Origin |
 |---|---|---|---|---|
 | I | Run the PDF and city-platform update as one deterministic cycle | U1–U12, A1–A11, U-D1–U-D12 | **P1** | exploration 2026-11-19; U9, A8 and U-D6–U-D9 added 2026-11-22; A8 started and U-D6 decided that day; U-D7–U-D9 open; U10, A9 and U-D10 added 2026-11-29; U11, A10 and U-D11 added the same day; U12, A11 and U-D12 added the same day |
-| II | Gen-1 membership: measurements that follow decisions D11 and S3/S5 | M1–M7, D11 | **P2** | moved here from `docs/inspections/inspection-batchF.md` |
+| II | Gen-1 membership: measurements that follow decisions D11 and S3/S5 | M1–M8, D11 | **P2** | moved here from `docs/inspections/inspection-batchF.md` |
 | III | Gen-2 viewer: one `project_uid` for applications and approvals | O1–O11, O-D1–O-D7 | **P3** | exploration 2026-11-19, re-measured 2026-11-20; O10 and O11 added 2026-11-21 |
 | IV | Gen-1 national-portal coverage: construction-stage projects with no twur view id | N1–N5, N-D1–N-D4 | **P2** | measured 2026-11-26; see "Part IV" |
 
@@ -187,14 +187,14 @@ Text is unchanged; only the file changed. References such as "see Part II" or
 |---|---|---|
 | header, order, decisions | all | this file |
 | I — deterministic update cycle | U1–U12, A1–A11, U-D1–U-D12 | `optimization-part1.md` |
-| II — gen-1 membership | M1–M7, D11 | this file |
+| II — gen-1 membership | M1–M8, D11 | this file |
 | III — gen-2 viewer | O1–O11, O-D1–O-D7 | `optimization-part3.md` |
 | IV — national-portal coverage | N1–N5, N-D1–N-D4 | this file |
 | appendix, corrections, provenance | — | `optimization-part3.md` |
 
 ---
 
-## Part II — Gen-1 membership: measurements after decisions D11 and S3/S5 (M1–M7)
+## Part II — Gen-1 membership: measurements after decisions D11 and S3/S5 (M1–M8)
 
 These measurements concern the gen-1 membership rules, not the district-page source.
 They moved here from `docs/inspections/inspection-batchF.md` without content changes. Their D11,
@@ -449,6 +449,41 @@ record cleared; the spec text changes only through an openspec change.
 Scripts: `measure_consistency.py`, `consistency_detail.py` (session scratchpad).
 
 Effect on the board: none. M7 adds no decision and opens no change; S3/S5 stays open.
+
+**M8. Do the city's 新舊地號 and 街廓/劃定 unit data help the S1–S7 decisions? (2026-11-30,
+assessment from M5–M7 and `docs/portals/urotpe_api.md` §10.)** Mostly no. They are better used as
+an independent audit than as a checker input.
+
+*新舊地號 (old → new parcel numbers).* Every renumbering case found so far names its old parcel
+in our own data: the 5 M6 ids in the anchor 案名 ("原…地號", fix 1), and `09608220` in a member
+record (165, fix 2). An old→new table helps only where the city renumbered and printed no 原
+anywhere; the M6 land-core check found no such case among the 722 view-verified ids. The
+新舊地建號 page (`w2.land.gov.taipei`) is not reachable from this machine (TCP-blocked). No help
+for S1–S7 now. Look again only if a future refusal shows a renumbering without 原.
+
+*街廓 and 劃定 unit data.*
+
+| Checker | Helps? | Why |
+|---|---|---|
+| S1 / S2 | No | Their open problem was missing own parcels; fix 1 solves it from our own data with no false accept (M7). |
+| S3 / S5 | Not for the choice | All 28 disagreements go away if S5 adopts the gate rule with our own parcel lists (M4, M7). The unit listing (§10.9) only confirms 華中247 and 吳興163-2 afterwards. |
+| S3 offer step | Possibly | When a rejected id matches two caches, a different unit or 完整街廓 block could rule one out (the 雅祥599/614 shape, M5). Not measured. |
+| F8-C (S1 `stem` / `exact`) | Possibly | A different unit or block refutes a neighbour the stem rule admits. Of M7's 10 S1-only cases, the two 文林176 need no external data: their name is in another section (振興段). |
+| S4 | No | It compares a node with its own record. |
+| S6 / S7 | No | They read no names or parcels. A unit id would be a new kind of id evidence, close to N3, not a change to S6/S7. |
+
+Limits that keep it a filter, not a rule: a shared unit or block proves nothing (71 of 207 units,
+98 of 173 市府劃定 projects share theirs); only 250 of 677 projects reach a unit through the
+suffix data, and the base ids were not swept; a rule would depend on a city service, live or as
+a snapshot.
+
+Recommendation: decide S1–S7 on our own data, in M7's order (fix 1, then S5 with the gate rule,
+then S3). Use the city's unit and block data only (1) as an audit before each change lands —
+every newly accepted case must lie in the same unit or block as its project, and a different one
+flags a false accept — and (2) as a refute-only guard for S3 offers and F8-C, if those
+measurements show a need.
+
+Effect on the board: none. M8 adds no decision and opens no change; S3/S5 stays open.
 
 ---
 

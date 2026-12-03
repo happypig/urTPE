@@ -234064,18 +234064,24 @@
             "StateLand1_Area": "170.0",
             "StateLand2_Area": "482.0",
             "case_id": "11409007"
-          }
+          },
+          "national_badges": true
         }
       ],
       "edges": [],
       "links": {
-        "twur": "",
+        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/1284",
         "taipei": [
           "09902052",
           "09902053",
           "11409007"
         ],
-        "milestones_national": {},
+        "milestones_national": {
+          "事業計畫申請日期": "113.04.23",
+          "事業計畫核定日期": "115.11.10",
+          "權利變換計畫申請日期": "113.04.23",
+          "權利變換計畫核定日期": "115.11.10"
+        },
         "milestones_taipei": {
           "計畫公聽會日期": "2024/02/23",
           "概要公聽會日期": "2010/02/05",
@@ -234198,6 +234204,7 @@
           "09902053": "其它",
           "11409007": "已核定"
         },
+        "twur_name": "擬訂臺北市大安區瑞安段三小段224-1地號等18筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [],
         "orphan_nodes": [
           {

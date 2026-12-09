@@ -90717,16 +90717,22 @@
             "StateLand1_Owner": "臺北市/臺北市政府財政局",
             "StateLand1_Area": "542.0",
             "case_id": "11507026"
-          }
+          },
+          "national_badges": true
         }
       ],
       "edges": [],
       "links": {
-        "twur": "",
+        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/1292",
         "taipei": [
           "11507026"
         ],
-        "milestones_national": {},
+        "milestones_national": {
+          "事業計畫申請日期": "111.11.25",
+          "事業計畫核定日期": "115.11.18",
+          "權利變換計畫申請日期": "111.11.25",
+          "權利變換計畫核定日期": "115.11.18"
+        },
         "milestones_taipei": {
           "計畫公聽會日期": "2022/08/05",
           "權變公聽會日期": "2022/08/05",
@@ -90815,6 +90821,7 @@
         "case_schedules": {
           "11507026": "已核定"
         },
+        "twur_name": "擬訂臺北市信義區雅祥段四小段97地號等16筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": []
       },
       "published_date": "2026-11-25",

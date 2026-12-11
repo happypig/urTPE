@@ -336,3 +336,37 @@ def test_p168_a_failed_log_write_does_not_hide_the_failure(p168, capsys):
     out = json.loads(capsys.readouterr().out)
     assert rc == 1
     assert out["status"] == "failed"
+
+
+# --- the real cause is recorded (the 12-04~06 empty-list failures were undiagnosable) ---
+
+def test_p168_failed_fetch_records_the_underlying_exception(p168, monkeypatch, capsys):
+    """The coarse "came back empty" message names neither the cause nor the endpoint.
+    The 12-03~05 2026 failures (three stopped cycles) could not be diagnosed from the
+    log alone because the adapter swallowed the exception. The log row now carries it."""
+    calls = []
+
+    def raising_fetch(*a, **k):
+        calls.append(1)
+        raise RuntimeError("Get_project168.ashx: timeout after 30s (4 attempts)")
+
+    monkeypatch.setattr(poll_p168, "fetch_taipei_168_list_api", raising_fetch)
+    rc = p168("--json")
+    out = json.loads(capsys.readouterr().out)
+    assert rc == 1
+    assert out["status"] == "failed"
+    assert out["error"] == ("the 168 list came back empty — the fetch failed or the "
+                            "endpoint changed: Get_project168.ashx: timeout after 30s "
+                            "(4 attempts)")
+    assert out.get("cause") == "RuntimeError: Get_project168.ashx: timeout after 30s (4 attempts)"
+
+
+def test_p168_empty_list_without_an_exception_names_the_endpoint(p168, capsys):
+    """A list that comes back empty with no exception (an error body that parses to
+    nothing, or a changed schema) is a different failure: the cause names the shape."""
+    p168.state["rows"] = []
+    rc = p168("--json")
+    out = json.loads(capsys.readouterr().out)
+    assert rc == 1
+    assert "endpoint" in out["error"]
+    assert out.get("cause") == "empty list, no exception (an error body or a changed schema)"

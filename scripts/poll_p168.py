@@ -25,8 +25,11 @@ Result and failure record (optimization board, A3). `--json` prints one object w
 `status` is `first_seen`, `changed`, `unchanged` or `failed`; the keys it already had are
 kept. A failed check (an empty list, or an archive write that raised) prints a `failed`
 object on stdout, appends a `failed` row to `p168_log.jsonl`, and leaves `p168_state.json`
-alone, so the last good hash survives. A dry run writes no row. A failing log write never
-hides the failure. Exit code: 1 for a failed check, 0 otherwise.
+alone, so the last good hash survives. The row's `cause` carries the underlying error —
+the exception the adapter recorded, or "empty list, no exception" when the endpoint
+answered but returned nothing usable (the 12-03~05 2026 empty-list failures left three
+stopped cycles that could not be diagnosed from the log alone). A dry run writes no row.
+A failing log write never hides the failure. Exit code: 1 for a failed check, 0 otherwise.
 """
 from __future__ import annotations
 
@@ -40,6 +43,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+import urtpe.links as links
 from urtpe.links import fetch_taipei_168_list_api  # noqa: E402
 
 SNAPSHOT_DIRNAME = "p168_snapshots"
@@ -64,7 +68,8 @@ def _canonical(rows: list[dict]) -> str:
                       ensure_ascii=False, sort_keys=True)
 
 
-def _fail(args, log_path: Path, error: str, text: str | None = None) -> int:
+def _fail(args, log_path: Path, error: str, text: str | None = None,
+          cause: str | None = None) -> int:
     """Report a failed check, record it, keep the last good state, and return 1."""
     out = {
         "status": "failed",
@@ -72,6 +77,11 @@ def _fail(args, log_path: Path, error: str, text: str | None = None) -> int:
         "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "dry_run": bool(args.dry_run),
     }
+    if cause:
+        # The 12-03~05 2026 failures (three stopped cycles) could not be diagnosed
+        # from the log alone: the adapter swallowed the exception and the row held
+        # only the coarse message. The cause is what makes the next one readable.
+        out["cause"] = cause
     if not args.dry_run:
         try:
             log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -100,12 +110,26 @@ def main(argv=None) -> int:
     state_path = root / STATE_NAME
     log_path = root / LOG_NAME
 
-    rows = fetch_taipei_168_list_api()
-    if not rows:
+    try:
+        rows = fetch_taipei_168_list_api()
+    except Exception as exc:
+        # fetch_taipei_168_list_api catches per-page exceptions itself and returns
+        # [] only when every page failed; an escape here is a failure it does not
+        # catch (an archive-level error, a import-time failure). Record it as-is.
         return _fail(args, log_path,
-                     "the 168 list came back empty — the fetch failed or the endpoint changed",
+                     "the 168 list came back empty — the fetch failed or the endpoint "
+                     "changed: %s" % exc,
+                     text="[WARN] the 168 list came back empty — the fetch failed or "
+                          "the endpoint changed: %s" % exc,
+                     cause="%s: %s" % (type(exc).__name__, exc))
+    if not rows:
+        detail = links.LAST_TAIPEI_API_ERROR or "empty list, no exception (an error body or a changed schema)"
+        return _fail(args, log_path,
+                     "the 168 list came back empty — the fetch failed or the endpoint "
+                     "changed: %s" % detail,
                      text="[WARN] the 168 list came back empty — the fetch failed or the "
-                          "endpoint changed")
+                          "endpoint changed: %s" % detail,
+                     cause=detail)
     body = _canonical(rows)
     digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
 

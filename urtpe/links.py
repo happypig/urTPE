@@ -973,8 +973,12 @@ STAGE_FIELD_MAP = [
 ]
 
 
+LAST_TAIPEI_API_ERROR = ""
+
+
 def _post_taipei_api(url: str, params: dict, max_retries: int = 3) -> str:
     """POST to a Taipei ashx endpoint and return the decoded body."""
+    global LAST_TAIPEI_API_ERROR
     last_exc = None
     for attempt in range(max_retries + 1):
         try:
@@ -992,6 +996,7 @@ def _post_taipei_api(url: str, params: dict, max_retries: int = 3) -> str:
             if attempt < max_retries:
                 time.sleep(2 ** attempt)
             else:
+                LAST_TAIPEI_API_ERROR = "%s: %s" % (type(e).__name__, e)
                 raise
     raise last_exception
 
@@ -2062,6 +2067,8 @@ def fetch_taipei_168_list_api(page_size: int = 0) -> list[dict]:
     seen: set[str] = set()
     page = 0
     size = page_size
+    global LAST_TAIPEI_API_ERROR
+    LAST_TAIPEI_API_ERROR = ""   # per-call: an earlier call's cause must not mislabel this one
     while True:
         try:
             body = _post_taipei_api(TAIPEI_168_LIST_API, {
@@ -2070,7 +2077,11 @@ def fetch_taipei_168_list_api(page_size: int = 0) -> list[dict]:
                 "pageSize": str(size or 50),
             })
             rows = json.loads(body)
-        except Exception:
+        except Exception as exc:
+            # every page failed or every body was unparseable: the poller reads
+            # this cause from its failure row (the 12-03~05 2026 empty-list
+            # failures recorded nothing but the coarse message)
+            LAST_TAIPEI_API_ERROR = "%s: %s" % (type(exc).__name__, exc)
             break
         if not isinstance(rows, list) or not rows:
             break

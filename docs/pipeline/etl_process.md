@@ -822,6 +822,12 @@ recorded for 36 hours. It also shows the newest 14 nights of the sweep, read fro
 no sweep record is newer than 36 hours. Read this table after a quiet morning: a refused
 sweep publication leaves the payload dirty, and a `nothing_new` cycle does not show it.
 
+A third section shows how old the link caches are (a12): per portal, the oldest and the median
+age in days and how many are 30 days or more, for the projects in the payload. The national
+age is the time of the last write of `view.html`, and the Taipei age is that of `result.json`.
+An age is a last write, not proof that the portal was asked. A cache directory whose project is
+not in the payload is counted apart. The section has no banner and changes no file.
+
 1. Read the newest record. A stop names the failed stage and its exit code. A
    stopped hash waits for a person: later scheduled runs only record that it
    awaits diagnosis and run none of its steps again.

@@ -27,6 +27,14 @@ sweep from here would reconfigure stdout and load the network adapters. The swee
 LOCAL times, so a time without an offset is read as the machine's local time. A missing or
 damaged sweep record gives an empty sweep table, never an error.
 
+A third section shows how old the link caches are (openspec change a12-cache-age-on-status-page).
+Measured 2026-12-13: 620 of 651 live national pages were last fetched 30 or more days ago and
+nothing showed it. The page READS `data/.link_cache/` and the payload `viewer/projects.data.js`
+and never writes them. An age is the time of the last WRITE of the file, not proof that the
+portal or the city was asked. A cache directory whose project is not in the payload is counted
+as stranded and kept out of the ages. No banner: the state is known and would show every night.
+A missing cache or an unreadable payload gives a section that says so, never an error.
+
     python scripts/cycle_status.py [--archive-root PATH] [--out PATH]
 """
 from __future__ import annotations
@@ -35,6 +43,8 @@ import argparse
 import html as _html
 import json
 import os
+import re
+import statistics
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -54,6 +64,14 @@ SHOW_RUNS = 60
 SWEEP_LOG_REL = Path("data/.link_cache/sweep_runs.jsonl")
 SWEEP_LOG = ROOT / SWEEP_LOG_REL
 SHOW_SWEEP_RUNS = 14            # one run a night: two weeks
+
+#: The link caches and the emitted payload, read (never written) for the freshness section
+#: (openspec change a12-cache-age-on-status-page). `CACHE_DIR` is the sweep's `ROOT` and the payload
+#: is the sweep's `viewer/projects.data.js`; `tests/test_cycle_status.py` pins both.
+CACHE_DIR = ROOT / "data" / ".link_cache"
+PAYLOAD = ROOT / "viewer" / "projects.data.js"
+CACHE_STALE_DAYS = 30
+_DAY_NS = 86400 * 10 ** 9
 
 #: sweep style -> label. The same four styles as the cycle table, so a failed night is not mistaken
 #: for a quiet one: finished (linked projects and rebuilt), quiet (nothing to do), stopped (needs
@@ -156,6 +174,79 @@ def _sweep_style(r: dict) -> str:
     return "finished"
 
 
+def _slug(project_id: str) -> str:
+    """The cache directory name of a project: the rule of `urtpe.links._project_cache_dir`, copied
+    because importing `urtpe.links` from here would load the network adapters (a test pins the two)."""
+    return re.sub(r"[^\w\-]", "_", project_id)
+
+
+def _read_payload_ids(payload: Path) -> list[str] | None:
+    """The project ids of the emitted payload (`window.X = {...};`), or None when it cannot be read."""
+    try:
+        text = Path(payload).read_text(encoding="utf-8").strip()
+        doc = json.loads(text[text.index("{"):].rstrip().rstrip(";"))
+        return [str(p["project_id"]) for p in doc["projects"]]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _summary(ages_ns: list[int]) -> dict:
+    """oldest / median in whole days, and how many are CACHE_STALE_DAYS or more (an integer compare,
+    so exactly 30 days is not at the mercy of float rounding)."""
+    if not ages_ns:
+        return {"oldest": None, "median": None, "stale": 0}
+    return {"oldest": int(max(ages_ns) / _DAY_NS),
+            "median": int(statistics.median(ages_ns) / _DAY_NS),
+            "stale": sum(1 for a in ages_ns if a >= CACHE_STALE_DAYS * _DAY_NS)}
+
+
+def cache_freshness(cache_dir: Path | str, payload: Path | str, now_iso: str) -> dict:
+    """How old the link caches are, for the projects in the emitted payload. READ ONLY.
+
+    An age is the time since the file was last WRITTEN, not since the portal or the city was last
+    asked: `save_project_cache` rewrites `result.json` on every refresh of a cache that has
+    `view_verified_case_ids`. National: the age of `view.html` of each LINKED project. Taipei: the
+    age of `result.json`. A cache directory whose project is not in the payload is counted as
+    stranded and kept out of the ages: 28 of them hold a page older than 30 days, and nobody sees
+    those projects. A cache kept under an alias directory name would read as stranded, not as live.
+
+    Never raises: a missing directory, an unreadable payload or a damaged file gives
+    `{"available": False}` or a skipped project, so the page always renders."""
+    try:
+        cache = Path(cache_dir)
+        ids = _read_payload_ids(Path(payload))
+        if ids is None or not cache.is_dir():
+            return {"available": False}
+        now_ns = int(_parse_time(now_iso).timestamp()) * 10 ** 9
+        live = {_slug(i) for i in ids}
+        linked = 0
+        page_ages: list[int] = []
+        result_ages: list[int] = []
+        stranded = 0
+        for d in cache.iterdir():
+            rf = d / "result.json"
+            if not (d.is_dir() and rf.is_file()):
+                continue
+            if d.name not in live:
+                stranded += 1
+                continue
+            try:
+                has_link = bool(json.loads(rf.read_text(encoding="utf-8")).get("twur_view_id"))
+            except (OSError, ValueError, AttributeError):
+                continue                                  # a damaged result is skipped, not counted
+            result_ages.append(now_ns - rf.stat().st_mtime_ns)
+            if has_link:
+                linked += 1
+                vf = d / "view.html"
+                if vf.is_file():
+                    page_ages.append(now_ns - vf.stat().st_mtime_ns)
+        return {"available": True, "projects": len(ids), "stranded": stranded,
+                "national": {"linked": linked, "cached": len(page_ages), **_summary(page_ages)},
+                "taipei": {"cached": len(result_ages), **_summary(result_ages)}}
+    except Exception:                                      # best effort: the page must still render
+        return {"available": False}
+
+
 _CSS = """
 :root{--bg:#fff8f4;--panel:#ffffff;--ink:#211d1d;--muted:#686362;--line:#f3d9bf;--accent:#ad4d2a;
       --tint:#fff1e8;--sun:#fde272;--ok:#3fae74;--ok-bg:#f0fdf4;--gate:#8e2626;--gate-bg:#fdf0ef;
@@ -239,9 +330,42 @@ def _render_sweep(sweep_records: list[dict], now_iso: str) -> str:
        "newest_text": esc(newest) if newest else "沒有任何掃描執行紀錄", "rows": body}
 
 
-def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None = None) -> str:
-    """The page as one HTML string. Pure: records, the sweep's records and a clock in, text out.
-    Without `sweep_records` the sweep table is empty and its warning is on."""
+def _render_freshness(freshness: dict | None) -> str:
+    """The cache-age section. Figures only, no warning banner: the state is known and would show on
+    every night until a refresh change lands. Each row carries its figures as `data-*` attributes."""
+    head = ('<h2 id="freshness">快取新鮮度</h2>\n'
+            '<p class="sub">各入口快取的檔案最後寫入時間，只計入 payload 內的專案。'
+            '年齡是最後寫入，不是最後一次向市府或全國入口查證。</p>\n')
+    if not freshness or not freshness.get("available"):
+        return head + '<p id="fresh-unavailable" class="newest">目前無法讀取快取。</p>\n'
+
+    def cell(v):
+        return "" if v is None else str(v)
+
+    nat, tpe = freshness["national"], freshness["taipei"]
+    stale = "%d 天以上" % CACHE_STALE_DAYS
+    return head + """<div class="wrap">
+<table class="fresh-table">
+<thead><tr><th>入口</th><th>已連結</th><th>有快取</th><th>最舊（天）</th><th>中位數（天）</th><th>%(stale)s</th></tr></thead>
+<tbody>
+<tr id="fresh-national" data-linked="%(n_linked)s" data-cached="%(n_cached)s" data-oldest="%(n_oldest)s" data-median="%(n_median)s" data-stale="%(n_stale)s"><td>全國入口（<code>view.html</code>）</td><td class="num">%(n_linked)s</td><td class="num">%(n_cached)s</td><td class="num">%(n_oldest)s</td><td class="num">%(n_median)s</td><td class="num">%(n_stale)s</td></tr>
+<tr id="fresh-taipei" data-cached="%(t_cached)s" data-oldest="%(t_oldest)s" data-median="%(t_median)s" data-stale="%(t_stale)s"><td>臺北市平台（<code>result.json</code>）</td><td class="num"></td><td class="num">%(t_cached)s</td><td class="num">%(t_oldest)s</td><td class="num">%(t_median)s</td><td class="num">%(t_stale)s</td></tr>
+</tbody>
+</table>
+</div>
+<p id="fresh-stranded" class="newest" data-count="%(stranded)s">不在 payload 的快取目錄：%(stranded)s 個（不計入上列年齡）。</p>
+""" % {"stale": stale, "stranded": freshness["stranded"],
+       "n_linked": cell(nat["linked"]), "n_cached": cell(nat["cached"]), "n_oldest": cell(nat["oldest"]),
+       "n_median": cell(nat["median"]), "n_stale": cell(nat["stale"]),
+       "t_cached": cell(tpe["cached"]), "t_oldest": cell(tpe["oldest"]),
+       "t_median": cell(tpe["median"]), "t_stale": cell(tpe["stale"])}
+
+
+def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None = None,
+           freshness: dict | None = None) -> str:
+    """The page as one HTML string. Pure: records, the sweep's records, the cache ages and a clock
+    in, text out. Without `sweep_records` the sweep table is empty and its warning is on. Without
+    `freshness` the cache section says no reading is available."""
     esc = _html.escape
     ordered = sorted(records, key=lambda r: r.get("time", ""), reverse=True)
     newest = ordered[0]["time"] if ordered else ""
@@ -284,25 +408,27 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
 </tbody>
 </table>
 </div>
-%(sweep)s<script>%(script)s</script>
+%(sweep)s%(fresh)s<script>%(script)s</script>
 </main>
 </body>
 </html>
 """ % {"css": _CSS, "show": " show" if stale_now else "", "hours": STALE_HOURS,
        "newest": esc(newest), "newest_text": newest_text, "rows": body_rows, "script": _SCRIPT,
-       "sweep": _render_sweep(sweep_records or [], now_iso)}
+       "sweep": _render_sweep(sweep_records or [], now_iso), "fresh": _render_freshness(freshness)}
 
 
 def write_page(archive_root: Path | str, now_iso: str | None = None,
-               out: Path | str | None = None, sweep_log: Path | str | None = None) -> Path:
+               out: Path | str | None = None, sweep_log: Path | str | None = None,
+               cache_dir: Path | str | None = None, payload: Path | str | None = None) -> Path:
     """Read the records, write the page. The only file written is the page itself: the cycle
-    record and the sweep record are read, never written."""
+    record, the sweep record, the link caches and the payload are read, never written."""
     root = Path(archive_root)
     target = Path(out) if out else default_output_path(root)
     assert_outside_repo(target)
     now_iso = now_iso or datetime.now().astimezone().isoformat(timespec="seconds")
     page = render(_read_records(root), now_iso,
-                  _read_sweep_records(Path(sweep_log) if sweep_log else SWEEP_LOG))
+                  _read_sweep_records(Path(sweep_log) if sweep_log else SWEEP_LOG),
+                  cache_freshness(cache_dir or CACHE_DIR, payload or PAYLOAD, now_iso))
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name(target.name + ".tmp")
     tmp.write_text(page, encoding="utf-8")

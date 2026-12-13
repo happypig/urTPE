@@ -62,7 +62,7 @@ Execute top to bottom. A row waits for every item in its "Depends on" column.
 | 5 | I | **A5** — report ownership and publication mode | **P1** | OpenSpec change | A4, U-D2, U-D3 |
 | 5b | I | **A9** — a productive sweep publishes its payload through the emission publisher | **P1** | OpenSpec change | A4, A5, A8, U-D10 |
 | 5c | I | **A10** — the cycle status page shows the newest sweep records | **P2** | OpenSpec change (implemented 2026-11-29; **archived 2026-11-30** as `2026-11-30-a10-cycle-status-sweep-record`, `d3b1f2d`; task 5.3 observed) | A9, U-D11 |
-| 5d | I | **A11** — differential check, invariants and a frozen fixture instead of exact live counts; an explained-diff guard in the sweep publisher | **P1** | OpenSpec change `a11-live-payload-validation`: tests and guard implemented and committed 2026-11-29; the guard ran on live diffs on 2026-12-04 and 2026-12-10 and named no violation; task 5.5 ticked 2026-12-13; not archived yet | A9, U-D12 (decided) |
+| 5d | I | **A11** — differential check, invariants and a frozen fixture instead of exact live counts; an explained-diff guard in the sweep publisher | **P1** | OpenSpec change `a11-live-payload-validation`: tests and guard implemented and committed 2026-11-29; the guard ran on live diffs on 2026-12-04 and 2026-12-10 and named no violation; task 5.5 ticked 2026-12-13; **archived 2026-12-13** as `2026-12-13-a11-live-payload-validation` | A9, U-D12 (decided) |
 | 6 | II | **D11 = A** — S1's own-parcel form adopts the count rule | **P2** | OpenSpec change (**implemented 2026-11-24**, `d11-search-guard-count-rule`; see Part II) | — |
 | 7 | II | S3/S5 choice and F8 option C | **P2** | one OpenSpec change each | D11 (done), M4 (measured) |
 | 7a | IV | **N1** — the sweep reads every result page and probes list-title hits first | **P2** | OpenSpec change `twur-sweep-coverage` (one change with 7b; **implemented 2026-11-26, committed as `f13b998`, archived 2026-11-29**) | N-D1 (decided 2026-11-26) |
@@ -113,15 +113,15 @@ The 2026-11-30 00:30 sweep ended `no_candidates` with `publish: skipped` and the
 
 **Updated 2026-12-13.** Four rows below closed (struck through), read from `sweep_runs.jsonl`, `publish_log.txt`, `cycle_log.jsonl` and `git log`:
 the sweeps of 2026-12-04 and 2026-12-10 each linked one project and published it (`f0c10b0`, `0642958`, pushed by the task at 00:30:32), and the 04:00 cycle of
-2026-12-07 ingested the 2026-11-25 gazette and published the emission and the pages (`8a547f9`, `525ff84`). `check_deploy.py` reports all 12 artifacts fresh.
+2026-12-07 ingested the 2026-11-25 gazette and published the emission and the pages (`8a547f9`, `525ff84`). `check_deploy.py` reports all 12 artifacts fresh. A5 and A11 were archived the same day.
 Two things the table does not hold: the cycles of 2026-12-04, 12-05 and 12-06 stopped at `poll_p168: failed` (the fix `87a306f` of 2026-12-11 records the cause;
 the run of 2026-12-07 recovered with no action), and no test file changed between 2026-11-30 and the 2026-12-07 ingest, so the gazette moved no pin.
 
 | Open item | Waits for | Check when it arrives |
 |---|---|---|
-| ~~A11 task 5.5~~ closed 2026-12-13; archive of `a11-live-payload-validation` (41/41) | the user's word | rehearse the archive in a temp copy, then archive |
+| ~~A11 task 5.5 and the archive of `a11-live-payload-validation`~~ closed 2026-12-13 | — | archived as `2026-12-13-a11-live-payload-validation` (1 requirement added to `sweep-payload-publication`) |
 | ~~A9: the publish path on a real night~~ closed 2026-12-13 | — | `publish: published` on 2026-12-04 and 2026-12-10; commits `f0c10b0`, `0642958` on `origin/main`; `check_deploy.py` fresh |
-| ~~A5 task 4.2~~ closed 2026-12-13; archive of `a5-cycle-emission-publication` (25/25) | the user's word | the 2026-12-07 cycle ended `ingested` and did not stop at `tests` |
+| ~~A5 task 4.2 and the archive of `a5-cycle-emission-publication`~~ closed 2026-12-13 | — | the 2026-12-07 cycle ended `ingested` and did not stop at `tests`; archived as `2026-12-13-a5-cycle-emission-publication` (4 requirements modified) |
 | ~~The first unattended push to GitHub (second half of A4 task 7.5)~~ closed 2026-12-13 | — | the task pushed `f0c10b0` on 2026-12-04 and the cycle pushed `8a547f9` and `525ff84` on 2026-12-07; `origin/main` level |
 | 25 projects still without a twur link (27 on 2026-11-30; one linked on 12-04 and one on 12-10) | the 14-day re-probes | the list and the class of each are in `docs/portals/national_links_snapshot_2026-11-29.md` |
 | 25 stale ledger entries | the next sweep clears them on its own | none needed |

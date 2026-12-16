@@ -2,6 +2,9 @@
 
 > Part of the optimization board. The order table, the decisions table, Part II and
 > Part IV are in `optimization.md`. Item ids (U, A, M, D, O, N) are unchanged.
+>
+> **The state of every item is in the "Status register" of `optimization.md` (started
+> 2026-12-14).** The paragraphs below are true on their dates only.
 
 ## Part I — Run the PDF and city-platform update as one deterministic cycle (U1–U8)
 
@@ -14,6 +17,9 @@ projects, 統計至 2026-11-12. A targeted refresh selected 101 projects and upd
 dates, changed 14 statuses, added 6 cases and reported 0 failures. A later dry run selected
 94 projects. The rebuild preserved all 1,448 records and 676 project ids. The full suite
 reported 1,494 passed, 1 skipped, 4 xfailed. All 12 deployed artifacts matched the commit.
+
+*Replaced on 2026-12-14: see the status register. `urtpe-poll` is disabled since 2026-11-23, and
+U-D7 and U-D8 were decided that day.*
 
 **Current boundary (re-measured 2026-11-22).** Two Windows tasks run. `urtpe-poll` runs both
 pollers and `publish_release_diff.py` on Sundays at 05:10 (changed from Mondays 06:30 on
@@ -396,9 +402,8 @@ Steps: read 5b in the order table. It depends on A4, A5 and A8 only because
 
 ### U10 decision
 
-| # | Question | Recommendation | Status |
-|---|---|---|---|
-| U-D10 | After a productive sweep night, who publishes the two rebuilt payload files? | the sweep hands them to `publish_emission.py` under a new `--sweep-triggered` mode; one publisher, no new owner | **decided 2026-11-29** (the user's word to proceed; two sub-choices reviewed the same day: a failed publication shows as a failed run, exit 1; the mode refuses when it cannot count the links added) |
+U-D10 is in the "Decisions to make" table of `optimization.md`, with its decision and the two
+sub-choices. Its copy here was removed on 2026-12-14, so that each decision has one row.
 
 **Alternative rejected.** Let the sweep commit directly with `git add`+`git commit` on its
 own. Rejected: it recreates the 2026-08-24 shape — two unattended writers of the tracked
@@ -462,9 +467,8 @@ first unattended `--publish` night to be observed (met: that night was 2026-11-3
 
 ### U11 decision
 
-| # | Question | Recommendation | Status |
-|---|---|---|---|
-| U-D11 | Where does the person see the night's sweep result? | the existing cycle status page reads the newest `sweep_runs.jsonl` records, read-only | **decided 2026-11-29** (the user's word to log it and open the change) |
+U-D11 is in the "Decisions to make" table of `optimization.md`. Its copy here was removed on
+2026-12-14, so that each decision has one row.
 
 **Alternative rejected.** Make the cycle record dirty owned paths even on `nothing_new` runs.
 That fixes the masking at its source, but it edits `urtpe/cycle.py` (A9 excluded it) and has a
@@ -559,9 +563,8 @@ re-pin by hand, as `75355af` did) is not needed. A test that fails now names a r
 
 ### U12 decision
 
-| # | Question | Recommendation | Status |
-|---|---|---|---|
-| U-D12 | Must a sweep-made or gazette-made move of a pinned count of the live payload stop the next ingest? | no: validate by a differential check, invariants, frozen-fixture counts and, for a sweep, an explained-diff guard in the publisher; no person re-pins | **decided 2026-11-29** (the user accepted the recommendation: no stop for sweep- or gazette-made drift; four layers, no re-pin by a person; and, the same day, option A: the explained-diff guard may stay closed after a refusal until a person commits or reverts the extra change) |
+U-D12 is in the "Decisions to make" table of `optimization.md`, with its decision and option A.
+Its copy here was removed on 2026-12-14, so that each decision has one row.
 
 **Alternatives rejected.** (a) Re-pin by hand after every productive night, or raise a floor by
 hand at each gazette review: both need a person, and a missed night stops the next gazette. (b) Let
@@ -571,6 +574,9 @@ gazette-made drift as well. (d) Auto re-pin after each ingest: the pin then reco
 should catch.
 
 ### Automation items A1–A11
+
+The Status and Notes cells of the two tables below are dated history. The state of each item is
+in the status register of `optimization.md` (added 2026-12-14).
 
 | Item | Subject | Priority | Form | Depends on | Status |
 |---|---|---|---|---|---|
@@ -592,6 +598,10 @@ should catch.
 A1–A3 can land independently without opening a periodic ingest change. They do not authorize
 A4. A4 without A5 can generate and verify but cannot publish. A5 decides who may commit and
 push. A6 and A7 are separate expansions, not hidden parts of the PDF-cycle implementation.
+
+*Replaced on 2026-12-14: see the status register. `efc5c32` and `28e146a` are on `origin/main`
+(checked 2026-12-13), and `urtpe-poll` is disabled since 2026-11-23, so it did not run on
+2026-11-29.*
 
 **A1 to A3 result (2026-11-22; A1 and A2 in `efc5c32`, A3 in `28e146a`; not pushed).** The user said "proceed A1~A3 fix".
 
@@ -634,7 +644,8 @@ push. A6 and A7 are separate expansions, not hidden parts of the PDF-cycle imple
 
 ### Automation decisions
 
-U-D1 to U-D5 are in the "Decisions to make" table at the top of this board. All five were ratified on 2026-11-22. U-D6 to U-D9 sit in the same table and are open.
+U-D1 to U-D12 are in the "Decisions to make" table of `optimization.md`. Their state is in the
+status register there.
 
 **If Part III goes ahead.** The district tables add a second lane to this cycle. See O9. Part I
 stays correct for the approved lane and is not rewritten.

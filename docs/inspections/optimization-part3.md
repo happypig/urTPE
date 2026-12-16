@@ -2,6 +2,9 @@
 
 > Part of the optimization board. The order table, the decisions table, Part II and
 > Part IV are in `optimization.md`. Item ids (U, A, M, D, O, N) are unchanged.
+>
+> **The state of every item is in the "Status register" of `optimization.md` (started
+> 2026-12-14).** The paragraphs below are true on their dates only.
 
 ## Part III — Gen-2 viewer: one `project_uid` for applications and approvals (O1–O9)
 
@@ -341,6 +344,12 @@ holds (萬華 雙園段二小段-505, 文山 萬隆段二小段-623). So +4 reco
 
 The 14 ledger entries do not move either count. The report applies the same ledger to every
 release, so both sides hold it.
+
+*Read again on 2026-12-14: see the status register (row "O10 step 3"). The defect is still
+there. The note now reads "653 個家族是復原列自行成立的" (page read 2026-12-14).*
+*Read again on 2026-12-16: the page of the 2026-12-09 gazette shows no gap note, because that
+payload has no recovered rows. The defect stays in the code, now at
+`scripts/release_diff_report.py:670-683`, and shows again with the next recovered row.*
 
 **A defect in the report, found while reading the step above.** The gap note on
 `docs/release-diff.html` says "652 個家族是復原列自行成立的". The right number is 2. The

@@ -1,7 +1,11 @@
 # Optimization board — update automation, gen-1 membership, gen-2 viewer
 
+**The state of every item is in the "Status register" below (started 2026-12-14).** The notes in
+this header and the dated paragraphs in the Parts are true on their dates only. When they do not
+agree with the register, the register is correct.
+
 Collected 2026-11-15 to 2026-11-20. Item identifiers do not change: `U1–U8`, `A1–A7`,
-`U-D1–U-D5`, `M1–M9`, `D11`, `O1–O11` and `O-D1–O-D7`.
+`U-D1–U-D5`, `M1–M10`, `D11`, `O1–O11` and `O-D1–O-D7`.
 Added 2026-11-26: Part IV (`N1–N5`, `N-D1–N-D4`). The user decided N-D1 and N-D2 the same day, as one
 OpenSpec change, `twur-sweep-coverage` (implemented, committed as `f13b998`, archived 2026-11-29 as
 `2026-11-29-twur-sweep-coverage`; see "N1 and N2 result"). N-D3, N-D4, N3, N4 and N5 are not decided or started.
@@ -17,8 +21,8 @@ populations of the live payload, so the next gazette's cycle stops at `tests`.
 
 | Part | Subject | Items | Priority | Origin |
 |---|---|---|---|---|
-| I | Run the PDF and city-platform update as one deterministic cycle | U1–U12, A1–A11, U-D1–U-D12 | **P1** | exploration 2026-11-19; U9, A8 and U-D6–U-D9 added 2026-11-22; A8 started and U-D6 decided that day; U-D7–U-D9 open; U10, A9 and U-D10 added 2026-11-29; U11, A10 and U-D11 added the same day; U12, A11 and U-D12 added the same day |
-| II | Gen-1 membership: measurements that follow decisions D11 and S3/S5 | M1–M9, D11 | **P2** | moved here from `docs/inspections/inspection-batchF.md` |
+| I | Run the PDF and city-platform update as one deterministic cycle | U1–U12, A1–A11, U-D1–U-D12 | **P1** | exploration 2026-11-19; U9, A8 and U-D6–U-D9 added 2026-11-22; A8 started and U-D6 decided that day (state of each: see the status register); U10, A9 and U-D10 added 2026-11-29; U11, A10 and U-D11 added the same day; U12, A11 and U-D12 added the same day |
+| II | Gen-1 membership: measurements that follow decisions D11 and S3/S5 | M1–M10, D11 | **P2** | moved here from `docs/inspections/inspection-batchF.md` |
 | III | Gen-2 viewer: one `project_uid` for applications and approvals | O1–O11, O-D1–O-D7 | **P3** | exploration 2026-11-19, re-measured 2026-11-20; O10 and O11 added 2026-11-21 |
 | IV | Gen-1 national-portal coverage: construction-stage projects with no twur view id | N1–N5, N-D1–N-D4 | **P2** | measured 2026-11-26; see "Part IV" |
 
@@ -39,6 +43,16 @@ part. N3 waits for N5 and for the sources named in its row.
   `openspec list` reported no active change on 2026-11-19.
 - This board changes no code, no payload and no spec. Part II keeps decisions that the user
   already made on 2026-11-15; Part I and Part III hold the decisions ratified on 2026-11-22 (see "Decisions to make").
+- The state of an item lives in the status register only (added 2026-12-14). The Order table's
+  State column mirrors it, and a change to one changes the other in the same commit.
+
+**State at 2026-12-14.** Payload `data/projects.json` at commit `0642958` (the sweep rebuild of
+2026-12-10, on top of the emission `8a547f9` of 2026-12-07): 1,453 records, 677 projects,
+統計至 2026-11-25. Read 2026-12-14. The paragraph below is the state of 2026-11-20. The figures of
+Parts I to IV that are dated before 2026-12-07 use it.
+*Added 2026-12-16: the cycle ingested the 2026-12-09 gazette (`c15fab5`: 1,455 records,
+680 projects). The status register was not measured again on that payload, except the row
+"O10 step 3".*
 
 **State at 2026-11-20.** Payload `data/projects.json` at commit `6b97a83`: 1,448 records,
 676 projects, 統計至 2026-11-12, 2,028 Viewer case ids that carry a name. District tables:
@@ -52,37 +66,42 @@ are in `docs/portals/urotpe_district_pages.md`; its scripts reproduce them (§7 
 
 Execute top to bottom. A row waits for every item in its "Depends on" column.
 
-| Step | Part | Item | Priority | Form | Depends on |
-|---:|---|---|---|---|---|
-| 1 | I | **A1** — the refresh takes the single-writer lock | **P1** | fix only | — |
-| 2 | I | **A2** — offline candidate-only fast path | **P1** | fix only | A1 |
-| 3 | I | **A3** — structured poll adapter and failure logs | **P1** | fix only | — |
-| 3b | I | **A8** — the nightly sweep takes the lock and reports a failed rebuild (**started at the user's word 2026-11-22; committed as `2e37855`; outside the standing word**) | **P1** | fix only | — |
-| 4 | I | **A4** — deterministic PDF-cycle coordinator | **P1** | OpenSpec change | A1–A3, U-D1 |
-| 5 | I | **A5** — report ownership and publication mode | **P1** | OpenSpec change | A4, U-D2, U-D3 |
-| 5b | I | **A9** — a productive sweep publishes its payload through the emission publisher | **P1** | OpenSpec change | A4, A5, A8, U-D10 |
-| 5c | I | **A10** — the cycle status page shows the newest sweep records | **P2** | OpenSpec change (implemented 2026-11-29; **archived 2026-11-30** as `2026-11-30-a10-cycle-status-sweep-record`, `d3b1f2d`; task 5.3 observed) | A9, U-D11 |
-| 5d | I | **A11** — differential check, invariants and a frozen fixture instead of exact live counts; an explained-diff guard in the sweep publisher | **P1** | OpenSpec change `a11-live-payload-validation`: tests and guard implemented and committed 2026-11-29; the guard ran on live diffs on 2026-12-04 and 2026-12-10 and named no violation; task 5.5 ticked 2026-12-13; **archived 2026-12-13** as `2026-12-13-a11-live-payload-validation` | A9, U-D12 (decided) |
-| 6 | II | **D11 = A** — S1's own-parcel form adopts the count rule | **P2** | OpenSpec change (**implemented 2026-11-24**, `d11-search-guard-count-rule`; see Part II) | — |
-| 7 | II | S3/S5 choice and F8 option C | **P2** | one OpenSpec change each | D11 (done), M4 (measured) |
-| 7a | IV | **N1** — the sweep reads every result page and probes list-title hits first | **P2** | OpenSpec change `twur-sweep-coverage` (one change with 7b; **implemented 2026-11-26, committed as `f13b998`, archived 2026-11-29**) | N-D1 (decided 2026-11-26) |
-| 7b | IV | **N2** — a title with no 等N筆 can still match | **P2** | the same change `twur-sweep-coverage` | N-D2 (decided 2026-11-26) |
-| 7c | IV | **N4** — record the nine hand-checked links as overrides | **P2** | data entry, no code | N-D4; the N1 live check for the five Class A rows is done (2026-11-26) |
-| 7d | IV | **N5** — first re-measure | **P2** | read-only measurement | N1, N2, N4 |
-| 7e | IV | **N3** — a shared city case id counts as identity evidence | **P2** | OpenSpec change | N-D3, N5 (7d), §39, §12; the S3/S5 choice only if N3 is shown to be a membership rule |
-| 8 | I | **A6** — independent city-only cadence | **P2** | OpenSpec change | A4, U-D4 |
-| 9 | III | **O1** — identity ledger and `project_uid` | **P3** | OpenSpec change | D11, O-D1, O-D2 |
-| 10 | III | **O2** — keep `case_id` per application; flag the four conflicts | **P3** | schema field | O1 |
-| 11 | III | **O3** — keep meeting-label rows out of project counts | **P3** | filter rule | O1 |
-| 12 | III | **O5** — match amendments through `membership_verdict` | **P3** | match rule + manual review | O1, D11, M4 |
-| 13 | III | **O6** — separate pending dataset | **P3** | payload shape | O1–O3, O5 |
-| 14 | III | **O9** — fit the pending lane into the ETL and the update cycle | **P3** | OpenSpec change | O6, A4–A6, O-D4–O-D6 |
-| 15 | III | **O7** — prove on the nine matched units | **P3** | ledger entries, no graph change | O1–O3, O5, O6 |
-| 16 | III | **O8** — what the gen-2 Viewer shows | **P3** | design, then a read-only page | O6, O7 |
-| 17 | III | **O4** — reuse the Viewer UI components | **P3** | direct fix after the payload exists | O6, O8 |
-| 18 | I | **A7** — optional read-only diagnostic agent | **P3** | OpenSpec change | A4–A6, U-D5 |
-| 19 | III | **O10** — reconciliation page: release-diff count to Viewer count | **P3** | fix only (the 652 note), then design and a read-only page | fix: —; page: O6, O8 |
-| 20 | III | **O11** — marks on patched values, original value on hover | **P3** | OpenSpec change (sidecar, ledger field), then UI | O1, O6, O8, O-D7 |
+**State column (added 2026-12-14).** It mirrors the status register and uses its state words. A step
+is **done** when it reads archived or closed. When this column and the register do not agree, the
+register is correct. The commits, archive names and observed runs behind each state are in the
+register's evidence column; the dated history stays in each item's own section.
+
+| Step | Part | Item | Priority | Form | Depends on | State (2026-12-14) |
+|---:|---|---|---|---|---|---|
+| 1 | I | **A1** — the refresh takes the single-writer lock | **P1** | fix only | — | **done**: closed 2026-11-22 |
+| 2 | I | **A2** — offline candidate-only fast path | **P1** | fix only | A1 | **done**: closed 2026-11-22 |
+| 3 | I | **A3** — structured poll adapter and failure logs | **P1** | fix only | — | **done**: closed 2026-11-22 |
+| 3b | I | **A8** — the nightly sweep takes the lock and reports a failed rebuild (outside the standing word; started at the user's word 2026-11-22) | **P1** | fix only | — | **done**: closed 2026-11-22 |
+| 4 | I | **A4** — deterministic PDF-cycle coordinator | **P1** | OpenSpec change | A1–A3, U-D1 | **done**: archived 2026-11-25 |
+| 5 | I | **A5** — report ownership and publication mode | **P1** | OpenSpec change | A4, U-D2, U-D3 | **done**: archived 2026-12-13 |
+| 5b | I | **A9** — a productive sweep publishes its payload through the emission publisher | **P1** | OpenSpec change | A4, A5, A8, U-D10 | **done**: archived 2026-11-29 |
+| 5c | I | **A10** — the cycle status page shows the newest sweep records | **P2** | OpenSpec change | A9, U-D11 | **done**: archived 2026-11-30 |
+| 5d | I | **A11** — differential check, invariants and a frozen fixture instead of exact live counts; an explained-diff guard in the sweep publisher | **P1** | OpenSpec change | A9, U-D12 | **done**: archived 2026-12-13 |
+| 6 | II | **D11 = A** — S1's own-parcel form adopts the count rule | **P2** | OpenSpec change | — | **done**: archived 2026-11-24 |
+| 7 | II | S3/S5 choice and F8 option C | **P2** | one OpenSpec change each | D11, M4 | proposed (S3, S5); parked (F8-C) |
+| 7a | IV | **N1** — the sweep reads every result page and probes list-title hits first | **P2** | OpenSpec change `twur-sweep-coverage` (one change with 7b) | N-D1 | **done**: archived 2026-11-29 |
+| 7b | IV | **N2** — a title with no 等N筆 can still match | **P2** | the same change `twur-sweep-coverage` | N-D2 | **done**: archived 2026-11-29 |
+| 7c | IV | **N4** — record the hand-checked links as overrides (nine on 2026-11-26; three left after N1 and N2, see "N5 first measurement") | **P2** | data entry, no code | N-D4 | proposed |
+| 7d | IV | **N5** — first re-measure | **P2** | read-only measurement | N1, N2, N4 | observed 2026-12-13, after N1 and N2 only (N4 not done) |
+| 7e | IV | **N3** — a shared city case id counts as identity evidence | **P2** | OpenSpec change | N-D3, N5 (7d), §39, §12; the S3/S5 choice only if N3 is shown to be a membership rule | proposed |
+| 8 | I | **A6** — independent city-only cadence | **P2** | OpenSpec change | A4, U-D4 | parked (U-D4: measure the need first) |
+| 9 | III | **O1** — identity ledger and `project_uid` | **P3** | OpenSpec change | D11, O-D1, O-D2 | proposed |
+| 10 | III | **O2** — keep `case_id` per application; flag the four conflicts | **P3** | schema field | O1 | proposed |
+| 11 | III | **O3** — keep meeting-label rows out of project counts | **P3** | filter rule | O1 | proposed |
+| 12 | III | **O5** — match amendments through `membership_verdict` | **P3** | match rule + manual review | O1, D11, M4 | proposed |
+| 13 | III | **O6** — separate pending dataset | **P3** | payload shape | O1–O3, O5 | proposed |
+| 14 | III | **O9** — fit the pending lane into the ETL and the update cycle | **P3** | OpenSpec change | O6, A4–A6, O-D4–O-D6 | proposed |
+| 15 | III | **O7** — prove on the nine matched units | **P3** | ledger entries, no graph change | O1–O3, O5, O6 | proposed |
+| 16 | III | **O8** — what the gen-2 Viewer shows | **P3** | design, then a read-only page | O6, O7 | proposed |
+| 17 | III | **O4** — reuse the Viewer UI components | **P3** | direct fix after the payload exists | O6, O8 | proposed |
+| 18 | I | **A7** — optional read-only diagnostic agent | **P3** | OpenSpec change | A4–A6, U-D5 | parked (U-D5: only after logs prove a need) |
+| 19 | III | **O10** — reconciliation page: release-diff count to Viewer count | **P3** | fix only (the 652 note, now 653), then design and a read-only page | fix: —; page: O6, O8 | proposed (fix and page; the fix can land now) |
+| 20 | III | **O11** — marks on patched values, original value on hover | **P3** | OpenSpec change (sidecar, ledger field), then UI | O1, O6, O8, O-D7 | proposed |
 
 **Part IV sits in the order as steps 7a to 7e**, after step 7, because its priority (P2) is the
 Part II tier and it outranks Part III. The sub-steps follow the 3b precedent, so steps 8 to 20
@@ -105,7 +124,117 @@ Four dependencies cross Part boundaries:
 
 ---
 
+## Status register
+
+Started 2026-12-14. **This register is the only place for the state of an item.** The other
+places in the three board files give the question, the form, the analysis and dated history.
+Before 2026-12-14 the state of one item was written in up to six places (the header, the Order
+table, "Open after 2026-11-30", the Decisions table, the item's own section and the Part I
+A-table). Each session changed only the place where it worked, so the places stopped agreeing
+(board review of 2026-12-13).
+
+**State words.** Use only these words.
+
+| State | Meaning |
+|---|---|
+| proposed | the user has not decided it, and no change or fix has started (measurements may exist) |
+| decided | the user gave a word (for a decision item, this is done) |
+| in change | an OpenSpec change is open, or a fix is in progress |
+| implemented | the code is committed; an observed task or the archive is still due |
+| observed | a run or a measurement is recorded, and a further run or step is still due |
+| archived | the OpenSpec change is archived and its spec delta is synced (done) |
+| closed | done, and no further step is expected |
+| parked | the user decided to wait until a named need or event appears |
+| waits for an event | the next step needs a date or a run, not a person |
+
+**What "done" means, by type of item.**
+
+| Type | Done when | State when done |
+|---|---|---|
+| decision | the Decisions table records the user's word and its date | decided |
+| OpenSpec change | the change is archived, its delta is synced, and its observed tasks are ticked | archived |
+| fix only | the commit is on `origin/main` and a test covers the fix | closed |
+| measurement | an M or N entry names its date, its source and its script | closed |
+| data entry | the commit is on `origin/main` and the check report after it is clean | closed |
+| problem (a U item) | the item that fixes it is done | closed |
+
+**How to change a state.**
+
+1. Change the row in this register first.
+2. Put that change in the same commit as the work.
+3. If the item is a step of the Order table, change its State cell in the same commit. The two
+   must agree.
+4. Do not change a dated paragraph. If it is no longer true, add the line "Replaced on <date>:
+   see the status register." above it.
+5. Give evidence that a reader can check: a commit on `origin/main`, an archive directory, a log
+   record, or an M or N entry.
+
+A read-only checker, `scripts/check_board.py --check`, is proposed and not built (see the last
+open row). Do not make it a pytest case. The cycle's `tests` stage runs every pytest case, so a
+disagreement in these documents would then stop a gazette ingest.
+
+### Open items (state on 2026-12-14)
+
+| Item | State | Since | Evidence | Done when | Waits for | Next action |
+|---|---|---|---|---|---|---|
+| **S5** — does the orphan name branch adopt the gate rule? | proposed | 2026-11-15 | M4, M10. The "measure first" decision of 2026-11-15 is done (M4). | the Decisions table records the user's choice; if the site moves, its OpenSpec change is archived | the user | choose S5-1, S5-2 or S5-3 (M10; the board recommends S5-2) |
+| **S3** — does the offer step adopt the gate rule? | proposed | 2026-11-15 | M7, M9, M10 | as for S5 | the user | choose S3-1, S3-2 or S3-3 (M10; the board recommends S3-1, with its two xfails recorded as a decided exception) |
+| **S3 offer pool** — the offer step reads all 730 caches; 53 are not payload projects | proposed | 2026-12-13 | M10 | an OpenSpec change that modifies the requirement at `openspec/specs/cache-freshness/spec.md:461` is archived | the user | decide whether to open the change (the board recommends it, at low priority) |
+| **F8-C** — remove a cross-listed case from the wrong holder | parked | 2026-11-15 | Decisions table; M9 | the Decisions table records the rule and the user's word | the S3/S5 choice | after S3 and S5, base the rule on M9's signal (held at project level only, not on an own node) |
+| **M6 fix 1** — add the 原 parcels of the anchor 案名 to `own_parcels` | proposed | 2026-11-30 | M6, M7 | its OpenSpec change is archived; a test first showed the 5 latent rejections | the user | decide whether to open the change; it does not depend on S3/S5 (M10) |
+| **U-D9** — is `refresh_whole_corpus.py` scheduled? | proposed | 2026-11-22 | Decisions table | the Decisions table records the user's word | the user | decide; do not run a whole-corpus refresh before M6 fix 1 (M6, "Exposure") |
+| **N-D3**, **N-D4** | proposed | 2026-11-26 | Decisions table; "N5 first measurement" | the Decisions table records the user's word | the user | decide them as one choice: both now cover the same three rows (南港520-2, 敦化449-12, 大龍15). The board recommends a hand check of the three rows, N4 overrides for those that pass, and no N3 now. |
+| **N4** — overrides for the hand-checked links | proposed | 2026-11-26 | N4; "N5 first measurement" (three rows left of nine) | the entries are committed on `origin/main` and the `unattached_overrides` report after the next rebuild is clean | N-D4 | write the entries right after an ingest, not before one (N4, trap 1) |
+| **N3** — a shared city case id as identity evidence | proposed | 2026-11-26 | N3 | its OpenSpec change is archived, or N-D3 decides not to build it | N-D3 | none until N-D3 |
+| **N5** — re-measure after each step | observed | 2026-12-13 | "N5 first measurement": 12 → 6 construction-stage projects with no view id, after N1 and N2 only | a run after N4 (and after N3, if it is built) is recorded | N4 | run `scripts/temp_unjoined_projects.py` again after N4, with its output outside the repository |
+| **O10 step 3** — the gap note of `docs/release-diff.html` | proposed | 2026-11-21 | O10; the page read on 2026-12-14: "653 個家族是復原列自行成立的". The board measured 2 on 2026-11-21; today's right number is not measured. On 2026-12-16 the page of the 2026-12-09 gazette shows no gap note, because that payload has no recovered rows. The defect stays in the code (`scripts/release_diff_report.py:670-683`) and shows again with the next recovered row. | a commit on `origin/main` uses one key shape on both sides, and a test checks that the count equals the project delta | the user (a fix only, with no dependency) | the fix edits `scripts/release_diff_report.py`: test, commit and push it in one sitting, before 00:30 |
+| **`09608220`** — the stale claim that the case is foreign | proposed | 2026-11-30 | M7 ("the holding is right"); M10 (the offer step sends it to the dead cache of 犁和165) | the four places that M7 names are corrected (the spec scenario through an OpenSpec change) and the `view_rejected` record is cleared | the user | correct the comment and the test docstring as a fix only; the spec scenario needs an OpenSpec change |
+| **`scripts/run_sweep_until.py`** — it sets `DEADLINE_HOUR` and `DEADLINE_MINUTE`, which nothing reads | proposed | 2026-11-22 | U9, "Found while doing A8"; read again 2026-12-14: still present | a fix-only commit on `origin/main`, or the wrapper is deleted | the user | fix or delete it in one sitting, before 00:30 (an edit under `scripts/` makes the sweep publisher refuse) |
+| **F2 tier 2** — the live pinned-list test (`inspection-batchF.md`, F2 and D7) | proposed | 2026-11-15 | Batch F decision D7 = A: tier 2 lands last | the test is committed on `origin/main` | F1 phase 2 (the S3/S5 choice) | check it against U-D12 first: it pins a list of the live payload, and U-D12 removed live pins that a person must re-pin |
+| **U2** — acquisition, cache state, emission and publication stay separate | proposed | 2026-11-19 | U2. No A item names U2. | a fix-only commit documents the boundaries, or the user records that A4 and `docs/pipeline/etl_process.md` §11 close it | the user | decide whether it is closed |
+| **U7**, **A6** — an independent city-only cadence | parked | 2026-11-22 | U-D4 (ratified: measure the need first) | A6's OpenSpec change is archived | a measured need | measure the change rate of the city platform first |
+| **U8**, **A7** — an optional read-only diagnostic agent | parked | 2026-11-22 | U-D5 (ratified: only after logs prove a need) | A7's OpenSpec change is archived | logs that prove a triage need | none |
+| **O1–O9**, **O10** (page), **O11** — Part III | proposed | 2026-11-19 to 2026-11-21 | Part III; the O-D decisions were ratified on 2026-11-22 | each item's form in the Order table is done | steps 7 and 8 of the Order table, and each item's "Depends on" | none until step 7 is decided |
+| **twur links** — 25 payload projects without a `twur` link | waits for an event | 2026-12-14 | `sweep_runs.jsonl`: on 2026-12-14 at 00:30 the sweep processed 24 of 25 candidates and linked 0 (1 skipped); the no-match ledger holds 24 entries probed that night | each project is linked, or a person records it as not on twur | the next 14-day re-probe, about 2026-12-28 | read `sweep_runs.jsonl` after that night; the list and the class of each are in `docs/portals/national_links_snapshot_2026-11-29.md` |
+| **Old no-match ledger entries** | observed | 2026-12-14 | the ledger holds 26 entries last probed on 2026-08-25 (15) and 2026-10-06 (11) after the processing sweep of 2026-12-14. "Open after 2026-11-30" counted 25 and said that the next sweep clears them; that is not confirmed. | the cause is known, and the entries are cleared or explained | nothing (a read-only check) | find why the sweep of 2026-12-14 kept them |
+| **Guard mitigation** — the explained-diff guard stays closed after a refusal | parked | 2026-11-29 | U12 (option A, accepted by the user) | the user decides with the evidence of a real refusal | a refusal that happens | reconsider with that evidence |
+| **Register checker** — `scripts/check_board.py --check` | proposed | 2026-12-14 | this section | a commit on `origin/main`, and a run that finds no disagreement | the user | write it read-only, in the pattern of `sync_*.py --check`; not a pytest case |
+
+### Closed items (state on 2026-12-14)
+
+| Item | State | Since | Evidence |
+|---|---|---|---|
+| **A1**, **A2** | closed | 2026-11-22 | `efc5c32` on `origin/main`; `tests/test_refresh_awaiting_lock.py` |
+| **A3** | closed | 2026-11-22 | `28e146a` on `origin/main`; `tests/test_poll_adapter.py` |
+| **A8** | closed | 2026-11-22 | `2e37855` on `origin/main`; `tests/test_sweep_lock.py` |
+| **A4** | archived | 2026-11-25 | `2026-11-25-a4-pdf-cycle-coordinator` (`dc98636`); the second half of task 7.5 (the first unattended push) observed on 2026-12-04 (`f0c10b0`) and 2026-12-07 (`8a547f9`, `525ff84`) and closed 2026-12-13 |
+| **A5** | archived | 2026-12-13 | `2026-12-13-a5-cycle-emission-publication` (`9297784`); task 4.2 observed on 2026-12-07 (`8a547f9`, `525ff84`) |
+| **A9** | archived | 2026-11-29 | `2026-11-29-a9-sweep-payload-publication` (`f4afe9e`, `125f312`); published nights 2026-12-04 and 2026-12-10 (`f0c10b0`, `0642958`) |
+| **A10** | archived | 2026-11-30 | `2026-11-30-a10-cycle-status-sweep-record` (`d3b1f2d`); task 5.3 observed 2026-11-30 |
+| **A11** | archived | 2026-12-13 | `2026-12-13-a11-live-payload-validation` (`9297784`); task 5.5: the guard ran on live diffs on 2026-12-04 and 2026-12-10 and named no violation |
+| **A12** — the cycle status page shows the age of the link caches | archived | 2026-12-13 | `2026-12-13-a12-cache-age-on-status-page` (`1eeb7d0`, `263f925`). Not a board row before 2026-12-14: the change did not come from this board, and no U item or decision here names it. |
+| **D11** | archived | 2026-11-24 | decided 2026-11-15 (Decisions table); `2026-11-24-d11-search-guard-count-rule` (`12f622c`) |
+| **N1**, **N2** | archived | 2026-11-29 | `2026-11-29-twur-sweep-coverage` (`f13b998`); the six projects hold view ids 81, 82, 93, 69, 38 and 239 (read 2026-12-13) |
+| **U1**, **U3**, **U4**, **U6** | closed | 2026-11-25 | fixed by A1 to A4 (A4 names U1, U3, U4 and U6) |
+| **U5** | closed | 2026-12-13 | fixed by A5 |
+| **U9** | closed | 2026-11-22 | fixed by A8 |
+| **U10** | closed | 2026-11-29 | fixed by A9 |
+| **U11** | closed | 2026-11-30 | fixed by A10 |
+| **U12** | closed | 2026-12-13 | fixed by A11 |
+| **U-D1–U-D5**, **O-D1–O-D7** | decided | 2026-11-22 | Decisions table (ratified) |
+| **U-D6** | decided | 2026-11-22 | Decisions table |
+| **U-D7**, **U-D8** | decided | 2026-11-23 | Decisions table |
+| **U-D10**, **U-D11**, **U-D12** | decided | 2026-11-29 | Decisions table |
+| **N-D1**, **N-D2** | decided | 2026-11-26 | Decisions table |
+| **M1–M4** | closed | 2026-11-15 | Part II |
+| **M5–M9** | closed | 2026-11-30 | Part II; M9 is corrected by M10 (2026-12-13) |
+| **M10** | closed | 2026-12-13 | Part II |
+
+---
+
 ## Open after 2026-11-30
+
+*Replaced on 2026-12-14: see the status register. This list is kept as dated history.*
 
 Written 2026-11-30 (the day A10 was archived). Each row names what it waits for and the check to run.
 The 2026-11-30 00:30 sweep ended `no_candidates` with `publish: skipped` and the 04:00 cycle ended
@@ -145,12 +274,12 @@ changed from `no-cases` to `has-approved` that day, under the lock, with a backu
 | U-D6 | What happens to the `urtpe-nightly-sweep` task until A8 lands (U9)? | keep it running. Nights with no candidate exit at once and write nothing. Land A8 before about 2026-11-28, when the 2026-11-14 probes leave the 14-day window. Other options: pause it, or keep it and add a check step after its rebuild. | **decided 2026-11-22: keep it running.** The user said "start A8, keep the sweep running". |
 | U-D7 | Do the two pollers run daily instead of weekly? | yes, after A3. They write nothing under `data/`. `publish_release_diff.py` strips its stamp and exits 0 when the report is unchanged. Not read: `check_tree()`. | **decided 2026-11-23: daily.** The pollers run daily inside the cycle. The cycle (`urtpe-cycle`) runs at 04:00, after a sweep window of 00:30 to 03:30. The user first chose 06:00 and then moved the cycle to 04:00. `urtpe-poll` is disabled, not deleted. |
 | U-D8 | Does the national sweep stay its own task, or join the A4 coordinator? | stay its own task until A8 is done and A4 is proven. Both would write the same cache. | **decided 2026-11-23: its own task.** The cycle checks the lock first and stops with exit 5 recorded if a writer holds it. |
-| U-D9 | Is `refresh_whole_corpus.py` scheduled? | no. Run it on demand. A schedule needs its own OpenSpec change, a window outside 02:00–05:00, a start after ingest, and an explicit checkpoint reset. | **proposed 2026-11-22; open** |
-| U-D10 | After a productive sweep night, who publishes the two rebuilt payload files (`data/projects.json`, `viewer/projects.data.js`)? | the sweep hands them to `publish_emission.py`, triggered by its own `rebuild: ok`; the sweep gains no publisher of its own (see U10) | **decided 2026-11-29**; A9 archived 2026-11-29; `--publish` added to the Windows task the same day |
+| U-D9 | Is `refresh_whole_corpus.py` scheduled? | no. Run it on demand. A schedule needs its own OpenSpec change, a window outside 02:00–05:00, a start after ingest, and an explicit checkpoint reset. | **proposed 2026-11-22; not decided** (state: see the status register) |
+| U-D10 | After a productive sweep night, who publishes the two rebuilt payload files (`data/projects.json`, `viewer/projects.data.js`)? | the sweep hands them to `publish_emission.py`, triggered by its own `rebuild: ok`; the sweep gains no publisher of its own (see U10) | **decided 2026-11-29** (the user's word to proceed; two sub-choices reviewed the same day: a failed publication shows as a failed run, exit 1; the mode refuses when it cannot count the links added); A9 archived 2026-11-29; `--publish` added to the Windows task the same day |
 | U-D11 | Where does the person see the night's sweep result? | the existing cycle status page reads the newest `sweep_runs.jsonl` records, read-only (see U11) | **decided 2026-11-29** (the user's word to log it and open the change) |
-| U-D12 | Must a sweep-made or gazette-made move of a pinned count of the live payload stop the next ingest? | no: validate by a differential check, invariants, frozen-fixture counts and, for a sweep, an explained-diff guard in the publisher; no person re-pins (see U12) | **decided 2026-11-29** (the user accepted the recommendation: no stop for sweep- or gazette-made drift; four layers, no re-pin by a person) |
+| U-D12 | Must a sweep-made or gazette-made move of a pinned count of the live payload stop the next ingest? | no: validate by a differential check, invariants, frozen-fixture counts and, for a sweep, an explained-diff guard in the publisher; no person re-pins (see U12) | **decided 2026-11-29** (the user accepted the recommendation: no stop for sweep- or gazette-made drift; four layers, no re-pin by a person; and, the same day, option A: the explained-diff guard may stay closed after a refusal until a person commits or reverts the extra change) |
 | D11 | Does S1's own-parcel form adopt the count rule? | **A** | **decided 2026-11-15: A.** Implemented 2026-11-24 (`d11-search-guard-count-rule`; see Part II). |
-| S3/S5 | Does S5 adopt the gate rule? | measure first (M4), then decide | **decided 2026-11-15: measure first.** M4 is that measurement. The choice after it is open. |
+| S3/S5 | Does S5 adopt the gate rule? | measure first (M4), then decide | **decided 2026-11-15: measure first.** M4 is that measurement. The choice after it is not decided: rows S3 and S5 of the status register (M10, 2026-12-13, measures both). |
 | F8-C | Remove a cross-listed case from the wrong holder? | wait for D11 and the S3/S5 choice | **decided 2026-11-15: wait** |
 | O-D1 | Where does the identity ledger live, and who may append? | a separate append-only file with the correction ledger's rules (keyed on land core and date, never on 編號 or `case_id` alone) | **ratified 2026-11-22** |
 | O-D2 | What evidence assigns a record to a `project_uid`? | the `membership_verdict` land-core rule, the same district, and manual review for every ambiguous match (O5 measured one) | **ratified 2026-11-22** |
@@ -161,8 +290,11 @@ changed from `no-cases` to `has-approved` that day, under the lock, with a backu
 | O-D7 | Where does the original value of a patched field live (O11)? | a sidecar keyed by land core and approval date, written at apply time. It does not rewrite `projects.json`. | **ratified 2026-11-22** |
 | N-D1 | Does the sweep read every result page, and raise the probe limit of 8? | yes: read pages until one is empty, keep the limit per run, and probe the results whose list title names the parcel first (without the screen, paging fixes none of the five). The spec fixes only the default of 8. | **decided 2026-11-26** by the user's word: one OpenSpec change for N-D1 and N-D2, proceed. The change is `twur-sweep-coverage`. |
 | N-D2 | May a title with no 等N筆 match by section and parcel alone? | yes, but only when the page text outside the title also names the parcel, and only for the whole parcel (a sibling such as 51-3 never matches 51-13). The count check already skips when a side has no count. | **decided 2026-11-26**, with N-D1. |
-| N-D3 | Does a shared city case id count as identity evidence for a title that fails only on the count? | measure first (N5, after N1, N2 and N4). A shared id can come from a sibling project (§39), so never alone. | **proposed 2026-11-26; open** |
-| N-D4 | Do the nine Class A and Class B links (5 + 4) go in `twur_overrides.json` now, before any code change? | only after a parcel-level check of each. Four need it (see N4). The three Class C rows have no link to record. | **proposed 2026-11-26; open** |
+| N-D3 | Does a shared city case id count as identity evidence for a title that fails only on the count? | measure first (N5, after N1, N2 and N4). A shared id can come from a sibling project (§39), so never alone. | **proposed 2026-11-26; not decided** (state: see the status register) |
+| N-D4 | Do the nine Class A and Class B links (5 + 4) go in `twur_overrides.json` now, before any code change? | only after a parcel-level check of each. Four need it (see N4). The three Class C rows have no link to record. | **proposed 2026-11-26; not decided** (state: see the status register) |
+
+*Replaced on 2026-12-14: see the status register. The paragraph below is dated; U-D7 and U-D8
+were decided on 2026-11-23.*
 
 **Ratified 2026-11-22.** The user chose "Ratify recommendations" for the 12 rows above that read
 "ratified": the recommendation column of U-D1 to U-D5 and O-D1 to O-D7 is now the decision.
@@ -191,21 +323,24 @@ Text is unchanged; only the file changed. References such as "see Part II" or
 
 | Part | Items | File |
 |---|---|---|
-| header, order, decisions | all | this file |
+| header, order, status register, decisions | all | this file |
 | I — deterministic update cycle | U1–U12, A1–A11, U-D1–U-D12 | `optimization-part1.md` |
-| II — gen-1 membership | M1–M9, D11 | this file |
+| II — gen-1 membership | M1–M10, D11 | this file |
 | III — gen-2 viewer | O1–O11, O-D1–O-D7 | `optimization-part3.md` |
 | IV — national-portal coverage | N1–N5, N-D1–N-D4 | this file |
 | appendix, corrections, provenance | — | `optimization-part3.md` |
 
 ---
 
-## Part II — Gen-1 membership: measurements after decisions D11 and S3/S5 (M1–M9)
+## Part II — Gen-1 membership: measurements after decisions D11 and S3/S5 (M1–M10)
 
 These measurements concern the gen-1 membership rules, not the district-page source.
 They moved here from `docs/inspections/inspection-batchF.md` without content changes. Their D11,
 S3/S5 and F8 decisions belong to the Batch F membership work. They are not gen-2
 implementation decisions.
+
+*Replaced on 2026-12-14: see the status register. D11 is archived; the next paragraph has the
+implementation.*
 
 **Decided 2026-11-15: D11 = A** (S1's own-parcel form adopts the count rule). The change
 opens on the user's word (not yet opened). Also decided the same day: **S3/S5 —
@@ -546,6 +681,13 @@ the union of that project's footprints; no footprint on either side = no evidenc
 *S3 offer step.* Simulated with `membership_verdict(…, "offer")` against every other cache's land
 core, with and without the guard. "Known owner" = another project holds the id.
 
+*Corrected on 2026-12-13 (see M10). The figures below stay as measured. Two limits apply to them.
+(1) "0 to two or more" holds when the candidate pool is the caches of payload projects. The real
+offer step reads every cache directory (730 on 2026-12-13, 53 of them not payload projects), and
+with that pool today's rule sends 3 ids to a dead cache and makes 7 ids ambiguous (over the
+stress population and the real input together). (2)
+`view_rejected` held 7 ids on 2026-11-30 and holds 11 on 2026-12-13.*
+
 | Population | Ids | Offer today | With the guard | Known owner |
 |---|---:|---|---|---|
 | `view_rejected` (the real S3 input) | 7 | 6 to one project, 1 to none | no change | all 6 offers go to the owner |
@@ -579,6 +721,177 @@ not on an own node", and use the footprint as review evidence, never as automati
 
 Effect on the board: none. M9 adds no decision and opens no change; F8-C still waits, S3/S5 stays
 open.
+
+**M10. The S3 and S5 options, measured on today's payload (2026-12-13, offline, read-only).**
+Source: the payload of the 2026-11-25 gazette (`data/projects.json` at `0642958`: 1,453 records,
+677 projects) and the 730 directories of `data/.link_cache/`. 53 of these are not payload
+projects. Scripts: `measure_s3s5.py`, `s5_rules.py`, `measure_s3_strict.py`, `measure_s2_strict.py`
+and `measure_followup.py` (session scratchpad, not kept). No request, no cache write. M10 answers
+M7's open question for S3 ("how many offers that changes is not measured") and corrects M9 (see
+the note in M9).
+
+Terms. *Today's rule*: the `offer` and `orphan_name` policies, the land core against one core at
+0.7. *Gate rule*: `membership_verdict(…, "gate")` with a full `Unit` (land core, own parcels, own
+counts), as S2 uses it. *Exact parcel only*: the gate rule without the stem branch of
+`_parcel_rule`; the case name must name an own parcel by its exact token.
+
+*What each site decides.*
+
+| | S5, the orphan name branch | S3, the offer step (`offer_rejected_ids`) |
+|---|---|---|
+| Input | a held case with a name that no gazette node anchors and that is not view-verified | a view-rejected id that looks for its owner |
+| Accept | draws an orphan node in the Viewer | appends the id to another cache's `city_case_ids` and fetches its milestones |
+| Refuse | puts the flag 孤兒案件未達相似度門檻 on the anchor record | no move |
+| Writes the cache? | no | yes, append-only |
+| Cost of a wrong accept | a foreign node on the graph until the next emission | a foreign case in a cache until a person removes it |
+| Call site today | `membership_verdict(name, Unit(core), "orphan_name")`: no parcels, no counts | `membership_verdict(name, Unit(core), "offer")` over every cache directory with a land core |
+
+So S3 and S5 are two decisions, and their answers can differ.
+
+*S5.*
+
+| Orphan ids | Count |
+|---|---:|
+| all | 541 |
+| view-verified (S5 is not asked) | 9 |
+| no name (S5 is not asked) | 3 |
+| **named: S5 decides** | **529** |
+| accepted by every rule | 505 |
+| refused today, accepted by the gate rule | **12** |
+| refused by every rule | 12 |
+| accepted today, refused by the gate rule | 0 |
+| more accepts with M6 fix 1 | 0 |
+
+- These are M4's 12 cases again, on today's payload. The refusal flags go from 24 to 12.
+- All 12 name an own parcel by the exact token. None needs the stem branch, so the gate rule
+  and the exact-parcel rule give the same result here.
+- M8's audit lists 10 of the 12 with their project's other cases. Two (`10010221` 臨沂412,
+  `09708111` 華興8) share only a 自行劃定 unit. They are the weakest two.
+- M7's group of 28 is a count over the policy. The S5 site sees 12 of them, because it decides
+  only named ids that no node anchors and that are not view-verified. So M6 fix 1 does not have
+  to come first.
+
+What the Viewer would draw (the ghost-node question that F1 left open):
+
+| Case | Project | Filing | Schedule |
+|---|---|---|---|
+| `09305080` | 華中247 | 擬訂 事業概要 | 已失效 |
+| `09102222` | 吳興163-2 | 擬訂 事業概要 | 已核准 |
+| `10103231` | 吳興163-2 | 變更(第二次) 事業計畫、權利變換 | 自行撤回 |
+| `11510019` | 吳興163-2 | 變更(第三次) 事業計畫、權利變換 | 審查中 |
+| `10010221` | 臨沂412 | 擬訂 事業概要 | 已核准 |
+| `09506191` | 潭美579-2 | 擬訂 事業概要 | — |
+| `09808102` | 光華508-6 | 擬訂 事業計畫 | 自行撤回 |
+| `09410261`, `09611191` | 雙連197 | 擬訂 事業概要 (two filings) | — |
+| `09803212` | 雙連407 | 擬訂 事業概要 | — |
+| `09705021` | 大安590 | 擬訂 事業概要 | — |
+| `09708111` | 華興8 | 擬訂 事業計畫 | 自行撤回 |
+
+8 are 事業概要 filings, 3 are withdrawn, 1 is under review and 1 has expired. None is a new
+approval. The Viewer already draws 505 orphan nodes through this branch.
+
+*S3, the real input.* `view_rejected` holds 11 ids. Under all three rules each goes to a cache
+that already holds it, so no S3 rule changes a cache today. One of the 11, `09608220`, goes to
+`信義區-犁和段一小段-165地號等20筆`, the old cache of a unit that the ledger merged into 犁和102 on
+2026-11-13. It is not a payload project (see "The candidate pool" below).
+
+*S3, a stress population.* The `search_rejected` ids that the source cache does not hold (M9's
+method, with payload caches as sources and as candidates). Distinct ids, with (source, id) rows
+in brackets:
+
+| Result | Today's rule | Gate rule | Exact parcel only |
+|---|---:|---:|---:|
+| no owner found | 298 (606) | 292 (595) | 292 (595) |
+| one owner, which holds the id | 231 (447) | 231 (432) | 235 (456) |
+| one owner, no cache holds the id | 4 (6) | 6 (8) | 6 (8) |
+| two or more owners (no offer) | 0 | **4 (24)** | 0 |
+| one owner, a wrong one | 0 | 0 | 0 |
+| total | 533 (1,059) | 533 (1,059) | 533 (1,059) |
+
+- **The gate rule makes 4 ids ambiguous.** They are the four 南港段一小段 531地號等2筆 cases
+  (`09606050`, `10301282`, `10907301`, `10907302`). Unit 531-4 also accepts them, because the
+  stem branch of `_parcel_rule` lets own parcel 531-4 admit the name "531地". The count is 2 on
+  both sides. Today's rule sends these ids to the right owner (531).
+- Without the stem branch the ambiguity goes. On S2 that variant changes 0 of the 2,035 held
+  named cases (1,332 held, 703 view-verified).
+- Both new rules give 6 more ids an offer: `09410261`, `09611191`, `09705021` and `09803212` go
+  to the unit that holds them. `10211301` (168-3地號等35筆) goes to 166-2, whose held case reads
+  "166-2(原168-3)地號等34筆(原35筆)" and has the next id. `09112270` (508地號等11筆, 概要) goes to
+  金華455-3, whose held cases read "(原508地號等11筆)". From our own data both read as the unit's
+  own filings; they were not read live.
+
+*The candidate pool, a separate S3 defect.* `offer_rejected_ids` reads every cache directory
+with a land core, and 53 of the 730 are not payload projects. Measured over the stress population
+and the real input together:
+
+| Result with the real pool (730) | Ids | With a pool of payload projects only |
+|---|---:|---|
+| one offer, to a dead cache that holds the id | 3: `11301311` (正義段四小段-243地號等24筆), `11008201` (仁愛段一小段-85地號等5筆), `09608220` (犁和段一小段-165地號等20筆) | no offer |
+| two or more, only because a dead cache also matches | 5: `10703311`, `10703312`, `10703313` (玉成段三小段-545), `09303020` (大龍段二小段-15), `11306071` (橋北段一小段-463-7) | one offer, to a payload cache that already holds the id |
+| two or more, only because a dead cache also matches | 2: `09206051`, `10303242` | no offer |
+
+- The harm: the source records an adoption (`adopted_by`) by a project that the payload does not
+  have, and a future append goes to a cache that no project reads.
+- With a payload-only pool, no id gets a new append: the 5 single offers go to a cache that
+  already holds the id.
+- This is not a fix only. The requirement "A rejected view-verified id is offered to its own
+  project" (`openspec/specs/cache-freshness/spec.md:461`) defines ambiguity over "other caches".
+  A pool change is a MODIFIED requirement that carries its 4 scenarios and its body.
+
+*Options for S5.*
+
+| | S5-1 Keep | S5-2 Gate rule | S5-3 Exact parcel only |
+|---|---|---|---|
+| Effect today | none | +12 orphan nodes; flags 24 → 12 | the same as S5-2 |
+| One rule with S2? | no | **yes** | no, unless S2 also changes |
+| Risk | none | a future name that matches only through the stem branch can be drawn (display only) | none known |
+| Cons | 12 filings of the right unit stay flags; 2 xfails stay; F1 stays open for S5 | inherits the stem branch | a new predicate; a third rule, or a change to S2 |
+
+*Options for S3.*
+
+| | S3-1 Keep | S3-2 Gate rule | S3-3 Exact parcel only |
+|---|---|---|---|
+| Effect on the real input | none | none | none |
+| Stress population | — | +6 ids offered; **4 ids lose a correct offer** | +6 ids offered; 0 lost |
+| Wrong owner | 0 | 0 | 0 |
+| Pros | no risk; cache writes stay narrow | one rule with S2 | finds the owner of a drifted id |
+| Cons | a drifted id (the 華中247 shape) finds no owner; 2 xfails stay | loses correct offers | a new predicate; it needs the parcels and counts of each candidate cache |
+
+The pool change is independent of all three options.
+
+*Rules for any option that moves a site.*
+
+1. Wire the call site. Both sites pass `Unit(core)` only, so a changed policy with an unchanged
+   site changes nothing in production. The tier-1 test passes a full `Unit`, so it turns green
+   anyway: a false green. Add a site-level test, for example that the emission draws 華中247's
+   `09305080` node.
+2. Get the parcels and the counts at the site. S5: `own_parcels_of(anchor_record)` and
+   `own_counts_of(project)`. S3: each candidate cache's `own_parcels` and `own_counts`.
+3. Do not remove the stem branch inside `_parcel_rule` or `_case_name_carries_parcel`. S1 shares
+   them, and F8-C still waits. An exact-parcel rule needs its own predicate.
+4. Remove the strict xfail marks first (2 for S5, 2 for S3), before the code change. Otherwise
+   they turn to XPASS and fail the suite. Change the xfail count in `AGENTS.md`.
+5. Take the change to the golden table from the frozen fixture, not from today's payload, as
+   D11 did ("the S1 column moved by exactly 65 pairs").
+6. Commit the code, rebuild the payload and publish it in one sitting, before 00:30. Otherwise the
+   next productive sweep rebuilds the orphan nodes, the A11 explained-diff guard refuses and stays
+   closed, and the next gazette stops at `dirty_tree`.
+
+*Recommendation (not a decision).*
+
+1. **S5: S5-2.** It shares one rule with S2 and draws 12 filings of the right unit. The audit
+   found none in another unit, and none needs the stem branch. Choose S5-1 if you want no
+   non-gazette nodes beyond the 505 that the Viewer draws now.
+2. **S3: S3-1.** Record its two xfails as a decided exception. Today S3 gains nothing, and the
+   gate rule loses 4 correct offers. Reopen S3 when a real view-rejected id finds no owner. Then
+   move S2, S3 and S5 together to the exact-parcel rule (it moves 0 S2 cases today).
+3. **The candidate pool: an OpenSpec change, low priority.** It creates no new membership today
+   and closes the dead-cache path.
+4. **F8-C:** after these, base it on M9's signal (a case held at project level only, not on an
+   own node).
+
+Effect on the board: M10 adds no decision and opens no change. It adds one open item, the S3
+offer pool, to the status register.
 
 ---
 
@@ -640,6 +953,9 @@ the sweep's own matcher, `view_page_matches`, on each page that shared an id.
 - **Not measured:** the other 43 unjoined projects without a construction-stage case. Class A
   and B may explain some of them too. A 南港段一小段 search returns 18 results, and the
   table lists 9 projects of that section.
+
+*Replaced on 2026-12-14: see the status register. The sweep did not fail the same way: after N1
+and N2 it linked all five Class A rows and 寶清51-13 (see "N5 first measurement").*
 
 **The sweep will fail the same way again.** The ledger entries of 2026-11-14 expire after 14
 days (spec `fetch-remaining-portal`, "Re-probe TTL"), about 2026-11-28. A real crawl then
@@ -739,6 +1055,9 @@ nothing was written):
 This is the check that N1 asked for before any N4 entry exists. It ran on 2026-11-26, so the five
 Class A rows may now get overrides (N4) without confusing the measurement.
 
+*Replaced on 2026-12-14: see the status register. The sweep linked the six projects, and N5's
+first measurement ran on 2026-12-13.*
+
 **What the check did not show.** These projects are still unlinked in the cache. Each is in the
 no-match ledger from 2026-11-14, and the sweep skips a ledger entry until its 14-day TTL ends
 (about 2026-11-28). The sweep will link them at the first run after that, if the new code is in
@@ -812,8 +1131,8 @@ instances. Do both.
 **Order.** Run the N1 dry-run check on the five Class A rows first (see N1), then enter those
 five. The four Class B rows can be entered at any time after their parcel check.
 
-**Form: data entry in a tracked file**, one commit, no OpenSpec change. Not started. It needs
-the user's word, because it writes configuration that decides which view page the Viewer
+**Form: data entry in a tracked file**, one commit, no OpenSpec change. State: see the status
+register. It needs the user's word, because it writes configuration that decides which view page the Viewer
 links.
 
 ### N5 — re-measure after each step
@@ -841,6 +1160,38 @@ The comparison script was a scratch file. Keep it as `scripts/probe_unjoined_ove
 when N5 starts, so the numbers can be reproduced. That script is a probe, so it follows the
 `probe_*.py` convention in `scripts/` and stays read-only.
 
+### N5 first measurement (2026-12-13, the whole population)
+
+Source: `scripts/temp_unjoined_projects.py`, run on 2026-12-13 against the payload at `0642958`
+and the caches. Its output went to the session scratchpad, not to the paste pad
+`docs/temp_unjoined_projects.md`. No request, no write to the repository. The sweep of 2026-12-14
+processed 24 candidates and linked none, so these numbers still hold on 2026-12-14.
+
+| Number | 2026-11-26 | 2026-12-13 |
+|---|---:|---:|
+| Unjoined projects with a live city case | 56 (7 stranded) | 31 (7 stranded) |
+| Of those, construction-stage | 13 (1 stranded) | 7 (1 stranded) |
+| Construction-stage, not stranded | 12 | **6** |
+| Of those, overridden by N4 | 0 | 0 |
+
+- The 6 are the three count-drift Class B rows (南港段一小段 520-2, view/62; 敦化段二小段 449-12,
+  view/809; 大龍段二小段 15, view/23) and the three Class C rows. No new project entered the group.
+- The six Class A and no-count rows hold view ids 81, 82, 93, 69, 38 and 239. N1 and N2 did what
+  the table above predicted ("at most 6").
+- The four records in `data/twur_overrides.json` date from October and are not Part IV rows, so
+  N4 is not started.
+- **N3 and N4 now cover the same three rows.** So N-D3 and N-D4 are now one choice. Two clues for
+  the hand check:
+  - 敦化449-12: the district row prints "449-12地號28筆(原25筆)" (Part III, O2). view/809 reads
+    等25筆, so the page title carries the unit's earlier count.
+  - 大龍15: a cache `大同區-大龍段二小段-15地號等7筆` exists and is not a payload project. It and the
+    payload cache both hold `09303020` (M10, "The candidate pool"). Read the 7筆 cache before you
+    link view/23.
+- Recommendation (not a decision): hand-check the three rows, and enter N4 overrides only for
+  those that pass. Do not build N3 now; it would fix only these three rows.
+- This is the first of N5's runs. It ran after N1 and N2 only, because N4 is not done. Its second
+  run comes after N4.
+
 ### Decisions N-D1 to N-D4
 
-They sit in the "Decisions to make" table at the top. All four are proposed and open.
+They sit in the "Decisions to make" table at the top. Their state is in the status register.

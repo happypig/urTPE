@@ -35,5 +35,5 @@
 
 - [x] 5.1 Append the dated entry to `docs/portals/portal_operations_log.md` (the trace, the base rates, the three open cases, the lag between action and departure)
 - [x] 5.2 Add one bullet to `AGENTS.md` for the snapshot and its script
-- [ ] 5.3 Run the full test suite and `openspec validate record-departure-causes --strict`
-- [ ] 5.4 Commit with path-limited paths (the snapshot, the script, the tests, the generator, the docs, the change); stop at git unless the maintainer says to push
+- [x] 5.3 Run the full test suite and `openspec validate record-departure-causes --strict`
+- [x] 5.4 Commit with path-limited paths (the snapshot, the script, the tests, the generator, the docs, the change); stop at git unless the maintainer says to push

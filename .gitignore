@@ -22,6 +22,9 @@ data_test/*
 # current one, so a clone without it strands every cache directory that moved.
 # Regenerate with scripts/build_project_aliases.py.
 !data/project_aliases.json
+# Tracked snapshot of why families left the gazette (record-departure-causes);
+# the release-diff report reads it. Add-only. Fill with scripts/build_departure_causes.py.
+!data/departure_causes.json
 
 # ...and the human-verified portal links, which are the same kind of thing: a decision
 # recorded once and needed again. Not regenerable, because regenerating them would mean

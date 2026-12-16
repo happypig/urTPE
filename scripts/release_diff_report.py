@@ -39,6 +39,7 @@ from release_diff import (  # noqa: E402
     excluded_rows_note,
     publisher_link_for,
 )
+import departure_causes as departure_causes_mod  # noqa: E402
 from urtpe import corpus as corpus_mod  # noqa: E402
 from urtpe import cleanse as cleanse_mod  # noqa: E402
 from urtpe import extract as extract_mod  # noqa: E402
@@ -367,6 +368,7 @@ def _signed(n: int) -> str:
 
 
 def render_html(releases: list[Release], diffs: list, generated_at: str,
+                causes: dict | None = None,
                 live_url: str = "", live_stamp: str = "") -> str:
     e = _esc
     out: list[str] = []
@@ -569,7 +571,7 @@ def render_html(releases: list[Release], diffs: list, generated_at: str,
             continue
         w(_render_transition(d, excluded_rows_note(
             d.previous_id, excluded_by_id.get(d.previous_id, []),
-            d.current_id, excluded_by_id.get(d.current_id, []))))
+            d.current_id, excluded_by_id.get(d.current_id, [])), causes))
     w("</section>")
 
     # ---- §4 method -------------------------------------------------------
@@ -719,7 +721,8 @@ def _render_payload_note(releases: list[Release]) -> str:
             % "".join("<li>%s</li>" % e(r) for r in rows))
 
 
-def _render_transition(d, excluded_notes: list[str] | None = None) -> str:
+def _render_transition(d, excluded_notes: list[str] | None = None,
+                       causes: dict | None = None) -> str:
     e = _esc
     o: list[str] = []
     w = o.append
@@ -774,7 +777,11 @@ def _render_transition(d, excluded_notes: list[str] | None = None) -> str:
             w('<div class="card"><div class="ttl">消失的家族（%d）'
               '<small>這一版沒有任何成員留下</small></div>' % len(d.dead))
             for fam in d.dead:
-                w('<details><summary>%s</summary>' % e(fam.project_id))
+                # The recorded cause (data/departure_causes.json), or 未記錄.
+                entry = (causes or {}).get(departure_causes_mod.family_key(
+                    departure_causes_mod.latest_member(fam), d.current_id))
+                w('<details><summary>%s <span class="muted-cell">— %s</span></summary>'
+                  % (e(fam.project_id), e(departure_causes_mod.cause_text(entry))))
                 w("<ul>")
                 for m in fam.members:
                     w("<li>%s</li>" % e(_rec_label(m)))
@@ -880,7 +887,14 @@ def main(argv: list[str] | None = None) -> int:
                                    prev.families, r.families, reconciliation=rec))
 
     generated_at = dt.datetime.now().astimezone().isoformat(timespec="seconds")
-    html_text = render_html(releases, diffs, generated_at,
+    # The recorded causes of departures (record-departure-causes). A missing or
+    # broken file is an empty index: every 消失 family then reads 未記錄.
+    snapshot = ROOT / "data" / "departure_causes.json"
+    try:
+        causes = departure_causes_mod.load_snapshot(snapshot.read_text(encoding="utf-8"))
+    except OSError:
+        causes = {}
+    html_text = render_html(releases, diffs, generated_at, causes=causes,
                             live_url=live_url, live_stamp=live_stamp)
     out_path = pathlib.Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)

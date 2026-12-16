@@ -88,6 +88,7 @@ help text for a reason.
 - **`data/project_aliases.json` is tracked configuration, not derived data.** It migrates
   `.link_cache` directories across `project_id` churn and refuses ambiguous pairs;
   regenerate with `scripts/build_project_aliases.py`.
+- **`data/departure_causes.json` is a tracked, add-only snapshot of why families left the gazette.** The release-diff report shows each entry beside its 消失 family (未記錄 where none exists). `scripts/build_departure_causes.py` adds entries from the live uro.gov.taipei status table and 核定案 announcement list (~20 GETs, 2 s apart) and never rewrites one; a differing status is printed, not written. A family still printed in the later PDF gets no entry (a district correction or a publisher-truncated cell is a reading artefact, not a removal). The link cache is only a printed cross-check, never a source. It is in `GENERATOR_PATHS`, so an uncommitted snapshot stops the publisher (`openspec/changes/record-departure-causes`, log §46).
 
 ## Domain invariants
 

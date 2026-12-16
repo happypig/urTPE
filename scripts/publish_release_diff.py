@@ -64,7 +64,10 @@ OWNED_PATHS = ["docs/release-diff.html", "docs/coverage-report.html",
 GENERATOR_PATHS = ["scripts/release_diff.py", "scripts/release_diff_report.py",
                    "scripts/coverage_report.py", "scripts/coverage_checks.py",
                    "scripts/sync_domain_model.py", "scripts/sync_etl_process.py",
-                   "scripts/doc_measurements.py"]
+                   "scripts/doc_measurements.py",
+                   # The report reads the snapshot (record-departure-causes), so an
+                   # uncommitted one would publish a page no commit explains.
+                   "scripts/departure_causes.py", "data/departure_causes.json"]
 
 
 class PublishError(RuntimeError):

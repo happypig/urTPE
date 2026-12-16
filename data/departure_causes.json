@@ -1,0 +1,488 @@
+{
+ "entries": [
+  {
+   "action": null,
+   "approval_notice": {
+    "coverage": "complete",
+    "date": null,
+    "found": false,
+    "title": null
+   },
+   "candidates": [],
+   "cause": "summary_expired",
+   "land_core": "中山區|中山段一小段|450|12",
+   "latest_approval": "2022-03-22",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": {
+    "case_id": "10809271",
+    "source_url": "https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F&s=C3AE00A5DEF20987",
+    "text": "事業概要階段─事業概要業已失效"
+   }
+  },
+  {
+   "action": {
+    "date": "2020-06-08",
+    "effective": "2020-06-09",
+    "title": "公告廢止富百世建設股份有限公司擔任實施者擬具之「擬定臺北市中山區中山段三小段57地號等7筆土地都市更新事業計畫案」暨「變更臺北市中山區中山段三小段57地號 等7筆土地都市更新事業計畫及擬訂權利變換案」，自民國109年6月9日零時起生效",
+    "url": "https://uro.gov.taipei/News_Content.aspx?n=84B16ECE22E9FD00&sms=CC49E1BF66CBBEB8&s=84BC26B5BBAB842B"
+   },
+   "approval_notice": {
+    "coverage": "complete",
+    "date": "2019-03-19",
+    "found": true,
+    "title": "公告核定實施富百世建設股份有限公司擔任實施者擬具之「變更臺北市中山區中山段三小段57地號等7筆土地都市更新事業計畫案及擬訂權利變換計畫案」計畫書圖，並自民國108年3月21日零時起生效"
+   },
+   "candidates": [],
+   "cause": "abolished",
+   "land_core": "中山區|中山段三小段|57|7",
+   "latest_approval": "2019-03-19",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": {
+    "case_id": "9801094",
+    "source_url": "https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F&s=C3AE00A5DEF20987",
+    "text": "業經本府撤銷核准"
+   }
+  },
+  {
+   "action": null,
+   "approval_notice": {
+    "coverage": "complete",
+    "date": null,
+    "found": false,
+    "title": null
+   },
+   "candidates": [],
+   "cause": "summary_expired",
+   "land_core": "中山區|德惠段二小段|582-2|14",
+   "latest_approval": "2020-02-12",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": {
+    "case_id": "10304122",
+    "source_url": "https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F&s=C3AE00A5DEF20987",
+    "text": "事業概要階段─事業概要業已失效"
+   }
+  },
+  {
+   "action": null,
+   "approval_notice": {
+    "coverage": "complete",
+    "date": null,
+    "found": false,
+    "title": null
+   },
+   "candidates": [],
+   "cause": "summary_expired",
+   "land_core": "中山區|榮星段五小段|755|1",
+   "latest_approval": "2020-02-06",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": {
+    "case_id": "10304141",
+    "source_url": "https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F&s=C3AE00A5DEF20987",
+    "text": "事業概要階段─事業概要業已失效"
+   }
+  },
+  {
+   "action": {
+    "date": "2020-06-22",
+    "effective": "2020-06-23",
+    "title": "公告廢止璞永建設股份有限公司擔任實施者擬具之「擬訂臺北市中山區正義段二小段315地號等9筆土地都市更新事業計畫案」，並自民國109年6月23日零時起生效",
+    "url": "https://uro.gov.taipei/News_Content.aspx?n=84B16ECE22E9FD00&sms=CC49E1BF66CBBEB8&s=37BBCC6B1D4FBB6D"
+   },
+   "approval_notice": {
+    "coverage": "complete",
+    "date": "2018-09-13",
+    "found": true,
+    "title": "公告核定實施璞永建設股份有限公司擔任實施者擬具之「擬訂臺北市中山區正義段二小段315地號等9筆土地都市更新事業計畫案」計畫書圖，並自民國107年9月17日零時起生效"
+   },
+   "candidates": [],
+   "cause": "abolished",
+   "land_core": "中山區|正義段二小段|315|9",
+   "latest_approval": "2018-09-13",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": {
+    "case_id": "10410211",
+    "source_url": "https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F&s=C3AE00A5DEF20987",
+    "text": "業經本府撤銷核准"
+   }
+  },
+  {
+   "action": null,
+   "approval_notice": {
+    "coverage": "complete",
+    "date": null,
+    "found": false,
+    "title": null
+   },
+   "candidates": [],
+   "cause": "summary_expired",
+   "land_core": "中山區|正義段四小段|243|24",
+   "latest_approval": "2025-08-19",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": {
+    "case_id": "11301311",
+    "source_url": "https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F&s=C3AE00A5DEF20987",
+    "text": "事業概要階段─事業概要業已失效"
+   }
+  },
+  {
+   "action": null,
+   "approval_notice": {
+    "coverage": "complete",
+    "date": null,
+    "found": false,
+    "title": null
+   },
+   "candidates": [],
+   "cause": "summary_expired",
+   "land_core": "中正區|中正段一小段|111|35",
+   "latest_approval": "2020-01-15",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": {
+    "case_id": "10304081",
+    "source_url": "https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F&s=8433D11627F87AA5",
+    "text": "事業概要階段─事業概要業已失效"
+   }
+  },
+  {
+   "action": {
+    "date": "2020-07-07",
+    "effective": "2020-07-08",
+    "title": "公告廢止僑福建設股份有限公司擔任實施者擬具之「擬訂臺北市中正區臨沂段一小段396地號等3筆土地都市更新事業計畫案」，並自民國109年7月8日零時起生效",
+    "url": "https://uro.gov.taipei/News_Content.aspx?n=84B16ECE22E9FD00&sms=CC49E1BF66CBBEB8&s=659107620512F1EC"
+   },
+   "approval_notice": {
+    "coverage": "complete",
+    "date": "2019-02-19",
+    "found": true,
+    "title": "公告核定實施僑福建設股份有限公司擔任實施者擬具之「擬訂臺北市中正區臨沂段一小段396地號等3筆土地都市更新事業計畫案」計畫書圖，並自民國108年2月20日零時起生效"
+   },
+   "candidates": [],
+   "cause": "abolished",
+   "land_core": "中正區|臨沂段一小段|396|3",
+   "latest_approval": "2019-02-19",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": {
+    "case_id": "10601181",
+    "source_url": "https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F&s=8433D11627F87AA5",
+    "text": "業經本府撤銷核准"
+   }
+  },
+  {
+   "action": null,
+   "approval_notice": {
+    "coverage": "complete",
+    "date": null,
+    "found": false,
+    "title": null
+   },
+   "candidates": [],
+   "cause": "summary_expired",
+   "land_core": "中正區|臨沂段一小段|435|13",
+   "latest_approval": "2020-06-24",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": {
+    "case_id": "10808161",
+    "source_url": "https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F&s=8433D11627F87AA5",
+    "text": "事業概要階段─事業概要業已失效"
+   }
+  },
+  {
+   "action": null,
+   "approval_notice": {
+    "coverage": "complete",
+    "date": null,
+    "found": false,
+    "title": null
+   },
+   "candidates": [],
+   "cause": "summary_expired",
+   "land_core": "信義區|雅祥段四小段|662|32",
+   "latest_approval": "2020-05-27",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": {
+    "case_id": "10302231",
+    "source_url": "https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F&s=C1FEB2DEC57919C7",
+    "text": "事業概要階段─事業概要業已失效"
+   }
+  },
+  {
+   "action": null,
+   "approval_notice": {
+    "coverage": "complete",
+    "date": null,
+    "found": false,
+    "title": null
+   },
+   "candidates": [
+    {
+     "case_id": "11407034",
+     "text": "事業計畫及權利變換計畫階段─業經幹事會審查"
+    }
+   ],
+   "cause": "none_found",
+   "land_core": "北投區|關渡段二小段|55|4",
+   "latest_approval": "2022-09-14",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": null
+  },
+  {
+   "action": null,
+   "approval_notice": {
+    "coverage": "complete",
+    "date": null,
+    "found": false,
+    "title": null
+   },
+   "candidates": [],
+   "cause": "summary_expired",
+   "land_core": "士林區|天山段二小段|264|15",
+   "latest_approval": "2023-04-18",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": {
+    "case_id": "11103011",
+    "source_url": "https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F&s=61FBFF4292BEEEAA",
+    "text": "事業概要階段─事業概要業已失效"
+   }
+  },
+  {
+   "action": null,
+   "approval_notice": {
+    "coverage": "complete",
+    "date": null,
+    "found": false,
+    "title": null
+   },
+   "candidates": [],
+   "cause": "summary_expired",
+   "land_core": "大同區|市府段一小段|18-1|19",
+   "latest_approval": "2022-10-06",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": {
+    "case_id": "11101191",
+    "source_url": "https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F&s=B8C5DB6074AAFE30",
+    "text": "事業概要階段─事業概要業已失效"
+   }
+  },
+  {
+   "action": null,
+   "approval_notice": {
+    "coverage": "complete",
+    "date": "2020-02-27",
+    "found": true,
+    "title": "公告核定聖得福建設開發股份有限公司擔任實施者擬具之「擬訂臺北市大同區延平段一小段314地號等36筆土地都市更新事業計畫及權利變換計畫案」計畫書圖，並自民國109年3月2日零時起生效"
+   },
+   "candidates": [
+    {
+     "case_id": "11407004",
+     "text": "事業計畫及權利變換計畫階段─業經幹事會審查"
+    }
+   ],
+   "cause": "none_found",
+   "land_core": "大同區|延平段一小段|314|36",
+   "latest_approval": "2020-02-27",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": null
+  },
+  {
+   "action": {
+    "date": "2021-02-20",
+    "effective": "2021-02-22",
+    "title": "公告廢止陳再盛、黃秀傑、施文欽等3人擔任實施者擬具之「擬訂臺北市大同區迪化段三小段343-4地號等23筆土地都市更新事業概要案」，並自民國110年2月22日零時起生效",
+    "url": "https://uro.gov.taipei/News_Content.aspx?n=84B16ECE22E9FD00&sms=CC49E1BF66CBBEB8&s=3E257005CD0084DC"
+   },
+   "approval_notice": {
+    "coverage": "complete",
+    "date": null,
+    "found": false,
+    "title": null
+   },
+   "candidates": [],
+   "cause": "abolished",
+   "land_core": "大同區|迪化段三小段|343-4|23",
+   "latest_approval": "2020-04-14",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": {
+    "case_id": "10302221",
+    "source_url": "https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F&s=B8C5DB6074AAFE30",
+    "text": "事業概要階段─事業概要業已失效"
+   }
+  },
+  {
+   "action": null,
+   "approval_notice": {
+    "coverage": "complete",
+    "date": null,
+    "found": false,
+    "title": null
+   },
+   "candidates": [],
+   "cause": "summary_expired",
+   "land_core": "大安區|仁愛段一小段|85|5",
+   "latest_approval": "2022-05-04",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": {
+    "case_id": "11008201",
+    "source_url": "https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F&s=C21E0D057C081F16",
+    "text": "事業概要階段─事業概要業已失效"
+   }
+  },
+  {
+   "action": null,
+   "approval_notice": {
+    "coverage": "partial",
+    "date": null,
+    "found": false,
+    "title": null
+   },
+   "candidates": [
+    {
+     "case_id": "8610013",
+     "text": "執行階段_更新案已完工"
+    }
+   ],
+   "cause": "none_found",
+   "land_core": "大安區|仁愛段四小段|114|2",
+   "latest_approval": "2008-05-20",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": null
+  },
+  {
+   "action": null,
+   "approval_notice": {
+    "coverage": "complete",
+    "date": null,
+    "found": false,
+    "title": null
+   },
+   "candidates": [],
+   "cause": "summary_expired",
+   "land_core": "大安區|懷生段四小段|301|7",
+   "latest_approval": "2024-05-09",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": {
+    "case_id": "11203101",
+    "source_url": "https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F&s=C21E0D057C081F16",
+    "text": "事業概要階段─事業概要業已失效"
+   }
+  },
+  {
+   "action": null,
+   "approval_notice": {
+    "coverage": "complete",
+    "date": "2018-12-27",
+    "found": true,
+    "title": "公告核定實施程翔建設股份有限公司擔任實施者擬具之「擬訂臺北市大安區辛亥段四小段277-1地號等23筆(原19筆)土地都市更新事業計畫及權利變換計畫案」計畫書圖，並自民國107年12月28日零時起生效"
+   },
+   "candidates": [],
+   "cause": "revoked",
+   "land_core": "大安區|辛亥段四小段|277-1|23",
+   "latest_approval": "2018-12-27",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": {
+    "case_id": "10010091",
+    "source_url": "https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F&s=C21E0D057C081F16",
+    "text": "業經本府撤銷核准"
+   }
+  },
+  {
+   "action": null,
+   "approval_notice": {
+    "coverage": "complete",
+    "date": null,
+    "found": false,
+    "title": null
+   },
+   "candidates": [],
+   "cause": "summary_expired",
+   "land_core": "大安區|通化段五小段|518|2",
+   "latest_approval": "2022-03-24",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": {
+    "case_id": "11004121",
+    "source_url": "https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F&s=C21E0D057C081F16",
+    "text": "事業概要階段─事業概要業已失效"
+   }
+  },
+  {
+   "action": null,
+   "approval_notice": {
+    "coverage": "complete",
+    "date": null,
+    "found": false,
+    "title": null
+   },
+   "candidates": [],
+   "cause": "summary_expired",
+   "land_core": "文山區|華興段四小段|44-2|12",
+   "latest_approval": "2021-01-20",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": {
+    "case_id": "10810051",
+    "source_url": "https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F&s=BA69AA1A2C1EE034",
+    "text": "事業概要階段─事業概要業已失效"
+   }
+  },
+  {
+   "action": null,
+   "approval_notice": {
+    "coverage": "complete",
+    "date": null,
+    "found": false,
+    "title": null
+   },
+   "candidates": [],
+   "cause": "summary_expired",
+   "land_core": "萬華區|福星段四小段|319|35",
+   "latest_approval": "2020-09-29",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": {
+    "case_id": "10805241",
+    "source_url": "https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F&s=BA3EE8F2CE9E2977",
+    "text": "事業概要階段─事業概要業已失效"
+   }
+  },
+  {
+   "action": null,
+   "approval_notice": {
+    "coverage": "complete",
+    "date": null,
+    "found": false,
+    "title": null
+   },
+   "candidates": [],
+   "cause": "summary_expired",
+   "land_core": "萬華區|萬大段一小段|50-11|35",
+   "latest_approval": "2021-09-15",
+   "left_in": "2026-09-24",
+   "observed": "2026-12-16",
+   "status": {
+    "case_id": "10303261",
+    "source_url": "https://uro.gov.taipei/cp.aspx?n=E06DCE2A43AF2B4F&s=BA3EE8F2CE9E2977",
+    "text": "事業概要階段─事業概要業已失效"
+   }
+  }
+ ],
+ "schema": 1
+}

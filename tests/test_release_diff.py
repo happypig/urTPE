@@ -342,3 +342,54 @@ def test_with_no_live_url_at_all_the_newest_release_has_no_link():
     report says the URL is unknown rather than inventing one."""
     link = publisher_link_for("2026-10-28", newest_published_date="2026-10-28")
     assert not link.known
+
+
+# --- the excluded-rows note -------------------------------------------------
+#
+# Measured 2026-12-16 on 2026-08-27 -> 2026-09-24: of 25 "消失" families, one
+# (永昌段四小段46-4, 編號 182) was still printed in the new PDF. The city cut
+# its 地號 cell at the row height, so the reader excluded it and the family read
+# as dead. The report counts without --recover-truncated, so it must say that
+# an excluded row can masquerade as a removal.
+
+def test_no_excluded_rows_means_no_note():
+    from scripts.release_diff import excluded_rows_note
+    assert excluded_rows_note("2026-08-27", [], "2026-09-24", []) == []
+
+
+def test_current_exclusions_warn_that_a_dead_family_may_still_be_printed():
+    from scripts.release_diff import excluded_rows_note
+    notes = excluded_rows_note("2026-08-27", [], "2026-09-24", ["182", "999"])
+    assert len(notes) == 1
+    text = notes[0]
+    assert "2026-09-24" in text
+    assert "182" in text and "999" in text
+    # The note must say what the reader cannot: which family the row belongs to.
+    assert "消失" in text and "縮小" in text
+    assert "無法" in text
+
+
+def test_previous_exclusions_warn_that_a_new_family_may_be_old():
+    from scripts.release_diff import excluded_rows_note
+    notes = excluded_rows_note("2026-08-27", ["1210"], "2026-09-24", [])
+    assert len(notes) == 1
+    text = notes[0]
+    assert "2026-08-27" in text and "1210" in text
+    assert "新生" in text and "擴張" in text
+
+
+def test_both_sides_give_two_separate_notes():
+    from scripts.release_diff import excluded_rows_note
+    notes = excluded_rows_note("2026-08-27", ["1210", "1381"],
+                               "2026-09-24", ["182"])
+    assert len(notes) == 2
+    assert "1210" in notes[0] and "1381" in notes[0]
+    assert "182" in notes[1]
+
+
+def test_the_note_never_claims_the_row_was_recovered_or_removed():
+    """The report cannot link an excluded 編號 to a family: the exclusion keeps
+    the 編號 and the page, not the 案名. The note must not name a family."""
+    from scripts.release_diff import excluded_rows_note
+    text = excluded_rows_note("a", [], "b", ["182"])[0]
+    assert "已補回" not in text and "已被城市移除" not in text

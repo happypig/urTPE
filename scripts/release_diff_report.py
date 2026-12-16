@@ -36,6 +36,7 @@ from release_diff import (  # noqa: E402
     ReleaseFamily,
     ReleaseRecord,
     diff_releases,
+    excluded_rows_note,
     publisher_link_for,
 )
 from urtpe import corpus as corpus_mod  # noqa: E402
@@ -562,10 +563,13 @@ def render_html(releases: list[Release], diffs: list, generated_at: str,
     # ---- §3 each transition ----------------------------------------------
     w('<section id="transitions">')
     w('<h2><span class="n">3</span>逐版說明</h2>')
+    excluded_by_id = {r.gazette_id: r.excluded_recnos for r in releases}
     for d in diffs:
         if d.previous_id == "":
             continue
-        w(_render_transition(d))
+        w(_render_transition(d, excluded_rows_note(
+            d.previous_id, excluded_by_id.get(d.previous_id, []),
+            d.current_id, excluded_by_id.get(d.current_id, []))))
     w("</section>")
 
     # ---- §4 method -------------------------------------------------------
@@ -602,6 +606,14 @@ def render_html(releases: list[Release], diffs: list, generated_at: str,
       <p style="margin:0;font-size:13.5px">出版方在列印行高處截斷地號欄位時，
       該筆會從同族的其他核准補齊。每一版的完成來源是其餘所有版本。
       補齊後的筆數在統計上是完整的，但它不是該版公報原樣的內容。</p>
+    </div>
+    <div class="card warn">
+      <div class="ttl">被排除的列<small>「消失」不一定是城市移除</small></div>
+      <p style="margin:0;font-size:13.5px">若地號欄被出版方截斷，而且無法從同族其他核准補齊，
+      該筆會被排除並記下編號。本頁不使用 <code>--recover-truncated</code>，
+      所以那一列所屬的家族會被讀成消失或縮小，儘管 PDF 仍印著它。
+      排除只記錄編號與頁碼，不記錄案名，因此逐版說明只能列出被排除的編號，
+      無法指出是哪一個家族。要確認，請在該版 PDF 內搜尋家族的段/小段與首筆地號。</p>
     </div>""")
     w("</section>")
 
@@ -707,7 +719,7 @@ def _render_payload_note(releases: list[Release]) -> str:
             % "".join("<li>%s</li>" % e(r) for r in rows))
 
 
-def _render_transition(d) -> str:
+def _render_transition(d, excluded_notes: list[str] | None = None) -> str:
     e = _esc
     o: list[str] = []
     w = o.append
@@ -745,6 +757,15 @@ def _render_transition(d) -> str:
             w("<li>%s</li>" % e(b))
         w("</ul></div>")
     w("</div>")
+
+    # An excluded row (publisher-truncated 地號 cell) can read as a removal.
+    # The notes are built in release_diff.excluded_rows_note, per side.
+    if excluded_notes:
+        w('<div class="card info"><div class="ttl">被排除的列'
+          '<small>說明見 §4</small></div>')
+        for note in excluded_notes:
+            w('<p style="margin:4px 0 0;font-size:13.5px">%s</p>' % e(note))
+        w("</div>")
 
     # The identity of the movement, in named families.
     if d.born or d.dead:

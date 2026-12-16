@@ -386,3 +386,31 @@ def diff_releases(
         diff.calendar_current = reconciliation.calendar_current
         diff.blocking = list(reconciliation.blocking)
     return diff
+
+
+def excluded_rows_note(previous_id: str, previous_excluded: list[str],
+                       current_id: str, current_excluded: list[str]) -> list[str]:
+    """Sentences that warn a reader how an excluded row can pass for a removal.
+
+    The report reads each PDF without ``--recover-truncated``, so a row whose
+    地號 cell the city cut at the printed row height is excluded and named, and
+    its family moves in the diff although the document still prints the row.
+    Measured 2026-12-16 on 2026-08-27 -> 2026-09-24: one of 25 families read as
+    "消失" (永昌段四小段46-4, 編號 182) was exactly that.
+
+    The exclusion keeps the 編號 and the page, not the 案名, so the report
+    cannot say *which* family a 編號 belongs to. The note says so instead of
+    guessing, and it claims neither a recovery nor a removal.
+    """
+    notes: list[str] = []
+    if previous_excluded:
+        notes.append(
+            "上一版（%s）排除 %d 筆（編號 %s）：若本版完整印出，"
+            "會被讀成「新生」或「擴張」，但不是新核定。"
+            % (previous_id, len(previous_excluded), "、".join(previous_excluded)))
+    if current_excluded:
+        notes.append(
+            "本版（%s）排除 %d 筆（編號 %s）：所屬家族可能被讀成「消失」或「縮小」，"
+            "但 PDF 仍印著該列，不是城市移除。本頁無法指出是哪一個家族。"
+            % (current_id, len(current_excluded), "、".join(current_excluded)))
+    return notes

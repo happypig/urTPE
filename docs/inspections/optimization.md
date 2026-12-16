@@ -5,7 +5,7 @@ this header and the dated paragraphs in the Parts are true on their dates only. 
 agree with the register, the register is correct.
 
 Collected 2026-11-15 to 2026-11-20. Item identifiers do not change: `U1–U8`, `A1–A7`,
-`U-D1–U-D5`, `M1–M10`, `D11`, `O1–O11` and `O-D1–O-D7`.
+`U-D1–U-D5`, `M1–M11`, `D11`, `O1–O11` and `O-D1–O-D7`.
 Added 2026-11-26: Part IV (`N1–N5`, `N-D1–N-D4`). The user decided N-D1 and N-D2 the same day, as one
 OpenSpec change, `twur-sweep-coverage` (implemented, committed as `f13b998`, archived 2026-11-29 as
 `2026-11-29-twur-sweep-coverage`; see "N1 and N2 result"). N-D3, N-D4, N3, N4 and N5 are not decided or started.
@@ -22,7 +22,7 @@ populations of the live payload, so the next gazette's cycle stops at `tests`.
 | Part | Subject | Items | Priority | Origin |
 |---|---|---|---|---|
 | I | Run the PDF and city-platform update as one deterministic cycle | U1–U12, A1–A11, U-D1–U-D12 | **P1** | exploration 2026-11-19; U9, A8 and U-D6–U-D9 added 2026-11-22; A8 started and U-D6 decided that day (state of each: see the status register); U10, A9 and U-D10 added 2026-11-29; U11, A10 and U-D11 added the same day; U12, A11 and U-D12 added the same day |
-| II | Gen-1 membership: measurements that follow decisions D11 and S3/S5 | M1–M10, D11 | **P2** | moved here from `docs/inspections/inspection-batchF.md` |
+| II | Gen-1 membership: measurements that follow decisions D11 and S3/S5 | M1–M11, D11 | **P2** | moved here from `docs/inspections/inspection-batchF.md` |
 | III | Gen-2 viewer: one `project_uid` for applications and approvals | O1–O11, O-D1–O-D7 | **P3** | exploration 2026-11-19, re-measured 2026-11-20; O10 and O11 added 2026-11-21 |
 | IV | Gen-1 national-portal coverage: construction-stage projects with no twur view id | N1–N5, N-D1–N-D4 | **P2** | measured 2026-11-26; see "Part IV" |
 
@@ -229,6 +229,7 @@ disagreement in these documents would then stop a gazette ingest.
 | **M1–M4** | closed | 2026-11-15 | Part II |
 | **M5–M9** | closed | 2026-11-30 | Part II; M9 is corrected by M10 (2026-12-13) |
 | **M10** | closed | 2026-12-13 | Part II |
+| **M11** | closed | 2026-12-16 | Part II; corrects M9's reading of `10211142` |
 
 ---
 
@@ -325,14 +326,14 @@ Text is unchanged; only the file changed. References such as "see Part II" or
 |---|---|---|
 | header, order, status register, decisions | all | this file |
 | I — deterministic update cycle | U1–U12, A1–A11, U-D1–U-D12 | `optimization-part1.md` |
-| II — gen-1 membership | M1–M10, D11 | this file |
+| II — gen-1 membership | M1–M11, D11 | this file |
 | III — gen-2 viewer | O1–O11, O-D1–O-D7 | `optimization-part3.md` |
 | IV — national-portal coverage | N1–N5, N-D1–N-D4 | this file |
 | appendix, corrections, provenance | — | `optimization-part3.md` |
 
 ---
 
-## Part II — Gen-1 membership: measurements after decisions D11 and S3/S5 (M1–M10)
+## Part II — Gen-1 membership: measurements after decisions D11 and S3/S5 (M1–M11)
 
 These measurements concern the gen-1 membership rules, not the district-page source.
 They moved here from `docs/inspections/inspection-batchF.md` without content changes. Their D11,
@@ -698,6 +699,10 @@ stress population and the real input together). (2)
   its 變更 `10211142`, same title 613地號等33筆, is drawn in `R109309-01`, about 100 m away. The
   city can draw a later filing of one project in another unit, so "outside" is not safe as an
   automatic refusal.
+  *Corrected on 2026-12-16 (see M11): the 地籍圖 shows that `R109309-01` covers parcels 309–314,
+  the land of `11410053`, and none of the 613 parcels. The city's case list links `10211142` to
+  the wrong polygon; the project did not move. The conclusion stays: "outside" is not safe as an
+  automatic refusal.*
 
 *F8-C.* Ids held by two projects, or held where only S1 (`stem` / `exact`) accepts. The holder's
 footprint comes from the cases on its own gazette nodes only (a first run that used all its
@@ -892,6 +897,59 @@ The pool change is independent of all three options.
 
 Effect on the board: M10 adds no decision and opens no change. It adds one open item, the S3
 offer pool, to the status register.
+
+**M11. Does the city link each case to the right footprint? A small check on the cases of M8 and
+M9 (2026-12-16, read-only).** M8 Test C and M9 put a case on the map in two steps: the city's case
+list (`Get_updcase_id.ashx`) names the layer-12 polygon of the case, and the check treats that
+polygon as the case's land. `10211142` showed that the first step can be wrong. M11 measures how
+often, on the cases that M8 and M9 used.
+
+Method. Inputs fetched again, all read-only: the 1,011 layer-12 polygons of
+`Taipei:uro-redevelop-ALL-5` (946 ids), the case list of every one of the 946 ids (one call per
+second, 0 errors), and the 地籍圖 `Taipei:LAND-ALL-TWD97` of the 7 sections involved. Population:
+the M8 Test C rule and the M9 F8-C rule, run again on today's caches, plus M9's S3 refute: 54
+(project, case) pairs (M8 28, M9 F8-C 25, M9 S3 1). M8 had 29 pairs on 2026-11-30; the caches
+changed after that. For each pair: take the parcels that the case title names, and test whether
+they lie inside each polygon that the city lists for the case (the mean of the parcel's outer-ring
+vertices inside the polygon). Scripts: `m10_fetch.py`, `m10_check.py`, `m10_diag.py` (session
+scratchpad, not kept).
+
+| Result (per case–polygon pair) | Pairs |
+|---|---:|
+| The city lists the case under no polygon (cannot test; no footprint in M8 and M9 either) | 25 |
+| The polygon covers the title parcels | 16 |
+| Split zones: the title names two parcels, each zone polygon covers one (華中247, `R089113-02..06`; `-01` covers both) | 4 |
+| Renumbered: the title parcel no longer exists or moved, but its sub-parcels or its new number lie in the polygon | 8 |
+| **Wrong polygon** | **1** |
+
+The 8 renumbered pairs, read by hand:
+- 萬隆 (6 pairs, `R089801-01/-02/-10`): parcels 468 and 519 are gone from the 地籍圖. Their
+  sub-parcels (468-1, 468-2, 519-2, 519-3) lie inside, and so do 461 and 623, the new land cores.
+- 華江274 (`10104272`, `R089104-06`): the polygon covers only parcel 274, the new number of the
+  old 215-2 (M6).
+- 興安628-1 (`09810242`, `R089810-01`): the polygon covers 628-2, 637, 637-1~3 and three more,
+  not parcel 628. The case is the only one on that polygon's list. The likely reason: 628 was split
+  after the filing, and the city drew the polygon on the new parcels.
+
+The 1 wrong pair is `10211142` under `R109309-01`. The case title is 市府段二小段613地號等33筆.
+Parcel 613 lies only in `R089318-03`, the polygon of the 擬訂 `10211141`. `R109309-01` covers
+parcels 309–314, the land of the other case on its list (`11410053`, 310地號等36筆). So the city's
+list links the 613 變更 to the wrong polygon; the project did not move. This is an inference from
+the 地籍圖 and the titles; the city does not state it.
+
+Conclusions.
+1. Of the 29 testable pairs, the city links 28 correctly. The one wrong link is the known
+   `10211142`. The footprints that M8 Test C and the M9 F8-C rows used are correct, so their
+   figures stand.
+2. M9's reading of `10211142` is corrected (see the note in M9).
+3. Rule for a reviewer who uses a footprint: test the case-title parcels against the 地籍圖 first.
+   When the title parcel is gone, test its sub-parcels or its new number. A plain
+   "parcel inside polygon" test flags 8 correct pairs here.
+4. Limits: this is the sample of M8 and M9, not the city's error rate over all case lists (the full
+   sweep). The 地籍圖 is today's; the renumbering is read from sub-parcels and new numbers, not from
+   an official old-to-new record (`w2.land.gov.taipei` is still blocked from this machine).
+
+Effect on the board: none. M11 adds no decision and opens no change.
 
 ---
 

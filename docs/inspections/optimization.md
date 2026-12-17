@@ -727,6 +727,31 @@ not on an own node", and use the footprint as review evidence, never as automati
 Effect on the board: none. M9 adds no decision and opens no change; F8-C still waits, S3/S5 stays
 open.
 
+*Added 2026-12-17: the F8-C signal counted over today's payload (offline, read-only).* Source:
+`data/projects.json` at the working tree of 2026-12-17 (680 projects, 1,455 records; M10 used 677
+and 1,453). "Held" follows `urotpe_api.md` §10.9: `links.taipei`, a node's `links.taipei`, or
+`links.orphan_nodes[].case_id`. Script: `f8c_count.py` (session scratchpad, not kept).
+
+| Population | Holdings | Single holder | Held by 2+ projects |
+|---|---:|---:|---:|
+| Held with no gazette-node link (project level and orphan nodes) | 549 | 536 | 13 |
+| Held at project level only (orphan nodes excluded) | 29 | 22 | 7 |
+
+- 12 ids are held by 2+ projects. In 11 of them one holder links the id on a node and the other
+  does not (the suspect shape above). In 1 no holder links it on a node.
+- The five drifted M4 orphans (華中247 `09305080`; 吳興163-2 `09102222`, `10103231`, `11510019`;
+  臨沂412 `10010221`) each have one holder, at project level only, with no orphan node. None is in
+  a cross-listed population.
+- So the signal "project level only, not on an own node" is safe for F8-C only with a second-holder
+  test. Without it the rule reaches 22 single-holder true owners, the five drifted orphans among
+  them, and 536 if an orphan-node holding counts as "no own node" (S5 adopts those on purpose).
+- Rule wording for the Decisions table: *remove an id from a holder only when another project also
+  holds it and the holder has no own node for it.* The board text says "cross-listed case" already;
+  the rule text should say this explicitly.
+- Not checked: whether M9's own count treated an orphan-node holding as an own node (it decides
+  22 against 536 for the broad reading). This counts who a rule would reach, not what it would
+  remove.
+
 **M10. The S3 and S5 options, measured on today's payload (2026-12-13, offline, read-only).**
 Source: the payload of the 2026-11-25 gazette (`data/projects.json` at `0642958`: 1,453 records,
 677 projects) and the 730 directories of `data/.link_cache/`. 53 of these are not payload

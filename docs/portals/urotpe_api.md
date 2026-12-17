@@ -1110,3 +1110,119 @@ street blocks (M5), so "one project in the unit" is a fact about our data, not a
 
 Scripts (scratchpad): `suffix_s3s5.py`, `suffix_shared.py`, `suffix_strict.py`,
 `measure_quwei_held.py`.
+
+**Addendum 2026-12-17: 華中247 is two city chains, A區 and B區, and the payload already holds both.**
+Source: the five pop-ups of the UDDPlanMap click on the 華中段一小段 247 marker, then read-only
+calls to `Get_updcase_id.ashx`. One person checked one project. This is not a population measure.
+
+The click point returns five features from `Taipei:uro-redevelop-ALL-5`
+(`INTERSECTS(POINT)`, the same call the pop-up makes). Each pop-up opens
+`https://gis.uro.taipei/showproj_uro.html?case_id=<ID>`:
+
+| Pop-up id | Layer | Case list |
+|---|---|---|
+| `R089113-01` | 12 | 09305081 擬訂, 計畫案-**A區** |
+| `R089113-03` | 12 | 09407301 變更, 計畫案-**A區** |
+| `R089113-05` | 12 | 09407303 變更(第二次), 計畫及權變案-**A區** |
+| `R089113` | 17 (廢止89.91年公劃) | 089113 (the area), 09305080 (概要, 已失效), 09407302 變更 **B區**, 09407303 **A區**, 09407304 變更(第二次) **B區** |
+| `R115109` | 52 | 115110 萬華-8 捷運加蚋站暨南機場一、三號基地整建住宅周邊更新地區 (已公告): another area, no case of this project |
+
+The two polygons that the marker does not touch hold the B區 cases: `R089113-02` is 09305082
+(擬訂, **B區**) and `R089113-06` is 09407304. `R089113-04` returned an empty body. So 09407302,
+the 變更 of the B區, is reached only through the base id.
+
+Every case carries the same title parcels, 「華中段一小段201-2、352地號等26筆」. Parcel 247 is
+inside the 26 and is not named first. This is the anchor-parcel drift of the four strict xfails.
+
+| Stage | A區 case | B區 case | Node of the payload project (`萬華區-華中段一小段-247地號等26筆`) |
+|---|---|---|---|
+| 擬訂 | 09305081 (`-01`) | 09305082 (`-02`) | 2014-04-25 holds both |
+| 變更 | 09407301 (`-03`) | 09407302 (base id only) | 2015-10-02 holds both |
+| 變更(第二次) | 09407303 (`-05`) | 09407304 (`-06`) | 2026-09-15 holds both |
+
+- The gazette prints one row per stage, with no 區 suffix. The city keeps two cases per stage.
+  The payload already pairs them: each node's `links.taipei` has one A區 id and one B區 id.
+  The project-level `links.taipei` also holds the 概要 09305080.
+- So the A區/B區 split does not cause a missing or wrong membership here. It does mean that two
+  city ids belong to one node, so a rule that expects one id per node must allow two.
+- The 華中247 line of the table above lists five suffixed ids. It leaves out 09407302 because no
+  suffix reaches it. The project holds it all the same.
+- Pop-up 5 (`R115109`) shows how a shared point pulls in an unrelated area. A shared point is a
+  filter, not a proof (see M8).
+- Not checked: the pop-ups of any other project.
+
+*The five pages, opened in a browser (same day).* Each `showproj_uro.html?case_id=<ID>` page
+shows the handler rows and nothing more: the same ids, titles and 案件進度, a count line
+(「該位置附近共查到 N 筆案件」: 1, 1, 1, 5 and 1) and one 詳細 link per row. The base page
+`R089113` lists 4 cases and the area. It leaves out 09305081, 09305082 and 09407301, which only the
+suffix pages show. The base page of `R091601` does the same (below). So neither the base id nor
+the suffixes give the full list alone; a check must read both.
+
+*吳興163-2 has no A/B shape (same day).* One chain, one id per stage, no 區 suffix in any title:
+
+| City id | Case | 案件進度 | Where the payload project (`信義區-吳興段二小段-163-2地號等2筆`) holds it |
+|---|---|---|---|
+| `R091601-01` | 09102220 擬訂 計畫案 | 施工中 | node 2004-06-24 |
+| `R091601-02` | 09102221 變更 計畫及擬訂權變案 | 施工中 | node 2009-06-10 |
+| `R091601-03` | 10405235 變更(第二次) 計畫及變更權變案 | 施工中 | node 2020-03-19 |
+| base `R091601` | 09102222 概要 | 已核准 | project level only |
+| base `R091601` | 10103231 變更(第二次) 計畫及變更權變案 | 自行撤回 | project level only |
+| base `R091601` | 11510019 變更(第三次) 計畫及變更(第二次)權變案 | 審查中 | project level only |
+
+`R091601-04` returned an empty body. Every city title names 「吳興段二小段247地號等2筆」, not
+163-2: the anchor-parcel drift again, here with the city's own name. The three project-level
+cases are the S5 orphans of M4. 華中247 has one such case (the 概要 09305080), 吳興163-2 has
+three (概要, 撤回, 審查中). Reading of the pair: the A區/B區 split is a feature of 華中247 alone.
+The drift differs in shape: 華中247's anchor parcel 247 is inside a 26-parcel title that names
+201-2 and 352 first; 吳興163-2's city titles name 247 and not 163-2. Why the payload name says
+163-2 was not checked.
+
+*華中247: the footprints and the 地籍圖 (same day, read-only).* The polygons of `R089113-01` to
+`-06` (layer 12) against the parcels of the 地籍圖 `Taipei:LAND-ALL-TWD97`, section 華中段一小段,
+in EPSG:3826. A parcel counts as inside when the mean of its outer-ring vertices is inside, the
+rule of M11. Script (scratchpad): `footprint_parcels.py`. The WFS answered 403 to a request with
+the default Python User-Agent; a `Mozilla/5.0` header, as in `urtpe/recovery_sources.py`, worked.
+
+| Polygon | Cases it carries | Parcels inside |
+|---|---|---|
+| `R089113-03`, `-05` | A區 變更, 變更(第二次) | 14: 201-2, 201-3, 202, 240–248 (247 is here) |
+| `R089113-02`, `-06` | B區 擬訂, 變更(第二次) | 12: 352–355, 362, 362-1, 363–365, 366-11, -12, -13 |
+| `R089113-04` | none (empty case list) | the same 12 as `-02` and `-06` |
+| `R089113-01` | A區 擬訂 (two features, 6703 and 6704) | 26: the A and B sets together |
+| `R089113` (layer 17) | the 劃定 area | 72 |
+
+- The A區 set and the B區 set share no parcel. 14 + 12 = 26, and together they are exactly the 26
+  parcels of every payload node.
+- So the title 「201-2、352地號等26筆」 names the **first parcel of each zone**. 247 is inside A區
+  and is first in neither. This is the reason for the anchor-parcel drift of the four xfails.
+- `-04` has the footprint of the B區 and no case in its list. By the stage order it is the B區
+  變更 (09407302, which only the base id lists). That is an inference; the city does not say it.
+- Against `-01` alone, 24 of the 26 payload parcels are inside. `-01` also holds 247-1 and 364-1,
+  which are not in the payload. The payload's 241-2 and 366-13 are inside `-03` and `-02`, not
+  `-01`. This fits a split of parcels after the 擬訂 filing. It was not verified.
+- The layer-17 polygon (72 parcels) cannot tell projects apart. Only the layer-12 footprints can.
+- Limits: one project; today's 地籍圖; no footprint exists for the 概要 09305080.
+
+*吳興163-2: the same check (same day, same script with `R091601`, section 吳興段二小段).*
+
+| Polygon | Case | Parcels inside |
+|---|---|---|
+| `R091601-01`, `-02`, `-03` (layer 12) | 09102220, 09102221, 10405235 | the same 5 each: 163-2, 247, 247-1, 247-3, 247-4 |
+| `R091601-04` | none | no polygon (the layer returns no feature) |
+| `R091601` (layer 17) | the 劃定 area | the same 5 |
+
+- All three stages have one footprint, and it is the whole 劃定 area. There is no zone split. The
+  unit holds this one project, which agrees with the "only one of our projects holds a case" of
+  the base-id listing above.
+- Every payload node holds the two parcels 163-2 and 247 in its cell
+  (`land` = 「吳興段二小段163-2、247地號等2筆土地」), and both are inside the footprint.
+- **The name 163-2 is an ordering effect, not a renumbering.** The 2004 and 2009 案名 name 247
+  first, and so do all the city titles. The 2020 案名 names no parcel, so the node reads the cell,
+  whose first parcel is 163-2. The project id takes its land core from the latest approval, hence
+  `…-163-2地號等2筆`. The city titles and the gazette cell name the same two parcels in a different
+  order. This closes the "why 163-2" point left open above.
+- The footprint holds 247-1, 247-3 and 247-4, which the cell does not name (5 parcels against the
+  count 2). A split of 247 after the filing fits this. It was not verified.
+- So the two xfail projects drift for two reasons: 華中247 names the first parcel of each of two
+  zones (201-2 and 352) while the anchor 247 is inside the first zone; 吳興163-2 names the same
+  two parcels in another order. Neither is a renumbering with 原 (M6's risk).

@@ -80,6 +80,9 @@ evidence above supports the three 11510xxx ids; this board corrects no id by inf
 **Recommendation: treat `case_id` as one application's portal key.** One project can hold
 several `case_id` values. Do not group pending applications by `case_id` alone.
 
+**Built 2026-12-23** as the OpenSpec change `application-identity` (state: see the status register). The four conflicts
+are the same on that day's 3,670 rows. A name alone is no key either: 316 names stand under two or more ids.
+
 ### O3 — meeting-label records cannot join projects
 
 **The question.** Do the three `審議會` rows count as pending cases?

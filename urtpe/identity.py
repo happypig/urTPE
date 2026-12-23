@@ -17,6 +17,7 @@ from __future__ import annotations
 import datetime as dt
 import re
 import secrets
+import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
 
@@ -27,9 +28,9 @@ UID = re.compile(r"u-[0-9a-f]{10}")
 ACTIONS = ("assign", "merge", "split", "withdraw")
 _DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 #: The keys of a member in the file, by its kind.
-MEMBER_FIELDS = {"approval": ("land_core", "iso_date")}
+MEMBER_FIELDS = {"approval": ("land_core", "iso_date"), "application": ("case_id", "case_name")}
 
-#: ("approval", land core, YYYY-MM-DD)
+#: ("approval", land core, YYYY-MM-DD) or ("application", eight-digit case id, normalized case name)
 Member = tuple
 
 
@@ -137,6 +138,9 @@ def _problem(e: Entry) -> str:
             return f"not a member: {m!r}"
         if m[0] == "approval" and not _DAY.fullmatch(str(m[2])):
             return f"not a date as YYYY-MM-DD: {m[2]!r}"
+        if m[0] == "application" and not (re.fullmatch(r"\d{8}", str(m[1])) and m[2]
+                                          and m == application(m[1], m[2])):
+            return f"not an eight-digit case id and a case name without spaces: {m[1:]!r}"
     return ""
 
 
@@ -209,7 +213,7 @@ def _apply(state: State, e: Entry) -> str:
             if state.uid_of(m) != e.from_uid:
                 return f"{e.from_uid} does not hold {m[1:]}"
         if set(e.members) == {m for m in state.assigned if state.uid_of(m) == e.from_uid}:
-            return f"it takes every approval of {e.from_uid}"
+            return f"it takes every approval and application of {e.from_uid}"
     else:
         for m in e.members:
             held = state.uid_of(m)
@@ -218,6 +222,20 @@ def _apply(state: State, e: Entry) -> str:
     state.units.add(e.project_uid)
     state.assigned.update((m, e.project_uid) for m in e.members)
     return ""
+
+
+# ── what a member is called ───────────────────────────────────────────────────
+
+def normal_name(name: str) -> str:
+    """A case name for comparison: one width of characters and no white space. A suffix such as
+    (A基地) stays, because it parts two applications."""
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", name or ""))
+
+
+def application(case_id: str, case_name: str) -> Member:
+    """The name of an application in the ledger (application-identity, O2). Neither part is a key
+    alone: four ids are printed for two cases each, and 316 names are filed under two or more ids."""
+    return ("application", str(case_id).zfill(8), normal_name(case_name))
 
 
 # ── the emitted projects ─────────────────────────────────────────────────────

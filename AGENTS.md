@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 2429 collected, ~4-7min, fully offline
+python -m pytest                      # 2446 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -19,8 +19,8 @@ python scripts/sync_domain_model.py --check
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2429 collected**;
-  the full run reports **2426 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2446 collected**;
+  the full run reports **2443 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -232,6 +232,10 @@ Violating any of these corrupts output silently rather than raising.
   `append`, and no scheduled task calls the script. A line that cannot be read stops the reader (a skipped one would
   make a known unit look new). Two uids in one project, or one uid on two, is reported and never resolved. **The live
   file does not exist until a person makes the first append** (board item O7).
+- `urtpe/applications.py` — one application of the district pages (`application-identity`, board item O2). **Never
+  group by `case_id`**: four printed ids name two cases each. Never group by name either: 316 names stand under two or
+  more ids. `application_id` comes from both, a conflict is flagged on both sides and never repaired (O-D3), and the
+  identity ledger takes an application as a member beside approvals. Nothing calls the module yet (O6, O9).
 - `scripts/publish_emission.py` — run by `run_cycle.py` after a finished ingest, **before**
   `publish_release_diff.py` (openspec `a5-cycle-emission-publication`). It owns the nine
   emission paths and no other: `data/projects.json`, `data/raw.tsv`, `data/clean.tsv`,

@@ -1,0 +1,91 @@
+"""One application of the city's district pages, before it is approved. Pure decisions, no I/O.
+
+openspec change application-identity (optimization board, O2). `case_id` is the city's lookup number
+for a case and no key: the pages print four of them for two cases each, in two districts. The case
+name is no key either: 316 names stand under two or more ids, because a case is filed again. Together
+they are one value for each of the 3,670 rows of 2026-12-23
+(`docs/portals/urotpe_district_pages.md` §4).
+
+A conflict is flagged and never repaired: the city corrects its own id (O-D3). Which renewal unit an
+application belongs to is a decision of the identity ledger (`urtpe/identity.py`).
+"""
+from __future__ import annotations
+
+import hashlib
+from collections import defaultdict
+from dataclasses import dataclass
+from typing import NamedTuple
+
+from urtpe import identity
+
+
+class DistrictRow(NamedTuple):
+    """The six published columns, as printed."""
+
+    district: str
+    case_id: str
+    case_name: str
+    place: str
+    implementer: str
+    status: str
+
+
+@dataclass(frozen=True)
+class Application:
+    """`conflict` holds the other case names that are printed under this `case_id`. `held_as` holds
+    the other ids under which a project has this exact name; it is evidence, for a conflict only."""
+
+    application_id: str
+    case_id: str
+    case_name: str
+    rows: tuple[DistrictRow, ...]
+    conflict: tuple[str, ...] = ()
+    held_as: tuple[str, ...] = ()
+
+    @property
+    def member(self) -> identity.Member:
+        """Its name in the identity ledger."""
+        return identity.application(self.case_id, self.case_name)
+
+
+def application_id(member: identity.Member) -> str:
+    """Computed, not stored: a row is read again each time, and only the unit's uid must last."""
+    return "a-" + hashlib.sha256("\n".join(member[1:]).encode("utf-8")).hexdigest()[:10]
+
+
+def _held_ids(projects) -> dict[str, set[str]]:
+    held = defaultdict(set)
+    for p in projects:
+        for cid, name in ((p.get("links") or {}).get("candidate_names") or {}).items():
+            held[identity.normal_name(name)].add(cid)
+    return held
+
+
+def applications(rows, projects=()) -> list[Application]:
+    """The applications of one reading, in the order of the pages. `projects` are the emitted ones."""
+    grouped: dict[identity.Member, list[DistrictRow]] = {}
+    for row in rows:
+        grouped.setdefault(identity.application(row.case_id, row.case_name), []).append(row)
+    names = defaultdict(list)
+    for member, found in grouped.items():
+        names[member[1]].append(found[0].case_name)
+    held, out, ids = _held_ids(projects), [], {}
+    for member, found in grouped.items():
+        aid, name = application_id(member), found[0].case_name
+        if ids.setdefault(aid, member) != member:
+            raise ValueError(f"{aid} names both {ids[aid][1:]} and {member[1:]}")
+        others = tuple(n for n in names[member[1]] if n != name)
+        out.append(Application(aid, member[1], name, tuple(found), others,
+                               tuple(sorted(held[member[2]] - {member[1]})) if others else ()))
+    return out
+
+
+def lost(apps, state: identity.State) -> list[tuple[identity.Member, str, tuple[str, ...]]]:
+    """The applications of the ledger that no row prints: (member, uid, the names now printed under
+    its case id). The city can correct a name; whether it did is for a person to say."""
+    printed = {a.member for a in apps}
+    names = defaultdict(list)
+    for a in apps:
+        names[a.case_id].append(a.case_name)
+    return [(m, state.uid_of(m), tuple(names[m[1]])) for m in state.assigned
+            if m[0] == "application" and m not in printed]

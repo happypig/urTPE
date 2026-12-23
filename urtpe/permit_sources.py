@@ -60,12 +60,17 @@ def permit_date_iso(roc: str) -> str:
 
 
 def _parse_land_no(text: str) -> tuple[str, str, str] | None:
-    """地段號 → (district, section, mono); full-width digits and － fold."""
+    """地段號 → (district, section, parcel); full-width digits and － fold.
+
+    The parcel is the full number in the gazette's form: `0233-0002` is 233-2, and a 子號 of zero
+    is the 母號 itself. Without the 子號 a project took the permit of the building on the next
+    parcel (permit-full-parcel-numbers: 雙連208 holds 233-2, the permit is of 233)."""
     m = _LAND_NO_RE.match(
         (text or "").strip().translate(_FULLWIDTH).replace("－", "-"))
     if not m:
         return None
-    return m.group(1), m.group(2), m.group(3)
+    sub = int(m.group(4) or 0)
+    return m.group(1), m.group(2), f"{m.group(3)}-{sub}" if sub else m.group(3)
 
 
 def parse_permit_xml(root: ET.Element) -> list[PermitRecord]:
@@ -101,7 +106,7 @@ def parse_permit_xml(root: ET.Element) -> list[PermitRecord]:
 
 
 def build_permit_index(records: list[PermitRecord]) -> dict:
-    """{(district, section, mono): [PermitRecord]} — one record indexes under
+    """{(district, section, parcel): [PermitRecord]} — one record indexes under
     every parcel it declares (a permit covers several 地號)."""
     index: dict[tuple[str, str, str], list[PermitRecord]] = {}
     for r in records:
@@ -176,9 +181,9 @@ def select_permit_witness(permits: list[PermitRecord], city_start_date: str
     """The permit the project's own 使照 came from, and whether the tie is
     unresolved (D10).
 
-    The permit index keys on the **mono** parcel, so a section that
-    redeveloped over time accumulates one permit per building phase (寶清57-13's
-    parcel 57 carries four, spanning 2004 to 2025). The old rule took the
+    A parcel that was redeveloped carries one permit per building phase, and an
+    area split one per area. (寶清57-13's four, 2004 to 2025, were a tie of the old
+    index, which read the 母號 only.) The old rule took the
     first of the tie, which is the alphabetically first permit number — the
     OLDEST one. 43 projects showed a 執照 date that was not their own 使照, and
     the wrong witness was silent.

@@ -5556,10 +5556,9 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
                 section_p = getattr(member_p, "section", "") or ""
                 district_p = getattr(member_p, "district_land", "") or getattr(member_p, "district", "") or ""
                 for parcel in getattr(member_p, "parcels", None) or []:
-                    mono = str(parcel).partition("-")[0]
                     key = (district_p.replace(section_p[:len(district_p)], "", 1)
                            if district_p and section_p.startswith(district_p) and district_p
-                           else district_p, section_p, mono)
+                           else district_p, section_p, str(parcel))
                     if key not in seen_parcel:
                         seen_parcel.add(key)
                         project_parcels.append(key)
@@ -5573,8 +5572,7 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
                     permits = []
                 if permits:
                     # D10: the witness is the permit whose 開工日期 equals the
-                    # city's. The permit index keys on the mono parcel, so a
-                    # section that redeveloped over time accumulates one permit
+                    # city's. A parcel that was redeveloped carries one permit
                     # per building phase, and the old "first of the tie" rule
                     # named the OLDEST one — 43 projects showed a 執照 date
                     # that was not their own 使照, silently.

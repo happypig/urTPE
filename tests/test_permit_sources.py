@@ -56,8 +56,13 @@ class TestPermitRecord(unittest.TestCase):
 
     def test_full_width_digits_fold(self):
         r = self.by_no["102使字第0298號"]
-        # ０８１２－００００號 folds to mono 812
+        # ０８１２－００００號 folds to 812
         self.assertIn(("中山區", "吉林段三小段", "812"), r.parcels)
+
+    def test_the_sub_number_is_kept_and_a_zero_one_is_dropped(self):
+        xml = HIST_XML.replace("０８１２－００００號", "０８１２－００１３號")
+        r = {r.permit_no: r for r in parse_permit_xml(ET.fromstring(xml))}["102使字第0298號"]
+        self.assertEqual([p[2] for p in r.parcels], ["811", "812-13"])
 
     def test_a_jianzi_origin_reads_true(self):
         self.assertTrue(self.by_no["102使字第0298號"].is_jianzi)
@@ -70,7 +75,7 @@ class TestPermitRecord(unittest.TestCase):
 
 
 class TestPermitIndex(unittest.TestCase):
-    """Task 1.2 — the (district, section, mono) index."""
+    """Task 1.2 — the (district, section, parcel) index."""
 
     def setUp(self):
         self.recs = parse_permit_xml(ET.fromstring(HIST_XML))

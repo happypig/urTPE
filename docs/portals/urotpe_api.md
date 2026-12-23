@@ -1542,3 +1542,29 @@ project misses (board step 5i)?
 
 **Use.** Do not search the second section again for these units. The parcel list of a record holds its own section only
 (`parcels-of-own-section`), because the search, the unit rule and the permit match read each parcel with one section name.
+
+### 10.16 The six permit decisions without city evidence (2026-12-23)
+
+**Question.** Step 5n kept the use permit of three projects and removed it from three others, and no local date confirmed the
+decision (board step 5p). What does the city state, and whose building is each permit?
+
+**Answer.** All six permits are of another building. The ten cases were read live (header and milestones, 20 requests). The city calls
+each one approved (`業經本府核定`). It states no 開工日期 and no 使照核發日期 for any of them.
+
+| Project | City case | Permit | Parcels of the permit | Own parcels on the same 母號 |
+|---|---|---|---|---|
+| 南港379-1 | `09607091`, `10808301` | 111使字第0145號 | 375-16, 531 | 375, 375-3, 375-4, 375-9 to 375-11, 375-13 |
+| 雙連208 | `09512121`, `09512122` | 110使字第0179號 | 233 | 233-2, 233-20 |
+| 金華455-3 | `10912112`, `09201071` | 108使字第0158號 | 515, 518-7, 519, 519-6 | 518-1, 518-3, 518-4, 518-8 |
+| 長春773 | `10612221` | 114使字第0130號 | 775 | 775-1 |
+| 中正68 | `10406282`, `10406283` | 112使字第0047號 | 66, 67, 73, 73-4, 84 to 87, 86-1, 89 | 73-3, 73-7 |
+| 大業五小段1-2 | `11409039` (建照 2026/03/04) | 115使字第0077號 | 1-3, 1-11 | 1-2 |
+
+**Cause.** The match compared the 母號 only. The permit files write the full number (`0375-0016`), so the match can compare it
+(`permit-full-parcel-numbers`).
+
+**Use.** A permit with no full parcel number of the project is not evidence about that project.
+
+**One case stays open.** 福和165 shares 8 full numbers with 110使字第0068號, but that permit lists exactly the 26 parcels of 福和10-1.
+Its own building is 105使字第0024號 (2016-01-26, start 2012-10-22, the dates of both portals). That permit names 10-7, 914, 915 and 916,
+which the gazette never lists for 福和165.

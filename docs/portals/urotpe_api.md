@@ -1496,5 +1496,18 @@ additional searches, 162 of them for a parcel not asked before (82 projects), 0 
 306 s, inside its limits. The round had already asked one additional parcel of these projects, so this
 measures the second and third parcel of 82 projects, not the first.
 
-**Limits.** After the two, 9,755 parcels in 546 projects still have no answer. §10.13 measured on 18 multi-zone projects that the first
+**A second round (2026-12-23, 14:57 to 15:20):** one more parcel for each of the 468 projects that had only one
+additional parcel asked and had more parcels left. 469 searches (one repeat after a time-out), 1 case found:
+`11512001`, a new application (審查中) of 文林段三小段 838-1 that the first parcel returns too. The unit rule
+refused 374 different cases.
+
+| Additional parcel | Searches | Cases that the first parcel does not return |
+|---|---|---|
+| the first one (normally the last parcel of the cell) | 601 | 11 |
+| the second and third (this round, and the daily refresh with 2) | 631 | 0 |
+
+So the first and the last parcel of a unit find the cases that a parcel search can find. More rounds are not
+worth their searches.
+
+**Limits.** After the three, 9,287 parcels in 518 projects still have no answer. §10.13 measured on 18 multi-zone projects that the first
 and the last parcel together reach 111 of 112 own cases; no such figure exists for the whole corpus.

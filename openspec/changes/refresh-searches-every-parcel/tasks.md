@@ -40,7 +40,7 @@
 - [x] 5.2 Rebuild with `python -m urtpe.cli --from-js viewer/projects.data.js -o data --viewer viewer --links`; compare with the committed payload: only projects with a joined case change, the project ids, their order and the record count stay the same, and no id gains a second holder *(19 projects change, exactly those with a joined case; ids, order and counts equal; no second holder)*
 - [x] 5.3 List each project whose card changed its zone or its figures *(`docs/portals/urotpe_api.md` §10.14; no list chip changes; the rewards card of 文德232 reads the new application)*
 - [x] 5.4 Run the viewer smoke, `post_ingest_check.py --check-only` and the full suite; re-pin live counts where a joined case moves them *(2,162 passed, 1 skipped, 4 xfailed; one live count re-pinned, `tests/test_unit_count_rule.py` 22 to 25, the three cases under an old first parcel)*
-- [x] 5.5 Report the yield (cases found per 100 searches, projects with a find) so the user can decide on more rounds and on a schedule *(11 cases per 601 searches that the first parcel does not return, and 11 new applications that it does)*
+- [x] 5.5 Report the yield (cases found per 100 searches, projects with a find) so the user can decide on more rounds and on a schedule *(11 cases per 601 searches that the first parcel does not return, and 11 new applications that it does. A second round, 469 searches: no missed case, 1 new application)*
 
 ## 6. Close
 

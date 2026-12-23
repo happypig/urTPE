@@ -124109,7 +124109,8 @@
         "taipei": [
           "10611281",
           "10611282",
-          "10611283"
+          "10611283",
+          "11512001"
         ],
         "milestones_national": {
           "事業計畫申請日期": "107.01.22",
@@ -124123,7 +124124,7 @@
           "計畫公聽會日期": "2017/11/28",
           "權變公聽會日期": "2017/11/28",
           "申請計畫日期": "2021/11/24",
-          "申請權變日期": "2025/12/29",
+          "申請權變日期": "2026/11/23",
           "公告公展日期": "2018/04/30",
           "權變公告公展日期": "2018/04/30",
           "公展公聽會日期": "2018/05/07",
@@ -124156,7 +124157,7 @@
           "計畫公聽會日期": "10611281",
           "權變公聽會日期": "10611281",
           "申請計畫日期": "10611282",
-          "申請權變日期": "10611283",
+          "申請權變日期": "11512001",
           "公告公展日期": "10611281",
           "權變公告公展日期": "10611281",
           "公展公聽會日期": "10611281",
@@ -124232,20 +124233,43 @@
           "10611283": {
             "申請權變日期": "2025/12/29",
             "權變核定日期": "2026/08/25"
+          },
+          "11512001": {
+            "申請權變日期": "2026/11/23"
           }
         },
         "candidate_names": {
           "10611281": "擬訂臺北市北投區文林段三小段838-1地號等7筆土地都市更新事業計畫及權利變換計畫案",
           "10611282": "變更臺北市北投區文林段三小段838-1地號等7筆土地都市更新事業計畫及權利變換計畫案",
-          "10611283": "變更(第二次)臺北市北投區文林段三小段838-1地號等7筆土地都市更新權利變換計畫案"
+          "10611283": "變更(第二次)臺北市北投區文林段三小段838-1地號等7筆土地都市更新權利變換計畫案",
+          "11512001": "變更(第三次)臺北市北投區文林段三小段838-1地號等7筆土地都市更新權利變換計畫案"
         },
         "case_schedules": {
           "10611282": "已核准",
-          "10611283": "已核准"
+          "10611283": "已核准",
+          "11512001": "審查中"
         },
         "twur_name": "擬訂臺北市北投區文林段三小段838-1地號等7筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [
           "10611281"
+        ],
+        "orphan_nodes": [
+          {
+            "case_id": "11512001",
+            "case_name": "變更(第三次)臺北市北投區文林段三小段838-1地號等7筆土地都市更新權利變換計畫案",
+            "orphan": true,
+            "provenance": "orphan-case-anchoring",
+            "stage": "變更(第三次)",
+            "track": "權利變換",
+            "node_date": "",
+            "schedule": "審查中",
+            "milestones_taipei": {
+              "申請權變日期": "2026/11/23"
+            },
+            "milestones_taipei_case": {
+              "申請權變日期": "2026/11/23"
+            }
+          }
         ],
         "permit": {
           "permit_no": "115使字第0021號",
@@ -124287,18 +124311,24 @@
         "StateLand1_Area": "110.0",
         "case_id": "10611281",
         "review_flags": [
+          "payload Exe_Way conflicts across cases: 10611281=權利變換 vs 11512001=權利變換計畫",
+          "payload Base_Area conflicts across cases: 10611281=789.4 vs 11512001=609.0",
           "payload Urban_Renew_Fee conflicts across cases: 10611281=416513085.0 vs 10611282=415215586.0",
           "payload Urban_Renew_Fee conflicts across cases: 10611281=416513085.0 vs 10611283=413652446.0",
           "payload pc_afterUpdTotalValue conflicts across cases: 10611281=1170181441.0 vs 10611282=1168985927.0",
           "payload pc_afterUpdTotalValue conflicts across cases: 10611281=1170181441.0 vs 10611283=1153397790.0",
           "payload Land_Owners_Pir conflicts across cases: 10611281=4.0 vs 10611283=7.0",
           "payload StateLand1_Owner conflicts across cases: 10611281=臺北市政府財政局(臺北市) vs 10611283=臺北市政府財政局/臺北市",
+          "payload StateLand1_Owner conflicts across cases: 10611281=臺北市政府財政局(臺北市) vs 11512001=臺北市/臺北市政府財政局",
+          "payload Exe_Way conflicts across cases: 10611281=權利變換 vs 11512001=權利變換計畫",
+          "payload Base_Area conflicts across cases: 10611281=789.4 vs 11512001=609.0",
           "payload Urban_Renew_Fee conflicts across cases: 10611281=416513085.0 vs 10611282=415215586.0",
           "payload Urban_Renew_Fee conflicts across cases: 10611281=416513085.0 vs 10611283=413652446.0",
           "payload pc_afterUpdTotalValue conflicts across cases: 10611281=1170181441.0 vs 10611282=1168985927.0",
           "payload pc_afterUpdTotalValue conflicts across cases: 10611281=1170181441.0 vs 10611283=1153397790.0",
           "payload Land_Owners_Pir conflicts across cases: 10611281=4.0 vs 10611283=7.0",
-          "payload StateLand1_Owner conflicts across cases: 10611281=臺北市政府財政局(臺北市) vs 10611283=臺北市政府財政局/臺北市"
+          "payload StateLand1_Owner conflicts across cases: 10611281=臺北市政府財政局(臺北市) vs 10611283=臺北市政府財政局/臺北市",
+          "payload StateLand1_Owner conflicts across cases: 10611281=臺北市政府財政局(臺北市) vs 11512001=臺北市/臺北市政府財政局"
         ]
       },
       "rewards": {
@@ -124322,7 +124352,11 @@
         "F5_5": "0.0",
         "F5_6": "0.0",
         "F6": "0.0",
-        "case_id": "10611281"
+        "case_id": "10611281",
+        "review_flags": [
+          "payload F conflicts across cases: 10611281=3303.34 vs 11512001=0.0",
+          "payload F0 conflicts across cases: 10611281=2436.0 vs 11512001=867.34"
+        ]
       }
     },
     {

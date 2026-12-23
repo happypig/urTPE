@@ -4,6 +4,7 @@ joins by land-identity core, scrapes timelines, and attaches to projects."""
 from __future__ import annotations
 
 import asyncio
+import copy
 import html.parser
 import json
 import re
@@ -4850,6 +4851,30 @@ def _flag_fragment_families(projects: list[Project], candidates: dict[str, tuple
         existing.append(flag)
 
 
+def emission_case_names(disc) -> dict[str, str]:
+    """The case names the emission works with: the parcel search's, with the gaps filled
+    from the city's own case header (name-nameless-orphans; optimization board, M3).
+
+    A case that came in by a national page or a same-day id was returned by no parcel
+    search, so ``candidate_names`` and ``search_rejected`` know no name for it, and only the
+    refresh's header read (``case_case_names``) does. Measured 2026-12-23: 7 cases. The
+    header fills a gap and never replaces a name (design D1): a case the search named or
+    refused keeps that name, a blank text is no name, and a case that no store names gets
+    no entry. Returns a new dict; the stores mean different things to the refresh's gates.
+    """
+    names = {cid: name for cid, name in (getattr(disc, "candidate_names", None) or {}).items()
+             if str(name or "").strip()}
+    refused = getattr(disc, "search_rejected", None) or {}
+    header = getattr(disc, "case_case_names", None) or {}
+    for cid in getattr(disc, "city_case_ids", None) or []:
+        if cid in names or str(refused.get(cid) or "").strip():
+            continue
+        name = str(header.get(cid) or "").strip()
+        if name:
+            names[cid] = name
+    return names
+
+
 def attach_links_to_projects(projects: list[Project], discovered: dict,
                              probe_headers: dict | None = None,
                              permit_index_getter=None) -> None:
@@ -4908,6 +4933,12 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
                 "milestones_taipei": {},
             }
             continue
+
+        # name-nameless-orphans D2/D3: every reader below (the node step, the plan-case pick,
+        # the stage check, the orphan branch, the emitted labels) sees ONE name per case. On a
+        # copy: the caller's result, and the cache it came from, keep "what a search returned".
+        disc = copy.copy(disc)
+        disc.candidate_names = emission_case_names(disc)
 
         # keep-latest-case-date D3: the merged dates are computed HERE, from the per-case
         # dates emitted beside them. The stored merge follows whatever rule was in force
@@ -5136,8 +5167,9 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
                 similar = False
                 twin_shared_dates = None
                 own_milestones = disc.case_milestones.get(cid) or {}
-                case_name = ((getattr(disc, "search_rejected", None) or {}).get(cid, "")
-                             or (getattr(disc, "candidate_names", None) or {}).get(cid, ""))
+                case_name = (getattr(disc, "search_rejected", None) or {}).get(cid, "")
+                if not str(case_name or "").strip():
+                    case_name = disc.candidate_names.get(cid, "")
                 if cid in view_verified:
                     # Portal-verified: the case is listed on this project's own
                     # national view page 相關連結 — no similarity gate needed

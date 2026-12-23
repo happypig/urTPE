@@ -24,8 +24,8 @@ The measurement that a POC would give is done (2026-12-23): 59 candidates from t
 
 ## 4. Data (one sitting with the code)
 
-- [x] 4.1 A look, compared with the measurement; then the run with `--apply`; one rebuild *(2026-12-23: 18 minutes, 681 of 681 projects, no failed request; 13 joined, 21 to review, 19 closed, 6 out of date; every find came from the pages, the parcel search added none)*
-- [x] 4.2 Compare with the committed payload: only the projects of the record change; explain each node that changes its case *(exactly the 13 projects; one node changed: 編號 635 of 陽明291 had no case and now has `10903311`, whose approval is the date of the row; no card value changed)*
+- [x] 4.1 A look, compared with the measurement; then the run with `--apply`; one rebuild *(2026-12-23: 18 minutes, 681 of 681 projects, no failed request; 13 joined, of which one was false and is undone, 21 to review, 19 closed, 6 out of date; every find came from the pages, the parcel search added none)*
+- [x] 4.2 Compare with the committed payload: only the projects of the record change; explain each node that changes its case *(exactly the 13 projects, 12 after the correction: `11510012` passed the unit rule through the count 等21筆, read as the own parcel 21; the rule is corrected; one node changed: 編號 635 of 陽明291 had no case and now has `10903311`, whose approval is the date of the row; no card value changed)*
 
 ## 5. Checks and close
 

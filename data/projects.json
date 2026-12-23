@@ -89760,9 +89760,7 @@
           "area_section": "",
           "implementer": "國家住宅及都市更新中心",
           "planner": "丹棠開發股份有限公司",
-          "review_flags": [
-            "孤兒案件未達相似度門檻(案11510012:0.45<0.70:擬訂臺北市信義區雅祥段一小段228-5地號等21筆土地都市更新事業計畫及權利變換)"
-          ],
+          "review_flags": [],
           "auto_fixes": [],
           "district": "信義區",
           "district_land": "信義區",
@@ -89835,8 +89833,7 @@
       "links": {
         "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/1193",
         "taipei": [
-          "11410011",
-          "11510012"
+          "11410011"
         ],
         "milestones_national": {
           "事業計畫申請日期": "111.10.14",
@@ -89847,8 +89844,8 @@
         "milestones_taipei": {
           "計畫公聽會日期": "2022/08/29",
           "權變公聽會日期": "2022/08/29",
-          "申請計畫日期": "2026/10/07",
-          "申請權變日期": "2026/10/07",
+          "申請計畫日期": "2022/10/14",
+          "申請權變日期": "2022/10/14",
           "公告公展日期": "2022/11/17",
           "權變公告公展日期": "2022/11/17",
           "公展公聽會日期": "2022/12/09",
@@ -89877,8 +89874,8 @@
         "milestones_source": {
           "計畫公聽會日期": "11410011",
           "權變公聽會日期": "11410011",
-          "申請計畫日期": "11510012",
-          "申請權變日期": "11510012",
+          "申請計畫日期": "11410011",
+          "申請權變日期": "11410011",
           "公告公展日期": "11410011",
           "權變公告公展日期": "11410011",
           "公展公聽會日期": "11410011",
@@ -89934,19 +89931,13 @@
             "權變申請核定日期": "2025/02/14",
             "核定日期": "2025/10/07",
             "權變核定日期": "2025/10/07"
-          },
-          "11510012": {
-            "申請計畫日期": "2026/10/07",
-            "申請權變日期": "2026/10/07"
           }
         },
         "candidate_names": {
-          "11410011": "擬訂臺北市信義區雅祥段一小段6地號等21筆(原16筆)土地都市更新事業計畫及權利變換計畫案",
-          "11510012": "擬訂臺北市信義區雅祥段一小段228-5地號等21筆土地都市更新事業計畫及權利變換計畫案"
+          "11410011": "擬訂臺北市信義區雅祥段一小段6地號等21筆(原16筆)土地都市更新事業計畫及權利變換計畫案"
         },
         "case_schedules": {
-          "11410011": "已核准",
-          "11510012": "審查中"
+          "11410011": "已核准"
         },
         "twur_name": "擬訂臺北市信義區雅祥段一小段6地號等21筆(原16筆)土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [
@@ -89983,19 +89974,7 @@
         "Landkind1_Area": "8850.0",
         "StateLand1_Owner": "臺北市/臺北市政府財政局",
         "StateLand1_Area": "988.0",
-        "case_id": "11410011",
-        "review_flags": [
-          "payload Base_Area conflicts across cases: 11410011=8850.0 vs 11510012=1054.0",
-          "payload Settle_Old_Doors conflicts across cases: 11410011=0.0 vs 11510012=27.0",
-          "payload State_Area conflicts across cases: 11410011=0.0 vs 11510012=40.0",
-          "payload StateLand1_Owner conflicts across cases: 11410011=臺北市/臺北市政府財政局 vs 11510012=中華民國/財政部國有財產署",
-          "payload StateLand1_Area conflicts across cases: 11410011=988.0 vs 11510012=40.0",
-          "payload Base_Area conflicts across cases: 11410011=8850.0 vs 11510012=1054.0",
-          "payload Settle_Old_Doors conflicts across cases: 11410011=0.0 vs 11510012=27.0",
-          "payload State_Area conflicts across cases: 11410011=0.0 vs 11510012=40.0",
-          "payload StateLand1_Owner conflicts across cases: 11410011=臺北市/臺北市政府財政局 vs 11510012=中華民國/財政部國有財產署",
-          "payload StateLand1_Area conflicts across cases: 11410011=988.0 vs 11510012=40.0"
-        ]
+        "case_id": "11410011"
       },
       "rewards": {
         "Park_Cars": "0.0",
@@ -90022,22 +90001,7 @@
         "NEWTECH": "0.0",
         "PROREGENERAT1": "0.0",
         "PROREGENERAT2": "0.0",
-        "case_id": "11410011",
-        "review_flags": [
-          "payload F conflicts across cases: 11410011=0.0 vs 11510012=674.21",
-          "payload F0 conflicts across cases: 11410011=14803.65 vs 11510012=1280.5",
-          "payload BUILDSAFE_CONDITION conflicts across cases: 11410011=0.0 vs 11510012=179.79",
-          "payload CHARITY_BUILD conflicts across cases: 11410011=2975.62 vs 11510012=0.0",
-          "payload GREENBUILD_DESIGN conflicts across cases: 11410011=1194.75 vs 11510012=142.29",
-          "payload WISDOMBUILD_DESIGN conflicts across cases: 11410011=1593.0 vs 11510012=142.29",
-          "payload SEISMIC_DESIGN conflicts across cases: 11410011=1991.25 vs 11510012=237.15",
-          "payload TIME_REWARD conflicts across cases: 11410011=1991.25 vs 11510012=83.0",
-          "payload SCALE_REWARD conflicts across cases: 11410011=4460.4 vs 11510012=0.0",
-          "payload BUILDPLANDES2 conflicts across cases: 11410011=0.0 vs 11510012=23.72",
-          "payload BUILDPLANDES3 conflicts across cases: 11410011=0.0 vs 11510012=356.16",
-          "payload BUILDPLANDES4 conflicts across cases: 11410011=597.38 vs 11510012=71.15",
-          "payload PROREGENERAT2 conflicts across cases: 11410011=0.0 vs 11510012=44.95"
-        ]
+        "case_id": "11410011"
       }
     },
     {

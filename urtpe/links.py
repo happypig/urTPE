@@ -1958,9 +1958,12 @@ def _parcel_rule(case_name: str, parcel: str, own_parcels=None) -> str:
     if not name or not parcel_n:
         return ""
 
+    # A count is not a parcel: 等21筆, 21筆 and 等12(原13)筆 name no parcel 21, 12 or 13. The
+    # unit 雅祥6 owns a parcel 21 and declares 21 parcels, so a neighbour's 228-5地號等21筆
+    # passed the parcel test and the count rule through one number (11510012, 2026-12-23).
     def _token_hit(token: str, declared_only: bool) -> bool:
-        pattern = rf"(?<![0-9.\-]){re.escape(token)}"
-        pattern += r"[地等]" if declared_only else r"(?![0-9\-])"
+        pattern = rf"(?<![0-9.\-等]){re.escape(token)}"
+        pattern += r"[地等]" if declared_only else r"(?![0-9\-]|\s*[)）]?\s*筆)"
         return re.search(pattern, name) is not None
 
     if _token_hit(parcel_n, declared_only=False):

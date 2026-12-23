@@ -89,7 +89,7 @@ help text for a reason.
   and the search order of `find_new_cases.py`; losing it costs an order and the first-seen days.
   The CLI and the sweep scripts both write into it;
   whoever runs second must respect the single-writer rule. The `data/.link_cache_backup_*`
-  directories (25 on 2026-12-23, plus one `.link_cache_wip_*`) are the state before a past
+  directories (28 on 2026-12-23, plus one `.link_cache_wip_*`) are the state before a past
   incident or a hand-started cache change — do not delete them casually.
 - **The manual-correction ledger applies on every PDF ingest.** `--ledger`
   (default `urtpe-gazettes/corrections.jsonl`, `URTPE_LEDGER` override,

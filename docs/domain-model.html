@@ -362,7 +362,7 @@
   <div class="callout gap">
     <div class="h"><span class="en">Two integrity problems this shape would expose.</span>
       <span class="zh">這個形狀會暴露出的兩個完整性問題。</span></div>
-    <p style="margin:6px 0 0" data-doc-field="virtual-integrity-current"><span class="en">On the 2026-10-15 payload <b>20</b> virtual cases were listed more than once and <b>9</b> case ids appeared <i>both</i> as virtual and as real. Measured 2026-12-23 on the 2026-12-17 payload: <b>0</b> are listed more than once (547 entries, 547 distinct ids) and <b>3</b> appear on both sides. The total distinct set is 2,050. The shape still hides either problem because the virtual set is a flat list.</span><span class="zh">在 2026-10-15 payload 上，<b>20</b> 個虛擬案被重複列出，另有 <b>9</b> 個案同時出現在虛擬與真實兩邊。2026-12-23 以 2026-12-17 payload 量測：<b>0</b> 個被重複列出（547 筆、547 個不同 id），<b>3</b> 個同時出現在兩邊。不同案總數為 2,050。這個形狀仍會藏起問題，因為虛擬集合是一個沒有鍵的扁平清單。</span></p>
+    <p style="margin:6px 0 0" data-doc-field="virtual-integrity-current"><span class="en">On the 2026-10-15 payload <b>20</b> virtual cases were listed more than once and <b>9</b> case ids appeared <i>both</i> as virtual and as real. Measured 2026-12-23 on the 2026-12-17 payload: <b>0</b> are listed more than once (562 entries, 562 distinct ids) and <b>3</b> appear on both sides. The total distinct set is 2,065. The shape still hides either problem because the virtual set is a flat list.</span><span class="zh">在 2026-10-15 payload 上，<b>20</b> 個虛擬案被重複列出，另有 <b>9</b> 個案同時出現在虛擬與真實兩邊。2026-12-23 以 2026-12-17 payload 量測：<b>0</b> 個被重複列出（562 筆、562 個不同 id），<b>3</b> 個同時出現在兩邊。不同案總數為 2,065。這個形狀仍會藏起問題，因為虛擬集合是一個沒有鍵的扁平清單。</span></p>
   </div>
 
   <h3><span class="en">Fields</span><span class="zh">欄位</span></h3>
@@ -465,7 +465,7 @@
 
   <h3><span class="en">Open question</span><span class="zh">待決問題</span></h3>
   <div class="callout note">
-    <p style="margin:0" data-doc-field="undated-current"><span class="en">293 of 547 distinct virtual cases carry no date at all (measured 2026-12-23). They are retained today because <code>orphan_nodes</code> holds them, but a class with no position on the time axis needs a stated home — a gutter column, or listed beneath the graph. That is a decision, not a default.</span><span class="zh">547 個不同虛擬案中有 293 個完全沒有日期（2026-12-23 量測）。它們今天被保留下來是因為 <code>orphan_nodes</code> 留著它們，但一個在時間軸上沒有位置的類別需要一個明確的歸屬 — 一個側欄欄位，或是列在圖的下方。這是一個決定，不是一個預設值。</span></p>
+    <p style="margin:0" data-doc-field="undated-current"><span class="en">298 of 562 distinct virtual cases carry no date at all (measured 2026-12-23). They are retained today because <code>orphan_nodes</code> holds them, but a class with no position on the time axis needs a stated home — a gutter column, or listed beneath the graph. That is a decision, not a default.</span><span class="zh">562 個不同虛擬案中有 298 個完全沒有日期（2026-12-23 量測）。它們今天被保留下來是因為 <code>orphan_nodes</code> 留著它們，但一個在時間軸上沒有位置的類別需要一個明確的歸屬 — 一個側欄欄位，或是列在圖的下方。這是一個決定，不是一個預設值。</span></p>
   </div>
 </section>
 
@@ -485,15 +485,15 @@
       <tr><td><span class="en">— most records on one case</span><span class="zh">— 單一案最多紀錄數</span></td><td class="num">1</td></tr>
       <tr><td><span class="en">records naming >1 case</span><span class="zh">掛在不只一個案上的紀錄</span></td><td class="num">45</td></tr>
       <tr><td><span class="en">recovered nodes</span><span class="zh">復原的節點</span></td><td class="num">0</td></tr>
-      <tr><td><span class="en">distinct virtual cases</span><span class="zh">不同的虛擬案</span></td><td class="num">547</td></tr>
-      <tr><td><span class="en">— dated / undated</span><span class="zh">— 有日期 / 無日期</span></td><td class="num">254 / 293</td></tr>
+      <tr><td><span class="en">distinct virtual cases</span><span class="zh">不同的虛擬案</span></td><td class="num">562</td></tr>
+      <tr><td><span class="en">— dated / undated</span><span class="zh">— 有日期 / 無日期</span></td><td class="num">264 / 298</td></tr>
       <tr><td><span class="en">virtual cases listed >once</span><span class="zh">被列出不只一次的虛擬案</span></td><td class="num">0</td></tr>
       <tr><td><span class="en">cases both virtual and real</span><span class="zh">同時是虛擬與真實的案</span></td><td class="num">3</td></tr>
-      <tr><td><span class="en">total distinct real and virtual cases</span><span class="zh">真實與虛擬案的不同總數</span></td><td class="num">2,050</td></tr>
+      <tr><td><span class="en">total distinct real and virtual cases</span><span class="zh">真實與虛擬案的不同總數</span></td><td class="num">2,065</td></tr>
       <tr><td><span class="en">construction events rendered</span><span class="zh">渲染的施工事件</span></td><td class="num">1,372</td></tr>
       <tr><td><span class="en">progress markers ambiguously anchored</span><span class="zh">錨定有歧義的進度標記</span></td><td class="num">0</td></tr>
       <tr><td><span class="en">markers whose source case is on no record</span><span class="zh">源案不在任何紀錄上的標記</span></td><td class="num">2</td></tr>
-      <tr><td><span class="en">rendered row pairs date-inverted</span><span class="zh">渲染列 日期倒置</span></td><td class="num">49 (47 單元)</td></tr></tbody>
+      <tr><td><span class="en">rendered row pairs date-inverted</span><span class="zh">渲染列 日期倒置</span></td><td class="num">51 (49 單元)</td></tr></tbody>
   </table>
   <p class="note-line" data-doc-field="historical-facts-note"><span class="en">Not re-measured: the five figures below keep their 2026-11-01
     values on the 2026-10-15 payload (694 units). No probe survives for the (段, 首宗地號) grouping.

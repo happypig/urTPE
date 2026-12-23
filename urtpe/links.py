@@ -1693,7 +1693,7 @@ class Verdict:
     reason: str
 
 
-MEMBERSHIP_POLICIES = ("search_guard", "gate", "offer", "orphan_name", "node_tier3")
+MEMBERSHIP_POLICIES = ("search_guard", "gate", "offer", "node_tier3")
 
 
 def membership_verdict(case_name: str, unit: Unit, policy: str, *,
@@ -1713,11 +1713,12 @@ def membership_verdict(case_name: str, unit: Unit, policy: str, *,
       since D11 also needs the count rule: a failing count reads
       ``count_refused``), or the anchor name corroborates a parcel-less name
       (``corroborated_area``); otherwise ``dropped``.
-    * ``gate`` (S2, the §8 view-page gate): ``unit_accepts_case_name`` with the
+    * ``gate`` (S2, the §8 view-page gate, and since 2026-12-23 S5, the orphan
+      place: S5-2, orphan-branch-gate-rule): ``unit_accepts_case_name`` with the
       unit's own parcels and counts: ``land_core`` or ``own_parcel``, else ``refused``.
-    * ``offer`` (S3) and ``orphan_name`` (S5): the name's land core against the
-      unit's at LINK_THRESHOLD, with no parcel list: ``land_core``, else
-      ``no_land_core`` or ``below_threshold``.
+    * ``offer`` (S3): the name's land core against the unit's at LINK_THRESHOLD,
+      with no parcel list: ``land_core``, else ``no_land_core`` or
+      ``below_threshold``. The user keeps it as it is (S3-1, 2026-12-23).
     * ``node_tier3`` (S4): equal stage and kind and a land core at 0.85 against a
       node's: ``tier3``, else ``refused``.
 
@@ -1747,7 +1748,7 @@ def membership_verdict(case_name: str, unit: Unit, policy: str, *,
         rule = _unit_membership_reason(unit.land_core, case_name, unit.own_parcels,
                                        unit.own_counts)
         return Verdict(bool(rule), rule or "refused")
-    if policy in ("offer", "orphan_name"):
+    if policy == "offer":
         lc = extract_landcore_from_case_name(case_name or "")
         if not lc:
             return Verdict(False, "no_land_core")
@@ -5412,6 +5413,11 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
                 project.members[0],
             )
             anchor_landcore_str = build_land_core_key(anchor_record)
+            # The anchor's own core, not the cache's: a stale core there would hide a
+            # case that the old rule drew (test_case_date_merge caught it).
+            unit = Unit(anchor_landcore_str,
+                        tuple(getattr(disc, "own_parcels", None) or ()),
+                        tuple(getattr(disc, "own_counts", None) or ()))
             attributed_case_ids = set(merged_source.values())
             anchored_date_pool = set()
             for aid in anchored_case_ids:
@@ -5438,12 +5444,10 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
                     # (parcel-less case names would score 0.0).
                     similar = True
                 elif case_name:
-                    # F1 phase 1: the orphan name branch is the "orphan_name" policy of
-                    # membership_verdict (the land core against the anchor's at
-                    # LINK_THRESHOLD, no parcel list). Its refusal of an anchor-parcel
-                    # drifted case (華中247's 09305080, 0.45) is F1 phase 2's question.
-                    if membership_verdict(case_name, Unit(anchor_landcore_str),
-                                          "orphan_name").accept:
+                    # S5-2 (orphan-branch-gate-rule): the rule that lets a case in also
+                    # draws it. The land core alone refused 15 own cases whose name starts
+                    # at another parcel of the unit (華中247's 09305080, 0.45).
+                    if membership_verdict(case_name, unit, "gate").accept:
                         similar = True
                 elif cid in attributed_case_ids:
                     similar = True
@@ -5462,9 +5466,8 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
                     # silently (AGENTS.md; C4 measured 8 silent drops). Two
                     # reasons get distinct flags: the name still yields no
                     # land core (unparseable), or it parses but scores below
-                    # LINK_THRESHOLD (華中247's A區/B區 cases: first parcel
-                    # 201-2 vs the anchor's 247, 0.45 — a merge question, not
-                    # a parse one). Parcel-less names (崇仁新村) are the
+                    # LINK_THRESHOLD and names no own parcel with a declared
+                    # count (臨沂412's 413地號等3筆). Parcel-less names (崇仁新村) are the
                     # designed exclusion and are not reported.
                     if case_name and not _is_parcel_less_name(case_name):
                         lc = extract_landcore_from_case_name(case_name)

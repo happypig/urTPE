@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 2318 collected, ~4-7min, fully offline
+python -m pytest                      # 2324 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -19,13 +19,13 @@ python scripts/sync_domain_model.py --check
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2318 collected**;
-  the full run reports **2313 passed, 1 skipped, 4 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2324 collected**;
+  the full run reports **2321 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
-  the graph test below it covers the behaviour. The 4 xfails are strict and named: the
-  offer step and the orphan name branch still refuse the anchor-parcel drifted cases of
-  華中247 and 吳興163-2 (`tests/test_membership_verdict.py`, F1 phase 2's question); each
-  starts failing the run the day a site accepts them. With no CI, an unnamed skip reads as
+  the graph test below it covers the behaviour. The 2 xfails are strict and named: the
+  offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
+  (`tests/test_membership_verdict.py`), a decided exception (S3-1, 2026-12-23); each
+  starts failing the run the day the step accepts them. With no CI, an unnamed skip reads as
   a silently disabled guard.
 - **No test reaches the network** (since 2026-12-23, `tests/offline/offline_guard.py`). Answers recorded
   in `tests/fixtures/network_answers.json` are replayed; any other request, also one of a child

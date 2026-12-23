@@ -62,7 +62,8 @@ def test_the_golden_table_is_not_vacuous():
     ("S1 search guard", "search_guard", 3),
     ("S2 §8 gate", "gate", 4),
     ("S3 offer step", "offer", 5),
-    ("S5 orphan name", "orphan_name", 6),
+    # Column 6 is S5 before 2026-12-23. The orphan place uses the S2 policy since then
+    # (orphan-branch-gate-rule); the column stays as the record of what it refused.
 ])
 def test_every_pair_keeps_its_verdict_at_each_name_based_site(site, policy, col):
     units = [_unit(u) for u in GOLDEN["units"]]
@@ -154,15 +155,25 @@ class TestTheOtherPolicies:
         refused = L.membership_verdict(NAME.format(p="18-1地號等9筆"), unit, "gate")
         assert not refused.accept and refused.reason == "refused"
 
-    def test_offer_and_orphan_name_share_the_land_core_policy(self):
+    def test_the_offer_step_compares_the_land_core_only(self):
         unit = L.Unit(CORE)
-        for policy in ("offer", "orphan_name"):
-            ok = L.membership_verdict(NAME.format(p="8地號等5筆"), unit, policy)
-            assert ok.accept and ok.reason == "land_core", policy
-            no = L.membership_verdict(NAME.format(p="18-1地號等13筆"), unit, policy)
-            assert not no.accept and no.reason == "below_threshold", policy
-            none = L.membership_verdict("擬訂臺北市大同區崇仁新村都市更新事業計畫案", unit, policy)
-            assert not none.accept and none.reason == "no_land_core", policy
+        ok = L.membership_verdict(NAME.format(p="8地號等5筆"), unit, "offer")
+        assert ok.accept and ok.reason == "land_core"
+        no = L.membership_verdict(NAME.format(p="18-1地號等13筆"), unit, "offer")
+        assert not no.accept and no.reason == "below_threshold"
+        none = L.membership_verdict("擬訂臺北市大同區崇仁新村都市更新事業計畫案", unit, "offer")
+        assert not none.accept and none.reason == "no_land_core"
+
+    def test_the_orphan_place_has_no_policy_of_its_own(self):
+        assert "orphan_name" not in L.MEMBERSHIP_POLICIES
+        with pytest.raises(ValueError):
+            L.membership_verdict("x", L.Unit(CORE), "orphan_name")
+
+    def test_the_gate_accepts_every_name_that_the_orphan_place_accepted_before(self):
+        """Nothing that was drawn goes (orphan-branch-gate-rule D3), over the frozen pairs."""
+        lost = [r[1] for r in GOLDEN["pairs"] if r[6] and not L.membership_verdict(
+            r[2], _unit(GOLDEN["units"][r[0]]), "gate").accept]
+        assert not lost, lost[:3]
 
     def test_an_unknown_policy_is_an_error_not_a_silent_refusal(self):
         with pytest.raises(ValueError):
@@ -190,20 +201,20 @@ def test_the_sites_call_the_one_function_and_no_longer_hold_their_own_expression
 # ── F2 tier 1: three hand-checked units, every site must accept their own cases ──
 # Every case below is the unit's own (held by the project, read live 2026-11-15
 # and checked by hand). A site that refuses one is a disagreement. 華中247's and
-# 吳興163-2's anchor-parcel drift is still refused by S3 and S5 (similarity 0.45
-# against 0.7): behaviour phase 1 preserves, F1 phase 2's question. Each is a
-# strict xfail, so the day a site starts accepting them the test says so.
+# 吳興163-2's anchor-parcel drift is refused by S3 alone (similarity 0.45 against
+# 0.7). That is a decision and not an open question: S3-1, the user's word of
+# 2026-12-23 (the parcel search has joined the two cases a new rule would offer).
+# Each is a strict xfail, so the day the site accepts them the test says so.
 
 SITES = {
     "S1 search guard": "search_guard",
     "S2 §8 gate": "gate",
     "S3 offer step": "offer",
     "S4 node tier-3": None,                   # needs a node; covered by the golden table
-    "S5 orphan name": "orphan_name",
+    "S5 orphan name": "gate",
 }
-_DRIFT = "anchor-parcel drift: the 案名 starts at another parcel, similarity < 0.7 (F1 phase 2)"
-_KNOWN = {("華中247", "S3 offer step"): _DRIFT, ("華中247", "S5 orphan name"): _DRIFT,
-          ("吳興163-2", "S3 offer step"): _DRIFT, ("吳興163-2", "S5 orphan name"): _DRIFT}
+_DRIFT = "decided exception S3-1 (2026-12-23): the 案名 starts at another parcel, similarity < 0.7"
+_KNOWN = {("華中247", "S3 offer step"): _DRIFT, ("吳興163-2", "S3 offer step"): _DRIFT}
 
 
 def _tier1_params():

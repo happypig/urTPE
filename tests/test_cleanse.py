@@ -231,11 +231,9 @@ class TestContradictedSingleParcelCell:
                         "臺北市中正區中正段一小段 446-1地號、臺北市中正區中正段三小段 21、21-1、22-1、22-2、22-4、22-5、22-6、22-7、22-10、24、24-1、24-2、24-3、24-4、24-5、24-6、24-7、24-8、24-9、24-10、24-11、24-12、24-13、24-14、24-15、24-16、24-17、24-18、24-19、24-20、24-21、24-22、24-23、25 、82、82-2、82-3、82-7、82-9 地號等40筆土地",
                         "某建設", "某規劃")
         r = cleanse(rec)
-        # the standing chunk-stripper consumes the bare `21、` before the 地號
-        # closing phrase (verified against the emitted clean.tsv row — it has
-        # 39 tokens, no bare 21); the shape under test is "many tokens", which
-        # is what keeps this record outside the repair rule
-        assert len(r.parcels) > 1 and "446-1" in r.parcels
+        # the list holds the record's own section (parcels-of-own-section): one
+        # parcel, so the repair rule reads the cell and not the list's length
+        assert r.parcels == ["446-1"]
         assert not any("地號欄單筆地號與案名矛盾" in f for f in r.auto_fixes)
 
     def test_merge_history_cell_untouched(self):

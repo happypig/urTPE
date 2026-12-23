@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 2367 collected, ~4-7min, fully offline
+python -m pytest                      # 2383 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -19,8 +19,8 @@ python scripts/sync_domain_model.py --check
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2367 collected**;
-  the full run reports **2364 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2383 collected**;
+  the full run reports **2380 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -89,7 +89,7 @@ help text for a reason.
   and the search order of `find_new_cases.py`; losing it costs an order and the first-seen days.
   The CLI and the sweep scripts both write into it;
   whoever runs second must respect the single-writer rule. The `data/.link_cache_backup_*`
-  directories (28 on 2026-12-23, plus one `.link_cache_wip_*`) are the state before a past
+  directories (29 on 2026-12-23, plus one `.link_cache_wip_*`) are the state before a past
   incident or a hand-started cache change — do not delete them casually.
 - **The manual-correction ledger applies on every PDF ingest.** `--ledger`
   (default `urtpe-gazettes/corrections.jsonl`, `URTPE_LEDGER` override,

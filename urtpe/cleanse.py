@@ -23,6 +23,10 @@ SECTION_RE = re.compile(r"(" + SECTION_TOKEN + ")")
 AREA_RE = re.compile(r"\(([A-D甲乙丙丁])區段\)")
 COUNT_RE = re.compile(r"地號(?:等)?\s*(\d+)\s*筆")
 ALIAS_RE = re.compile(r"(\d+(?:-\d+)?)地號\(原(?:核定地號為)?([^）]+)\)")
+# A section named again inside a 地號 cell, directly before a number: `、臺北市中正區中正段三小段21`,
+# ` 及康寧段四小段11`, `，南港區南港段四小段474-1`. A 區段 label (`(B區段)`) is no section.
+FURTHER_SECTION_RE = re.compile(r"[、，,及](?:臺北市)?(?:[\u4e00-\u9fff]{1,3}區)?"
+                                r"([^\d區及、，,()（）]+?段(?:[一二三四五六七八九十]+小段)?)(?=\d)")
 ANCHOR_TERMS = ("基地", "國宅", "整宅", "大樓", "市場")
 ORIG_RE = re.compile(r"\(原(\d+)筆")
 ANCHOR_CAPTURE_RE = re.compile(r"原([^()）\s、]{1,20})")
@@ -188,6 +192,31 @@ def _section(land_clean: str) -> tuple[str, str]:
     return section, rest[idx:]
 
 
+def _own_part(section: str, rest: str) -> tuple[str, bool]:
+    """The part of a 地號 cell under its first section, and whether another section follows.
+
+    Cut by position: 玉成段三小段 545 and 南港段四小段 545 are both in the cell of 編號 745, so a list
+    of values cannot tell them apart. The cut also frees the parcel at the joint, which the split at
+    `、` lost (`550-2及康寧段四小段11`).
+    """
+    parts, start = [], 0
+    for m in FURTHER_SECTION_RE.finditer(rest):
+        parts.append(rest[start:m.start()])
+        if m.group(1) != section:
+            return "、".join(parts), True
+        start = m.end()
+    return "、".join([*parts, rest[start:]]), False
+
+
+def own_section_parcels(land: str) -> list[str] | None:
+    """The parcels of the first section of a cell that names more than one; None for any other cell.
+
+    For a rebuild from a payload that was emitted before the list was split (parcels-of-own-section).
+    """
+    pl = _parse_land(land)
+    return pl["parcels"] if pl["more_sections"] else None
+
+
 def _parse_land(land: str) -> dict:
     """Parse the 地號 cell into parcels, aliases, counts, section."""
     clean = land.replace(" ", "").replace("\u3000", "")
@@ -195,6 +224,7 @@ def _parse_land(land: str) -> dict:
     section, rest = _section(clean)
     if not section:
         rest = clean  # continuation cell without the 段小段 prefix
+    own, more_sections = _own_part(section, rest)
 
     area = ""
     am = AREA_RE.search(clean)
@@ -202,7 +232,7 @@ def _parse_land(land: str) -> dict:
         area = am.group(1)
 
     aliases: dict[str, list[str]] = {}
-    for pm in ALIAS_RE.finditer(rest):
+    for pm in ALIAS_RE.finditer(own):
         vals = []
         for a in pm.group(2).split("、"):
             a = re.sub(r"地號$", "", a.strip())
@@ -212,12 +242,13 @@ def _parse_land(land: str) -> dict:
             aliases.setdefault(pm.group(1), []).extend(vals)
     rest2 = ALIAS_RE.sub(r"\1地號", rest)
 
-    land_count = None
+    # the count is the cell's statement about the unit, so it is read from the whole cell
     cm = COUNT_RE.search(rest2)
-    parcels_raw = rest2
+    land_count = int(cm.group(1)) if cm else None
+    parcels_raw = ALIAS_RE.sub(r"\1地號", own)
+    cm = COUNT_RE.search(parcels_raw)
     if cm:
-        land_count = int(cm.group(1))
-        parcels_raw = rest2[: cm.start()]
+        parcels_raw = parcels_raw[: cm.start()]
 
     # drop trailing parenthetical noise (e.g. (現況整併為68及92地號等2筆))
     parcels_raw = re.sub(r"[\(（][^)）]*[\)）]\s*$", "", parcels_raw)
@@ -233,7 +264,7 @@ def _parse_land(land: str) -> dict:
             parcels.append(t)
 
     return {"section": section, "parcels": parcels, "aliases": aliases,
-            "land_count": land_count, "area_section": area}
+            "land_count": land_count, "area_section": area, "more_sections": more_sections}
 
 
 def _stage(name: str) -> tuple[str, int]:
@@ -369,9 +400,11 @@ def cleanse(rec: RawRecord, districts: tuple[str, ...] | None = None) -> CleanRe
     # section/first_parcel/land_count (land-identity-fallback); a single-count
     # 案名 that names its exact parcel fully determines the parcel set, so a
     # one-token cell contradicting it is repaired — never multi-token cells
-    # (cross-section lists, merge histories: different shapes). Structural, not
-    # keyed to 615: any future PDF with the same typo shape fires the rule.
-    if (nc == 1 and np and len(parcels) == 1 and parcels[0] != np):
+    # (merge histories) and never a cell that names two sections, whose own list can
+    # hold one parcel (編號 284). Structural, not keyed to 615: any future PDF with
+    # the same typo shape fires the rule.
+    if (nc == 1 and np and len(parcels) == 1 and parcels[0] != np
+            and not pl["more_sections"]):
         flags.append(f"地號欄單筆地號與案名矛盾(地號欄印{parcels[0]}，案名為{np})")
         fixes.append("地號欄單筆地號與案名矛盾→依案名")
         parcels = [np]

@@ -1520,3 +1520,25 @@ cases of its neighbours instead; they and six foreign cases of 大龍265-7 (§10
 
 **Limits.** After the three, 9,287 parcels in 518 projects still have no answer. §10.13 measured on 18 multi-zone projects that the first
 and the last parcel together reach 111 of 112 own cases; no such figure exists for the whole corpus.
+
+### 10.15 The second section of eight units (2026-12-23)
+
+**Question.** Eight projects have a 地號 cell with land in two sections. Does a search of the second section find a case that the
+project misses (board step 5i)?
+
+**Answer: no.** Each parcel of the second section was asked under its right section: 126 searches, 126 answers, 2026-12-23.
+
+| Project | Second section | Result |
+|---|---|---|
+| 中正段一小段446-1 | 中正段三小段 | two old cases of other units: `09703171` (21地號等25筆, 2008, rejected), `10002011` (21地號等5筆, 2011, lapsed) |
+| 玉成段三小段545 | 南港段四小段 | `11412065` (474-1地號等12筆, application of 2025-12-29, under review) |
+| 康寧430-48, 康寧262, 成功3, 中正44, 公訓360, 崇仁新村711-3 | six others | no new case; `11310203` of 成功3 was known (see below) |
+
+- A two-section unit files its cases under its first core. All its cases are found under the first section.
+- `11412065` is not a case of 玉成545. That unit gave the site up in its change of 2020-09-14, and its count went from 20 to 4
+  parcels. The site has a new application and no gazette row yet.
+- Three more cases came back that no project holds. `11310203` (成功3, `…-臨沂段`, 審查中) is on the review list of
+  `find_new_cases.py` already. `09308111` (rejected) and `09508171` (lapsed) are of 康寧段三小段469.
+
+**Use.** Do not search the second section again for these units. The parcel list of a record holds its own section only
+(`parcels-of-own-section`), because the search, the unit rule and the permit match read each parcel with one section name.

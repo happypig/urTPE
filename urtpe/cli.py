@@ -181,7 +181,11 @@ def _load_projects_from_js(js_path: str) -> tuple[list[Project], dict]:
                 # source and nothing new needs to be written.
                 section_land=cleanse_mod.cell_section(node.get("land", "")),
                 first_parcel=node.get("first_parcel", ""),
-                parcels=node.get("parcels", []),
+                # parcels-of-own-section: a payload emitted before the split holds the
+                # parcels of two sections in one list. Only such a cell is read again:
+                # other lists can come from the 案名 (犁和302), which the cell lacks.
+                parcels=(cleanse_mod.own_section_parcels(node.get("land", ""))
+                         or node.get("parcels", [])),
                 aliases=node.get("aliases", {}),
                 land_count=node.get("land_count"),
                 orig_count=node.get("orig_count"),

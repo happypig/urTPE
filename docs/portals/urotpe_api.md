@@ -1358,5 +1358,62 @@ Notes and limits:
 - Five projects hold 8 ids with no stored title: 玉成166, 萬隆463 (both counted above), 玉成253-1,
   復興3 and 懷生928. A label could be hidden in the last three. The two untitled ids of 玉成253-1
   (10203261, 10203262) are the A區 and B區 擬訂 cases of 玉成166.
-- **A search with one parcel can miss a case of another zone**, as in 華中247. The parcel search was
-  not run for the other 17 projects to compare zones, so it is not known how many have this gap.
+- **A search with one parcel can miss a case of another zone**, as in 華中247. §10.13 runs the
+  parcel search for the other 17 projects.
+
+### 10.13 The parcel search for the other 17 multi-zone projects (2026-12-23)
+
+**Question.** Does the parcel of the `project_id` return every case of a multi-zone project, or does
+it miss cases of another zone, as in 華中247 (§10.10)?
+
+**Method.** One live `Get_updcase_list.ashx` POST for each parcel that any node of the 17 projects
+names in its `land` cell: 377 parcels. The result was compared with `links.taipei` of the project in
+the payload of the 2026-12-17 gazette ("held"). 346 parcels answered.
+
+**Result: in 5 of the 17 projects the id parcel misses at least one held case.** With 華中247, 6 of
+the 18.
+
+| Project | Answered | Held cases the id parcel finds | Held cases it misses | A parcel that finds all held cases |
+|---|---|---|---|---|
+| 玉成段二小段 166 | 12 of 12 | 3 of 6 | 11412011 (B區 變更(第二次)), 10203261, 10203262 (A區, B區 擬訂) | none |
+| 懷生段二小段 16 | 6 of 6 | 8 of 11 | 09503201, 09503202, 09503207 (A區) | none |
+| 木柵段三小段 623 | 38 of 39 | 8 of 10 | 11509003 (A2基地), 11509004 (B基地) | none answered; 664 finds 9 |
+| 萬隆段二小段 463 | 5 of 5 | 3 of 6 | 09205141 (A區), 09205142 (B區), 09210151 (A區) | 466, 500 |
+| 雙園段二小段 505 | 51 of 77 | 6 of 7 | 09610232 (A區) | 50 parcels, 506 among them |
+
+The id parcel finds every held case in the other 12: 吉林段四小段 508, 榮星段六小段 53, 中正段一小段
+446-1, 南港段二小段 528, 玉成段三小段 560, 蘭雅段一小段 52, 大龍段一小段 265, 懷生段一小段 931,
+萬慶段二小段 6, 寶清段二小段 353-2, 敦化段四小段 363-1, 民生段 134-6. In five of these, some other
+parcels miss cases: 榮星53, 懷生931, 萬慶6, 敦化363-1 and 民生134-6.
+
+- **懷生16 is a clean zone split.** 16, 17-1 and 17-5 (B區 in the gazette cell of 2024-02-29) miss the
+  three A區 計畫 cases. 44, 45 and 45-2 (A區) miss five B區 cases. One parcel from each zone is
+  necessary.
+- **玉成166:** 11412011 (`P101007-03`) comes only from 167-7, 167-8, 167-12 and 167-13. No parcel
+  returns 10203261 or 10203262, although the payload holds both.
+- **木柵623:** 11509003 comes only from 664. 11509004 comes from 664 and ten parcels from 680 to 692.
+- **A zone label does not predict a gap.** 吉林508 and 中正446-1 (five zones) return all their cases
+  from every parcel.
+
+**Three cases that the payload does not hold.** The titles name these projects, and the ids are in
+neither the payload nor the `result.json` of the two projects:
+
+| Case | Project | Stage | 案件進度 | Returned by |
+|---|---|---|---|---|
+| 09503209 | 懷生段二小段 16 | 變更(第二次) 權利變換 A區 | 已核定 | 44, 45, 45-2 |
+| 11301131 | 懷生段二小段 16 | 變更(第三次) 權利變換 A區 | 已核定 | 44, 45, 45-2 |
+| 09210152 | 萬隆段二小段 463 | 擬訂 事業計畫 B區 | 已完工 | 466, 471, 500 |
+
+The id parcel returns none of the three. This fits a discovery that searched only the id parcel, but
+the cause was not traced.
+
+**Limits.**
+
+- 31 parcels gave no answer: 懷生段一小段 945–948, 木柵段三小段 691 and 26 parcels of 雙園段二小段. None
+  is an id parcel, so the count of 5 does not depend on them. 木柵 691 could still be a parcel that
+  finds all ten cases.
+- **The handler stalls at times.** Most requests answer in 0.1–0.4 s, then a run of requests times out.
+  The cause is not known. 945 failed on every try, once with a 45 s limit. A slow pass (one request
+  at a time, a pause after each failure) got most of the rest. An unanswered request is not an empty
+  result: record it as unanswered.
+- "Held" is the payload's own list, so a case that is in neither the payload nor any answer is not seen.

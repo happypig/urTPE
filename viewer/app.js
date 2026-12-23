@@ -1169,7 +1169,6 @@ function init() {
     const normForCompare = (label, value) =>
       label === "使用分區" ? value.split("/").sort().join("/") : value;
     const callouts = [];
-    let prevVals = null;
     let firstCarrier = true;
     // joined-node-section-callouts E7 (user decision 2026-11-12): a joined
     // node renders ONE BOX PER SECTION — the diff marker compares within a
@@ -1183,6 +1182,9 @@ function init() {
       const m = nm.match(AREA_SUFFIX);
       return m ? m[1] + "區" : "";
     };
+    // The values each section had last. It lives outside the loop: from 2026-11-13 to 2026-12-23
+    // it was made again for every node, so no later record ever showed a changed value.
+    const prevSection = {};
     nodes.forEach(n => {
       if (!n.implementation) return;
       const byCase = n.implementation_by_case || null;
@@ -1193,13 +1195,12 @@ function init() {
             return { section: am ? am[1] + "區" : "", rows: buildImplCallout(impl) };
           })
         : [{ section: "", rows: buildImplCallout(n.implementation) }];
-      const prevSection = {};
       let anyChanged = false;
       const built = sections.map(sec => {
         const rows = sec.rows.map(r => ({
           label: r.label,
           value: r.value,
-          changed: !!(prevVals && prevSection[sec.section] !== undefined
+          changed: !!(prevSection[sec.section] !== undefined
                       && prevSection[sec.section][r.label] !== undefined &&
                       normForCompare(r.label, prevSection[sec.section][r.label]) !== normForCompare(r.label, r.value)),
         }));
@@ -1210,7 +1211,6 @@ function init() {
       });
       if (firstCarrier || anyChanged) callouts.push({ n, sections: built, rows: built[0].rows });
       firstCarrier = false;
-      prevVals = built[0].rows.reduce((acc, r) => { acc[r.label] = r.value; return acc; }, {});
     });
 
     // §5.3.3 center the graph content horizontally. contentW is the graph's

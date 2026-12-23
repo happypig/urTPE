@@ -1013,6 +1013,30 @@ if (a < 40) throw new Error("an [A區] badge must keep its label width: " + a);
 """)
 
 
+def _callouts(cases: dict, nodes: list) -> list:
+    """Run the viewer's own callout loop: [[recno, [[header, [[value, changed], ...]], ...]], ...]."""
+    import json
+    js = _js().replace("\r\n", "\n")
+    loop = re.search(r"    const normForCompare = [\s\S]*?\n    \}\);\n", js[js.index("const callouts = []") - 400:])
+    assert loop, "the callout loop was not found"
+    out = _run_label_js("const buildImplCallout = impl => [{label: '原戶數', value: impl.v}];\n"
+                        f"const p = {{links: {{candidate_names: {json.dumps(cases, ensure_ascii=False)}}}}};\n"
+                        f"const nodes = {json.dumps(nodes, ensure_ascii=False)};\n" + loop.group(0) +
+                        "console.log(JSON.stringify(callouts.map(c => [c.n.recno, c.sections.map(s => "
+                        "[s.section, s.rows.map(r => [r.value, r.changed])])])));")
+    return json.loads(out)
+
+
+def test_a_later_record_with_a_changed_value_gets_its_box():
+    """history-graph, "Diff-triggered record renders with red values". From 59b9087 (2026-11-13) the
+    last values were made again for every node, so 283 later records in 212 projects had no box."""
+    name = "擬訂臺北市某區某段一小段1地號等3筆土地都市更新事業計畫案"
+    nodes = [{"recno": r, "links": {"taipei": [c]}, "implementation": {"case_id": c, "v": v}}
+             for r, c, v in ((9, "a", "12"), (5, "b", "12"), (2, "c", "15"))]
+    assert _callouts({"a": name, "b": name, "c": name}, nodes) == [
+        [9, [["", [["12", False]]]]], [2, [["", [["15", True]]]]]]
+
+
 # ── F8 option B (docs/inspections/inspection-batchF.md, D9): the list marks an entry with no node ──
 
 def test_a_case_has_a_graph_node_when_a_node_or_a_drawn_orphan_anchors_it():

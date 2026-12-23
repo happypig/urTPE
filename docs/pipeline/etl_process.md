@@ -130,6 +130,7 @@ What is planned next is on the optimization board
 | `refresh_rederive_pass.py` | 6 | Taipei platform | Re-derive, re-fetch and label every project cache through the standing refresh. | yes | `data/.link_cache/` |
 | `refresh_unplaced_by_cell_section.py` | 6 | Taipei platform | Refresh the 7 projects that carry no city case id. | yes | `data/.link_cache/` |
 | `walk_unit_siblings.py` [5] | 6 | Taipei platform | Walk each unit's held id stems and add the sibling cases found. | yes, with `--apply` | `data/.link_cache/`, a dated backup |
+| `search_unit_parcels.py` [8] | 6 | Taipei platform | Search the parcels of every unit that no refresh asks for, and add the cases found. | yes, with `--apply` | `data/.link_cache/` (also `parcel_search.json`), a dated backup |
 | `harvest_case_names.py` | 6 | Taipei platform | Backfill candidate case names into the per-project caches. | **no** | `data/.link_cache/` |
 | `twur_sweep.py` [6] | 6 | National portal | Recover national-portal links for projects without one (the older sweep). | **no** | `data/.link_cache/` |
 | `run_sweep_until.py` [6] | 6 | National portal | Run the sweep now, until a given local deadline. | crawl only | `data/.link_cache/` |
@@ -166,6 +167,19 @@ no cache. **no** means a cache writer that takes no lock.
    stops at the default time (optimization board, U9).
 7. The cache is durable state, and five backup directories exist from past
    incidents. Use these tools only after an incident.
+8. The city lists some cases under one parcel of a unit only. First discovery and
+   `refresh_whole_corpus.py` ask for the unit's first parcel and at most 2 others,
+   and record what was answered in each project's `parcel_search.json`.
+   `refresh_awaiting_caches.py` can do the same with `--extra-parcels N`, but its
+   default is 0, so the daily cycle asks for the first parcel only: a found case is
+   mostly an old one, and it can move a project date back.
+   A failed search of one of the others does not fail the project or the run.
+   `search_unit_parcels.py` covers the projects that no refresh selects. It
+   defaults to a dry run that makes no request. With `--apply` it takes the lock,
+   works in rounds of one parcel per project, and stops at `--max-searches` (600),
+   `--max-minutes` (30) or the third failure (exit 1). When it added a case,
+   rebuild and commit in the same sitting: the nightly sweep refuses to publish a
+   payload that holds another writer's cache change (section 11).
 
 ---
 

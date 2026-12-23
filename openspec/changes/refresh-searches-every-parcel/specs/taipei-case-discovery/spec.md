@@ -233,7 +233,9 @@ and SHALL stop after 3 failed searches. It SHALL hold the single-writer lock and
 another run holds it. It SHALL copy a project's cached cases to a dated backup
 before it changes them. It SHALL add a case by the rule for additional parcels, append-only, with its
 name, schedule, header, milestones, implementation and rewards, and it SHALL NOT
-re-read, remove or re-decide a case the project already holds. It SHALL NOT emit or
+re-read, remove or re-decide a case the project already holds. A case whose reads fail,
+or whose header names no case, SHALL NOT be added, and its parcel SHALL stay unanswered;
+an added case with no milestones SHALL be named in the report. It SHALL NOT emit or
 commit the dataset; it SHALL name the rebuild command when it added a case.
 
 #### Scenario: The dry run is offline
@@ -251,6 +253,10 @@ commit the dataset; it SHALL name the rebuild command when it added a case.
 #### Scenario: A stalling platform ends the run
 - **WHEN** a third search fails in one run
 - **THEN** the command issues no further search, keeps what it already found and recorded, and reports that it stopped early
+
+#### Scenario: A block page does not become an empty case
+- **WHEN** the search returns a new case of the unit and the read of its header returns no case name
+- **THEN** the case is not added, and a later run asks for its parcel again
 
 #### Scenario: A held case is left alone
 - **WHEN** the command adds a case to a project

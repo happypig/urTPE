@@ -1424,7 +1424,14 @@ the cause was not traced.~~ **Traced the same day, by a replay of the code on a 
   does not return, the three above included.
 - **The first and the last parcel together return 111 of the 112 own cases** that the parcels in the
   payload reach, against 99 for the first alone. The exception is 木柵623's 11509003 (664 only).
-- The fix is proposed in the OpenSpec change `refresh-searches-every-parcel`.
+- The fix is the OpenSpec change `refresh-searches-every-parcel`: first discovery and the whole-corpus
+  refresh ask for 2 more parcels per project and run, and `scripts/search_unit_parcels.py` covers the other
+  projects. The daily refresh can do the same (`--extra-parcels`), but its default is 0 until an older case
+  can no longer replace a newer project date (optimization board, step 5e). An
+  offline replay over these 17 projects found the three cases in its first 17 searches and nothing else in
+  the other 343. The live round over the corpus has not run yet.
+- **"No case" is an empty body with status 200**, not `[]` (two requests, 2026-12-23). A body that is not
+  empty and not JSON is a block or error page, so a caller that remembers answers must not read it as empty.
 
 **Limits.**
 

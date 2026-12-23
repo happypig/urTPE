@@ -25,10 +25,18 @@ nothing to do, or `--dry-run`, ends there and takes no lock, so a no-op never co
 a writer. Otherwise the lock is taken and the candidates are chosen again, because another
 writer may have changed the cache between the first look and the lock.
 
+Each unit's first parcel is searched as before. `--extra-parcels N` searches up to N of its
+other parcels too (refresh-searches-every-parcel), because the city lists some cases under those
+only. The default is 0: a found case is mostly an old one, it is appended last, and the last case
+sets the project's date, so the unattended cycle would publish dates that go back (user's word,
+2026-12-23; optimization board, steps 5e and 5f). A failed search of one of THOSE is printed and
+does not set the exit code, and after 3 failures or 5 minutes the run asks for no more of them:
+this script is a step of the daily cycle, which stops at the first non-zero exit.
+
 Exit codes: 0 done, 1 a project failed or the cache directory is missing, 5 another run
 holds the lock (the code `urtpe.cli` returns for `LockHeld`; nothing was written).
 
-    python scripts/refresh_awaiting_caches.py [--dry-run]
+    python scripts/refresh_awaiting_caches.py [--dry-run] [--extra-parcels N]
 """
 from __future__ import annotations
 
@@ -41,6 +49,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from urtpe.links import (  # noqa: E402
+    HeldCases,
+    ParcelSearchBudget,
+    anchor_search_key,
     cached_cases_awaiting_approval,
     refresh_project,
     resolve_cache_dir,
@@ -48,6 +59,13 @@ from urtpe.links import (  # noqa: E402
 from urtpe.lock import LockHeld, SingleWriterLock  # noqa: E402
 
 EXIT_LOCK_HELD = 5  # the same code urtpe.cli returns for LockHeld
+
+# The limits of the additional parcel searches, inside the cycle's 1,800 s step (design D6).
+MAX_FAILURES = 3
+MAX_SECONDS = 300
+# 0 until an older case can no longer replace a newer project date (board step 5e), then
+# links.EXTRA_PARCELS_PER_RUN.
+EXTRA_PARCELS = 0
 
 
 def select_candidates(cache_dir: Path, payload_keys: dict | None = None) -> list[str]:
@@ -100,8 +118,9 @@ def stranded_dirs(cache_dir: Path, payload_keys: dict) -> list[str]:
     return out
 
 
-def load_search_keys(payload: Path) -> dict[str, tuple[str, str, str]]:
-    """{project_id: (section, first_parcel, anchor 案名)} from the emitted payload.
+def load_search_keys(payload: Path) -> dict[str, tuple]:
+    """{project_id: (section, first parcel, anchor 案名, every parcel, 地號 cell's section)}
+    from the emitted payload (`anchor_search_key`).
 
     supersede-headerless-cases D4: the same inputs discovery searched with — the
     anchor record's 地段, first 地號 and 案名 (which corroborates a named-area
@@ -111,14 +130,8 @@ def load_search_keys(payload: Path) -> dict[str, tuple[str, str, str]]:
         return {}
     text = payload.read_text(encoding="utf-8").strip()
     doc = json.loads(text[len("window.PROJECTS ="):].rstrip().rstrip(";"))
-    keys: dict[str, tuple[str, str, str]] = {}
-    for p in doc.get("projects", []):
-        anchor = next((n for n in p.get("nodes", [])
-                       if n.get("recno") == p.get("anchor_recno")), None)
-        if anchor and anchor.get("section") and anchor.get("first_parcel"):
-            keys[p["project_id"]] = (anchor["section"], str(anchor["first_parcel"]),
-                                     anchor.get("case_name") or "")
-    return keys
+    keys = {p["project_id"]: anchor_search_key(p) for p in doc.get("projects", [])}
+    return {pid: key for pid, key in keys.items() if key}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -128,6 +141,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="emitted payload the anchor search keys are read from")
     ap.add_argument("--dry-run", action="store_true",
                     help="list the candidates and stop")
+    ap.add_argument("--extra-parcels", type=int, default=EXTRA_PARCELS,
+                    help="other parcels to search per project (default %(default)s, 0 = none)")
     args = ap.parse_args(argv)
 
     cache_dir = Path(args.cache)
@@ -162,20 +177,35 @@ def main(argv: list[str] | None = None) -> int:
         # Another writer may have changed the cache while this run started.
         keys = load_search_keys(Path(args.payload))
         candidates = select_candidates(cache_dir, payload_keys=keys)
-        return _refresh(cache_dir, keys, candidates)
+        return _refresh(cache_dir, keys, candidates, args.extra_parcels)
     finally:
         lock.release()
 
 
-def _refresh(cache_dir: Path, keys: dict, candidates: list[str]) -> int:
+def _refresh(cache_dir: Path, keys: dict, candidates: list[str],
+             extra_parcels: int = EXTRA_PARCELS) -> int:
     """Re-fetch each candidate. The caller holds the lock."""
     failures = 0
+    budget = ParcelSearchBudget(per_project=extra_parcels, max_failures=MAX_FAILURES,
+                                max_seconds=MAX_SECONDS)
+    held = HeldCases(cache_dir, keys)
     totals = {"updated": 0, "status_changes": 0, "removed": 0, "conflicts": 0,
               "closed": 0, "still_awaiting": 0, "added": 0, "superseded": 0,
               "no_successor": 0, "ambiguous": 0}
     not_searched = 0
     for pid in candidates:
-        report = refresh_project(cache_dir, pid, search_key=keys.get(pid))
+        report = refresh_project(cache_dir, pid, search_key=keys.get(pid),
+                                 parcel_budget=budget, held=held)
+        # Printed before the failure check: what a search did not answer is worth a line
+        # even when the project fails afterwards. It is never a failure by itself.
+        more = report.get("parcel_search") or {}
+        for u in more.get("unanswered") or []:
+            print(f"  {pid}: parcel {u['parcel']} not answered ({u['error']}); asked again later")
+        for cid, r in (more.get("refused") or {}).items():
+            print(f"  {pid}: refused {cid} under parcel {r['parcel']}: {r['name']}")
+        for cid, r in (more.get("held_elsewhere") or {}).items():
+            print(f"  {pid}: {cid} under parcel {r['parcel']} is held by "
+                  f"{', '.join(r['holders'])}; not taken")
         if report.get("error"):
             failures += 1
             print(f"  FAILED {pid}: {report['error']}", file=sys.stderr)
@@ -200,7 +230,8 @@ def _refresh(cache_dir: Path, keys: dict, candidates: list[str]) -> int:
             not_searched += 1
             print(f"  {pid}: not searched (no anchor 地段/地號 in the payload)")
         for a in report.get("added") or []:
-            print(f"  {pid}: ADDED {a['case_id']} [{a['schedule'] or '(no status)'}] "
+            under = f" under parcel {a['parcel']}" if a.get("parcel") else ""
+            print(f"  {pid}: ADDED {a['case_id']}{under} [{a['schedule'] or '(no status)'}] "
                   f"[NAME {a['name'] or '(empty)'}]")
         for sp in report.get("superseded") or []:
             diff = ", ".join(sp.get("differs") or []) or "none"
@@ -222,6 +253,8 @@ def _refresh(cache_dir: Path, keys: dict, candidates: list[str]) -> int:
           f"{totals['added']} case(s) added by search; {totals['superseded']} superseded; "
           f"{totals['no_successor']} 無 without successor; {totals['ambiguous']} ambiguous; "
           f"{not_searched} not searched; {failures} failure(s)")
+    print(budget.summary() if extra_parcels else
+          "additional parcels: off (first parcel only; --extra-parcels N asks for more)")
     return 1 if failures else 0
 
 

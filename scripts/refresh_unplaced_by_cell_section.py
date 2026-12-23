@@ -29,6 +29,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from urtpe.links import (  # noqa: E402
+    HeldCases,
+    ParcelSearchBudget,
     fetch_portal_title_search,
     refresh_project,
 )
@@ -108,13 +110,18 @@ def main(argv: list[str] | None = None) -> int:
                                          cache_dir=CACHE_DIR)
 
     report = []
+    # Every parcel, as this driver always did (臨沂412's case is under its 5th), but a case
+    # found only under an additional one now needs the unit rule (refresh-searches-every-parcel).
+    budget = ParcelSearchBudget(per_project=None, max_seconds=1800)
+    held = HeldCases(CACHE_DIR, [p["project_id"] for p in doc["projects"]])
     with SingleWriterLock(ROOT / "data"):
         for p in targets:
             pid = p["project_id"]
             key = _search_key(p)
             try:
                 r = refresh_project(CACHE_DIR, pid, search_key=key,
-                                    fetch_portal=fetch_portal)
+                                    fetch_portal=fetch_portal,
+                                    parcel_budget=budget, held=held)
             except Exception as exc:
                 print(f"  FAILED {pid}: {type(exc).__name__}: {exc}",
                       file=sys.stderr)
@@ -137,6 +144,7 @@ def main(argv: list[str] | None = None) -> int:
     print()
     print("ids added:", sum(len(x.get("added") or []) for x in report))
     print("ids unconfirmed:", sum(len(x.get("unconfirmed") or []) for x in report))
+    print(budget.summary())
     for x in report:
         if x.get("error"):
             print("  ERROR", x["project_id"], x["error"])

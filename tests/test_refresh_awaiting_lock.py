@@ -65,7 +65,7 @@ def env(tmp_path, monkeypatch):
         return list(seq.pop(0) if len(seq) > 1 else seq[0])
     monkeypatch.setattr(refresh, "select_candidates", fake_select)
 
-    def fake_refresh(cache_dir, pid, search_key=None):
+    def fake_refresh(cache_dir, pid, search_key=None, **kw):
         state["refreshed"].append(pid)
         state["lock_during"].append((data / LOCK_NAME).exists())
         return _report()

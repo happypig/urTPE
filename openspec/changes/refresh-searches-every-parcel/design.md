@@ -39,16 +39,18 @@ So a fixed limit without a record would never reach it.
 application; keep the cycle's exit code independent of the additional searches; make the three
 callers share one implementation.
 
-**Non-Goals:** scheduling the command; changing what the first-parcel search admits; repairing
+**Non-Goals:** scheduling the command; changing the rule of the first-parcel
+search (D7 gives the standing refresh's guard the unit's other parcels, which that rule already asks for);
+changing the order in which cases merge into the project's dates (see Risks); repairing
 the `parcels` list of the 6 units whose cell names a second section; changing which projects the
 daily refresh selects; resetting the whole-corpus checkpoint.
 
 ## Decisions
 
-**D1. One helper, three callers.** `search_additional_parcels(disc, section, parcels, *,
-extra_sections, record, budget, held_elsewhere, search, today)` in `urtpe/links.py` picks the
-parcels, asks, applies the unit rule and returns `{found, answered, unanswered, refused,
-held_elsewhere}`. It joins nothing. `budget=None` means no additional search, so a caller that
+**D1. One helper, three callers.** `search_additional_parcels(disc, section, ask, *,
+budget, project_id, extra_sections, held, search, known, ignore)` in `urtpe/links.py` asks the parcels
+that `additional_parcels_to_ask` picked, applies the unit rule and returns `{found, answered,
+unanswered, not_asked, refused, held_elsewhere}`. It joins nothing. `budget=None` means no additional search, so a caller that
 passes none (`restore_twur_override_project.py`, an old test) behaves as with one parcel. `discover_project_links`, `refresh_project` and the command
 each join what it returns in their own way, because the refresh re-reads every case after
 the search and the command must not. The order (D2) and the decision (D4) are pure functions
@@ -72,11 +74,18 @@ coverage. Once every parcel has an answer, the refresh asks the two with the old
 a new case can be filed under any zone. *Alternative:* all parcels at once. Rejected: 1,839
 searches in a step with 1,800 s, beside the per-case requests.
 
+*Decided 2026-12-23 (the user's word):* the targeted refresh's default is **0**, so the unattended
+cycle asks for the first parcel only, as before this change. The reason is the first risk below. First
+discovery and the hand-started whole-corpus refresh keep 2: a new project shows no earlier date that could
+go back, and a person reads the whole-corpus result. When the merge order is corrected, the default becomes 2.
+
 **D4. The unit rule decides a case found only under an additional parcel.** The search guard admits
 the searched parcel and its stem without a count. That is tolerable for one parcel and wrong
 for 138. Replayed over the recorded answers of the 17 projects: guard 3 foreign ids, unit rule 0,
 and the unit rule accepts 13 of the 13 held cases that the first parcel does not return, the three
 missing ones included. A case that the first-parcel search also returned keeps today's verdict.
+The rule reads the land core that the project id spells, as the refresh does: a 地號 cell that prints no
+district gives first discovery a core that no case name can match.
 `refresh_unplaced_by_cell_section.py` changes with it: its additional parcels pass the unit rule
 too, and all 11 cases it exists to find pass (checked offline 2026-12-23).
 *Trade-off:* a real case whose name declares a count the unit never declared is refused. It is
@@ -92,7 +101,10 @@ report 600 stale caches as fresh. The file is resolved with `resolve_cache_dir`,
 aliased project; a lost record costs searches only.
 `_search_taipei_raw` reads a body that is not JSON as an empty list. That was harmless while nothing
 remembered the answer; with a record, one block page would mark a parcel as answered for good. The
-additional search therefore asks for a strict form that raises on such a body. The first-parcel
+additional search therefore asks for a strict form that raises on such a body. An empty body stays an
+empty answer: that is how the platform says "no case" (status 200, measured 2026-12-23). The caller
+saves the record after the cache: if a later request fails the project, the found case is not saved,
+and a noted answer would hide it until every other parcel had been asked again. The first-parcel
 search keeps its present reading, because raising there would add a new way to stop the cycle.
 
 **D6. One budget per run, with a failure limit and a time limit.** A
@@ -114,12 +126,20 @@ section form, so a run can pass it by the one form in progress (normally at most
 Failures are counted in total and not in a row, because a platform that fails every other request
 would otherwise never trip the limit. The refresh's `failures` counter, which sets exit 1, does not
 include them.
+The reads of a found case (milestones, header, implementation, rewards) follow the search and stall
+with it, so they get the same treatment: a failed one takes the case back out of the cache, counts as
+a failure here, and leaves its parcel unanswered. A header that names no case counts as failed too,
+because the adapter reads a block page as an empty row (3 of 2,035 held cases have no header name, all
+three are 無).
 *Alternative:* a shorter time limit for these searches. Rejected for now: the stalls seen on
 2026-12-23 did not end within 45 s either, so it would save time and not find more.
 
 **D7. `load_search_keys` returns five fields**: section, first parcel, 案名, parcels, cell section —
-the form `refresh_project` already documents. The existing `own_parcels` overwrite from the key
-stays correct: both come from the anchor record, first parcel first, and the emission writes the same list.
+the form `refresh_project` already documents. `anchor_search_key` builds it for every driver. The
+first-parcel guard now knows the unit's other parcels in the standing refresh too, as the
+`taipei-case-discovery` spec says and first discovery already does. The existing `own_parcels` overwrite from the key
+stays correct: both come from the anchor record, first parcel first, and the emission writes the same
+list (equal in all 681 caches, checked 2026-12-23).
 
 **D8. `held_elsewhere` is a map from case id to the payload projects that hold it.** The caller
 that creates the budget (D6) builds it once from the caches and updates it when a case joins, so two
@@ -129,8 +149,9 @@ projects today; this change neither adds to them nor removes them.
 **D9. The command does not call `refresh_project`.** That function runs the §8 gate, and a
 whole-corpus run of the gate would cut 5 held ids of 萬隆623, 萬隆461 and 華江274 (M6 of the
 optimization board). The command searches and appends only, so it does not depend on M6 fix 1.
-It joins with `_join_unit_case`, and adds the implementation and rewards payloads that the
-id-stem walk leaves out.
+It joins with `_join_unit_case`, adds the implementation and rewards payloads that the
+id-stem walk leaves out, and derives the merged milestones again, because the emission reads those.
+It exits 1 when failures ended the run, and 0 when a limit did.
 
 **D10. Rounds over projects, not projects one by one.** One round is one new parcel for each
 project: at most 600 searches, 10 to 15 minutes at one per second. The table says that the
@@ -138,14 +159,21 @@ second search finds most of what is missing. A run that stops early has then don
 
 ## Risks / Trade-offs
 
+- [**A found case makes the project's dates go back.** The merged milestones take the last case in list
+  order when two differ, and a found case is appended last even when it is older. Measured offline
+  2026-12-23: 6 of the 13 held cases that the first parcel does not return would do so (雙園505's
+  `09610232` moves 申請權變日期 from 2017 to 2014), and so would 1,032 of 1,370 held cases moved to the end]
+  → not solved here. A first-parcel find is normally a new case, and an additional-parcel find mostly an
+  old one, so this change makes the known weakness common. The merge order needs its own change;
+  until then the targeted refresh's default of 0 keeps the unattended cycle out of it (D3).
 - [The live round finds many cases, and the cards of many projects change zone] → the command lists
   every joined case; the re-emit task compares the payload project by project before the commit.
 - [A joined case is not the unit's] → the unit rule, `held_elsewhere`, a dated backup, and a hand
   check of every joined name when there are 30 or fewer, or of 30 of them otherwise.
 - [The daily refresh joins a case, and the 04:00 cycle commits and pushes it with no person
   looking] → this is already so for a case found under the first parcel, and the unit rule is the
-  stricter of the two. The refresh's log names every case and the parcel that returned it. The user
-  can keep the daily refresh at the first parcel (`per_project=0`) and use the command only.
+  stricter of the two. The refresh's log names every case and the parcel that returned it. With the
+  default of 0 (D3) it cannot happen until the user raises the number.
 - [A joined case moves a value that a test pins, and the cycle's `tests` step stops the cycle] → the
   three cases of `9500507` moved none. Task 5.4 re-pins after the first round, which is where most
   cases should appear.

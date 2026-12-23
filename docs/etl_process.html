@@ -466,6 +466,11 @@
         <td><span class="en">Walk each unit's held id stems and add the sibling cases found.</span><span class="zh">走訪每個單元已持有的案號字首，加入找到的同組案件。</span></td>
         <td><span class="en">yes, with <code>--apply</code></span><span class="zh">有，加 <code>--apply</code> 時</span></td>
         <td><code>data/.link_cache/</code>, <span class="en">a dated backup</span><span class="zh">一份有日期的備份</span></td></tr>
+      <tr><td><code>search_unit_parcels.py</code><sup>8</sup></td><td class="nowrap">6</td>
+        <td><span class="en">Taipei platform</span><span class="zh">北市平台</span></td>
+        <td><span class="en">Search the parcels of every unit that no refresh asks for, and add the cases found.</span><span class="zh">查詢各單元中未被任何更新程序查過的地號，加入找到的案件。</span></td>
+        <td><span class="en">yes, with <code>--apply</code></span><span class="zh">有，加 <code>--apply</code> 時</span></td>
+        <td><code>data/.link_cache/</code>, <code>parcel_search.json</code>, <span class="en">a dated backup</span><span class="zh">一份有日期的備份</span></td></tr>
       <tr><td><code>harvest_case_names.py</code></td><td class="nowrap">6</td>
         <td><span class="en">Taipei platform</span><span class="zh">北市平台</span></td>
         <td><span class="en">Backfill candidate case names into the per-project caches.</span><span class="zh">把候選案名補進各專案快取。</span></td>
@@ -498,6 +503,7 @@
     <li><span class="en"><code>walk_unit_siblings.py</code> defaults to a dry run that makes no request. With <code>--apply</code> it takes the lock and copies each changed <code>result.json</code> to a backup first.</span><span class="zh"><code>walk_unit_siblings.py</code> 預設為不發出任何請求的試跑。加 <code>--apply</code> 時才取鎖，並先把每個會變動的 <code>result.json</code> 備份。</span></li>
     <li><span class="en"><code>twur_sweep.py</code> is the older sweep. <code>run_sweep_until.py</code> calls the sweep's <code>main()</code>, so the lock applies. Its deadline override no longer works, so it stops at the default time (optimization board, U9).</span><span class="zh"><code>twur_sweep.py</code> 是較舊的掃描。<code>run_sweep_until.py</code> 呼叫掃描的 <code>main()</code>，所以套用其鎖。其截止時間覆寫已失效，會在預設時間停止（最佳化看板 U9）。</span></li>
     <li><span class="en">The cache is durable state, and five backup directories exist from past incidents. Use these tools only after an incident.</span><span class="zh">快取是持久狀態，過去事故留下五個備份目錄。這些工具只在事故之後使用。</span></li>
+    <li><span class="en">The city lists some cases under one parcel of a unit only. First discovery and <code>refresh_whole_corpus.py</code> ask for the unit's first parcel and at most 2 others, and record the answers in each project's <code>parcel_search.json</code>. <code>refresh_awaiting_caches.py</code> can do the same with <code>--extra-parcels N</code>, but its default is 0, so the daily cycle asks for the first parcel only: a found case is mostly an old one, and it can move a project date back. A failed search of one of the others does not fail the run. <code>search_unit_parcels.py</code> covers the projects that no refresh selects. It defaults to a dry run that makes no request. With <code>--apply</code> it takes the lock, works in rounds of one parcel per project, and stops at a search limit, a time limit or the third failure. When it added a case, rebuild and commit in the same sitting.</span><span class="zh">有些案件在市府平台上只登記於單元的某一筆地號之下。首次探索與 <code>refresh_whole_corpus.py</code> 會查詢單元的第一筆地號，並最多再查 2 筆，答覆記錄於各專案的 <code>parcel_search.json</code>。<code>refresh_awaiting_caches.py</code> 加 <code>--extra-parcels N</code> 時亦可如此，但預設為 0，因此每日週期只查第一筆地號：找到的案件多為舊案，可能使專案日期倒退。其他地號查詢失敗不會使該次執行失敗。<code>search_unit_parcels.py</code> 處理未被任何更新程序選中的專案，預設為不發出任何請求的試跑。加 <code>--apply</code> 時才取鎖，每輪每個專案查一筆地號，並在達到查詢數上限、時間上限或第三次失敗時停止。若有加入案件，請在同一次作業中重建並提交。</span></li>
   </ol>
 </section>
 
@@ -683,9 +689,9 @@
 <!-- ============================================================= -->
 <section>
   <h2><span class="n">5</span><span class="en">Links — the durable cache, not the network, is the state</span><span class="zh">Links — 持久快取才是狀態，不是網路</span></h2>
-  <p class="lead"><span class="en"><code>urtpe/links.py</code> (<span data-doc-field="links-lines-en">4,960</span> lines, both portal adapters) runs
+  <p class="lead"><span class="en"><code>urtpe/links.py</code> (<span data-doc-field="links-lines-en">5,381</span> lines, both portal adapters) runs
     cache-first: a <code>result.json</code> hit means zero HTTP calls for that project.
-    <code>--links</code> is recommended and advisory by design (D5).</span><span class="zh"><code>urtpe/links.py</code>（<span data-doc-field="links-lines-zh">4,960</span> 行，兩個門戶介接器）以
+    <code>--links</code> is recommended and advisory by design (D5).</span><span class="zh"><code>urtpe/links.py</code>（<span data-doc-field="links-lines-zh">5,381</span> 行，兩個門戶介接器）以
     快取優先執行：<code>result.json</code> 命中即表示該專案零 HTTP 呼叫。
     <code>--links</code> 是建議且設計上僅供參考（D5）。</span></p>
   <div style="overflow-x:auto">
@@ -997,12 +1003,12 @@
     before deleting it) · never key anything durable on 編號 · manual corrections go in
     the ledger, not a dated script · <code>data/.link_cache/</code> is durable state —
     five backup dirs from past incidents exist because it was once lost ·
-    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">2,034</span> collected; one deliberate skip at
+    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">2,136</span> collected; one deliberate skip at
     <code>tests/test_idempotent_flags.py:117</code>).</span><span class="zh">每個輸出樹一次執行（鎖在 6 小時後或 PID 已死即過期 — 刪除前先確認 PID）·
     絕不以 編號 作為任何持久鍵 · 人工更正進帳本，不寫日期版的一次性腳本 ·
     <code>data/.link_cache/</code> 是持久狀態 —
     過去事故留下的五個備份目錄就是因為它曾經被清掉 ·
-    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">2,034</span> 項；一項刻意 skip 於
+    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">2,136</span> 項；一項刻意 skip 於
     <code>tests/test_idempotent_flags.py:117</code>）。</span>
   </div>
 </section>

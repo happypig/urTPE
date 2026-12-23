@@ -53,6 +53,10 @@ Parts I to IV that are dated before 2026-12-07 use it.
 *Added 2026-12-16: the cycle ingested the 2026-12-09 gazette (`c15fab5`: 1,455 records,
 680 projects). The status register was not measured again on that payload, except the row
 "O10 step 3".*
+*Added 2026-12-23: the cycle ingested the 2026-12-17 gazette (`46d58b4`: 1,457 records,
+681 projects). The status register was not measured again on that payload, except the rows that
+name 2026-12-23. Those rows have no letter-and-number identifier. The five open ones are steps 5e
+to 5i of the Order table.*
 
 **State at 2026-11-20.** Payload `data/projects.json` at commit `6b97a83`: 1,448 records,
 676 projects, 統計至 2026-11-12, 2,028 Viewer case ids that carry a name. District tables:
@@ -82,6 +86,11 @@ register's evidence column; the dated history stays in each item's own section.
 | 5b | I | **A9** — a productive sweep publishes its payload through the emission publisher | **P1** | OpenSpec change | A4, A5, A8, U-D10 | **done**: archived 2026-11-29 |
 | 5c | I | **A10** — the cycle status page shows the newest sweep records | **P2** | OpenSpec change | A9, U-D11 | **done**: archived 2026-11-30 |
 | 5d | I | **A11** — differential check, invariants and a frozen fixture instead of exact live counts; an explained-diff guard in the sweep publisher | **P1** | OpenSpec change | A9, U-D12 | **done**: archived 2026-12-13 |
+| 5e | I | **Date order of merged cases** — an older case cannot replace a newer date on the project card | **P2** | OpenSpec change | — | proposed |
+| 5f | I | **`refresh-searches-every-parcel`** — the refresh and first discovery ask for more parcels of a unit than the first | **P2** | OpenSpec change | code: —; live round and the daily refresh's number: 5e | implemented |
+| 5g | I | **Tests that use the live network** — give them recorded answers | **P2** | fix only | — | proposed |
+| 5h | II | **Nameless orphan cases** — the name fallback of M3 | **P3** | not decided (fix only or OpenSpec change) | — | proposed |
+| 5i | I | **Units with parcels in two sections** — the parcel list keeps the section of each parcel | **P3** | measurement, then decide | — | proposed |
 | 6 | II | **D11 = A** — S1's own-parcel form adopts the count rule | **P2** | OpenSpec change | — | **done**: archived 2026-11-24 |
 | 7 | II | S3/S5 choice and F8 option C | **P2** | one OpenSpec change each | D11, M4 | proposed (S3, S5); parked (F8-C) |
 | 7a | IV | **N1** — the sweep reads every result page and probes list-title hits first | **P2** | OpenSpec change `twur-sweep-coverage` (one change with 7b) | N-D1 | **done**: archived 2026-11-29 |
@@ -102,6 +111,13 @@ register's evidence column; the dated history stays in each item's own section.
 | 18 | I | **A7** — optional read-only diagnostic agent | **P3** | OpenSpec change | A4–A6, U-D5 | parked (U-D5: only after logs prove a need) |
 | 19 | III | **O10** — reconciliation page: release-diff count to Viewer count | **P3** | fix only (the 652 note, now 653), then design and a read-only page | fix: —; page: O6, O8 | proposed (fix and page; the fix can land now) |
 | 20 | III | **O11** — marks on patched values, original value on hover | **P3** | OpenSpec change (sidecar, ledger field), then UI | O1, O6, O8, O-D7 | proposed |
+
+**Steps 5e to 5i were added on 2026-12-23.** They follow the 3b precedent, so steps 6 to 20 keep
+their numbers. Only one dependency exists in this group: the live round of 5f, and its additional
+searches in the daily refresh, wait for 5e, because a found case is added last and the last case
+sets the date. The code of 5f does not wait. 5h is a
+Part II item; it is here to keep the five items of 2026-12-23 together. All five are outside the
+standing word of 2026-11-22 (see "Decisions to make"): each one waits for a separate word.
 
 **Part IV sits in the order as steps 7a to 7e**, after step 7, because its priority (P2) is the
 Part II tier and it outranks Part III. The sub-steps follow the 3b precedent, so steps 8 to 20
@@ -198,6 +214,11 @@ disagreement in these documents would then stop a gazette ingest.
 | **twur links** — 25 payload projects without a `twur` link | waits for an event | 2026-12-14 | `sweep_runs.jsonl`: on 2026-12-14 at 00:30 the sweep processed 24 of 25 candidates and linked 0 (1 skipped); the no-match ledger holds 24 entries probed that night | each project is linked, or a person records it as not on twur | the next 14-day re-probe, about 2026-12-28 | read `sweep_runs.jsonl` after that night; the list and the class of each are in `docs/portals/national_links_snapshot_2026-11-29.md` |
 | **Old no-match ledger entries** | observed | 2026-12-14 | the ledger holds 26 entries last probed on 2026-08-25 (15) and 2026-10-06 (11) after the processing sweep of 2026-12-14. "Open after 2026-11-30" counted 25 and said that the next sweep clears them; that is not confirmed. | the cause is known, and the entries are cleared or explained | nothing (a read-only check) | find why the sweep of 2026-12-14 kept them |
 | **Guard mitigation** — the explained-diff guard stays closed after a refusal | parked | 2026-11-29 | U12 (option A, accepted by the user) | the user decides with the evidence of a real refusal | a refusal that happens | reconsider with that evidence |
+| **`refresh-searches-every-parcel`** (step 5f) — the daily refresh and first discovery ask the city for the first parcel of a unit only, so they miss a case that is listed under another parcel | implemented | 2026-12-23 | the proposal is `b5d6d94`; the code is in the commit that sets this state; the cause and the measurements are in `docs/portals/urotpe_api.md` §10.13. Task groups 1 to 4 are done (24 of 32 tasks). The user decided on 2026-12-23 that the daily refresh asks for 0 additional parcels until step 5e is done; first discovery and the whole-corpus refresh ask for 2. Full suite 2026-12-23: 2,131 passed, 1 skipped, 4 xfailed. An offline replay over 17 projects found the three known missed cases in its first 17 searches and no other case. 31 of the 377 parcels of §10.13 gave no answer. | the live round (task group 5) is observed, and the change is archived | step 5e, then the user's word for the live round | after step 5e: set `EXTRA_PARCELS` in `scripts/refresh_awaiting_caches.py` to 2, then do the live round by day, with the rebuild and the commit in the same sitting |
+| **Date order of merged cases** (step 5e) — an older case can replace a newer date on the project card | proposed | 2026-08-25 | first recorded as item 2 of `docs/portals/facts_2_portals.md` §12. `merge_stage_milestones` (`urtpe/links.py`) keeps the last case in list order, and `openspec/specs/taipei-implementation-data/spec.md` ("Emit milestones source map") names that rule. Measured offline 2026-12-23 on the payload of `9500507` (scripts not kept): 114 of 681 projects show 570 dates that are earlier than the latest date one of their own cases holds. Not each one is an error. 6 of the 13 held cases that the first parcel does not return move a date back when they are last in the list, and a found case is added last (`design.md` of the row above, "Risks"). | its OpenSpec change is archived | the user | decide whether to open the change (the board recommends it; step 5f waits for it). The change must also say what a project with two zones shows, because a label holds one date (18 projects, `urotpe_api.md` §10.12). |
+| **Tests that use the live network** (step 5g) — `AGENTS.md` calls the suite fully offline | proposed | 2026-12-23 | with every connection refused, 29 tests in 8 test files tried to reach `gis.uro.taipei` (26) or `twur.nlma.gov.tw` (3). Only the discovery and refresh test files were measured. Three tests fail without a network, also at `b5d6d94`: `test_the_default_refresh_rederives_the_status`, `test_refresh_stores_header_approval_dates`, `test_the_default_refresh_searches_and_records_the_successor`. The cycle's `tests` stage runs them, so a stall of the city site can stop a gazette ingest. | a commit on `origin/main` gives these tests recorded answers, and the full suite passes with the network refused | the user (a fix only, with no dependency) | measure the other test files, then correct the tests; until then, correct the words "fully offline" in `AGENTS.md` |
+| **Nameless orphan cases** (step 5h) — four orphan records have no name, so the viewer draws no node | proposed | 2026-11-15 | M3 ("Not applied"). Read again 2026-12-23: the same four are nameless, `11412011` (玉成166), `10203261` and `10203262` (玉成253-1) and `09210151` (萬隆463). | the name fallback of M3 is on `origin/main` with a test, or the user decides not to build it | the user | decide whether to build it: 2 new nodes and 2 new flags (M3) |
+| **Units with parcels in two sections** (step 5i) — the parcel list keeps one section name | proposed | 2026-12-23 | six anchor 地號 cells name a second section (中正446-1, 中正44, 成功3, 康寧430-48, 康寧262, 崇仁新村711-3), read 2026-12-23. In three units the list holds second-section parcels under the first section's name (中正446-1: 38, 康寧430-48: 23, 康寧262: 2), so a search asks the city for a different parcel. In the other three (中正44, 成功3, 崇仁新村711-3) the list holds none of them, so no search asks for them. `refresh-searches-every-parcel` names this as a non-goal. | the user decides, and the commit or the archived change is on `origin/main` | the user | measure what a search of the second-section parcels returns for the six units, then decide |
 | **Register checker** — `scripts/check_board.py --check` | proposed | 2026-12-14 | this section | a commit on `origin/main`, and a run that finds no disagreement | the user | write it read-only, in the pattern of `sync_*.py --check`; not a pytest case |
 
 ### Closed items (state on 2026-12-14)
@@ -230,6 +251,7 @@ disagreement in these documents would then stop a gazette ingest.
 | **M5–M9** | closed | 2026-11-30 | Part II; M9 is corrected by M10 (2026-12-13) |
 | **M10** | closed | 2026-12-13 | Part II |
 | **M11** | closed | 2026-12-16 | Part II; corrects M9's reading of `10211142` |
+| **Three cases that the first-parcel search missed** — `09503209` and `11301131` (懷生16), `09210152` (萬隆463) | closed | 2026-12-23 | `9500507` on `origin/main` (data entry: two caches refreshed, payload rebuilt; no project date changed); `post_ingest_check.py --check-only` passed 2026-12-23. The parcel searches that found them, and the cause: `docs/portals/urotpe_api.md` §10.10 to §10.13 (`d173129`, `7b3584a`, `b5d6d94`). The cause itself is open: see the row `refresh-searches-every-parcel`. |
 
 ---
 

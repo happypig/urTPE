@@ -34,6 +34,10 @@ On ``LockHeld`` the run stops with exit 5. The slice in hand writes nothing, the
 checkpoint keeps the slices that finished, and a re-run resumes where this one stopped.
 ``--dry-run`` and a run with no slice left take no lock.
 
+Besides each unit's first parcel, at most 2 of its other parcels are searched per run
+(refresh-searches-every-parcel). Their limits (3 failures, 5 minutes) apply to one slice, and
+a failure among them does not fail the project.
+
 Exit codes: 0 done, 5 another run holds the lock.
 
     python scripts/refresh_whole_corpus.py [--dry-run] [--slice N]
@@ -52,6 +56,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from urtpe.links import (  # noqa: E402
+    HeldCases,
+    ParcelSearchBudget,
     fetch_taipei_case_header_api,
     refresh_project,
     resolve_cache_dir,
@@ -194,6 +200,19 @@ def refresh_slice(cache_dir: Path, pids: list[str], search_keys: dict,
     return rep
 
 
+def slice_refresh(cache_dir: Path, pids: list[str]):
+    """(refresh_fn, budget) of one slice: the standing refresh with the slice's own limits
+    for additional parcel searches and a map of held cases. The map is per slice too,
+    because another writer can run between two slices."""
+    budget = ParcelSearchBudget(max_seconds=300)
+    held = HeldCases(cache_dir, pids)
+
+    def refresh_fn(cache_dir, pid, search_key=None):
+        return refresh_project(Path(cache_dir), pid, search_key=search_key,
+                               parcel_budget=budget, held=held)
+    return refresh_fn, budget
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--cache", default=str(ROOT / "data" / ".link_cache"))
@@ -246,11 +265,13 @@ def main(argv: list[str] | None = None) -> int:
             locked_out = True
             break
         try:
-            refresh_slice(cache_dir, s, search_keys, report=rep,
+            refresh_fn, budget = slice_refresh(cache_dir, keys)
+            refresh_slice(cache_dir, s, search_keys, refresh_fn=refresh_fn, report=rep,
                           finished=all_finished)
             write_checkpoint(ck, s[-1], all_finished)
         finally:
             lock.release()
+        print(f"  {budget.summary()}")
         print(f"  checkpoint: {len(all_finished)} finished")
 
     print(f"\npage: {rep['page']['fetched']} fetched / "

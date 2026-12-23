@@ -35,7 +35,9 @@ list, for 11 fixed records.
 - The refresh and the first discovery search the unit's first parcel as today, then at most
   **2 additional parcels** per project and run, taken in a spread order (last parcel first,
   then the middle of the widest gap). For today's 89 daily candidates that is at most 150 more
-  searches.
+  searches. **The daily refresh starts at 0** (`--extra-parcels`, decided 2026-12-23): a found case is
+  mostly an old one and can move a project date back, and the cycle publishes unattended. It goes to 2
+  when the merge order of case dates is corrected, in a change of its own.
 - A case found **only under an additional parcel** joins on the unit rule
   (`unit_accepts_case_name`), and never when another project holds it.
 - Each project cache directory records which parcels were searched and when, in its own file,
@@ -52,7 +54,8 @@ list, for 11 fixed records.
 
 Not in scope: scheduling the command; the stem rule for the first parcel (F8 option C), which
 is what cross-lists 大龍265's cases on 265-7; the 6 projects whose 地號 cell names a second
-section, whose `parcels` list holds the first section only (崇仁新村's 青年段二小段18); the
+section, whose `parcels` list holds the first section only (崇仁新村's 青年段二小段18) or the second
+section's parcels under the first section's name (中正446-1, 康寧430-48, 康寧262); the
 原-parcel question (M6 fix 1); a wider id-stem walk.
 
 **Provisional.** The limit of 2 and the spread order rest on 17 multi-zone projects, a
@@ -83,9 +86,9 @@ None.
   cell section), `scripts/refresh_whole_corpus.py`, `scripts/refresh_unplaced_by_cell_section.py`
   (it still asks every parcel, but its additional parcels now pass the unit rule), new `scripts/search_unit_parcels.py`.
 - `data/.link_cache/<project>/parcel_search.json` (new, untracked).
-- The cycle's `refresh` step: up to 150 more searches and about 5 more minutes at most, plus the
-  one search in progress when that time ends, inside its 1,800 s limit.
-- A case that the daily refresh finds this way is rebuilt, committed and pushed by the 04:00 cycle
+- The cycle's `refresh` step: nothing more at the default of 0. At 2, up to 150 more searches and about
+  5 more minutes at most, plus the one search in progress when that time ends, inside its 1,800 s limit.
+- At 2, a case that the daily refresh finds this way is rebuilt, committed and pushed by the 04:00 cycle
   without a person looking at it, as a case found under the first parcel already is.
 - One payload re-emit after the live round. A joined case can change which zone's figures the
   project card shows, as `9500507` did for both projects.

@@ -602,6 +602,8 @@ def discover_project_links(
     delay: float = 1.0,
     portal_index: Optional[list[dict]] = None,
     use_playwright: bool = False,
+    parcel_budget: Optional["ParcelSearchBudget"] = None,
+    held: Optional["HeldCases"] = None,
 ) -> DiscoveryResult:
     """Discover official links for a single project.
 
@@ -609,6 +611,9 @@ def discover_project_links(
     section + parcel (works for every project, no national portal needed),
     then fetch milestone timelines per case_id via the same API.
     National portal is only used as a supplementary source for 推動歷程.
+
+    With ``parcel_budget`` the unit's other parcels are asked too, within its limits
+    (refresh-searches-every-parcel); without one, only the first parcel is asked.
     """
     # Build land core from anchor record
     anchor = next(r for r in project.members if r.recno == project.anchor_recno)
@@ -671,14 +676,15 @@ def discover_project_links(
     # ── Step 1: Taipei platform search by section + parcel ──────────────────
     city_entries: list[dict] = []
     dropped_by_guard: dict[str, str] = {}
+    more_parcels: Optional[tuple] = None      # (report, record) of the additional searches
     if anchor.section and anchor.first_parcel:
+        extra_sections: list[str] = []
         try:
             time.sleep(delay)
             # bind-the-unplaced-by-searching-the-cell-section: the 地號 cell's
             # section is a further form to ask for — the gazette's 案名 and 地號
             # columns can disagree about which 段小段 a unit is in, and the
             # city indexes the 地號 column's form (河堤五小段 vs 河堤段五小段).
-            extra_sections = []
             cell_section = getattr(anchor, "section_land", "") or ""
             if cell_section and cell_section != anchor.section:
                 extra_sections.append(cell_section)
@@ -706,6 +712,13 @@ def discover_project_links(
                 )
         except Exception as e:
             result.error = f"Taipei search failed: {e}"
+        if parcel_budget is not None and not result.error:
+            more_parcels = _search_more_parcels(
+                cache_dir, project.project_id, result, section=anchor.section,
+                parcels=result.own_parcels, budget=parcel_budget, anchor_name=anchor.name,
+                extra_sections=extra_sections, held=held, known={e["case_id"] for e in city_entries},
+                ignore=set(dropped_by_guard), delay=delay)
+            city_entries = [*city_entries, *more_parcels[0]["found"]]
     result.search_rejected = dropped_by_guard
     result.candidate_names = {
         e["case_id"]: e.get("case_name", "")
@@ -725,7 +738,8 @@ def discover_project_links(
     all_taipei_milestones: dict[str, str] = {}
     milestones_source: dict[str, str] = {}
     case_names: list[str] = []
-    for cid in city_ids:
+    found_more = {f["case_id"] for f in more_parcels[0]["found"]} if more_parcels else set()
+    for cid in list(city_ids):
         time.sleep(delay)
         try:
             ms = fetch_taipei_milestones_api(cid)
@@ -736,6 +750,10 @@ def discover_project_links(
                     case_names.append(e["case_name"])
                     break
         except Exception as e:
+            if cid in found_more:
+                _withdraw_found_case(result, cid, anchor.section, more_parcels,
+                                     parcel_budget, e)
+                continue
             result.error = f"Taipei milestones {cid} failed: {e}"
         # 執行階段 (third.ashx) — only the completed case carries values
         time.sleep(delay)
@@ -803,6 +821,11 @@ def discover_project_links(
     # Save to cache
     if cache_dir:
         save_project_cache(cache_dir, project.project_id, result, view_html=view_html)
+        if more_parcels and more_parcels[0]["asked"]:
+            save_parcel_record(cache_dir, project.project_id, more_parcels[1])
+    if held is not None:
+        for cid in result.city_case_ids:
+            held.add(cid, project.project_id)
 
     return result
 
@@ -1040,7 +1063,8 @@ def search_taipei_cases_api(section: str, parcel: str, dropped_out: Optional[dic
 
 
 def search_taipei_cases_for_node(section: str, parcel: str,
-                                 extra_sections: Optional[list] = None) -> list[dict]:
+                                 extra_sections: Optional[list] = None,
+                                 strict: bool = False) -> list[dict]:
     """The all-parcel search's raw form (resolve-recno-case step 4, design D5).
 
     The §6.7 name guard keys on the SEARCHED parcel, but a case found under a
@@ -1048,9 +1072,14 @@ def search_taipei_cases_for_node(section: str, parcel: str,
     plan case 10006032 hides under parcel 567 while its name says 566) — the
     guard would drop exactly the cases this step exists to find. The node's
     own 案名 comparison in `resolve_node_cases` is the acceptance test instead.
+
+    ``strict`` raises ValueError on a body that is not a case list. The caller that
+    REMEMBERS the answer needs it (refresh-searches-every-parcel D5): a block page read
+    as "no case" would mark the parcel as answered for good. The platform's own "no
+    case" is an empty body with status 200 (measured 2026-12-23), so that stays [].
     """
     return _search_taipei_raw(section, parcel, guard=False,
-                              extra_sections=extra_sections)
+                              extra_sections=extra_sections, strict=strict)
 
 
 def _section_form_alternatives(section: str) -> list[str]:
@@ -1088,7 +1117,7 @@ def _search_taipei_raw(section: str, parcel: str, guard: bool = True,
                        extra_sections: Optional[list] = None,
                        own_parcels: Optional[list] = None,
                        own_counts: Optional[list] = None,
-                       land_core: str = "") -> list[dict]:
+                       land_core: str = "", strict: bool = False) -> list[dict]:
     def _query(sec: str, p: str) -> list:
         if "-" in p:
             mono, _, suno = p.partition("-")
@@ -1101,9 +1130,12 @@ def _search_taipei_raw(section: str, parcel: str, guard: bool = True,
             "sunobuf": suno or "0",
         })
         try:
-            return json.loads(body)
+            rows = json.loads(body)
         except json.JSONDecodeError:
-            return []
+            rows = None if body.strip() else []
+        if strict and not isinstance(rows, list):
+            raise ValueError(f"not a case list: {body.strip()[:60]!r}")
+        return [] if rows is None else rows
 
     # Both halves of the key drift from what the city prints, so an empty answer is retried
     # across the small cross-product of the two known variants: printed parcel vs its
@@ -2522,7 +2554,8 @@ def fetch_taipei_case_header_api(case_id: str) -> dict:
 def refresh_project(cache_dir: Path, project_id: str, fetch=None,
                     fetch_status=None, search=None, search_key=None,
                     fetch_implementation=None, fetch_rewards=None,
-                    fetch_list=None, fetch_portal=None) -> dict:
+                    fetch_list=None, fetch_portal=None, search_extra=None,
+                    parcel_budget=None, held=None) -> dict:
     """Re-fetch the milestones and status of a cache's cases, in place.
 
     Thin driver over the platform adapters: ``fetch(case_id) -> {label: date}``
@@ -2575,6 +2608,14 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
     enters the project's case list, and the id is APPENDED — never inserted —
     so the existing ids keep their positions (the positional fallback binds
     by index).
+
+    refresh-searches-every-parcel: ``search_key`` may name every parcel and the 地號
+    cell's section (``anchor_search_key``). The first parcel is asked as before, and its
+    failure fails the project. The others are asked only with a ``parcel_budget``, within
+    its limits, through ``search_extra(section, parcel)``; a case found only there joins on
+    the unit rule and never when ``held`` names another holder. A failure THERE is reported
+    in ``report["parcel_search"]`` and does not fail the project, nor does a failed read of
+    a case found there: the daily cycle stops at the first failed step.
     """
     if fetch is None:
         fetch = fetch_taipei_milestones_api
@@ -2588,6 +2629,9 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
             fetch_rewards = fetch_taipei_rewards_api
         if fetch_list is None:
             fetch_list = fetch_taipei_168_list_api
+        if search_extra is None:
+            def search_extra(section, parcel):
+                return search_taipei_cases_for_node(section, parcel, strict=True)
     cached = load_project_cache(Path(cache_dir), project_id)
     report: dict = {"project_id": project_id, "updated": [], "still_awaiting": [],
                     "closed": [], "status_changes": [], "removed": [],
@@ -2598,7 +2642,7 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
                     "implementation_refetched": [], "payload_sizes": [],
                     "unconfirmed": [], "view_rejection_lifted": [],
                     "view_gate_no_parcels": [], "view_gate_no_counts": [],
-                    "land_core_healed": [],
+                    "land_core_healed": [], "parcel_search": {},
                     "error": ""}
     if cached is None:
         report["error"] = "no cache"
@@ -2633,43 +2677,50 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
 
     # ── the parcel search, before anything is read or written ───────────────
     search_status: dict[str, str] = {}
+    found_under: dict[str, str] = {}          # case id -> the additional parcel it is under
+    more_parcels: Optional[tuple] = None
     if search and search_key and all(search_key[:2]):
         section, parcel, anchor_name = (list(search_key) + [""])[:3]
-        # bind-the-unplaced-by-searching-the-cell-section: the search asks for
-        # EVERY parcel of the unit, not only the first the gazette prints.
-        # The city indexes a case under whichever parcel it lists first, and
-        # that is not always the unit's first: 臨沂段三小段412's case is
-        # indexed under 414, and 復興段一小段3's under 7.
-        parcels_to_try = [parcel]
+        # The guard knows EVERY parcel of the unit: the city's name can declare
+        # another one than the gazette prints first (臨沂段三小段412's case is
+        # indexed under 414, 復興段一小段3's under 7).
+        unit_parcels = [parcel]
         for extra in (search_key[3] if len(search_key) > 3 else ()) or ():
             extra = str(extra or "").strip()
-            if extra and extra not in parcels_to_try:
-                parcels_to_try.append(extra)
+            if extra and extra not in unit_parcels:
+                unit_parcels.append(extra)
         # the 地號 cell's section, when it differs from the 案名's
         extra_sections = []
         cell_section = str(search_key[4] if len(search_key) > 4 else "" or "")
         if cell_section and cell_section != section:
             extra_sections.append(cell_section)
-        entries: list[dict] = []
-        for p in parcels_to_try:
+        dropped: dict[str, str] = {}
+        try:
             try:
-                try:
-                    found = search(section, p, dropped_out={},
-                                   anchor_name=anchor_name or "",
-                                   extra_sections=extra_sections,
-                                   own_parcels=parcels_to_try,
-                                   # D11: the guard's own-parcel form reads the
-                                   # cache's counts and its healed land core.
-                                   own_counts=cached.own_counts,
-                                   land_core=cached.land_core) or []
-                except TypeError:
-                    # an adapter that does not take the extra forms
-                    found = search(section, p, dropped_out={},
-                                   anchor_name=anchor_name or "") or []
-            except Exception as exc:  # a failed search is a failure, not "nothing new"
-                report["error"] = f"search: {type(exc).__name__}: {exc}"
-                return report
-            entries.extend(found)
+                entries = search(section, parcel, dropped_out=dropped,
+                                 anchor_name=anchor_name or "",
+                                 extra_sections=extra_sections,
+                                 own_parcels=unit_parcels,
+                                 # D11: the guard's own-parcel form reads the
+                                 # cache's counts and its healed land core.
+                                 own_counts=cached.own_counts,
+                                 land_core=cached.land_core) or []
+            except TypeError:
+                # an adapter that does not take the extra forms
+                entries = search(section, parcel, dropped_out=dropped,
+                                 anchor_name=anchor_name or "") or []
+        except Exception as exc:  # a failed search is a failure, not "nothing new"
+            report["error"] = f"search: {type(exc).__name__}: {exc}"
+            return report
+        if parcel_budget is not None and search_extra is not None:
+            more_parcels = _search_more_parcels(
+                cache_dir, project_id, cached, section=section, parcels=unit_parcels,
+                budget=parcel_budget, anchor_name=anchor_name or "",
+                extra_sections=extra_sections, held=held, search=search_extra,
+                known={str(e.get("case_id") or "") for e in entries}, ignore=set(dropped))
+            report["parcel_search"] = more_parcels[0]
+            found_under = {f["case_id"]: f["parcel"] for f in more_parcels[0]["found"]}
+            entries = [*entries, *more_parcels[0]["found"]]
         known = set(cached.city_case_ids) | set(cached.case_milestones)
         for e in entries:
             cid = str(e.get("case_id") or "")
@@ -2749,12 +2800,33 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
     header_names: dict[str, str] = {}
     no_state: set[str] = set()
     labelled_wu: list[str] = []
+
+    def _take_back(cid: str, exc: Exception) -> None:
+        """A failed read of a case found under an additional parcel is not a failure of the
+        project: the case leaves the cache and this report."""
+        _withdraw_found_case(cached, cid, section, more_parcels, parcel_budget,
+                             f"{type(exc).__name__}: {exc}")
+        del found_under[cid]
+        search_status.pop(cid, None)
+        header_names.pop(cid, None)
+        no_state.discard(cid)
+        for kind in ("added", "updated", "status_changes", "removed", "conflicts"):
+            report[kind] = [x for x in report[kind] if x["case_id"] != cid]
+
     for cid in list(cached.case_milestones.keys()):
         before = cached.case_milestones.get(cid) or {}
         try:
             fetched = {k: v for k, v in (fetch(cid) or {}).items() if v}
             header = fetch_status(cid) if fetch_status else None
+            if (cid in found_under and fetch_status
+                    and not str((header or {}).get("CASE_NAME") or "").strip()):
+                # the adapter reads a block page as {}; 3 of 2,035 held cases have no
+                # header name, all of them 無 (measured 2026-12-23)
+                raise LookupError("its header names no case")
         except Exception as exc:  # a source failure leaves the cache untouched
+            if cid in found_under:
+                _take_back(cid, exc)
+                continue
             report["error"] = f"{cid}: {type(exc).__name__}: {exc}"
             return report
         # D13: the city moved a case to a new id and emptied the old one
@@ -2852,7 +2924,9 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
         if cid in search_status:
             report["added"].append({"case_id": cid,
                                     "schedule": cached.case_schedules.get(cid, ""),
-                                    "name": cached.case_headers.get(cid, "")})
+                                    "name": cached.case_headers.get(cid, ""),
+                                    **({"parcel": found_under[cid]}
+                                       if cid in found_under else {})})
 
     # ── the implementation layer: re-fetch the cases that lack it ───────────
     # D8: the refresh never fetched data3/data4, so a project whose payload
@@ -2875,6 +2949,9 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
         try:
             impl = fetch_implementation(cid) if fetch_implementation else {}
         except Exception as exc:  # a failed fetch leaves the cache untouched
+            if cid in found_under:
+                _take_back(cid, exc)
+                continue
             report["error"] = f"{cid}: implementation {type(exc).__name__}: {exc}"
             return report
         if impl:
@@ -2883,6 +2960,9 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
         try:
             rew = fetch_rewards(cid) if fetch_rewards else {}
         except Exception as exc:
+            if cid in found_under:
+                _take_back(cid, exc)
+                continue
             report["error"] = f"{cid}: rewards {type(exc).__name__}: {exc}"
             return report
         if rew:
@@ -3182,6 +3262,11 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
 
     if changed or report["updated"] or cached.view_verified_case_ids:
         save_project_cache(Path(cache_dir), project_id, cached)
+    if more_parcels and more_parcels[0]["asked"]:
+        save_parcel_record(cache_dir, project_id, more_parcels[1])
+    if held is not None:
+        for cid in found_under:
+            held.add(cid, project_id)
     report["error"] = report_error
     return report
 
@@ -3904,6 +3989,333 @@ def walk_unit_siblings(disc, own_land_core: str, own_parcels, *, held_elsewhere=
         _join_unit_case(disc, cid, name, row, ms)
         report["added"].append(cid)
     return report
+
+
+# ── refresh-searches-every-parcel: a unit's additional parcels ───────────────
+#
+# The city lists a case under some parcels of a unit and not under others: 懷生16's A區
+# cases are listed under 44, 45 and 45-2 only, 萬隆463's B區 plan under 466, 471 and 500
+# only (docs/portals/urotpe_api.md 10.13). A search of the first parcel alone never sees
+# them. A search of every parcel at once is about 10,500 requests over the corpus and up
+# to 137 for one unit, so the other parcels are asked over successive runs: a few per
+# project, in an order that spreads over the unit, with a record of what was answered.
+
+EXTRA_PARCELS_PER_RUN = 2      # design D3
+DISCOVERY_MAX_SECONDS = 120    # design D6: first discovery runs in the cycle's 900 s ingest
+PARCEL_RECORD = "parcel_search.json"
+
+
+def anchor_search_key(project: dict) -> Optional[tuple]:
+    """(section, first parcel, anchor 案名, every parcel, cell section) of one emitted
+    project, or None when its anchor names no section or parcel.
+
+    One builder for every driver (design D1, D7): three scripts built three different
+    keys, and the two standing ones left the parcels out. The first parcel is first in the
+    list, the order the emission writes to ``own_parcels``."""
+    from urtpe.cleanse import cell_section
+    anchor = next((n for n in project.get("nodes") or []
+                   if n.get("recno") == project.get("anchor_recno")), None)
+    if not (anchor and anchor.get("section") and anchor.get("first_parcel")):
+        return None
+    first = str(anchor["first_parcel"])
+    parcels = list(dict.fromkeys(
+        [first] + [str(p) for p in anchor.get("parcels") or [] if str(p)]))
+    return (anchor["section"], first, anchor.get("case_name") or "", parcels,
+            cell_section(anchor.get("land") or "") or "")
+
+
+def spread_order(parcels) -> list[str]:
+    """The unit's parcels in the order to ask them: first, last, then the middle of the
+    widest gap (the leftmost one on a tie).
+
+    Neighbouring parcels usually sit in one zone and return the same cases. Over 17
+    multi-zone units the first two parcels of this order return 111 of their 112 cases,
+    the first two of the gazette's order 104 (measured 2026-12-23, design D2)."""
+    parcels = list(dict.fromkeys(str(p) for p in parcels if str(p)))
+    if len(parcels) < 3:
+        return parcels
+    order, taken = [0, len(parcels) - 1], [0, len(parcels) - 1]
+    while len(order) < len(parcels):
+        lo, hi = max(zip(taken, taken[1:]), key=lambda gap: (gap[1] - gap[0], -gap[0]))
+        mid = lo + (hi - lo) // 2
+        order.append(mid)
+        taken = sorted([*taken, mid])
+    return [parcels[i] for i in order]
+
+
+def additional_parcels_to_ask(parcels, record: dict, section: str, *,
+                              limit: Optional[int] = EXTRA_PARCELS_PER_RUN,
+                              repeat_answered: bool = True, skip=()) -> list[str]:
+    """The additional parcels (all but the first) to ask next. Pure.
+
+    A parcel that was never answered comes first, in ``spread_order``. After those come
+    the answered ones, oldest answer first, because a new case can be filed under any
+    zone; ``repeat_answered=False`` leaves them out (the catch-up command)."""
+    answered = record.get("answered") or {}
+    rest = [p for p in spread_order(parcels)[1:] if p not in skip]
+    never = [p for p in rest if f"{section} {p}" not in answered]
+    again = sorted((p for p in rest if f"{section} {p}" in answered),
+                   key=lambda p: answered[f"{section} {p}"]) if repeat_answered else []
+    return (never + again)[:limit]
+
+
+class ParcelSearchBudget:
+    """The limits one run's additional searches share (design D6).
+
+    The refresh is a step of the daily cycle, which has a time limit and stops at the first
+    non-zero exit, and the platform stalls at times. Failures are counted in total and not
+    in a row: a platform that fails every other request would never trip a row limit. The
+    time of answered searches counts too: one that answers at the fourth attempt takes 97 s
+    and is no failure, and 150 of those are four hours."""
+
+    def __init__(self, per_project: Optional[int] = EXTRA_PARCELS_PER_RUN,
+                 max_searches: Optional[int] = None, max_failures: Optional[int] = 3,
+                 max_seconds: Optional[float] = None, clock=time.monotonic):
+        self.per_project = per_project
+        self.max_searches = max_searches
+        self.max_failures = max_failures
+        self.max_seconds = max_seconds
+        self.clock = clock
+        self.asked = self.failed = self.unanswered = self.found = 0
+        self.projects_without = 0
+        self.seconds = 0.0
+        self.closed_by = ""
+
+    def time_is_up(self) -> bool:
+        return self.max_seconds is not None and self.seconds >= self.max_seconds
+
+    def is_open(self) -> bool:
+        if not self.closed_by:
+            if self.max_failures is not None and self.failed >= self.max_failures:
+                self.closed_by = "failures"
+            elif self.time_is_up():
+                self.closed_by = "time"
+            elif self.max_searches is not None and self.asked >= self.max_searches:
+                self.closed_by = "searches"
+        return not self.closed_by
+
+    def summary(self) -> str:
+        line = (f"additional parcels: {self.asked} asked, {self.unanswered} not answered, "
+                f"{self.found} case(s) found")
+        why = {"failures": f"{self.failed} failed search(es)",
+               "time": f"{self.seconds:.0f} s",
+               "searches": f"{self.asked} searches"}.get(self.closed_by)
+        if why:
+            line += f"; stopped after {why}"
+        if self.projects_without:
+            line += f", {self.projects_without} project(s) without additional searches"
+        return line
+
+
+class HeldCases:
+    """{case id: the payload projects that hold it}, read from the caches at first use.
+
+    Only the projects given count as holders, so a stranded cache directory cannot keep a
+    case from its unit. Lazy, because a rebuild over cached projects never asks."""
+
+    def __init__(self, cache_dir, project_ids):
+        self._cache_dir = Path(cache_dir)
+        self._project_ids = list(project_ids)
+        self._owners: Optional[dict[str, set[str]]] = None
+
+    def _load(self) -> dict[str, set[str]]:
+        if self._owners is None:
+            self._owners = {}
+            for pid in self._project_ids:
+                try:
+                    data = json.loads((resolve_cache_dir(self._cache_dir, pid) / "result.json")
+                                      .read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    continue
+                for cid in data.get("city_case_ids") or []:
+                    self._owners.setdefault(str(cid), set()).add(pid)
+        return self._owners
+
+    def others(self, cid: str, project_id: str) -> list[str]:
+        return sorted(self._load().get(str(cid), set()) - {project_id})
+
+    def add(self, cid: str, project_id: str) -> None:
+        self._load().setdefault(str(cid), set()).add(project_id)
+
+
+def load_parcel_record(cache_dir, project_id: str) -> dict:
+    """What the additional searches of a project were answered (design D5):
+    {"answered": {"<section> <parcel>": date}, "refused": {case id: {name, parcel}}}.
+
+    Its own file, not a field of result.json: that file's last-write time is read as "when
+    the cases were last read" (``cache_is_stale_for``, the status page), and a search that
+    finds nothing must not make a cache look fresh. A missing or unreadable record reads as
+    "never asked", which costs searches and never a case."""
+    empty: dict = {"answered": {}, "refused": {}}
+    try:
+        data = json.loads((resolve_cache_dir(Path(cache_dir), project_id) / PARCEL_RECORD)
+                          .read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return empty
+    if not isinstance(data, dict):
+        return empty
+    record = {key: data.get(key, {}) for key in empty}
+    return record if all(isinstance(v, dict) for v in record.values()) else empty
+
+
+def save_parcel_record(cache_dir, project_id: str, record: dict) -> None:
+    """Write the record beside the project's cache. It never creates the directory: one
+    without a result.json would shadow the aliased directory (D9c-2a)."""
+    directory = resolve_cache_dir(Path(cache_dir), project_id)
+    if directory.is_dir():
+        (directory / PARCEL_RECORD).write_text(
+            json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def note_parcel_answers(record: dict, section: str, report: dict, today: str) -> dict:
+    """Add one ``search_additional_parcels`` report to a record, in place. An unanswered
+    parcel is not noted, so a later run asks it again."""
+    for parcel in report["answered"]:
+        record["answered"][f"{section} {parcel}"] = today
+    record["refused"].update(report["refused"])
+    for found in report["found"]:
+        record["refused"].pop(found["case_id"], None)
+    return record
+
+
+def search_additional_parcels(disc, section: str, ask, *, budget: ParcelSearchBudget,
+                              project_id: str = "", anchor_name: str = "",
+                              extra_sections=(), held=None,
+                              search=None, known=(), ignore=(), sleep=None,
+                              delay: float = 0.0) -> dict:
+    """Ask the city for the parcels in ``ask`` and decide what they return.
+
+    A case joins on ``unit_accepts_case_name`` alone (design D4). The search guard also
+    keeps a name that carries the searched parcel or its stem without a count: tolerable for
+    one parcel, wrong for 138 (it would admit 中正446-1's neighbour 21地號等25筆). ``known``
+    are the ids the first-parcel search kept, ``ignore`` those its guard dropped; both keep
+    that verdict. ``held`` answers ``others(case id, project id)`` (``HeldCases``).
+    ``project_id`` is the payload's id: a cache in an aliased directory names the former one.
+
+    Nothing is joined or written here: the refresh re-reads every case after the search and
+    the command must not, so each caller joins ``found`` in its own way. A section form is
+    asked after the one before it returned no case of the unit: 萬大519-2's own case lies
+    behind five foreign cases of the 案名's form. A failed search is reported, never raised.
+
+    Returns ``{asked, answered, unanswered, not_asked, found, refused, held_elsewhere,
+    view_rejected}``."""
+    report: dict = {"asked": [], "answered": [], "unanswered": [], "not_asked": [],
+                    "found": [], "refused": {}, "held_elsewhere": {}, "view_rejected": []}
+    ask = list(ask)
+    if not ask:
+        return report
+    if not budget.is_open():
+        budget.projects_without += 1
+        report["not_asked"] = ask
+        return report
+    if search is None:
+        def search(section_form, parcel):
+            return search_taipei_cases_for_node(section_form, parcel, strict=True)
+    if sleep is None:
+        sleep = time.sleep
+    forms = list(dict.fromkeys([*_section_variants(section, anchor_name),
+                                *(str(s).strip() for s in extra_sections if str(s).strip())]))
+    mine = {str(c) for c in (*disc.city_case_ids, *disc.case_milestones, *known)}
+    project_id = project_id or disc.project_id
+    # First discovery builds the land core from the 地號 cell, and a cell that prints no
+    # district gives a core the unit rule can never match. The project id spells the core
+    # (gate-reads-project-land-core), as the refresh reads it.
+    land_core = expected_land_core_of_project_id(project_id) or disc.land_core
+
+    def _belongs(row: dict, parcel: str) -> bool:
+        """Sort one returned case into the report. True when it is a case of the unit."""
+        cid, name = str(row.get("case_id") or ""), row.get("case_name") or ""
+        if not cid or cid in ignore:
+            return False
+        if cid in mine:
+            return True
+        if not unit_accepts_case_name(land_core, name, disc.own_parcels, disc.own_counts):
+            report["refused"][cid] = {"name": name, "parcel": parcel}
+            return False
+        others = held.others(cid, project_id) if held is not None else []
+        if cid in disc.view_rejected:
+            if cid not in report["view_rejected"]:
+                report["view_rejected"].append(cid)
+        elif others:
+            report["held_elsewhere"][cid] = {"name": name, "parcel": parcel, "holders": others}
+        else:
+            mine.add(cid)
+            budget.found += 1
+            report["found"].append({"case_id": cid, "case_name": name,
+                                    "schedule": row.get("schedule") or "", "parcel": parcel})
+        return True
+
+    for i, parcel in enumerate(ask):
+        if not budget.is_open():
+            report["not_asked"] += ask[i:]
+            break
+        budget.asked += 1
+        report["asked"].append(parcel)
+        outcome, entry = "answered", parcel
+        for n, form in enumerate(forms):
+            if n and budget.time_is_up():
+                outcome = "not_asked"           # half a parcel is not an answer
+                break
+            started = budget.clock()
+            try:
+                if delay:
+                    sleep(delay)
+                rows = search(form, parcel) or []
+            except Exception as exc:
+                budget.failed += 1
+                outcome = "unanswered"
+                entry = {"parcel": parcel, "error": f"{type(exc).__name__}: {exc}"}
+                break
+            finally:
+                budget.seconds += budget.clock() - started
+            if any([_belongs(row, parcel) for row in rows]):
+                break
+        budget.unanswered += outcome != "answered"
+        report[outcome].append(entry)
+    return report
+
+
+def _search_more_parcels(cache_dir, project_id: str, disc, *, section, parcels, budget,
+                         today="", **kw) -> tuple:
+    """(report, record) of one project's additional searches, for the refresh and first
+    discovery. The caller saves the record AFTER the cache: a found case that was never
+    saved must be found again, and a noted answer would hide it until every other parcel
+    had been asked a second time."""
+    import datetime as _dt
+    record = load_parcel_record(cache_dir, project_id) if cache_dir else {
+        "answered": {}, "refused": {}}
+    report = search_additional_parcels(
+        disc, section, additional_parcels_to_ask(parcels, record, section,
+                                                 limit=budget.per_project),
+        budget=budget, project_id=project_id, **kw)
+    return report, note_parcel_answers(record, section, report,
+                                       today or _dt.date.today().isoformat())
+
+
+def _withdraw_found_case(disc, cid: str, section: str, more_parcels: tuple,
+                         budget: ParcelSearchBudget, error) -> None:
+    """Take back a case found under an additional parcel whose own reads failed.
+
+    Those reads follow the search and stall with it, so a failure there must not fail the
+    project either (the daily cycle stops at the first failed step). A case joins whole or
+    not at all: it leaves every field, and its parcel counts as not answered, so a later
+    run finds it again."""
+    report, record = more_parcels
+    found = next(f for f in report["found"] if f["case_id"] == cid)
+    parcel = found["parcel"]
+    report["found"].remove(found)
+    if parcel in report["answered"]:
+        report["answered"].remove(parcel)
+        budget.unanswered += 1
+    report["unanswered"].append({"parcel": parcel, "error": f"{cid}: {error}"})
+    record["answered"].pop(f"{section} {parcel}", None)
+    budget.failed += 1
+    budget.found -= 1
+    if cid in disc.city_case_ids:
+        disc.city_case_ids.remove(cid)
+    for layer in (disc.case_milestones, disc.candidate_names, disc.case_schedules,
+                  disc.case_headers, disc.case_case_names, disc.implementation, disc.rewards):
+        layer.pop(cid, None)
 
 
 def resolve_node_cases(member, disc, fetch_header=None, fetch_milestones=None,
@@ -4914,6 +5326,11 @@ class LinksDiscovery:
         # otherwise never be reported and the record would silently stop applying.
         unattached_overrides(self.cache_dir, [p.project_id for p in projects])
 
+        # refresh-searches-every-parcel: one set of limits and one map of held cases for
+        # the run. Both cost nothing when every project is cached (a rebuild).
+        budget = ParcelSearchBudget(max_seconds=DISCOVERY_MAX_SECONDS)
+        held = HeldCases(self.cache_dir, [p.project_id for p in projects])
+
         results = {}
         for project in sorted_projects:
             result = discover_project_links(
@@ -4922,10 +5339,14 @@ class LinksDiscovery:
                 fresh,
                 self.delay,
                 portal_index,
-                use_playwright=use_playwright
+                use_playwright=use_playwright,
+                parcel_budget=budget,
+                held=held,
             )
             results[project.project_id] = result
 
+        if budget.asked or budget.projects_without:
+            print(f"[INFO] first discovery, {budget.summary()}")
         return results
 
     def write_crawl_log(self, results: dict[str, DiscoveryResult], out_path: str) -> None:

@@ -44,6 +44,9 @@ or merged later.
 **Recommendation: build gen-2 on a new identity layer.** Do not reuse `project_id` or
 `case_id` as the durable unit key.
 
+**Built 2026-12-23** as the OpenSpec change `identity-ledger` (state: see the status register). The ledger holds
+approvals only. Its first entries are O7. Applications come with O2.
+
 ### O2 — `case_id` is an application key, not a project key
 
 **The question.** Can the Viewer's `links.taipei` set stay as it is under one `project_uid`?

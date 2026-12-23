@@ -41,18 +41,22 @@ def pytest_configure(config):
     offline_guard.install()
     os.environ.setdefault("URTPE_ARCHIVE_ROOT", str(_SESSION_ROOT / "gazettes"))
     os.environ.setdefault("URTPE_LEDGER", str(_SESSION_ROOT / "corrections.jsonl"))
+    os.environ.setdefault("URTPE_IDENTITY_LEDGER", str(_SESSION_ROOT / "identities.jsonl"))
 
 
 @pytest.fixture(scope="session", autouse=True)
 def _isolate_external_state():
     """Fail loudly if any test wrote outside the temporary state directory."""
     from urtpe.archive import GazetteArchive
+    from urtpe.identity_store import IdentityLedger
     from urtpe.ledger import CorrectionLedger
 
     archive_root = Path(GazetteArchive().root)
     ledger_path = Path(CorrectionLedger().path)
+    identity_path = Path(IdentityLedger().path)
     repo_root = Path(__file__).resolve().parents[1]
-    for path, label in ((archive_root, "archive"), (ledger_path, "ledger")):
+    for path, label in ((archive_root, "archive"), (ledger_path, "ledger"),
+                        (identity_path, "identity ledger")):
         assert repo_root not in path.parents, f"{label} escaped the session temp dir: {path}"
         assert not path.exists() or _SESSION_ROOT in path.parents or path.parent == _SESSION_ROOT, (
             f"{label} wrote outside the session temp dir: {path}")

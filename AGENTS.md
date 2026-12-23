@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 2383 collected, ~4-7min, fully offline
+python -m pytest                      # 2429 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -19,8 +19,8 @@ python scripts/sync_domain_model.py --check
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2383 collected**;
-  the full run reports **2380 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2429 collected**;
+  the full run reports **2426 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -224,6 +224,14 @@ Violating any of these corrupts output silently rather than raising.
   gazettes yield today, not what each yielded when it was published. Its family identity is
   the **案名's land core**, not the 地號 cell: the cell differs by one character between
   some releases, and keying on it counted three units as both dead and born.
+- `urtpe/identity.py`, `urtpe/identity_store.py`, `scripts/identity_ledger.py` — the durable identity of a
+  renewal unit (`identity-ledger`, board item O1). `project_uid` is opaque and lives only in the append-only
+  `urtpe-gazettes/identities.jsonl` (`URTPE_IDENTITY_LEDGER` override); no payload field holds it yet. An approval
+  is named by the land core of its 案名 and its date, **not** by the 地號 cell of the correction ledger: ten cells
+  changed text between two gazettes, and no land core did. `status` and `draft` are read-only; only a person runs
+  `append`, and no scheduled task calls the script. A line that cannot be read stops the reader (a skipped one would
+  make a known unit look new). Two uids in one project, or one uid on two, is reported and never resolved. **The live
+  file does not exist until a person makes the first append** (board item O7).
 - `scripts/publish_emission.py` — run by `run_cycle.py` after a finished ingest, **before**
   `publish_release_diff.py` (openspec `a5-cycle-emission-publication`). It owns the nine
   emission paths and no other: `data/projects.json`, `data/raw.tsv`, `data/clean.tsv`,
@@ -287,7 +295,7 @@ Violating any of these corrupts output silently rather than raising.
   A failed push is reported, and the committed pages are then ahead of the served ones —
   which `check_deploy.py` reports as stale. A push sends every commit that is ahead of
   `origin/main`, not only these pages.
-- `scripts/` — 193 files, of which 117 are `probe_*.py`. Undated ones (`poll_gazette.py`,
+- `scripts/` — 194 files, of which 117 are `probe_*.py`. Undated ones (`poll_gazette.py`,
   `fetch_remaining_national_portal.py`, `build_project_aliases.py`, `stranded_report.py`)
   are durable tools; dated ones (`*_2026MMDD`) and `probe_*.py` are one-shot archaeology.
   `post_ingest_check.py` validates all emitted layers, runs standing checks, and uses

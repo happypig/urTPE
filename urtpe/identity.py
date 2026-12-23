@@ -1,0 +1,372 @@
+"""Which renewal unit does a record belong to, for good? Pure decisions, no I/O.
+
+openspec change identity-ledger (optimization board, O1). `project_id` is the slug of the latest
+approval's land core and moves: 7 ids of the 2026-10-15 gazette are gone from the 2026-12-17 one.
+`case_id` names an application, and 編號 is a position in one PDF. A `project_uid` is made once and
+kept in an append-only ledger (`urtpe/identity_store.py`) that only a person writes.
+
+An approval is named by the land core of its 案名 and its date. The correction ledger's key, the
+whole 地號 cell, was measured first and rejected: the city printed ten cut cells in full between
+2026-11-25 and 2026-12-09, and three families lost every key they had. The land core lost none.
+
+Nothing here chooses between two uids. The merge can part one unit between two gazettes (萬隆519
+and 萬隆623 on 2026-12-16), so a disagreement of the ledger and the projects is a finding.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import re
+import secrets
+from collections import defaultdict
+from dataclasses import dataclass, field, replace
+
+from urtpe import links
+from urtpe.ledger import normalize_land
+
+UID = re.compile(r"u-[0-9a-f]{10}")
+ACTIONS = ("assign", "merge", "split", "withdraw")
+_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+#: The keys of a member in the file, by its kind.
+MEMBER_FIELDS = {"approval": ("land_core", "iso_date")}
+
+#: ("approval", land core, YYYY-MM-DD)
+Member = tuple
+
+
+class IdentityError(ValueError):
+    """An entry, a line or a set of entries that the ledger must not hold."""
+
+
+def new_uid() -> str:
+    """Random, not a counter: two drafts made at the same time must not name two units alike."""
+    return "u-" + secrets.token_hex(5)
+
+
+def _now() -> str:
+    return dt.datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+@dataclass(frozen=True)
+class Entry:
+    """One decision. `project_uid` is the unit that holds the members afterwards; `from_uid` is the
+    unit that a merge retires or a split takes from."""
+
+    action: str
+    project_uid: str = ""
+    members: tuple[Member, ...] = ()
+    new_unit: bool = False
+    from_uid: str = ""
+    evidence: str = ""
+    why: str = ""
+    by: str = ""
+    gazette_date: str = ""
+    supersedes: str = ""
+    at: str = field(default_factory=_now)
+    entry_id: str = field(default_factory=lambda: "e-" + secrets.token_hex(6))
+
+    @property
+    def makes_unit(self) -> bool:
+        return self.new_unit or self.action == "split"
+
+    def to_json(self) -> dict:
+        out = {k: v for k, v in self.__dict__.items() if k != "members"}
+        out["members"] = [{"kind": m[0], **dict(zip(MEMBER_FIELDS[m[0]], m[1:]))} for m in self.members]
+        return out
+
+    @classmethod
+    def from_json(cls, data) -> "Entry":
+        if not isinstance(data, dict):
+            raise IdentityError("not an entry")
+        data = dict(data)
+        for name in ("entry_id", "at", "action"):
+            if not data.get(name):
+                raise IdentityError(f"no {name}")
+        members = []
+        for m in data.pop("members", ()):
+            names = MEMBER_FIELDS.get(m.get("kind")) if isinstance(m, dict) else None
+            if not names or set(m) != {"kind", *names}:
+                raise IdentityError(f"not a member: {m!r}")
+            members.append((m["kind"], *(m[n] for n in names)))
+        try:
+            return cls(members=tuple(members), **data)
+        except TypeError as exc:
+            raise IdentityError(str(exc)) from None
+
+
+def with_author(entry: Entry, by: str) -> Entry:
+    """The entry as the person who appends it signs it; an author already there stays."""
+    return replace(entry, by=entry.by or by, at=_now())
+
+
+# ── replay ───────────────────────────────────────────────────────────────────
+
+@dataclass
+class State:
+    """What the standing entries say: each member's uid, and the units that were merged away."""
+
+    assigned: dict[Member, str] = field(default_factory=dict)
+    merged: dict[str, str] = field(default_factory=dict)
+    units: set[str] = field(default_factory=set)
+
+    def surviving(self, uid: str) -> str:
+        while uid in self.merged:
+            uid = self.merged[uid]
+        return uid
+
+    def uid_of(self, member: Member) -> str | None:
+        uid = self.assigned.get(member)
+        return self.surviving(uid) if uid else None
+
+
+def _problem(e: Entry) -> str:
+    """Why an entry is wrong on its own, or ""."""
+    if e.action not in ACTIONS:
+        return f"unknown action {e.action!r}"
+    for name in ("why", "by"):
+        if not str(getattr(e, name)).strip():
+            return f"no {name}"
+    if e.action == "withdraw":
+        return "" if e.supersedes else "a withdrawal names the entry it withdraws"
+    for uid in (e.project_uid, *([e.from_uid] if e.action != "assign" else [])):
+        if not UID.fullmatch(str(uid)):
+            return f"{uid!r} is not a uid"
+    if e.action != "merge" and not e.members:
+        return "it names no member"
+    for m in e.members:
+        if m[0] not in MEMBER_FIELDS or len(m) != 1 + len(MEMBER_FIELDS[m[0]]) or not m[1]:
+            return f"not a member: {m!r}"
+        if m[0] == "approval" and not _DAY.fullmatch(str(m[2])):
+            return f"not a date as YYYY-MM-DD: {m[2]!r}"
+    return ""
+
+
+def _standing(entries: list[Entry]) -> list[Entry]:
+    """The entries that count, each superseding one in the place of the one it corrects.
+
+    In place, because a corrected first assignment must still come before the entries that join
+    its unit."""
+    slots: list[Entry | None] = []
+    place: dict[str, int] = {}
+    replaced: set[str] = set()
+    made: set[str] = set()
+    for e in entries:
+        why = _problem(e)
+        if not why and e.entry_id in place:
+            why = "its id is used twice"
+        target = None
+        if not why and e.supersedes:
+            if e.supersedes not in place:
+                why = f"no entry {e.supersedes} to supersede"
+            elif e.supersedes in replaced:
+                why = f"{e.supersedes} is already superseded"
+            else:
+                target = slots[place[e.supersedes]]
+                if target is None:
+                    why = f"{e.supersedes} is a withdrawal; append the entry again instead"
+        if not why and e.makes_unit:
+            corrects = target is not None and target.makes_unit and target.project_uid == e.project_uid
+            if e.project_uid in made and not corrects:
+                why = f"{e.project_uid} was already made"
+        if why:
+            raise IdentityError(f"entry {e.entry_id}: {why}")
+        if e.makes_unit:
+            made.add(e.project_uid)
+        if target is not None:
+            place[e.entry_id] = place[e.supersedes]
+            replaced.add(e.supersedes)
+            slots[place[e.entry_id]] = None if e.action == "withdraw" else e
+        else:
+            place[e.entry_id] = len(slots)
+            slots.append(e)
+    return [e for e in slots if e is not None]
+
+
+def replay(entries: list[Entry]) -> State:
+    """The state after every entry, or IdentityError with the first entry that does not hold."""
+    state = State()
+    for e in _standing(list(entries)):
+        why = _apply(state, e)
+        if why:
+            raise IdentityError(f"entry {e.entry_id}: {why}")
+    return state
+
+
+def _apply(state: State, e: Entry) -> str:
+    known = [e.from_uid] if e.action == "split" else [e.project_uid, e.from_uid] if e.action == "merge" \
+        else [] if e.new_unit else [e.project_uid]
+    for uid in known:
+        if uid not in state.units:
+            return f"no entry made {uid} (a new unit must say new_unit)"
+        if uid in state.merged:
+            return f"{uid} was merged into {state.surviving(uid)}"
+    if e.action == "merge":
+        if e.project_uid == e.from_uid:
+            return "a unit cannot be merged into itself"
+        state.merged[e.from_uid] = e.project_uid
+        return ""
+    if e.action == "split":
+        for m in e.members:
+            if state.uid_of(m) != e.from_uid:
+                return f"{e.from_uid} does not hold {m[1:]}"
+        if set(e.members) == {m for m in state.assigned if state.uid_of(m) == e.from_uid}:
+            return f"it takes every approval of {e.from_uid}"
+    else:
+        for m in e.members:
+            held = state.uid_of(m)
+            if held and held != e.project_uid:
+                return f"{m[1:]} already has {held}"
+    state.units.add(e.project_uid)
+    state.assigned.update((m, e.project_uid) for m in e.members)
+    return ""
+
+
+# ── the emitted projects ─────────────────────────────────────────────────────
+
+def approval(node: dict) -> Member:
+    """The name of an approval in the ledger. The 地號 cell stands in for a 案名 with no land core
+    (10 of 1,457 records on 2026-12-23), and is marked as one."""
+    core = links.extract_landcore_from_case_name(node.get("case_name") or "")
+    return ("approval", core or "cell:" + normalize_land(node.get("land") or ""), node.get("date") or "")
+
+
+@dataclass
+class Report:
+    """How the ledger and the projects agree. Every project is in exactly one of the first four."""
+
+    settled: dict[str, str] = field(default_factory=dict)
+    partial: dict[str, tuple[str, list[int]]] = field(default_factory=dict)
+    without: list[str] = field(default_factory=list)
+    conflicts: dict[str, list[str]] = field(default_factory=dict)
+    spread: dict[str, list[str]] = field(default_factory=dict)
+    lost: list[tuple[Member, str]] = field(default_factory=list)
+
+
+def compare(projects: list[dict], state: State) -> Report:
+    report, on, seen = Report(), defaultdict(list), set()
+    for p in projects:
+        pid, uids, bare = p["project_id"], set(), []
+        for n in p["nodes"]:
+            key = approval(n)
+            seen.add(key)
+            uid = state.uid_of(key)
+            if uid:
+                uids.add(uid)
+            else:
+                bare.append(n["recno"])
+        for uid in uids:
+            on[uid].append(pid)
+        if len(uids) > 1:
+            report.conflicts[pid] = sorted(uids)
+        elif not uids:
+            report.without.append(pid)
+        elif bare:
+            report.partial[pid] = (min(uids), bare)
+        else:
+            report.settled[pid] = min(uids)
+    report.spread = {uid: pids for uid, pids in on.items() if len(pids) > 1}
+    report.lost = [(m, state.uid_of(m)) for m in state.assigned if m[0] == "approval" and m not in seen]
+    return report
+
+
+# ── the draft ────────────────────────────────────────────────────────────────
+
+@dataclass(frozen=True)
+class Review:
+    """An approval that a person must decide."""
+
+    project_id: str
+    recno: int
+    case_name: str
+    reason: str
+
+
+@dataclass
+class Draft:
+    entries: list[Entry] = field(default_factory=list)
+    review: list[Review] = field(default_factory=list)
+
+
+def unit_of(project: dict) -> links.Unit:
+    """A project as the unit rule sees it: the core of its id, its parcels and its counts."""
+    parcels = dict.fromkeys(x for n in project["nodes"] for x in n.get("parcels") or ())
+    counts = dict.fromkeys(n[k] for n in project["nodes"] for k in ("land_count", "orig_count") if n.get(k))
+    return links.Unit(links.expected_land_core_of_project_id(project["project_id"]) or "",
+                      tuple(parcels), tuple(counts))
+
+
+def _doubt(name: str, own: str, units: dict[str, links.Unit]) -> str:
+    """Why the evidence rule (O-D2) does not decide a 案名 for its own project, or ""."""
+    core = links.extract_landcore_from_case_name(name)
+    if not core:
+        return "the 案名 has no land core"
+    fits = {pid: v.reason for pid, u in units.items()
+            if u.land_core[:3] == core[:3] and (v := links.membership_verdict(name, u, "gate")).accept}
+    others = [pid for pid in fits if pid != own]
+    if others:
+        return "it also fits " + "、".join(others)
+    if own not in fits:
+        return "it does not fit its own project"
+    return "" if fits[own] == "land_core" else "it fits its project by one of its parcels only"
+
+
+def _section(member: Member) -> str:
+    return links._section_text(member[1].removeprefix("cell:").removeprefix("臺北市"))
+
+
+def _changed_key(keys: list[Member], lost: list[tuple[Member, str]]) -> str:
+    """The uid whose lost approval one of these can be, under a key that the city changed."""
+    for old, uid in lost:
+        if any(k[1] == old[1] or (k[2] == old[2] and _section(k) == _section(old)) for k in keys):
+            return uid
+    return ""
+
+
+def draft(projects: list[dict], state: State, gazette_date: str = "") -> Draft:
+    """The entries that the evidence rule decides, and every other approval without a uid."""
+    out, report = Draft(), compare(projects, state)
+    units = {p["project_id"]: unit_of(p) for p in projects}
+    holders = defaultdict(set)
+    for p in projects:
+        for n in p["nodes"]:
+            holders[approval(n)].add(p["project_id"])
+    for p in projects:
+        pid = p["project_id"]
+        uid = report.partial[pid][0] if pid in report.partial else ""
+        if not (uid or pid in report.without):
+            continue
+        bare = [n for n in p["nodes"] if not state.uid_of(approval(n))]
+        everywhere = ""
+        if uid in report.spread:
+            everywhere = f"{uid} is on {len(report.spread[uid])} projects"
+        elif not uid and (known := _changed_key([approval(n) for n in bare], report.lost)):
+            everywhere = f"it can be {known}, which has an approval that no record matches"
+        sure = []
+        for n in bare:
+            shared = holders[approval(n)] - {pid}
+            why = everywhere or ("the same land core and date are on " + "、".join(sorted(shared)) if shared
+                                 else _doubt(n.get("case_name") or "", pid, units))
+            if why:
+                out.review.append(Review(pid, n["recno"], n.get("case_name") or "", why))
+            else:
+                sure.append(approval(n))
+        if sure:
+            out.entries.append(Entry("assign", uid or new_uid(), tuple(dict.fromkeys(sure)), new_unit=not uid,
+                                     evidence="land_core", gazette_date=gazette_date,
+                                     why="the land core of the 案名 fits this project and no other"))
+    return out
+
+
+def draft_by_hand(projects: list[dict], state: State, project_id: str, gazette_date: str = "") -> Entry:
+    """Every approval of one project that has no uid, for a person who read them. The reason is
+    empty, and an append refuses an entry without one."""
+    project = next((p for p in projects if p["project_id"] == project_id), None)
+    if project is None:
+        raise IdentityError(f"no project {project_id}")
+    report = compare(projects, state)
+    if project_id in report.conflicts:
+        raise IdentityError(f"{project_id} holds {'、'.join(report.conflicts[project_id])}: merge or split them first")
+    members = tuple(dict.fromkeys(k for n in project["nodes"] if not state.uid_of(k := approval(n))))
+    if not members:
+        raise IdentityError(f"every approval of {project_id} has a uid")
+    uid = report.partial[project_id][0] if project_id in report.partial else ""
+    return Entry("assign", uid or new_uid(), members, new_unit=not uid, evidence="manual", gazette_date=gazette_date)

@@ -1,11 +1,11 @@
 # orphan-case-anchoring Specification
 
 ## Purpose
-Anchors orphan case_ids (case_ids in `links.taipei` that have no anchor record — whether guard-rejected cases carrying a known case_name, or accepted-but-unanchored cases identified by stage attribution) as ghost nodes in the history graph when their identity with the project anchor is established (landcore similarity ≥ 0.7, or milestone-source attribution), so their milestone dates appear in the correct chronological context instead of being silently dropped.
+Anchors orphan case_ids (case_ids in `links.taipei` that have no anchor record — whether guard-rejected cases carrying a known case_name, or accepted-but-unanchored cases identified by stage attribution) as ghost nodes in the history graph when their identity with the project anchor is established (the unit rule of the view-page gate accepts the case's name, or milestone-source attribution when no store holds a name), so their milestone dates appear in the correct chronological context instead of being silently dropped.
 ## Requirements
 ### Requirement: Ghost node for landcore-similar orphan case_ids
 
-The pipeline SHALL examine each case_id in `links.taipei` that has no corresponding anchor record in the project's nodes. For each such orphan, it SHALL compute the landcore similarity between the orphan's case_name and the project's anchor record. If similarity ≥ 0.7, the pipeline SHALL create a ghost node in the project's graph with `orphan: true`, the orphan's case_id, its milestones, and provenance from `links.milestones_source` or `links.search_rejected`.
+The pipeline SHALL examine each case_id in `links.taipei` that has no corresponding anchor record in the project's nodes. For each such orphan, it SHALL decide from the orphan's case_name with the unit rule of the view-page gate: the name passes when its landcore similarity to the project is ≥ 0.7, or when it declares the project's own district and section, one of the unit's own parcels, and a count that the unit declared at some approval. If the name passes, the pipeline SHALL create a ghost node in the project's graph with `orphan: true`, the orphan's case_id, its milestones, and provenance from `links.milestones_source` or `links.search_rejected`.
 
 A case recorded in `superseded_by` — the city re-filed it under a new id — SHALL NOT become a ghost node: its undated node showed a process the city has replaced (measured: 10410012, 10806141, 11009142, 11211211 carried an empty-`node_date` node each). The case stays in `links.taipei` (the list is append-only and other readers key on it); only the node is withheld. The successor case carries the live history.
 
@@ -14,7 +14,7 @@ A case recorded in `superseded_by` — the city re-filed it under a new id — S
 - **THEN** the emitted `projects.json` includes a ghost node with `orphan: true`, `case_id: "09907221"`, and its milestone dates (計畫公聽會日期 through 核定日期, 建照核發日期)
 
 #### Scenario: Orphan with low landcore similarity is excluded
-- **WHEN** a project has an orphan case_id whose case_name landcore similarity < 0.7 to the project anchor, and the case_id is NOT portal-verified (absent from `view_verified_case_ids`)
+- **WHEN** a project has an orphan case_id whose case_name landcore similarity < 0.7 to the project anchor, the name does not declare one of the unit's own parcels with a declared count, and the case_id is NOT portal-verified (absent from `view_verified_case_ids`)
 - **THEN** no ghost node is created, and the case_id remains only in `links.taipei` (current behavior)
 
 #### Scenario: A superseded case's undated orphan is withheld
@@ -22,6 +22,16 @@ A case recorded in `superseded_by` — the city re-filed it under a new id — S
 - **THEN** no ghost node is created for 10806141
 - **AND** 10806141 stays in `links.taipei`
 - **AND** the successor 11510017 carries the live history
+
+#### Scenario: A case whose name starts at another parcel of the unit becomes ghost
+- **WHEN** 華中段一小段247 (26筆, own parcels 247, 201-2 and others) holds `09305080`, whose name is "擬訂臺北市萬華區華中段一小段201-2、352地號等26筆土地都市更新事業概要案" (similarity 0.45), and no node anchors it
+- **THEN** the emitted graph includes a ghost node for `09305080` with its own dates
+- **AND** the anchor record carries no flag for it
+
+#### Scenario: An own parcel with a count of another unit is refused and flagged
+- **WHEN** an orphan's name declares one of the unit's own parcels and a count that the unit never declared, and its landcore similarity is < 0.7
+- **THEN** no ghost node is created
+- **AND** the anchor record carries a review flag with the case_id and the name
 
 ### Requirement: Portal-verified orphans bypass the landcore gate
 
@@ -71,7 +81,7 @@ Case_ids listed in `DiscoveryResult.view_verified_case_ids` — extracted from t
 
 When an orphan case_id has no case_name in any store — neither from the parcel search nor from the city's own case header — the pipeline SHALL treat stage-milestone attribution as equivalent proof of unit membership: if `links.milestones_source` attributes at least one milestone label to the orphan's case_id, the pipeline SHALL create the ghost node carrying exactly those attributed labels' dates. A case_id whose dates already anchor onto an existing node SHALL never be ghosted.
 
-Attribution SHALL NOT override a name: an orphan whose name the similarity gate refuses gets no ghost node, whatever dates are credited to it, and the anchor record's review flag names it.
+Attribution SHALL NOT override a name: an orphan whose name the unit rule refuses gets no ghost node, whatever dates are credited to it, and the anchor record's review flag names it.
 
 #### Scenario: Attributed orphan without case_name becomes ghost
 - **WHEN** no store holds a name for case_id 09907221, `links.milestones_source` attributes milestone labels to it, and no node anchors it

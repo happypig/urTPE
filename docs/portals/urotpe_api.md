@@ -1395,8 +1395,9 @@ parcels miss cases: 榮星53, 懷生931, 萬慶6, 敦化363-1 and 民生134-6.
 - **A zone label does not predict a gap.** 吉林508 and 中正446-1 (five zones) return all their cases
   from every parcel.
 
-**Three cases that the payload does not hold.** The titles name these projects, and the ids are in
-neither the payload nor the `result.json` of the two projects:
+**Three cases that the payload did not hold.** The titles name these projects, and at the time of the
+search the ids were in neither the payload nor the `result.json` of the two projects. Commit
+`9500507` added all three later the same day, so the "held" counts above are the counts before it:
 
 | Case | Project | Stage | 案件進度 | Returned by |
 |---|---|---|---|---|
@@ -1404,8 +1405,26 @@ neither the payload nor the `result.json` of the two projects:
 | 11301131 | 懷生段二小段 16 | 變更(第三次) 權利變換 A區 | 已核定 | 44, 45, 45-2 |
 | 09210152 | 萬隆段二小段 463 | 擬訂 事業計畫 B區 | 已完工 | 466, 471, 500 |
 
-The id parcel returns none of the three. This fits a discovery that searched only the id parcel, but
-the cause was not traced.
+The id parcel returns none of the three. ~~This fits a discovery that searched only the id parcel, but
+the cause was not traced.~~ **Traced the same day, by a replay of the code on a copy of the two caches:**
+
+| Route | Why it missed the three cases |
+|---|---|
+| Parcel search | Discovery and the standing refresh ask for the id parcel only. `refresh_project` can ask for every parcel since `0678b29`, but `load_search_keys` (`scripts/refresh_awaiting_caches.py`) passes it only the first. With the full list the replay found all three. |
+| Id-stem walk (F4) | It probes only between the held digits of a stem. 09503209 and 09210152 are one digit past the highest held one, and no 1130113x id was held. |
+| Node resolver | It returns from the name step, because each date already had a case of another zone. It never reaches its own probe or its all-parcel search. |
+| View pages, 168 list | They do not name the three ids. |
+
+- The daily refresh would not have visited these projects even with the full list: no case of theirs
+  awaits an approval. The whole-corpus checkpoint also marks both as finished.
+- **The search guard is too wide for a search over every parcel.** It admits the searched parcel and
+  its stem without a count test. Over the answers of these 17 projects it would admit 09703171 and
+  10002011 (中正446-1) and 09701111 (蘭雅52), which are other applications on part of the land. The
+  unit rule of the §8 gate admits none of them, and it accepts all 13 held cases that the id parcel
+  does not return, the three above included.
+- **The first and the last parcel together return 111 of the 112 own cases** that the parcels in the
+  payload reach, against 99 for the first alone. The exception is 木柵623's 11509003 (664 only).
+- The fix is proposed in the OpenSpec change `refresh-searches-every-parcel`.
 
 **Limits.**
 

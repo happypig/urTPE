@@ -1,0 +1,265 @@
+## MODIFIED Requirements
+
+### Requirement: Search city cases by land parcel via the Taipei JSON API
+
+The system SHALL discover city-platform case_ids by POSTing to the Taipei
+platform's `ashx/Get_updcase_list.ashx` endpoint with the project's 地段小段
+and first parcel, extracting numeric detail ids from each result's `details`
+URL.
+
+The search SHALL ask for **every parcel of the unit**, not only the first one
+the gazette prints. A case the city indexes under a parcel other than the
+unit's first is the same unit's case: the 臨沂段三小段412 case is indexed
+under parcel 414, and the 復興段一小段3 case is indexed under parcels 7, 7-1
+and 20-3. The unit's first parcel SHALL be asked in every run. The other
+parcels (the **additional parcels**) SHALL be asked over successive runs, within
+a stated limit per run, and a unit SHALL NOT be described as fully searched while
+one of them has not been answered.
+
+The limit, the order and the admission rule for additional parcels apply to first
+discovery, to the refresh and to the catch-up command. They do not apply to the node
+resolver's all-parcel step (`official-link-discovery`), which still asks every
+parcel of the node and accepts a case on its name and approval date.
+
+Additional parcels that were never answered SHALL be asked before answered ones,
+in an order that spreads over the unit's parcel list: the last parcel, then the
+middle of the widest gap between parcels already asked. Neighbouring parcels
+usually sit in one zone of a unit and return the same cases (measured 2026-12-23
+on 17 multi-zone units: the first parcel alone returns 99 of their 112 cases, the
+first and the last together return 111).
+
+The search SHALL ask for **both section forms the unit is known under** when
+the gazette's 案名 and 地號 columns disagree. The 案名 says 河堤五小段 and the
+地號 cell says 河堤段五小段; the city indexes the 地號 cell's form. A search
+that returns nothing under the 案名's form SHALL retry the 地號 cell's form
+before the unit is declared unresolved.
+
+The search SHALL ask for **the section form the city uses** when the gazette
+omits the 段 from the 段 name. The gazette prints 吳興一小段 where the city
+indexes 吳興段一小段. A section that already carries its 段 SHALL NOT gain
+another form — the city keeps the 段 the gazette prints (臨沂段三小段), so no
+request is spent on an alternative.
+
+The search SHALL continue to the next form while a form yields **no case that
+survives the name guard**. A body of another unit's cases is not an answer:
+the search for 萬華段一小段 returns five cases of other units, and the unit's
+own case lives under the 地號 cell's form.
+
+The name guard SHALL keep a case whose own name declares **any of the unit's
+own parcels**, not only the searched one, **and whose declared count passes the
+count rule**: the name's `等N筆`, or one of its `原N筆`, SHALL equal the unit's
+count at any approval — a count the unit's caches hold or the count of the
+unit's own land core. The city indexes a case under whichever parcel it lists
+first, and that is not always the unit's first: 臨沂段三小段412's case
+10305021 is indexed under 414 while its name declares 412, and its count
+matches the unit's, so the guard keeps it. A name that declares an own parcel
+and a count the unit never declared SHALL be refused and named in the rejected
+evidence: it is the shape of the 54 pairs the count rule refuses (measured
+2026-11-24, e.g. 正義段三小段418's neighbour 419等9筆 against the unit's 10).
+
+The name guard SHALL keep the two older forms unchanged: a name that declares
+**the searched parcel itself** needs no count test when the searched parcel is the
+unit's first parcel, and the legacy **stem form**
+(a name carrying the pre-subdivision stem) SHALL keep its current behaviour —
+its cross-listings are a separate open decision (F8 option C) and this change
+does not decide them. A parcel-less name SHALL still be admitted only by
+corroboration.
+
+A case returned **only under an additional parcel** SHALL be admitted by the unit
+rule alone: its name's land core matches the unit's at the link threshold, or it
+declares the unit's own section, one of the unit's own parcels and a count that
+passes the count rule. Neither the searched-parcel form nor the stem form SHALL
+admit it, because each additional parcel would widen both (measured 2026-12-23:
+the two forms would admit 3 cases of other applications over 17 units, e.g.
+`09703171` 21地號等25筆 for 中正段一小段446-1; the unit rule admits none). Such a case
+SHALL NOT be admitted when another project holds it, or when the project's own
+view gate rejected it. Admission puts the case in the project's case list; which
+node it binds to stays the resolver's decision.
+
+A case refused under an additional parcel SHALL be named in the run report and kept
+with the project's search record. It SHALL NOT be added to `search_rejected`: that
+list is shown on the project and feeds its review flags, and every additional parcel
+would add the names of neighbouring units to it.
+
+A case declaring a parcel of a DIFFERENT unit SHALL still be dropped.
+
+A case found under a parcel or a section form other than the node's own SHALL
+still be accepted only on the resolver's own name-and-date acceptance test.
+
+When the caller passes no counts, the count rule SHALL fall back to the unit's
+own land-core count alone (the narrower rule, the same fallback the §8 gate
+uses); this state is a named behaviour, not a silent widening.
+
+#### Scenario: Parcel search returns r_progress cases
+- **WHEN** the system searches 玉泉段二小段 with 母號 40
+- **THEN** numeric case_ids are extracted from `r_progress_detail.aspx?case_id=<digits>` detail URLs
+
+#### Scenario: Internal codes are not used as detail ids
+- **WHEN** an entry's `case_id` field is an internal code but its `details` URL carries a numeric id
+- **THEN** the numeric id is used
+
+#### Scenario: Non-progress cases are filtered out
+- **WHEN** an entry's details URL does not point at `r_progress_detail.aspx`
+- **THEN** it is excluded
+
+#### Scenario: A case indexed under another parcel of the same unit is found
+- **WHEN** the unit 臨沂段三小段 declares parcels 412, 412-1, 413, 413-1, 414, 414-1, 415, 415-1, 418, 419, 420 and 421, and the search for 412 returns no case naming 412 while the search for 414 returns case 10305021
+- **THEN** the search over the unit's parcels finds case 10305021
+- **AND** the case is offered to the resolver for acceptance
+
+#### Scenario: A case indexed under the 地號 cell's section is found
+- **WHEN** the 案名 says 河堤五小段 and the 地號 cell says 河堤段五小段, and the search for 河堤五小段 returns nothing while the search for 河堤段五小段 returns case 11005053
+- **THEN** the search over the unit's section forms finds case 11005053
+
+#### Scenario: A case indexed under the section form the city uses is found
+- **WHEN** the 案名 says 吳興一小段 and the city indexes 吳興段一小段, and the search for 吳興一小段 returns nothing while the search for 吳興段一小段 returns case 10611051
+- **THEN** the search finds case 10611051
+
+#### Scenario: A section that already carries its 段 is asked once
+- **WHEN** the section is 臨沂段三小段
+- **THEN** the search asks for 臨沂段三小段 only
+
+#### Scenario: The walk continues past a body the guard empties
+- **WHEN** the search for 萬華段一小段 parcel 519-2 returns five cases whose names declare other parcels, and the search for the 地號 cell's form 萬大段一小段 returns case 10903061
+- **THEN** the search finds case 10903061
+
+#### Scenario: A case naming another of the unit's own parcels is kept
+- **WHEN** the search for 臨沂段三小段 parcel 414 returns case 10305021, whose name declares parcel 412, and 412 is one of the unit's own parcels, and the name's declared count equals a count the unit declared at one of its approvals
+- **THEN** the case is kept
+
+#### Scenario: A case of another unit is still dropped
+- **WHEN** the search for 吳興一小段 parcel 330 returns a case whose name declares 58, and 58 is not one of the unit's parcels
+- **THEN** the case is dropped and named in the rejected evidence
+
+#### Scenario: An own-parcel name with an undeclared count is refused
+- **WHEN** the search for 正義段三小段 parcel 418 returns case 09810291, whose name declares parcel 419 (one of the unit's own parcels) with the count 等九筆 (9), and the unit's counts at every approval are 10
+- **THEN** the case is refused with a reason naming the count, and is recorded in `search_rejected`
+- **AND** the refusal does not depend on which parcel the search asked for
+
+#### Scenario: A count of an earlier approval passes the guard
+- **WHEN** a case's name declares one of the unit's own parcels with a count the unit declared at an earlier approval (a count its cache holds), as 華興段一小段8's case 09708111 does with 13
+- **THEN** the case is kept
+
+#### Scenario: The searched parcel itself needs no count
+- **WHEN** the searched parcel is the unit's first parcel, and a case's name declares it with a count the unit never declared
+- **THEN** the case is kept (the count rule does not widen to the exact form)
+
+#### Scenario: The stem form keeps its behaviour
+- **WHEN** a case's name carries the pre-subdivision stem of the searched parcel (e.g. 大龍段一小段265地號 while the unit is 265-7), with or without a passing count
+- **AND** the searched parcel is the unit's first parcel
+- **THEN** the guard's verdict is the one it gives today, whichever way it falls (the stem form's cross-listings await F8 option C)
+
+#### Scenario: No counts passed falls back to the land-core count
+- **WHEN** the caller passes the unit's parcels without counts and the case name declares an own parcel with a count equal to the unit's land-core count
+- **THEN** the case is kept
+- **AND** when the count differs from the land-core count, the case is refused
+
+#### Scenario: A zone listed only under another parcel is found
+- **WHEN** the unit is 大安區-懷生段二小段-16 with parcels 16, 17-1, 17-5, 44, 45 and 45-2, the search for 16 does not return `09503209` or `11301131`, and the search for 45-2 returns both with names declaring 16地號等6筆
+- **THEN** both cases join the unit
+
+#### Scenario: The last parcel is asked first
+- **WHEN** no additional parcel of a unit with parcels 463, 466, 471, 499 and 500 was ever asked, and a run may ask two
+- **THEN** the run asks 463, then 500, then 471
+
+#### Scenario: Another application on part of the land is refused
+- **WHEN** the search for an additional parcel 21-1 returns `09703171`, whose name declares 21地號等25筆, and the unit never declared 25 parcels
+- **THEN** the case is not admitted, although its name carries the searched parcel's stem
+- **AND** it is named in the run report and in the search record, and `search_rejected` is unchanged
+
+#### Scenario: An additional parcel is asked under the cell's section too
+- **WHEN** the 案名 and the 地號 cell name different sections, and the search for an additional parcel under the 案名's section returns only cases the unit rule refuses
+- **THEN** the same parcel is asked under the 地號 cell's section before it is recorded as answered
+
+#### Scenario: The resolver still asks every parcel
+- **WHEN** a node is unresolved after its first three steps and its unit has 12 parcels
+- **THEN** the resolver's all-parcel step may ask all 12, whatever the limit for additional parcels is
+
+#### Scenario: A case another project holds is not taken
+- **WHEN** the search for an additional parcel returns a case that passes the unit rule and another project holds it
+- **THEN** the case is not added to this unit
+- **AND** the report names the case and the project that holds it
+
+## ADDED Requirements
+
+### Requirement: The parcels already searched are recorded per project
+
+The system SHALL record, for each project, which additional parcels the city
+platform answered and on which date, keyed by section and parcel. A parcel that
+returned no case SHALL be recorded as answered. A search that failed SHALL NOT be
+recorded, so a later run asks again. An answer that is not a case list, such as a
+block page or an error page, SHALL count as a failed search and never as an empty one. The record SHALL be kept apart from the
+project's cached cases: a search that adds no case SHALL leave the cached cases'
+last-write time unchanged, because that time is how a run reports caches that
+predate the gazette and how the status page reports cache age. A project with no
+record SHALL be treated as one whose additional parcels were never asked. A
+missing or unreadable record SHALL cost repeated searches only, never a case.
+
+#### Scenario: The next run continues where the last one stopped
+- **WHEN** one run answered parcels 500 and 471 of a unit with parcels 463, 466, 471, 499 and 500, and a second run may ask two more
+- **THEN** the second run asks 463, 466 and 499
+
+#### Scenario: A failed search is asked again
+- **WHEN** the search for an additional parcel times out
+- **THEN** the parcel is not recorded, and a later run asks for it again
+
+#### Scenario: An empty answer is an answer
+- **WHEN** the platform answers a parcel search with no case
+- **THEN** the parcel is recorded as answered on that date
+
+#### Scenario: A block page is not an empty answer
+- **WHEN** the platform answers a search for an additional parcel with a page that is not a case list
+- **THEN** the search counts as failed, the parcel is not recorded, and a later run asks for it again
+
+#### Scenario: A search that finds nothing does not make a cache look fresh
+- **WHEN** a run searches additional parcels of a project last written before the gazette's date, and no case joins
+- **THEN** the project is still counted among the caches that predate the gazette
+
+#### Scenario: A project's parcels change
+- **WHEN** a new approval adds a parcel to a unit whose other parcels were all answered
+- **THEN** the new parcel is the first additional parcel the next run asks for
+
+### Requirement: A command searches the parcels no refresh reaches
+
+The system SHALL offer a command that searches additional parcels for every
+project in the payload, whether or not one of its cases awaits an approval. It
+SHALL run as a dry run unless told to apply: the dry run SHALL issue no request,
+write no file, and report how many projects and parcels were never answered.
+
+When applied, it SHALL work in rounds: one never-answered parcel for each project,
+then a second one, so a run that stops early has covered many projects. It SHALL stop
+at a stated number of searches or after a stated time, SHALL wait between requests,
+and SHALL stop after 3 failed searches. It SHALL hold the single-writer lock and write nothing when
+another run holds it. It SHALL copy a project's cached cases to a dated backup
+before it changes them. It SHALL add a case by the rule for additional parcels, append-only, with its
+name, schedule, header, milestones, implementation and rewards, and it SHALL NOT
+re-read, remove or re-decide a case the project already holds. It SHALL NOT emit or
+commit the dataset; it SHALL name the rebuild command when it added a case.
+
+#### Scenario: The dry run is offline
+- **WHEN** the command runs without being told to apply
+- **THEN** it reports the projects and parcels never answered, issues no request and writes no file
+
+#### Scenario: A round covers every project before any project gets a second parcel
+- **WHEN** 600 projects have an unanswered additional parcel and the limit is 600 searches
+- **THEN** each of the 600 projects is searched once
+
+#### Scenario: A resolved project that no refresh selects is reached
+- **WHEN** every cached case of 文山區-萬隆段二小段-463 is approved, and `09210152` is listed only under 466, 471 and 500
+- **THEN** the command's first round asks for 500 and adds `09210152`
+
+#### Scenario: A stalling platform ends the run
+- **WHEN** a third search fails in one run
+- **THEN** the command issues no further search, keeps what it already found and recorded, and reports that it stopped early
+
+#### Scenario: A held case is left alone
+- **WHEN** the command adds a case to a project
+- **THEN** every case the project already held keeps its place, dates and status
+
+#### Scenario: A second run repeats nothing
+- **WHEN** every additional parcel of every project has been answered and the command is applied again
+- **THEN** it issues no request
+
+#### Scenario: The lock is held
+- **WHEN** another run holds the single-writer lock
+- **THEN** the command exits with the lock code and writes nothing

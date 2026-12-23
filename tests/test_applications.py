@@ -130,3 +130,44 @@ def test_a_changed_name_is_a_lost_application():
 
 def test_the_approval_report_ignores_applications():
     assert I.compare([], I.replay([assign(U, of("11409051", "411"))])).lost == []
+
+
+# ── meeting labels (openspec change meeting-label-rows, board item O3) ───────
+
+LABELS = {"11011301": "516次審議會", "11011021": "511次審議會", "11010261": "第522次審議會"}
+
+
+def test_the_three_labels_are_marked_and_kept():
+    marked = {a.case_id: a.case_name for a in A.applications(ROWS) if a.meeting_label}
+    assert marked == LABELS
+
+
+@pytest.mark.parametrize("name, label", [
+    ("第 ５２２ 次審議會", True), ("次審議會", False), ("", False),
+    ("擬訂臺北市萬華區崇仁新村土地都市更新事業計畫及權利變換計畫案", False),
+    ("公館地區都市更新案", False),
+    ("擬訂臺北市大安區懷生段二小段16地號等6筆土地都市更新事業計畫案(第522次審議會)", False)])
+def test_only_a_whole_name_is_a_label(name, label):
+    assert I.is_meeting_label(name) is label
+
+
+def test_every_application_is_in_exactly_one_group():
+    apps = A.applications(ROWS)
+    parts = A.part(apps)
+    groups = [parts.with_land, parts.for_a_person, parts.meeting_labels]
+    assert sorted(a.application_id for g in groups for a in g) == sorted(a.application_id for a in apps)
+    assert {a.case_id for a in parts.meeting_labels} == set(LABELS)
+    assert all("地號" not in a.case_name or "(原" in a.case_name for a in parts.for_a_person)
+    # both sides of a conflict are applications
+    assert Counter(a.case_id for a in parts.with_land if a.conflict) == {i: 2 for i in CONFLICTS}
+
+
+def test_the_summary_says_what_it_leaves_out():
+    assert A.part(A.applications(ROWS)).summary() == (
+        "18 applications, 8 of them name no land core and wait for a person; 3 meeting labels are left out")
+
+
+def test_the_ledger_refuses_a_meeting_label():
+    app = of("11010261", "審議會")
+    with pytest.raises(I.IdentityError, match="meeting"):
+        I.replay([assign(U, app)])

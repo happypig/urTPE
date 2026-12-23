@@ -102,6 +102,9 @@ ever lists district rows verbatim.
 **Recommendation: exclude meeting-label records from pending-project counts.** They need
 separate review before any identity assignment.
 
+**Built 2026-12-23** as the OpenSpec change `meeting-label-rows` (state: see the status register). The identity ledger
+refuses a label as a member. If the city gives the row a case name, that is a new application (O2).
+
 ### O4 — the Viewer graph assumes `recno`; district pages have none
 
 **The question.** Can `viewer/app.js` render district rows without changes?

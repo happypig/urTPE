@@ -16,7 +16,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import NamedTuple
 
-from urtpe import identity
+from urtpe import identity, links
 
 
 class DistrictRow(NamedTuple):
@@ -46,6 +46,10 @@ class Application:
     def member(self) -> identity.Member:
         """Its name in the identity ledger."""
         return identity.application(self.case_id, self.case_name)
+
+    @property
+    def meeting_label(self) -> bool:
+        return identity.is_meeting_label(self.case_name)
 
 
 def application_id(member: identity.Member) -> str:
@@ -78,6 +82,27 @@ def applications(rows, projects=()) -> list[Application]:
         out.append(Application(aid, member[1], name, tuple(found), others,
                                tuple(sorted(held[member[2]] - {member[1]})) if others else ()))
     return out
+
+
+@dataclass(frozen=True)
+class Parts:
+    """The applications of a reading, each in one group. Only the first two are applications of a
+    project; a count that a reader sees must not hold the third (meeting-label-rows, O3)."""
+
+    with_land: tuple[Application, ...]
+    for_a_person: tuple[Application, ...]
+    meeting_labels: tuple[Application, ...]
+
+    def summary(self) -> str:
+        return (f"{len(self.with_land) + len(self.for_a_person)} applications, {len(self.for_a_person)} of them "
+                f"name no land core and wait for a person; {len(self.meeting_labels)} meeting labels are left out")
+
+
+def part(apps) -> Parts:
+    groups: tuple[list, list, list] = ([], [], [])
+    for a in apps:
+        groups[2 if a.meeting_label else 0 if links.extract_landcore_from_case_name(a.case_name) else 1].append(a)
+    return Parts(*map(tuple, groups))
 
 
 def lost(apps, state: identity.State) -> list[tuple[identity.Member, str, tuple[str, ...]]]:

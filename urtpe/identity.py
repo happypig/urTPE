@@ -141,6 +141,8 @@ def _problem(e: Entry) -> str:
         if m[0] == "application" and not (re.fullmatch(r"\d{8}", str(m[1])) and m[2]
                                           and m == application(m[1], m[2])):
             return f"not an eight-digit case id and a case name without spaces: {m[1:]!r}"
+        if m[0] == "application" and is_meeting_label(m[2]):
+            return f"{m[2]} is a meeting and not a case"
     return ""
 
 
@@ -236,6 +238,14 @@ def application(case_id: str, case_name: str) -> Member:
     """The name of an application in the ledger (application-identity, O2). Neither part is a key
     alone: four ids are printed for two cases each, and 316 names are filed under two or more ids."""
     return ("application", str(case_id).zfill(8), normal_name(case_name))
+
+
+def is_meeting_label(case_name: str) -> bool:
+    """Is the whole name the number of a council meeting (516次審議會, 第522次審議會)?
+
+    Three rows of 大安區 print one where the case name belongs (meeting-label-rows, O3). "No land core"
+    is not the rule: it would also hide nine real cases, 崇仁新村 among them."""
+    return bool(re.fullmatch(r"第?\d+次審議會", normal_name(case_name)))
 
 
 # ── the emitted projects ─────────────────────────────────────────────────────

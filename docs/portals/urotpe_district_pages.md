@@ -310,6 +310,11 @@ had no applicant, location or application date in the district rows.
 A meeting label is not an ordinary case name. Keep these rows out of project counts unless
 other evidence resolves their identity.
 
+**Measured again 2026-12-23.** The three rows are still there, and no other row names a meeting. 12 of the 3,670 names hold
+no land core: these three and nine real cases (崇仁新村 among them). So the rule reads the whole name and not the missing
+land core. `urtpe/applications.py` marks the labels and parts a reading: 3,667 applications, nine of them for a person,
+and three labels left out (OpenSpec change `meeting-label-rows`).
+
 ---
 
 ## 6. Header verification and open issues

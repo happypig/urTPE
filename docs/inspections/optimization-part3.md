@@ -352,6 +352,8 @@ there. The note now reads "653 個家族是復原列自行成立的" (page read 
 payload has no recovered rows. The defect stays in the code, now at
 `scripts/release_diff_report.py:670-683`, and shows again with the next recovered row.*
 
+*Fixed 2026-12-23 (`gap-note-one-key`): see the status register.*
+
 **A defect in the report, found while reading the step above.** The gap note on
 `docs/release-diff.html` says "652 個家族是復原列自行成立的". The right number is 2. The
 code (`scripts/release_diff_report.py:656-668`) builds the PDF-side key from the 案名's land

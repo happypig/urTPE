@@ -167,6 +167,52 @@ Two limits. The unit's land core came from the project id, not from the cache. T
 own-parcel rule is the one whose width Batch F measured (F7, M-series below): it can admit
 a neighbour. The ambiguous row `11511010` shows it.
 
+**Re-measured 2026-12-24** (12 requests to the district pages, 3,670 rows, payload at `405f42f`, read-only).
+The applications under review are the rows with one of the eleven phrases of
+`docs/portals/urotpe_district_pages.md` §5, without the three meeting labels: 621.
+
+*The parcel number.* The user pointed out that 文德232 (232, 232-14, 232-15, 232-16) and 文德231-3 (231-3, 231-4,
+231-6, 232-4) share no parcel. `11511010` fitted both because the own-parcel rule also reads 232-4 as 232, the
+number before the hyphen. Three rules were compared:
+
+| Rule | Approvals that fit two projects (of 1,457) | Remark |
+|---|---:|---|
+| the `gate` policy | 12 | |
+| full parcel numbers only | **5** | 福和10-1 with 福和165 (3) and 萬隆519 with 萬隆623 (2): both units own the same full parcel |
+| a land-core match wins | 0 | puts 編號 983 and 423 on 萬隆519, while 萬隆623 holds them |
+
+The short number gave false matches only. In the district rows it added a wrong neighbour to 12 cases (文德232: 5,
+南港531: 6, 寶清57: 1). With full numbers all 12 fit one project, and no approval or city case loses its only fit.
+Of the 1,457 approvals, those that `identity.draft` leaves for a person fall from 35 to 28.
+
+With full parcel numbers, the 621 applications are:
+
+| Kind | Fits one project, held | Fits one, not held | Fits none, not held | Fits none, held by its id |
+|---|---:|---:|---:|---:|
+| 變更 | 99 | 4 (`11505026`, `11509011`, `11509014`, `11509015`) | 0 | 0 |
+| 擬訂 | 26 | 4 (`10405281`, `11310201`–`11310203`) | 486 | 2 (`11501007`, the 信義 row of `11510016`) |
+
+None fits two. `11510012` fits no project: the match with 雅祥6 in the table above was a count (21筆) read as a
+parcel (fixed in `40c555b`). Five of the nine amendments are now held under their printed id: `10405044`,
+`11508005`, `11509024`, `11511007` and `11511010`.
+
+*The applicant.* The user asked to compare the applicant for units that have no approval. The district table prints
+it (實施者), and 6 of the 486 new applications have none.
+
+| Question | Result |
+|---|---|
+| Does it change between two filings before the first approval? | in 121 of 925 steps (13%), spelling variants included |
+| Does it change between two approvals? | in 88 of 776 steps (11%) |
+| Two held cases of one section, different land cores, the same applicant: the same project? | in 21 of 287 pairs (7%) |
+| The nine amendments: is it the implementer of the unit's latest approval? | yes in 8; `11508005` prints none |
+
+So the applicant cannot replace the parcels. 聖得福 has three applications under review in 文德段二小段 (521, 546-6 and
+570). 雙連段一小段3地號等44筆 went from 大陸建設 to 皇翔建設. But it finds what the parcels miss: 青年段一小段136 was rejected,
+and the same applicant filed 136-3 for the same place.
+
+The 1,545 applications that fit no project and that no project holds form 1,071 groups by land core; 472 groups have
+a case under review. No group has two applicants under review at the same time.
+
 **Proposed form.** Add one named policy to `membership_verdict` for "application to unit".
 Add a golden table over the nine amendments and the one new application. Pair an
 amendment with its base unit by:
@@ -178,6 +224,19 @@ amendment with its base unit by:
 
 Do not use `case_id` equality. A基地 and B基地 stay separate applications inside one unit's
 pending history.
+
+*Corrected 2026-12-24: the form of the policy, after the two points above. O-D2 does not change.*
+
+1. Against a project: the same district and section, and the land core or a **full** parcel number (with the count
+   rule). If only the number before the hyphen fits, a person decides. Two units, or a conflicting id, go to a
+   person. The applicant is shown as evidence and never decides.
+2. Between applications without a project: the land core makes one pending unit, also when the applicant changed
+   (the change is marked).
+3. A different land core, the same section and applicant, an earlier group whose cases all ended, and a later filing
+   under review: "possible same unit", for a person (25 pairs on 2026-12-24). The rule never joins them.
+4. Two applications under review with different land cores are two units. A blank applicant is no evidence.
+5. `search_guard`, `gate`, `offer` and `node_tier3` do not change. `identity.draft` uses the new policy for its
+   doubt check, with a delta to `renewal-unit-identity`.
 
 **Recommendation: match by land-core evidence, through the one membership function.** Wait
 for D11 and M4: if S5 moves onto the gate rule, this policy moves with it.
@@ -208,6 +267,11 @@ district pages must not write the emitted dataset.
 **Recommendation: keep a separate pending dataset.** Merge only after the identity ledger
 and the membership rule have run on known approvals. Refresh it at the pace of A6.
 *Corrected 2026-12-23: at its own cadence (O-D6, ratified 2026-11-22). O6 does not wait for A6, which is parked.*
+*Corrected 2026-12-24: "keyed by `project_uid`" holds only for an application that fits a project in the identity
+ledger. The 486 new applications have no uid. They are keyed by `application_id` and grouped into pending units by the
+O5 rule, and a group number is not an identity. The dataset keeps all applications, with a mark for those under
+review, because O8 must show the ended ones too. The district table gives no application date: the field stays empty
+with a flag, and O6 makes no header request.*
 
 ### O7 — gen-2 proof population: the nine matched units
 
@@ -231,6 +295,11 @@ units, plus one conflicting id on a ninth unit. Each unit exists in the Viewer.
 These units cover the amendment shapes and the one conflict whose second id is not
 established. The other three conflict rows (大同 393, 大同 圓環184, 中正 臨沂357) and the
 信義 row have no Viewer unit. They are new applications.
+
+*Corrected 2026-12-24: `11511010` is not ambiguous with full parcel numbers (O5), so the rule decides the approvals of
+all nine units. For a person: the four conflicting ids (`11509011`, `11509014`, `11509015`, `11510016`) and `11505026`,
+whose exact name also stands under `11510009`. `identity_ledger.py draft` cannot limit a rule-made draft to named units
+yet.*
 
 **Recommendation: prove gen-2 on these nine units first.** Add units only by user decision
 after each match is checked.

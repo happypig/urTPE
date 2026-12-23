@@ -3349,10 +3349,10 @@ def select_best_payload(payloads: dict[str, dict],
     Returns (case_id, payload, review_flags). Empty/absent payloads are ignored;
     conflicting values across multiple carriers surface review flags.
 
-    ``excluded`` names the cases that must not be ranked — the cases recorded
-    as 無 (D13). Their payload is a stale copy: the city moved the case to a new
-    id and emptied the old one, so the copy holds values the live case no
-    longer has. The exclusion applies even when the excluded payload is larger
+    ``excluded`` names the cases that must not be ranked (:func:`cases_not_for_card`).
+    A case recorded as 無 (D13) is one: its payload is a stale copy, because the city
+    moved the case to a new id and emptied the old one, so the copy holds values the
+    live case no longer has. The exclusion applies even when the excluded payload is larger
     than the live one (雅祥227: 26 keys vs 1) — a near-empty live payload is
     the live answer, and the refresh report names the shrink.
     """
@@ -3364,22 +3364,35 @@ def select_best_payload(payloads: dict[str, dict],
     best_cid = max(candidates, key=lambda cid: len(candidates[cid]))
     flags: list[str] = []
     # the conflict flags name EVERY carrier, including an excluded one: the
-    # disagreement is real and reporting it is the honest reading.
-    others = [cid for cid in candidates if cid != best_cid]
-    excluded_ids = [cid for cid in (payloads or {})
-                    if cid in skip and payloads[cid]]
+    # disagreement is real and reporting it is the honest reading. They follow the
+    # order of the payloads, so a case that is excluded later moves no other flag.
+    others = [cid for cid, p in payloads.items() if p and cid != best_cid]
     for key, val in candidates[best_cid].items():
         for other in others:
-            if key in candidates[other] and candidates[other][key] != val:
-                flags.append(
-                    f"payload {key} conflicts across cases: {best_cid}={val} vs {other}={candidates[other][key]}"
-                )
-        for other in excluded_ids:
             if key in payloads[other] and payloads[other][key] != val:
                 flags.append(
                     f"payload {key} conflicts across cases: {best_cid}={val} vs {other}={payloads[other][key]}"
                 )
     return best_cid, candidates[best_cid], flags
+
+
+def cases_not_for_card(payloads: dict, schedules: dict | None) -> set[str]:
+    """The cases that must not supply a project card (implementation or rewards). Pure.
+
+    - 無 (D13): always; its payload is a stale copy.
+    - Not approved — 審查中 or a terminal status: only when another case has a payload of
+      this kind (approved-case-supplies-card, the user's choice of 2026-12-23). The city
+      fills in an application early, and the pick by number of fields then replaced
+      文德232's approved F 4,965.93 with 1,104.19 of an application under review.
+
+    A case without a status keeps its place beside the approved ones: many are old
+    approved cases whose status the search did not return. Any payload counts as figures,
+    one field included, as a near-empty live payload does against a 無 case."""
+    schedules = schedules or {}
+    wu = {cid for cid, s in schedules.items() if s == "無"}
+    held = {cid for cid, p in (payloads or {}).items() if p and cid not in wu}
+    unapproved = {cid for cid in held if schedules.get(cid) in _UNAPPROVED_SCHEDULES}
+    return wu | (unapproved if held - unapproved else set())
 
 
 # dates-follow-plan-case (C8a, user rule 2026-11-04): the city keeps 建照
@@ -3545,6 +3558,7 @@ def schedule_from_top(top_row: dict) -> str:
 # 已撤銷 (revoke-dead-schedule, 2026-11-10): approved, then withdrawn by the
 # government — 業經本府撤銷核准; 7 corpus cases.
 TERMINAL_SCHEDULES = ("自行撤回", "已駁回", "已失效", "已撤銷")
+_UNAPPROVED_SCHEDULES = ("審查中", *TERMINAL_SCHEDULES)
 # The city's search list writes an approved case as 已核准 or 已核定 (cache,
 # 2026-11-02: 739 / 14); stages after approval are more specific than either.
 _APPROVED_FAMILY = ("已核准", "已核定")
@@ -5195,16 +5209,15 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
         # attachment with case provenance (design D2/D5). Date fields surface as
         # milestones; the rest goes into the emitted objects.
         impl_all = getattr(disc, "implementation", None) or {}
-        # D13: a case recorded as 無 carries a stale payload copy (the city
-        # moved the case to a new id and emptied the old one), so it is
-        # excluded from both selection layers — the key-count pick and the
-        # plan-case date collection.
-        wu_excluded = {cid for cid, s in (getattr(disc, "case_schedules", None) or {}).items()
-                       if s == "無"}
-        impl_cid, impl_payload, impl_flags = select_best_payload(impl_all, excluded=wu_excluded)
+        # D13 and approved-case-supplies-card: the cases that must not supply
+        # this card are out of both selection layers — the key-count pick and
+        # the plan-case date collection. Each card has its own set.
+        schedules = getattr(disc, "case_schedules", None) or {}
+        impl_excluded = cases_not_for_card(impl_all, schedules)
+        impl_cid, impl_payload, impl_flags = select_best_payload(impl_all, excluded=impl_excluded)
         # dates-follow-plan-case (C8a): the date fields follow the 擬訂 plan
         # case (per area), the statistics keep the D5 one-payload rule.
-        impl_dates, impl_date_source, _stats_cid, impl_date_flags =             pick_implementation_payload(impl_all, getattr(disc, "candidate_names", None) or {}, excluded=wu_excluded)
+        impl_dates, impl_date_source, _stats_cid, impl_date_flags =             pick_implementation_payload(impl_all, getattr(disc, "candidate_names", None) or {}, excluded=impl_excluded)
 
         if impl_payload:
             impl_out = dict(impl_payload)
@@ -5221,8 +5234,9 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
             for label, date in impl_dates.items():
                 project.links["milestones_taipei"][label] = date
                 project.links.setdefault("milestones_source", {})[label] = impl_date_source[label]
+        rew_all = getattr(disc, "rewards", None) or {}
         rew_cid, rew_payload, rew_flags = select_best_payload(
-            getattr(disc, "rewards", None) or {}, excluded=wu_excluded)
+            rew_all, excluded=cases_not_for_card(rew_all, schedules))
         if rew_payload:
             rew_out = dict(rew_payload)
             rew_out["case_id"] = rew_cid

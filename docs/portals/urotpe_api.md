@@ -1485,8 +1485,10 @@ The first kind is what the first-parcel search misses:
   earlier applications on another division of the land. They were not examined one by one.
 - In three projects (振興166-2, 雙連689, 金華455-3) the case under the old first parcel joined the list, but the orphan
   rule compares the whole land core and refuses to draw it (0.35 against 0.70). The record carries a review flag.
-- 文德段二小段 232: the rewards card now reads the new application 11511010 (F 1,104.19) and not the approved
-  10311011 (F 4,965.93), because `select_best_payload` takes the payload with the most fields.
+- 文德段二小段 232: the rewards card then read the new application 11511010 (F 1,104.19) and not the approved
+  10311011 (F 4,965.93), because `select_best_payload` takes the payload with the most fields. *Corrected the same
+  day (`approved-case-supplies-card`): a case that is under review, withdrawn, rejected, lapsed or revoked supplies
+  a card only when no other case has figures. 21 rewards cards and 19 implementation cards changed.*
 
 **Speed.** 4.3 s per search in the first run and 3.0 s in the second, with a pause of 1 s before each request.
 A round of 600 needs 30 to 45 minutes.

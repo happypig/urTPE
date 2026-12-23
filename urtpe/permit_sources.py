@@ -110,7 +110,31 @@ def build_permit_index(records: list[PermitRecord]) -> dict:
     return index
 
 
-def match_project_permits(index: dict, project_parcels: list[tuple[str, str, str]]) -> list[PermitRecord]:
+def _licence_year(permit: PermitRecord) -> int | None:
+    """The western year of the 建字 licence (`105建字第0056號` -> 2016), or None."""
+    m = re.match(r"(\d{2,3})建字", (permit.orig_permit or "").translate(_FULLWIDTH))
+    return int(m.group(1)) + 1911 if m else None
+
+
+def licensed_after_approval(permit: PermitRecord, first_approval: str, building_since: str = "") -> bool:
+    """Can the permit be of the building that the project's approval allowed (permit-after-approval)?
+
+    The plan is approved, then the building is licensed, then it gets its use permit. A permit older
+    than the approval, or with a licence older than the approval or than the project's own
+    construction, is of a building that stood there before (康寧430-48: permit of 2005, approved in
+    2018) or of a neighbour. The licence states its year only, so years are compared. The record's
+    開工日期 is not read: 華興286's says 2012 under a licence of 2016.
+
+    ``first_approval`` and ``building_since`` are ISO dates; "" sets no limit.
+    """
+    if permit.date < first_approval:
+        return False
+    year = _licence_year(permit)
+    return year is None or all(year >= int(d[:4]) for d in (first_approval, building_since) if d)
+
+
+def match_project_permits(index: dict, project_parcels: list[tuple[str, str, str]], *,
+                          first_approval: str = "", building_since: str = "") -> list[PermitRecord]:
     """The 建字-origin permit(s) whose parcels overlap the project's list most.
 
     A 雜字 permit is a 雜項 or a second building, never the building's 使照
@@ -118,12 +142,15 @@ def match_project_permits(index: dict, project_parcels: list[tuple[str, str, str
     issues one permit per area — 懷生931 東區/西區). No overlap → no witness:
     the permit's absence is never repaired by inference (榮星306, 德惠573 —
     the permit sits on parcels the gazette lists under another number).
+
+    Only permits that :func:`licensed_after_approval` accepts are counted: tested on the
+    winner alone, an old building on more parcels would hide the project's own (辛亥518).
     """
     counts: dict[str, int] = {}
     seen_parcels: dict[str, set] = {}
     for key in project_parcels:
         for r in index.get(key, ()):  # only 建字-origin permits witness
-            if not r.is_jianzi:
+            if not r.is_jianzi or not licensed_after_approval(r, first_approval, building_since):
                 continue
             counts[r.permit_no] = counts.get(r.permit_no, 0) + 1
             seen_parcels.setdefault(r.permit_no, set()).add(key)
@@ -221,6 +248,23 @@ def load_permit_index(archive_root: str | Path) -> dict | None:
     return build_permit_index(records)
 
 
+def portal_date_iso(v: str) -> str:
+    """A portal's date (slash-western, ROC dots or ISO) as ISO; any other text as it is."""
+    text = (v or "").strip()
+    m = re.fullmatch(r"(\d{4})/(\d{1,2})/(\d{1,2})", text)
+    if m:
+        return f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
+    # the national page's ROC dots (102.11.12) — the same branch as the
+    # viewer's fmtDate; the out-of-range guard (橋北574-1's 291) keeps
+    # the raw text, which never matches a permit date
+    m = re.fullmatch(r"(\d{2,3})\.(\d{1,2})\.(\d{1,2})", text)
+    if m:
+        y = int(m.group(1))
+        if y <= 115:
+            return f"{y + 1911}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
+    return text
+
+
 def permit_review_flags(city: str, national: str, permits: list) -> list[str]:
     """The 使照 disagreement flags (design D4). The permit is a witness, never
     a repair: both portal values stay, the flag names the value the permit
@@ -233,22 +277,7 @@ def permit_review_flags(city: str, national: str, permits: list) -> list[str]:
       no permit                   → 使照兩源不一致(城市X/國Y/無執照佐證)
     - one date or agreement: no flag (nothing to disagree with).
     """
-    def _norm(v: str) -> str:
-        text = (v or "").strip()
-        m = re.fullmatch(r"(\d{4})/(\d{1,2})/(\d{1,2})", text)
-        if m:
-            return f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
-        # the national page's ROC dots (102.11.12) — the same branch as the
-        # viewer's fmtDate; the out-of-range guard (橋北574-1's 291) keeps
-        # the raw text, which never matches a permit date
-        m = re.fullmatch(r"(\d{2,3})\.(\d{1,2})\.(\d{1,2})", text)
-        if m:
-            y = int(m.group(1))
-            if y <= 115:
-                return f"{y + 1911}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
-        return text
-
-    c, n = _norm(city), _norm(national)
+    c, n = portal_date_iso(city), portal_date_iso(national)
     if not c or not n or c == n:
         return []
     for p in permits or []:

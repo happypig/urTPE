@@ -705,8 +705,10 @@ third source for the 使照 date, beside the city platform and the national
 page. The system SHALL download both datasets into the archive root keyed by
 SHA-256, parse each record's 執照號碼, 發照日期 (ROC `YYYMMDD`), 原核發執照,
 開工日期 and 地段號 (`臺北市{區}{段}{號}`), index by (district, section,
-parcel-mono), and attach per project the 建字-origin permit(s) whose parcel set
-overlaps the project's parcel list most. A download failure SHALL be reported
+full parcel number: 母號, and `-子號` when the 子號 is not zero), and attach per project the 建字-origin permit(s) whose parcel set
+overlaps the project's parcel list most. Parcels SHALL be compared by their full
+numbers: a parcel of the same 母號 and another 子號 is another parcel, and SHALL
+NOT count as an overlap. A download failure SHALL be reported
 and SHALL NOT abort discovery: the pipeline emits without the permit witness.
 The permit SHALL NOT replace either portal's 使照 date — it is a witness; the
 disagreement flag names it.
@@ -791,6 +793,18 @@ candidate list, so an arbitrary permit is never shown as the project's own.
   the city's 使照 date, but the city's 開工 date matches none of them
 - **THEN** the project carries no `links.permit`
 - **AND** the candidate list names that permit among the candidates
+
+#### Scenario: The permit lies on another 子號 of the same 母號
+- **WHEN** a project holds 雙連段二小段 233-2 and 233-20, and the only permit on 母號 233 states 0233-0000 (雙連208, 110使字第0179號)
+- **THEN** the permit does not match and the project carries no `links.permit`
+
+#### Scenario: The neighbour's permit shares more 母號 than the project's own
+- **WHEN** a project holds 南港段一小段 384, 523 to 526 and their named 子號, one permit states 0384-0000, and a later one states 0525-0003, 0526-0002, 0526-0004 and 0527-0000 (南港384)
+- **THEN** `links.permit` names the permit on 0384-0000
+
+#### Scenario: A 子號 of zero is the 母號 itself
+- **WHEN** the gazette prints parcel 384 and the permit states 0384-0000
+- **THEN** they are the same parcel
 
 ### Requirement: The city-platform badge and the unplaced-node flag agree
 

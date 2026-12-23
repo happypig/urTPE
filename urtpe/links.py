@@ -22,6 +22,7 @@ from urtpe.models import CleanRecord, Project
 from urtpe.permit_sources import (
     build_permit_index,
     match_project_permits,
+    portal_date_iso,
     parse_permit_xml,
     permit_review_flags,
     select_permit_witness,
@@ -5564,7 +5565,10 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
                         project_parcels.append(key)
             if project_parcels:
                 try:
-                    permits = match_project_permits(permit_index, project_parcels)
+                    permits = match_project_permits(
+                        permit_index, project_parcels,
+                        first_approval=min((m.iso_date for m in project.members if m.iso_date), default=""),
+                        building_since=_city_building_since(project.links))
                 except Exception:
                     permits = []
                 if permits:
@@ -5598,6 +5602,12 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
                 mn = project.links.get("milestones_national") or {}
                 flags = permit_review_flags(
                     mt.get("使照核發日期", ""), mn.get("使用核發日期", ""), permits)
+                # derived again at each emission: --from-js carries the old text, which can name
+                # a permit that is no candidate any more (permit-after-approval)
+                for member in project.members:
+                    if any(f.startswith(_PERMIT_FLAG) and f not in flags for f in member.review_flags):
+                        member.review_flags = [f for f in member.review_flags
+                                               if not f.startswith(_PERMIT_FLAG) or f in flags]
                 if flags:
                     anchor = next(
                         (m for m in project.members
@@ -5609,6 +5619,19 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
     # §6.8: after node anchoring, surface fragment families as merge
     # candidates (review flags on anchor records; no family mutation).
     _flag_fragment_families(projects, detect_fragment_families(projects, discovered))
+
+
+_PERMIT_FLAG = "使照兩源不一致"
+
+
+def _city_building_since(links: dict) -> str:
+    """The earlier of the city's 建照核發日期 and 開工日期, ISO, or "".
+
+    The earlier one, because the city overwrites 建照核發日期 when a licence is changed: 木柵623
+    states 2024 for a building that started in 2022."""
+    merged = (links or {}).get("milestones_taipei") or {}
+    dates = (portal_date_iso(merged.get(k, "")) for k in ("建照核發日期", "開工日期"))
+    return min((d for d in dates if re.fullmatch(r"\d{4}-\d{2}-\d{2}", d)), default="")
 
 
 def _city_construction_start(links: dict) -> str:

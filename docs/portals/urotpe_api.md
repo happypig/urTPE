@@ -1226,3 +1226,137 @@ the default Python User-Agent; a `Mozilla/5.0` header, as in `urtpe/recovery_sou
 - So the two xfail projects drift for two reasons: 華中247 names the first parcel of each of two
   zones (201-2 and 352) while the anchor 247 is inside the first zone; 吳興163-2 names the same
   two parcels in another order. Neither is a renumbering with 原 (M6's risk).
+
+### 10.10 The parcel search for the projects whose id parcel is not in the 案名 (2026-12-23)
+
+**Question.** Does the parcel search (`Get_updcase_list.ashx`) return different cases when it gets
+the parcel of the `project_id` and when it gets the other parcels of the same project?
+
+**Which projects.** The payload of the 2026-12-17 gazette has 681 projects. The first parcel of the
+`project_id` was compared with the first parcel of the project's current 案名. One project differs
+(華中247). Three have no parcel in the 案名 (吳興163-2, 崇仁新村711-3, 實踐641). The older 案名 of
+all 681 projects were not compared.
+
+**Method.** One live POST per parcel, `qitem=qland&sectstr=<地段小段>&monobuf=<母號>&sunobuf=<子號>`.
+For 華中段, 吳興段 and 實踐段 the zero-padded form (`0247` / `0000`) was also sent; it returned the
+same cases.
+
+| Payload project | Parcel searched | Rows | Project cases | 劃定 cases | Does a project-case title name the parcel? |
+|---|---|---|---|---|---|
+| `萬華區-華中段一小段-247地號等26筆` | 247 | 8 | 6 (no 09305082) | 089113, 115110 | no |
+| | 201-2 | 8 | the same 6 | the same 2 | yes |
+| | 352 | 8 | 6 (no 09407301) | the same 2 | yes |
+| `信義區-吳興段二小段-163-2地號等2筆` | 163-2 | 7 | 6 | 091601 | no |
+| | 247 | 7 | the same 6 | 091601 | yes |
+| `萬華區-崇仁新村青年段一小段-711-3地號等2筆` | 青年段一小段 711-3 | 3 | 2 | 089106 | no |
+| | 青年段二小段 18 | 3 | the same 2 | 089106 | no |
+| `文山區-實踐段二小段-641地號等1筆` | 641 | 2 | 1 | 090801 | no |
+
+*華中247, case by case.* The `item` column of each row is in brackets; "base" is `R089113`.
+
+| Case | Stage | 案件進度 | 247 and 201-2 | 352 |
+|---|---|---|---|---|
+| 09305080 | 概要 | 已失效 | yes (base) | yes (base) |
+| 09305081 | 擬訂 A區 | 已核定 | yes (`-01`) | yes (`-01`) |
+| **09305082** | 擬訂 B區 | 已核定 | **no** | yes (`-02`) |
+| **09407301** | 變更 A區 | 已核定 | yes (`-03`) | **no** |
+| 09407302 | 變更 B區 | 已核定 | yes (base) | yes (base) |
+| 09407303 | 變更(第二次) A區 | 已核定 | yes (`-05`) | yes (base) |
+| 09407304 | 變更(第二次) B區 | 已核定 | yes (base) | yes (`-06`) |
+
+- The result agrees with the footprints of §10.9. A search returns the four cases of the base id,
+  plus the cases of each suffix whose polygon holds the parcel. 247 and 201-2 are in the A區
+  polygons, 352 is in the B區 polygons, and `-01` covers both zones.
+- **No single search returns all 7 project cases.** One parcel from each zone is necessary: 352,
+  and 247 or 201-2.
+
+*The other three, case by case.* Every search of a project returned all the cases in its row.
+
+| Project | Project cases (案件進度) |
+|---|---|
+| 吳興163-2 | 09102222 概要 (已核准), 09102220 擬訂 (施工中), 09102221 變更 (施工中), 10103231 變更(第二次) (自行撤回), 10405235 變更(第二次) (施工中), 11510019 變更(第三次) (審查中) |
+| 崇仁新村711-3 | 09112120 擬訂 (已完工), 09112121 變更 (已完工) |
+| 實踐641 | 09009032 擬訂 (完成成果備查) |
+
+**Findings.**
+
+- The payload already holds every project case in these tables, 華中247's seven included.
+- In all four projects the parcel of the `project_id` is not in any project-case title. A check
+  that wants the searched parcel in the title would reject every case that search returns.
+- **`sectstr` must be the section name alone.** `崇仁新村青年段一小段`, the section in our payload,
+  returns an empty body; `青年段一小段` returns the 3 rows. The gazette cell prints the community
+  name before the section name.
+- The two 崇仁新村 nodes hold `parcels: ["711-3"]`. The cell also names 青年段二小段 18, which is in
+  a second section and is not in the list.
+- 實踐641's 劃定 title (090801, 「實踐段二小段641地號等1筆（原國泰攬翠天廈）更新單元」) names the
+  parcel, and it shares 「原國泰攬翠天廈」 with the project case, whose title names only a road.
+- Not checked: whether other projects have a community name in the section, or lose the parcels of
+  a second section.
+
+### 10.11 The parcel search for the eight parcels of 大龍265-7 (2026-12-23)
+
+**Question.** The 擬訂 of `大同區-大龍段一小段-265-7地號等2筆` names 8 parcels (265-7, 265-39, 299-4,
+299-7, 299-17, 299-18, 299-20, 299-21). Does each parcel return the project's cases? Same request as
+§10.10, one POST per parcel, plus 265 (the neighbour project `大龍段一小段-265地號等30筆`).
+
+| Parcel searched | Rows | Cases of 265-7 | Cases of the neighbour 265 | Other rows |
+|---|---|---|---|---|
+| 265-7, 265-39 | 15 each | all 5 | 6 | 11309191, 11411019, 劃定 089306, 109308 |
+| 299-4, 299-7 | 3 each | 09603210, 09603212 | none | 劃定 089306 |
+| 299-17, 299-18, 299-20, 299-21 | 2 each | 09603210, 09603212 | none | none |
+| 265 | 11 | 09603210 only | 6 | 11309191, 11411019, 劃定 089306, 109308 |
+
+| Case of 265-7 | Stage | 案件進度 | 265-7, 265-39 | The six 299 parcels |
+|---|---|---|---|---|
+| 09603210 | 概要 (8筆) | 已核准 | yes | yes |
+| 09603212 | 擬訂 (8筆) | 完成成果備查 | yes | yes |
+| 09603211 | 變更 (2筆, 原8筆) | 完成成果備查 | yes | no |
+| 09603213 | 變更(第二次) (2筆, 原8筆) | 完成成果備查 | yes | no |
+| 09603214 | 變更(第三次) (2筆, 原8筆) | 完成成果備查 | yes | no |
+
+- **A parcel that left the project finds only the stages that held it.** The gazette cell has 8
+  parcels on 2008-01-25 and only 265-7 and 265-39 from the 變更 of 2008-06-12.
+- The `item` column of a project-case row is the case id itself for a 299 search (`09603212`), and
+  an R code for a 265-7 search (`R089306-02`). So the two searches may match in different ways, for
+  example a filed parcel list against a polygon. That is an inference; the city does not say it.
+- A 265-7 search returns 8 cases of other projects: the neighbour's six (10908271–10908274,
+  11411016, 11411017), 11309191 (大同段一小段 396, 自行撤回) and 11411019 (大龍段三小段 40, 審查中).
+  **A returned row is not proof of membership.**
+- The neighbour's six are the over-attached ids that §10.9 records on 265-7. The gazette cells of
+  the neighbour name neither 265-7 nor 265-39. The parcel search is a likely source of the wrong
+  link; the path through the pipeline was not traced.
+
+### 10.12 Projects with more than one zone (2026-12-23)
+
+**Question.** How many projects are split into zones, as 華中247 is (§10.9, §10.10)?
+
+**Rule.** A project counts when the city titles of its own cases carry two or more zone labels
+(`-A區`, `-北區`, `(B基地)`). Source: `links.taipei` and `links.candidate_names` in the payload of the
+2026-12-17 gazette, 681 projects. This is a count of labels in titles, not of footprints.
+
+**Result: 18 projects.**
+
+| Zones | Projects |
+|---|---|
+| 5 (A–E) | 中正段一小段 446-1 |
+| 3 (A, B, C) | 木柵段三小段 623, 萬隆段二小段 463 |
+| 2 (A, B) | 吉林段四小段 508, 南港段二小段 528, 玉成段三小段 560, 玉成段二小段 166, 大龍段一小段 265, 懷生段二小段 16, 萬慶段二小段 6, 寶清段二小段 353-2, 敦化段四小段 363-1, 民生段 134-6, 華中段一小段 247, 雙園段二小段 505 |
+| 2 (北, 南) | 榮星段六小段 53, 蘭雅段一小段 52 |
+| 2 (東, 西) | 懷生段一小段 931 |
+
+Near the rule, not counted:
+
+- 成功段三小段 3: two cases, split by building (住宅棟 11505036, 辦公棟 11505038), not by a named zone.
+- 逸仙段二小段 151: its three cases all say B區. A live search for parcel 151 returned no A區 case.
+- 大龍段一小段 265-7: its A區 and B區 cases are the neighbour's (§10.11).
+
+Notes and limits:
+
+- The label can change between stages of one project. 木柵623 uses A區/B區/C區, 甲區段/乙區段 and
+  A1/A2/B基地; 寶清353-2 uses A區/B區 and then A基地/B基地.
+- A site with separate areas and no label in its titles is not in the count.
+- Five projects hold 8 ids with no stored title: 玉成166, 萬隆463 (both counted above), 玉成253-1,
+  復興3 and 懷生928. A label could be hidden in the last three. The two untitled ids of 玉成253-1
+  (10203261, 10203262) are the A區 and B區 擬訂 cases of 玉成166.
+- **A search with one parcel can miss a case of another zone**, as in 華中247. The parcel search was
+  not run for the other 17 projects to compare zones, so it is not known how many have this gap.

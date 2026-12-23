@@ -266,8 +266,13 @@
       const onlyOutline = !eligible.length && nodes.length > 0;
       const starts = allOf("開工日期").concat(keep([pd(im.Eng_Start_Date)]));
       const start = min(starts);
-      const comps = allOf("使照核發日期").concat(
-        keep([pd(im.Ulic_Date), pd(mn["使用核發日期"]), pd((l.permit || {}).date)]));
+      // The permit is tied to a project by its land only. When both portals state
+      // the same day, a permit of another day is another building's (福和165 held
+      // the 2021 permit of its neighbour 福和10-1) and is no completion date.
+      const portals = allOf("使照核發日期").concat(keep([pd(im.Ulic_Date)]));
+      const national = pd(mn["使用核發日期"]);
+      const agreed = national != null && portals.length > 0 && portals.every((d) => d === national);
+      const comps = portals.concat(keep([national, agreed ? null : pd((l.permit || {}).date)]));
       const comp = max(comps);
       const everything = nd.concat(
         keep(cm.flatMap((c) => Object.values(c).map(pd))),

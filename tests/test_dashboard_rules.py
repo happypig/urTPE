@@ -16,6 +16,7 @@ years, two decimals in the row, one in the median.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -142,6 +143,25 @@ def test_a_completion_date_decides_the_stage(source, tmp_path):
         kw["permit"] = {"permit_no": "115使0001", "date": "2026-05-01", "permits": ["115使0001"]}
     out = render(tmp_path, payload([project(**kw)]))
     assert stage_of(out) == "已完工"
+
+
+# completion-date-both-portals: 福和165's own 使照 is of 2016-01-26 on both portals, and the permit
+# matched to its land is of the neighbour 福和10-1 (2021-05-20).
+@pytest.mark.parametrize("ulic, national, permit, years", [
+    ("2016/01/26", "105.01.26", "2021-05-20", "10.1"),   # both portals agree: their day
+    ("2016/01/26", "105.02.26", "2021-05-20", "15.4"),   # they disagree: the latest of all
+    ("2016/01/26", None, "2021-05-20", "15.4"),          # one portal only: the latest of all
+    (None, "105.01.26", "2021-05-20", "15.4"),
+    (None, None, "2021-05-20", "15.4"),                  # the permit alone still completes it
+])
+def test_the_completion_day_both_portals_state_outweighs_the_permit(ulic, national, permit, years, tmp_path):
+    out = render(tmp_path, payload([project(
+        nodes=[node("2007-10-01")], cm={"申請計畫日期": "2006/01/01", "核定日期": "2007/10/01"},
+        impl={"Ulic_Date": ulic} if ulic else {}, mn={"使用核發日期": national} if national else None,
+        permit={"permit_no": "110使字第0068號", "date": permit})]))
+    assert stage_of(out) == "已完工"
+    sub = out["cards"][REVIEW]["sub"]
+    assert re.search(r"至使用執照為 ([\d.]+) 年", sub).group(1) == years, sub
 
 
 @pytest.mark.parametrize("source", ["cm", "eng"])

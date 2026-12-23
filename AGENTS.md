@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 2167 collected, ~4-7min, fully offline
+python -m pytest                      # 2173 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -19,14 +19,19 @@ python scripts/sync_domain_model.py --check
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2167 collected**;
-  the full run reports **2162 passed, 1 skipped, 4 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2173 collected**;
+  the full run reports **2168 passed, 1 skipped, 4 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 4 xfails are strict and named: the
   offer step and the orphan name branch still refuse the anchor-parcel drifted cases of
   華中247 and 吳興163-2 (`tests/test_membership_verdict.py`, F1 phase 2's question); each
   starts failing the run the day a site accepts them. With no CI, an unnamed skip reads as
   a silently disabled guard.
+- **No test reaches the network** (since 2026-12-23, `tests/offline/offline_guard.py`). Answers recorded
+  in `tests/fixtures/network_answers.json` are replayed; any other request, also one of a child
+  process, is refused and fails the test that made it, by name. Record the answers of a new test with
+  `URTPE_RECORD_ANSWERS=tests/fixtures/network_answers.json python -m pytest tests/test_new.py`.
+  Before that, 33 tests asked the city's site on every run and a stall of it could stop an ingest.
 - **No `pyproject.toml`, no `requirements.txt`, no CI, no lint/typecheck config, no
   pre-commit.** There is nothing to install from or to satisfy; deps are ambient. Don't
   invent a build step or a `make test`.

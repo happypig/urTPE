@@ -41,7 +41,7 @@ def test_a_run_without_links_reports_the_fault_and_exits_zero(gazette, tmp_path,
         "the fault must also be printed")
 
 
-def test_a_run_with_links_reports_no_emission_fault(gazette, tmp_path):
+def test_a_run_with_links_reports_no_emission_fault(gazette, tmp_path, monkeypatch):
     out = tmp_path / "out"
     # --links would crawl; the fixture land cores match nothing, and the fallback
     # mapping is tracked but empty for these — discovery resolves nothing, which
@@ -70,6 +70,9 @@ def test_a_run_with_links_reports_no_emission_fault(gazette, tmp_path):
         def write_crawl_log(self, results, out_path):
             pass
 
+    # Without a permit witness: the real index is a 31 MB download from data.taipei, and this
+    # test says nothing about permits (it fetched both ledgers on every suite run until 2026-12-23).
+    monkeypatch.setattr("urtpe.permit_sources.load_permit_index", lambda archive_root: None)
     original = cli.links_mod.LinksDiscovery
     cli.links_mod.LinksDiscovery = _StubDiscovery
     try:

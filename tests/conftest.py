@@ -10,11 +10,15 @@ index.
 
 Pointing both at a temporary directory for the whole session makes that impossible
 rather than merely discouraged, without needing every test to remember a flag.
+
+It also keeps the session off the network (``tests/offline/offline_guard.py``): recorded
+answers are replayed, and a test that asks for anything else fails and names the request.
 """
 
 from __future__ import annotations
 
 import os
+import sys
 import tempfile
 from pathlib import Path
 
@@ -23,7 +27,18 @@ import pytest
 _SESSION_ROOT = Path(tempfile.mkdtemp(prefix="urtpe-test-state-"))
 
 
+_NET_LOG = _SESSION_ROOT / "refused_requests.log"
+_OFFLINE = Path(__file__).resolve().parent / "offline"
+sys.path.insert(0, str(_OFFLINE))
+
+import offline_guard  # noqa: E402
+
+
 def pytest_configure(config):
+    os.environ["URTPE_NET_LOG"] = str(_NET_LOG)
+    os.environ["PYTHONPATH"] = os.pathsep.join(
+        p for p in (str(_OFFLINE), os.environ.get("PYTHONPATH", "")) if p)
+    offline_guard.install()
     os.environ.setdefault("URTPE_ARCHIVE_ROOT", str(_SESSION_ROOT / "gazettes"))
     os.environ.setdefault("URTPE_LEDGER", str(_SESSION_ROOT / "corrections.jsonl"))
 
@@ -41,3 +56,15 @@ def _isolate_external_state():
         assert repo_root not in path.parents, f"{label} escaped the session temp dir: {path}"
         assert not path.exists() or _SESSION_ROOT in path.parents or path.parent == _SESSION_ROOT, (
             f"{label} wrote outside the session temp dir: {path}")
+
+
+@pytest.fixture(autouse=True)
+def _no_unrecorded_request():
+    """Fail the test that asked the network for something no answer is recorded for."""
+    before = _NET_LOG.stat().st_size if _NET_LOG.exists() else 0
+    yield
+    if _NET_LOG.exists() and _NET_LOG.stat().st_size > before:
+        with _NET_LOG.open(encoding="utf-8") as fh:
+            fh.seek(before)
+            asked = sorted(set(fh.read().split("\n")) - {""})
+        pytest.fail("the test reached for the network: " + "; ".join(asked[:5]), pytrace=False)

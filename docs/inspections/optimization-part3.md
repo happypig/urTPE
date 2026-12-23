@@ -198,6 +198,7 @@ district pages must not write the emitted dataset.
 
 **Recommendation: keep a separate pending dataset.** Merge only after the identity ledger
 and the membership rule have run on known approvals. Refresh it at the pace of A6.
+*Corrected 2026-12-23: at its own cadence (O-D6, ratified 2026-11-22). O6 does not wait for A6, which is parked.*
 
 ### O7 — gen-2 proof population: the nine matched units
 

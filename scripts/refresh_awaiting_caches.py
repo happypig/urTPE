@@ -64,7 +64,8 @@ EXIT_LOCK_HELD = 5  # the same code urtpe.cli returns for LockHeld
 # The limits of the additional parcel searches, inside the cycle's 1,800 s step (design D6).
 MAX_FAILURES = 3
 MAX_SECONDS = 300
-# 0 until the user raises it (board step 5f); the other callers use links.EXTRA_PARCELS_PER_RUN.
+# 0 is final (the user, 2026-12-23): 631 searches of second and third additional parcels found no
+# missed case (urotpe_api.md §10.14). The other callers use links.EXTRA_PARCELS_PER_RUN.
 EXTRA_PARCELS = 0
 
 

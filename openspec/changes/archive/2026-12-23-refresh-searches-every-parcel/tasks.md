@@ -46,4 +46,4 @@
 
 - [x] 6.1 Docs: the script table and lock notes in `docs/pipeline/etl_process.md`, the `data/.link_cache/` note and the test counts in `AGENTS.md`, the result of the round in `docs/portals/urotpe_api.md`; run `sync_etl_process.py --check`
 - [x] 6.2 `openspec validate refresh-searches-every-parcel --strict`; rehearse the archive on a copy of `openspec/` and compare the synced specs with `scripts/probe_spec_unprotected.py` *(rehearsed 2026-12-23: 3 added, 2 modified, 33 specs valid)*
-- [ ] 6.3 Commit path by path; archive on the user's word
+- [x] 6.3 Commit path by path; archive on the user's word *(2026-12-23; the daily refresh stays at 0 additional parcels)*

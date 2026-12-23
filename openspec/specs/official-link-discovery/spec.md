@@ -312,6 +312,10 @@ platform's `ashx/Get_updcase_list.ashx` endpoint with the project's 地段小段
 detail ids from each result's `details` URL query string rather than the
 entry's `case_id` field, which holds internal codes.
 
+The first parcel is asked in every run. The unit's other parcels are asked within a limit per
+run, and a case found only under one of them is admitted, as the parcel-search requirement of
+`taipei-case-discovery` states.
+
 Where the searched parcel carries a 子號 and the search returns nothing, the system
 SHALL retry the 母號 alone. The gazette prints the post-subdivision parcel while the
 platform's index is keyed on the pre-subdivision stem, so a single-form search silently
@@ -343,6 +347,11 @@ detail id.
 #### Scenario: No retry when the searched parcel matched
 - **WHEN** a search on a hyphenated parcel returns at least one entry
 - **THEN** no stem retry is issued, keeping the ordinary case to a single request
+
+#### Scenario: First discovery asks beyond the first parcel
+- **WHEN** a project without a cache has parcels 16, 17-1, 17-5, 44, 45 and 45-2 and is discovered for the first time
+- **THEN** the search asks for 16, and then for at most 2 of the other parcels
+- **AND** a failed search of one of the other parcels does not mark the discovery as failed
 
 ### Requirement: Taipei case search rejects cases outside the searched parcel
 

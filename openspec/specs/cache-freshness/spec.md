@@ -607,7 +607,9 @@ place; each slice SHALL run under the coverage guard.
 After the per-case pass, the refresh SHALL re-derive the project's merged
 milestone projection from the cases' own per-case milestones over the project's
 case ids, and SHALL write that projection and its per-label source map into the
-cache. The refresh previously rewrote each case's milestones and left the
+cache. For each label the projection holds the latest date that one of those cases holds,
+whatever the order of the ids (`taipei-implementation-data`, "Emit milestones source map").
+The refresh previously rewrote each case's milestones and left the
 merged projection as it was, so the two drifted apart: measured on 2026-11-06,
 85 of the 719 caches that hold per-case milestones diverged from a merge over
 their own case ids, 84 lost or altered a label, 66 carried a conflicting
@@ -634,6 +636,12 @@ projection.
 - **THEN** the refreshed projection holds `召開幹事會日期 = 2026/10/02`
 - **AND** the source map names the case that won the label
 
+#### Scenario: An older case appended after the merge moves no date
+
+- **WHEN** a refresh appends a case whose date for a label is earlier than the date the
+  projection holds, and the case that holds the projection's date is unchanged
+- **THEN** the refreshed projection keeps its date and its source for that label
+
 #### Scenario: A withdrawn label leaves the projection
 
 - **WHEN** a project's merged projection holds `公告公展日期 = 2011/01/10` and no
@@ -645,10 +653,13 @@ projection.
 - **WHEN** a project's merged projection holds `審議通過日期 = 2026/03/18` and its
   case now reads `2026/09/23`
 - **THEN** the refreshed projection holds `審議通過日期 = 2026/09/23`
+- **AND** a case re-dated to an earlier day gives the projection that earlier day, unless
+  another case holds a later one: the stored projection is never an input
 
 #### Scenario: A project whose cases did not move keeps its projection
 
-- **WHEN** the cases' per-case milestones are unchanged by the refresh
+- **WHEN** the cases' per-case milestones are unchanged by the refresh, and the stored
+  projection was written under the same rule
 - **THEN** the refreshed projection equals the stored one
 
 ### Requirement: The refresh re-fetches the implementation layer per case

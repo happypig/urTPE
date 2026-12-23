@@ -32,7 +32,7 @@
 ## 5. Checks
 
 - [x] 5.1 Full suite in parallel parts, `node scripts/viewer_smoke.js`, `post_ingest_check.py --check-only`, `baseline_silent_failures.py` *(2026-12-23: 2,160 passed, 1 skipped, 4 xfailed; the others clean)*
-- [ ] 5.2 Run the sweep publisher's explained-diff guard on a rebuild after the commit (`--dry-run`): it must find nothing to refuse
+- [x] 5.2 Run the sweep publisher's explained-diff guard on a rebuild after the commit (`--dry-run`): it must find nothing to refuse *(2026-12-23, after `7a48815`: the rebuild changed no file, and the guard passed)*
 
 ## 6. Close
 
@@ -40,4 +40,4 @@
 - [x] 6.2 `refresh-searches-every-parcel`: correct the reason it gives for the default of 0 (its `cache-freshness` delta, design D3 and first risk). The number itself changes on the word for step 5f
 - [x] 6.3 Optimization board: step 5e in the status register and in the Order table, in the same commit
 - [x] 6.4 `openspec validate keep-latest-case-date --strict`; rehearse the archive on a copy of `openspec/`
-- [ ] 6.5 Commit the code and the payload together, path by path; archive on the user's word
+- [x] 6.5 Commit the code and the payload together, path by path; archive on the user's word *(2026-12-23: code and payload in `7a48815`; the user gave the word for the archive the same day)*

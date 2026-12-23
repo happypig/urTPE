@@ -279,9 +279,9 @@
         <td><span class="en">similarity join, never equality</span>
           <span class="zh">以相似度合併，絕不以相等</span></td></tr>
       <tr><td>CleanRecord ⇢ TaipeiCase</td><td class="num">1 : N</td>
-        <td data-doc-field="record-cases"><span class="en">the record's own cases, via links.taipei; 39 records name more than one</span><span class="zh">該筆自身的案，經 links.taipei；39 筆紀錄掛在不只一個案上</span></td></tr>
+        <td data-doc-field="record-cases"><span class="en">the record's own cases, via links.taipei; 42 records name more than one</span><span class="zh">該筆自身的案，經 links.taipei；42 筆紀錄掛在不只一個案上</span></td></tr>
       <tr><td>TaipeiCase ⇠ CleanRecord</td><td class="num">1 : 1</td>
-        <td data-doc-field="case-binding"><span class="en">every bound case sits on one record (1,497 bindings, 1,497 cases; measured 2026-12-23 — 344 cases covered more than one on the 2026-10-15 payload)</span><span class="zh">每個已綁定的案只掛在一筆紀錄上（1,497 個綁定、1,497 個案；2026-12-23 量測 — 在 2026-10-15 payload 上曾有 344 個案涵蓋不只一筆）</span></td></tr>
+        <td data-doc-field="case-binding"><span class="en">every bound case sits on one record (1,500 bindings, 1,500 cases; measured 2026-12-23 — 344 cases covered more than one on the 2026-10-15 payload)</span><span class="zh">每個已綁定的案只掛在一筆紀錄上（1,500 個綁定、1,500 個案；2026-12-23 量測 — 在 2026-10-15 payload 上曾有 344 個案涵蓋不只一筆）</span></td></tr>
       <tr><td>Project ⇢ DiscoveryResult</td><td class="num">1 : 1</td>
         <td><span class="en">keyed on land core</span>
           <span class="zh">以地號核心為鍵</span></td></tr>
@@ -362,7 +362,7 @@
   <div class="callout gap">
     <div class="h"><span class="en">Two integrity problems this shape would expose.</span>
       <span class="zh">這個形狀會暴露出的兩個完整性問題。</span></div>
-    <p style="margin:6px 0 0" data-doc-field="virtual-integrity-current"><span class="en">On the 2026-10-15 payload <b>20</b> virtual cases were listed more than once and <b>9</b> case ids appeared <i>both</i> as virtual and as real. Measured 2026-12-23 on the 2026-12-17 payload: <b>0</b> are listed more than once (521 entries, 521 distinct ids) and <b>5</b> appear on both sides. The total distinct set is 2,013. The shape still hides either problem because the virtual set is a flat list.</span><span class="zh">在 2026-10-15 payload 上，<b>20</b> 個虛擬案被重複列出，另有 <b>9</b> 個案同時出現在虛擬與真實兩邊。2026-12-23 以 2026-12-17 payload 量測：<b>0</b> 個被重複列出（521 筆、521 個不同 id），<b>5</b> 個同時出現在兩邊。不同案總數為 2,013。這個形狀仍會藏起問題，因為虛擬集合是一個沒有鍵的扁平清單。</span></p>
+    <p style="margin:6px 0 0" data-doc-field="virtual-integrity-current"><span class="en">On the 2026-10-15 payload <b>20</b> virtual cases were listed more than once and <b>9</b> case ids appeared <i>both</i> as virtual and as real. Measured 2026-12-23 on the 2026-12-17 payload: <b>0</b> are listed more than once (521 entries, 521 distinct ids) and <b>5</b> appear on both sides. The total distinct set is 2,016. The shape still hides either problem because the virtual set is a flat list.</span><span class="zh">在 2026-10-15 payload 上，<b>20</b> 個虛擬案被重複列出，另有 <b>9</b> 個案同時出現在虛擬與真實兩邊。2026-12-23 以 2026-12-17 payload 量測：<b>0</b> 個被重複列出（521 筆、521 個不同 id），<b>5</b> 個同時出現在兩邊。不同案總數為 2,016。這個形狀仍會藏起問題，因為虛擬集合是一個沒有鍵的扁平清單。</span></p>
   </div>
 
   <h3><span class="en">Fields</span><span class="zh">欄位</span></h3>
@@ -416,7 +416,7 @@
     <div class="h">1 · <span class="en">The joined case set is the only relation between a
       case and the gazette.</span>
       <span class="zh">join 後的案集合是案與公報之間唯一的關係。</span></div>
-    <p style="margin:6px 0 0" data-doc-field="invariant-current"><span class="en">Measured 2026-12-23: 1,497 bindings via <code>links.taipei</code> on 1,497 cases; 0 cover more than one record; <b>39</b> records name more than one case. The relation is many-to-many by design: <code>recovery.cases</code> may select a subset of the discovery candidates, and the landed <code>case-record-join</code> spec fixes recovery-wins precedence with <code>ambiguous-zone</code> provenance.</span><span class="zh">2026-12-23 量測：經 <code>links.taipei</code> 計 1,497 個綁定、1,497 個案；0 個案涵蓋不只一筆紀錄；<b>39</b> 筆紀錄掛在不只一個案上。這個關係依設計是多對多：<code>recovery.cases</code> 可以只選發現候選的子集，而已落地的 <code>case-record-join</code> 規格明定以 recovery 綁定為準，並攜帶 <code>ambiguous-zone</code> 來源標記。</span></p>
+    <p style="margin:6px 0 0" data-doc-field="invariant-current"><span class="en">Measured 2026-12-23: 1,500 bindings via <code>links.taipei</code> on 1,500 cases; 0 cover more than one record; <b>42</b> records name more than one case. The relation is many-to-many by design: <code>recovery.cases</code> may select a subset of the discovery candidates, and the landed <code>case-record-join</code> spec fixes recovery-wins precedence with <code>ambiguous-zone</code> provenance.</span><span class="zh">2026-12-23 量測：經 <code>links.taipei</code> 計 1,500 個綁定、1,500 個案；0 個案涵蓋不只一筆紀錄；<b>42</b> 筆紀錄掛在不只一個案上。這個關係依設計是多對多：<code>recovery.cases</code> 可以只選發現候選的子集，而已落地的 <code>case-record-join</code> 規格明定以 recovery 綁定為準，並攜帶 <code>ambiguous-zone</code> 來源標記。</span></p>
   </div>
   <div class="callout gap">
     <div class="h">2 · <span class="en"><code>case_name</code> is parsed, never compared.</span>
@@ -479,17 +479,17 @@
       <tr><td><span class="en">records per unit, median</span><span class="zh">每單元紀錄數中位數</span></td><td class="num">2</td></tr>
       <tr><td><span class="en">units with ≤2 records</span><span class="zh">≤2 筆紀錄的單元</span></td><td class="num">469 (69%)</td></tr>
       <tr><td><span class="en">units with ≥3 records</span><span class="zh">≥3 筆紀錄的單元</span></td><td class="num">212 (31%)</td></tr>
-      <tr><td><span class="en">case→record bindings</span><span class="zh">案→紀錄 綁定數</span></td><td class="num">1,497</td></tr>
-      <tr><td><span class="en">distinct cases on ≥1 record</span><span class="zh">掛在 ≥1 筆紀錄上的不同案</span></td><td class="num">1,497</td></tr>
+      <tr><td><span class="en">case→record bindings</span><span class="zh">案→紀錄 綁定數</span></td><td class="num">1,500</td></tr>
+      <tr><td><span class="en">distinct cases on ≥1 record</span><span class="zh">掛在 ≥1 筆紀錄上的不同案</span></td><td class="num">1,500</td></tr>
       <tr><td><span class="en">cases covering >1 record</span><span class="zh">涵蓋 >1 筆紀錄的案</span></td><td class="num">0</td></tr>
       <tr><td><span class="en">— most records on one case</span><span class="zh">— 單一案最多紀錄數</span></td><td class="num">1</td></tr>
-      <tr><td><span class="en">records naming >1 case</span><span class="zh">掛在不只一個案上的紀錄</span></td><td class="num">39</td></tr>
+      <tr><td><span class="en">records naming >1 case</span><span class="zh">掛在不只一個案上的紀錄</span></td><td class="num">42</td></tr>
       <tr><td><span class="en">recovered nodes</span><span class="zh">復原的節點</span></td><td class="num">0</td></tr>
       <tr><td><span class="en">distinct virtual cases</span><span class="zh">不同的虛擬案</span></td><td class="num">521</td></tr>
       <tr><td><span class="en">— dated / undated</span><span class="zh">— 有日期 / 無日期</span></td><td class="num">245 / 276</td></tr>
       <tr><td><span class="en">virtual cases listed >once</span><span class="zh">被列出不只一次的虛擬案</span></td><td class="num">0</td></tr>
       <tr><td><span class="en">cases both virtual and real</span><span class="zh">同時是虛擬與真實的案</span></td><td class="num">5</td></tr>
-      <tr><td><span class="en">total distinct real and virtual cases</span><span class="zh">真實與虛擬案的不同總數</span></td><td class="num">2,013</td></tr>
+      <tr><td><span class="en">total distinct real and virtual cases</span><span class="zh">真實與虛擬案的不同總數</span></td><td class="num">2,016</td></tr>
       <tr><td><span class="en">construction events rendered</span><span class="zh">渲染的施工事件</span></td><td class="num">1,368</td></tr>
       <tr><td><span class="en">progress markers ambiguously anchored</span><span class="zh">錨定有歧義的進度標記</span></td><td class="num">0</td></tr>
       <tr><td><span class="en">markers whose source case is on no record</span><span class="zh">源案不在任何紀錄上的標記</span></td><td class="num">4</td></tr>

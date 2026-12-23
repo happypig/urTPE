@@ -30,6 +30,10 @@ approved on the row's date, only the cases of that date bind. A later 變更(第
 **D4. The viewer shows the label without 區域.** `(成功段區域住宅棟)` reads `[成功段住宅棟]`. The letters and 基地 labels
 keep their form. The callout boxes take the label of the badge, so that one part has one name in the graph.
 
+**D5. The callout comparison follows a part by its 基地.** 木柵623 wrote `-A區(A1基地)` in 2019 and `(甲區段)(A1基地)` in 2026.
+The site areas agree (4,749.86 m² in both), so it is one part. The 基地 name is the comparison key when a name states it,
+else the label. The comparison itself was dead since 2026-11-13; a separate commit repaired it on the same day.
+
 ## Risks / Trade-offs
 
 - [A tail that is neither a part nor a known note separates two cases] → all cases of a tier must have distinct, non-empty

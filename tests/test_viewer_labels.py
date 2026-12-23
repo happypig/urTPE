@@ -379,7 +379,7 @@ def test_callout_sections_render_per_case():
     section; the diff comparison keys by section."""
     js = _js()
     assert "impl-callout-section" in js, "the section header is missing"
-    assert "AREA_SUFFIX" in js, "the area-suffix parser is missing"
+    assert "section: nodeAreaLabel(" in js, "the box header is not the label of the case's badge"
     assert "implementation_by_case" in js, "the per-case snapshots are not read"
     assert "prevSection" in js, "the diff comparison is not keyed by section"
 
@@ -953,6 +953,9 @@ def _run_label_js(body: str) -> str:
     for pat, what in (
         (r"function escapeHtml[\s\S]*?\n\}\n", "escapeHtml"),
         (r"function nodeAreaLabel[\s\S]*?\n\}\n", "nodeAreaLabel"),
+        (r"function caseTail[\s\S]*?\n\}\n", "caseTail"),
+        (r"function caseSites[\s\S]*?\n\}\n", "caseSites"),
+        (r"function casePartKey[\s\S]*?\n\}\n", "casePartKey"),
         (r"function getNodeMilestoneBadges[\s\S]*?\n\}\n", "getNodeMilestoneBadges"),
         (r"const BADGE_W = [^\n]*;", "BADGE_W"),
         (r"function nodeBadgeRowWidth[\s\S]*?\n\}\n", "nodeBadgeRowWidth"),
@@ -978,6 +981,12 @@ const cases = [
   ["變更臺北市文山區木柵段三小段623地號等39筆土地都市更新事業計畫及權利變換計畫案(甲區段)B基地", "[B基地]"],
   ["變更臺北市松山區寶清段一小段353-2地號等10筆土地都市更新事業計畫案(A基地及道路用地)", "[A基地]"],
   ["變更臺北市某區某段某小段1地號等3筆土地都市更新事業計畫案(乙區段)", "[乙區段]"],
+  // match-part-labelled-cases: any other part text, without 區域; a note is no part
+  ["擬訂臺北市中正區成功段三小段3地號等46筆土地都市更新事業計畫及權利變換計畫案(成功段區域住宅棟)", "[成功段住宅棟]"],
+  ["擬訂臺北市中正區成功段三小段3地號等46筆土地都市更新事業計畫及權利變換計畫案(臨沂段區域)", "[臨沂段]"],
+  ["擬訂臺北市某區某段一小段1地號等3筆土地都市更新事業計畫案(含釐正圖冊)", ""],
+  ["擬訂臺北市某區某段一小段1地號等3筆土地都市更新事業計畫案(原468地號等58筆)", ""],
+  ["擬訂臺北市某區某段一小段1地號等3筆土地都市更新事業計畫案核定公告_", ""],
   // a historical site name sits BEFORE 案, not in the section suffix (逸仙34)
   ["擬訂臺北市信義區逸仙段三小段32地號等5筆土地(原基隆路整宅B基地)都市更新事業概要案", ""],
   ["擬訂臺北市中山區中山段一小段246地號等2筆土地都市更新事業計畫案", ""],
@@ -1035,6 +1044,18 @@ def test_a_later_record_with_a_changed_value_gets_its_box():
              for r, c, v in ((9, "a", "12"), (5, "b", "12"), (2, "c", "15"))]
     assert _callouts({"a": name, "b": name, "c": name}, nodes) == [
         [9, [["", [["12", False]]]]], [2, [["", [["15", True]]]]]]
+
+
+def test_a_callout_box_follows_its_part_through_the_years():
+    """match-part-labelled-cases D4 and D5: 木柵623 wrote -A區(A1基地) in 2019 and (甲區段)(A1基地) in
+    2026. The box has the label of its badge, and the comparison follows the 基地."""
+    n = "變更臺北市文山區木柵段三小段623地號等39筆土地都市更新事業計畫案"
+    cases = {"a1": n + "-A區(A1基地)", "b1": n + "-B區(B基地)", "a2": n + "(甲區段)(A1基地)", "b2": n + "(甲區段)B基地"}
+    node = lambda r, **v: {"recno": r, "links": {"taipei": list(v)}, "implementation": {"case_id": min(v), "v": min(v.values())},
+                           "implementation_by_case": {c: {"case_id": c, "v": x} for c, x in v.items()}}
+    assert _callouts(cases, [node(9, a1="54", b1="8"), node(2, a2="54", b2="9")]) == [
+        [9, [["A區", [["54", False]]], ["B區", [["8", False]]]]],
+        [2, [["A1基地", [["54", False]]], ["B基地", [["9", True]]]]]]
 
 
 # ── F8 option B (docs/inspections/inspection-batchF.md, D9): the list marks an entry with no node ──

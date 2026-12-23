@@ -3727,6 +3727,9 @@ _DEAD_SCHEDULES = ("自行撤回", "已駁回", "已失效", "已撤銷")
 # parenthesised 區段 tags. Distinct suffixes across live same-name matches =
 # an area split (吉林508 -A區/-B區, 榮星53 北區/南區 — user rule 2026-11-03).
 _AREA_SUFFIX_RE = re.compile(r"-?[A-Z北南東西甲乙]區(?:段)?(?:\([^)]*\))?|\([^)]*區段\)")
+# What the tail of a name holds beside the part: a 圖冊 note, a former count or parcel, the
+# city's 核定公告 mark. None of them names a part of the unit.
+_TAIL_NOTE_RE = re.compile(r"\([^)]*圖冊[^)]*\)|\(原[^)]*\)|_?核_?定公告_?")
 _PLAN_TYPE_RE = re.compile(r"\(含釐正圖冊\)|暨.*釐正圖冊|釐正圖冊")
 _STAGE_WITH_ORDINAL_RE = re.compile(r"^(擬訂|擬定|變更(?:\(第[一二三四五六七八九十百\d]+次\))?)")
 # 康寧626's header approves 10 days after the gazette row; measured as the
@@ -3820,7 +3823,18 @@ def _tier3_names_match(node_name: str, case_name: str, node_landcore: str = "",
 
 
 def _node_area_suffix(name: str) -> str:
-    m = _AREA_SUFFIX_RE.search(node_name_key(name))
+    """The part of the unit a name states, "" when it states none.
+
+    match-part-labelled-cases D1: the text after the last 案, whatever its words. The city
+    changed them three times (-A區, (A區段), then (甲區段)(A1基地) and (成功段區域住宅棟)), and a
+    list of spellings left the two newest rows without a case. D2: a few names print the part
+    before 土地 (47筆-A區(段)土地都市更新); the old pattern still reads those."""
+    s = node_name_key(name)
+    _, found, tail = s.rpartition("案")
+    tail = _TAIL_NOTE_RE.sub("", tail) if found else ""
+    if tail[:1] in ("-", "("):
+        return tail
+    m = _AREA_SUFFIX_RE.search(s)
     return m.group(0) if m else ""
 
 
@@ -3986,14 +4000,17 @@ def _name_tier_hits(names: dict, node_name: str,
     return out
 
 
-def _bind_from_name_step(node_name: str, live: list[str], names: dict) -> list[str]:
-    """The name step's binding: one live case binds; distinct non-empty area
-    suffixes on every live match bind all (the area-split rule)."""
+def _bind_from_name_step(node_name: str, live: list[str], names: dict,
+                         approved_that_day=()) -> list[str]:
+    """The name step's binding: one live case binds; distinct non-empty part
+    labels on every live match bind all (the area-split rule). When some of the parts were
+    approved on the row's date (``approved_that_day``), only those bind: a later application
+    for another part of the same stage is not this row's (match-part-labelled-cases D3)."""
     if len(live) == 1:
         return [live[0]]
     suffixes = {_node_area_suffix(names.get(c, "")) for c in live}
     if len(live) >= 2 and "" not in suffixes and len(suffixes) == len(live):
-        return sorted(live)
+        return sorted([c for c in live if c in approved_that_day] or live)
     return []
 
 
@@ -4697,6 +4714,20 @@ def resolve_node_cases(member, disc, fetch_header=None, fetch_milestones=None,
             sleep=sleep, probe_headers=memo, probe_bases=uncached_memo)
         return pre
 
+    target = _iso_date(getattr(member, "date", "") or "")
+    if not re.fullmatch(r"\d{4}-\d{1,2}-\d{1,2}", target or ""):
+        # the PDF pipeline passes raw ROC gazette dates (115/8/11); normalise
+        # the same way _match_case_by_date does
+        from urtpe.cleanse import roc_to_iso
+
+        iso, _ = roc_to_iso(getattr(member, "date", "") or "")
+        target = _iso_date(iso or "")
+    approved_that_day = {
+        cid for cid in getattr(disc, "city_case_ids", None) or []
+        if target and target in {_iso_date(str(d)) for d in (
+            *((ms.get(cid) or {}).get(label) or "" for label in _APPROVAL_FIELDS),
+            *header_approval_dates(headers, cid).values())}}
+
     # ── step 1: the 案名 over cached cases ──────────────────────────────────
     # (skipped on a probe_bases call — the probe decided above; falling
     # through would bind a single cached hit before the siblings are read)
@@ -4717,7 +4748,7 @@ def resolve_node_cases(member, disc, fetch_header=None, fetch_milestones=None,
                 wider = filter_live_cases(widest, disc)
                 if wider and wider != live:
                     live = wider
-            bound = _bind_from_name_step(node_name, live, names)
+            bound = _bind_from_name_step(node_name, live, names, approved_that_day)
             if bound:
                 return bound
 
@@ -4726,14 +4757,6 @@ def resolve_node_cases(member, disc, fetch_header=None, fetch_milestones=None,
     # it runs before any request). A probe_bases call skips it: the probe's
     # acceptance decides, and an exact date on one cached case would bind
     # before the split sibling is read (玉成166's 10203261 vs 10203262).
-    target = _iso_date(getattr(member, "date", "") or "")
-    if not re.fullmatch(r"\d{4}-\d{1,2}-\d{1,2}", target or ""):
-        # the PDF pipeline passes raw ROC gazette dates (115/8/11); normalise
-        # the same way _match_case_by_date does
-        from urtpe.cleanse import roc_to_iso
-
-        iso, _ = roc_to_iso(getattr(member, "date", "") or "")
-        target = _iso_date(iso or "")
     if not probe_bases:
         stage_kind = node_stage_kind(node_name)
         exact_hits: list[str] = []

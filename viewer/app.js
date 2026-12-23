@@ -127,13 +127,35 @@ function nodeAreaLabel(name) {
   const cn = String(name || "");
   const am = cn.match(/[-(（]\s*([A-E北南東西])區\s*[）)]?\s*$/) || cn.match(/[-(（]\s*([A-E北南東西])區(?=[^區]*$)/);
   if (am) return `[${am[1]}區]`;
-  const i = cn.lastIndexOf("案");
-  const tail = i < 0 ? "" : cn.slice(i + 1);
-  const bases = [];
-  for (const m of tail.matchAll(/([A-Za-z]\d?)基地/g)) if (!bases.includes(m[1])) bases.push(m[1]);
-  if (bases.length) return `[${bases.join("、")}基地]`;
+  const site = caseSites(cn);
+  if (site) return `[${site}]`;
+  const tail = caseTail(cn);
   const sec = tail.match(/([甲乙丙丁戊])區段/);
-  return sec ? `[${sec[1]}區段]` : "";
+  if (sec) return `[${sec[1]}區段]`;
+  // match-part-labelled-cases D4: any other part, `(成功段區域住宅棟)` → [成功段住宅棟].
+  // A 圖冊 note or a former count, `(原468地號等58筆)`, is no part.
+  const part = tail.replace(/[(（](?:原[^)）]*|[^)）]*圖冊[^)）]*)[)）]/g, "").match(/^[-(（]([^()（）]+)[)）]?$/);
+  return part ? `[${part[1].replace("區域", "")}]` : "";
+}
+
+// The text after the last 案 of a case name: where the city writes the part.
+function caseTail(name) {
+  const cn = String(name || "");
+  const i = cn.lastIndexOf("案");
+  return i < 0 ? "" : cn.slice(i + 1);
+}
+
+// The 基地 names in that text, "A1、B基地", or "".
+function caseSites(name) {
+  const bases = [];
+  for (const m of caseTail(name).matchAll(/([A-Za-z]\d?)基地/g)) if (!bases.includes(m[1])) bases.push(m[1]);
+  return bases.length ? `${bases.join("、")}基地` : "";
+}
+
+// One part over the years: 木柵623 wrote `-A區(A1基地)` in 2019 and `(甲區段)(A1基地)` in 2026.
+// The 基地 name is what stays, so the callouts compare on it first.
+function casePartKey(name) {
+  return caseSites(name) || nodeAreaLabel(name);
 }
 
 // Does the graph draw a node for this case? A node's own 北 badge anchors it, or a
@@ -1172,41 +1194,35 @@ function init() {
     let firstCarrier = true;
     // joined-node-section-callouts E7 (user decision 2026-11-12): a joined
     // node renders ONE BOX PER SECTION — the diff marker compares within a
-    // section across nodes, never across sections. Section identity comes
-    // from the case's area suffix ([A區]; a no-suffix case is its own
-    // section). prevVals is keyed per section.
-    const AREA_SUFFIX = /[-(（]\s*([A-E北南東西])區\s*[）)]?\s*$/;
-    const sectionOf = (n, impl) => {
-      const cid = impl.case_id || ((n.links || {}).taipei || [])[0] || "";
+    // section across nodes, never across sections. The box header is the
+    // label of the case's 北 badge; the comparison follows the part itself
+    // (casePartKey; a case with no label is its own section).
+    const partOf = cid => {
       const nm = ((p.links || {}).candidate_names || {})[cid] || "";
-      const m = nm.match(AREA_SUFFIX);
-      return m ? m[1] + "區" : "";
+      return { section: nodeAreaLabel(nm).slice(1, -1), key: casePartKey(nm) };
     };
-    // The values each section had last. It lives outside the loop: from 2026-11-13 to 2026-12-23
+    // The values each part had last. It lives outside the loop: from 2026-11-13 to 2026-12-23
     // it was made again for every node, so no later record ever showed a changed value.
     const prevSection = {};
     nodes.forEach(n => {
       if (!n.implementation) return;
       const byCase = n.implementation_by_case || null;
       const sections = byCase
-        ? Object.entries(byCase).map(([cid, impl]) => {
-            const nm = ((p.links || {}).candidate_names || {})[cid] || "";
-            const am = nm.match(AREA_SUFFIX);
-            return { section: am ? am[1] + "區" : "", rows: buildImplCallout(impl) };
-          })
-        : [{ section: "", rows: buildImplCallout(n.implementation) }];
+        ? Object.entries(byCase).map(([cid, impl]) => ({ ...partOf(cid), rows: buildImplCallout(impl) }))
+        : [{ ...partOf((n.implementation || {}).case_id || ((n.links || {}).taipei || [])[0] || ""),
+             rows: buildImplCallout(n.implementation) }];
       let anyChanged = false;
       const built = sections.map(sec => {
         const rows = sec.rows.map(r => ({
           label: r.label,
           value: r.value,
-          changed: !!(prevSection[sec.section] !== undefined
-                      && prevSection[sec.section][r.label] !== undefined &&
-                      normForCompare(r.label, prevSection[sec.section][r.label]) !== normForCompare(r.label, r.value)),
+          changed: !!(prevSection[sec.key] !== undefined
+                      && prevSection[sec.key][r.label] !== undefined &&
+                      normForCompare(r.label, prevSection[sec.key][r.label]) !== normForCompare(r.label, r.value)),
         }));
         if (rows.some(r => r.changed)) anyChanged = true;
-        prevSection[sec.section] = {};
-        rows.forEach(r => { prevSection[sec.section][r.label] = r.value; });
+        prevSection[sec.key] = {};
+        rows.forEach(r => { prevSection[sec.key][r.label] = r.value; });
         return { ...sec, rows };
       });
       if (firstCarrier || anyChanged) callouts.push({ n, sections: built, rows: built[0].rows });

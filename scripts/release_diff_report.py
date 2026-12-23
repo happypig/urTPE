@@ -37,6 +37,7 @@ from release_diff import (  # noqa: E402
     ReleaseRecord,
     diff_releases,
     excluded_rows_note,
+    payload_gap,
     publisher_link_for,
 )
 import departure_causes as departure_causes_mod  # noqa: E402
@@ -45,7 +46,6 @@ from urtpe import cleanse as cleanse_mod  # noqa: E402
 from urtpe import extract as extract_mod  # noqa: E402
 from urtpe import merge as merge_mod  # noqa: E402
 from urtpe import reconcile as reconcile_mod  # noqa: E402
-from urtpe.ledger import normalize_land  # noqa: E402
 
 ARCHIVE_ROOT = pathlib.Path(
     __import__("os").environ.get("URTPE_ARCHIVE_ROOT")
@@ -627,6 +627,36 @@ def render_html(releases: list[Release], diffs: list, generated_at: str,
     return "\n".join(out)
 
 
+def gap_sentences(release: Release, doc: dict) -> list[str]:
+    """The difference between one read and the payload, in words. Empty when there is none."""
+    counts = doc.get("counts") or {}
+    gap = payload_gap(release.families, doc.get("projects", []))
+    out = []
+    if gap.projects or gap.records:
+        out.append(
+            "本頁重讀 %s 得到 %d 個專案 / %d 筆核定案件，"
+            "viewer 顯示 %d 個專案 / %d 筆。"
+            % (release.published_date, release.project_count, release.record_count,
+               counts.get("projects", 0), counts.get("records", 0)))
+    if gap.rows:
+        detail = ""
+        if gap.created:
+            detail += "其中 %d 個專案是復原列自行成立的（%s）；" % (
+                len(gap.created), "、".join(gap.created))
+        if gap.joined_rows:
+            detail += "另外 %d 筆復原列併入既有專案（%s）；" % (
+                gap.joined_rows, "、".join(dict.fromkeys(
+                    pid for pid, _ in gap.rows if pid not in gap.created)))
+        out.append(
+            "差距的來源是復原（recovery pass）：匯入時從市政府 API 補齊了 %d 筆"
+            "出版方截斷的列，本頁只讀 PDF，所以看不到這 %d 筆。%s"
+            % (len(gap.rows), len(gap.rows), detail.rstrip("；") + "。"))
+    if gap.unexplained_projects or gap.unexplained_records:
+        out.append("差距中有專案 %+d、案件 %+d 無法以復原說明，本頁不推測原因。"
+                   % (gap.unexplained_projects, gap.unexplained_records))
+    return out
+
+
 def _render_payload_note(releases: list[Release]) -> str:
     """How the report's numbers relate to the number the viewer shows.
 
@@ -650,60 +680,13 @@ def _render_payload_note(releases: list[Release]) -> str:
     except (OSError, ValueError):
         return ""
 
-    counts = doc.get("counts") or {}
     published = doc.get("published_date", "")
     by_id = {r.published_date: r for r in releases}
     emitted = by_id.get(published)
     if emitted is None:
         return ""
 
-    # The payload's own recovery nodes: the rows the API completed.
-    recovered_families: dict[str, list[str]] = {}
-    recovered_rows = 0
-    for p in doc.get("projects", []):
-        for n in p.get("nodes", []):
-            if n.get("recovery"):
-                recovered_rows += 1
-                recovered_families.setdefault(p["project_id"], []).append(str(n["recno"]))
-
-    # Which of those families does the PDF-only read not have at all?
-    read_keys: set[tuple[str, str]] = set()
-    for fam in emitted.families:
-        for m in fam.members:
-            read_keys.add(m.content_key())
-    novel = []
-    for p in doc.get("projects", []):
-        keys = set()
-        recnos = []
-        for n in p.get("nodes", []):
-            keys.add((n.get("date", ""), normalize_land(n.get("land", ""))))
-            if n.get("recovery"):
-                recnos.append(str(n["recno"]))
-        if not (keys & read_keys):
-            novel.append((p["project_id"], sorted(recnos)))
-
-    rows = []
-    if emitted.project_count != counts.get("projects"):
-        rows.append(
-            "本頁重讀 %s 得到 %d 個專案 / %d 筆核定案件，"
-            "viewer 顯示 %d 個專案 / %d 筆。"
-            % (published, emitted.project_count, emitted.record_count,
-               counts.get("projects", 0), counts.get("records", 0)))
-    if recovered_rows:
-        created = [pid for pid, _ in novel]
-        joined = [pid for pid in recovered_families
-                  if pid not in created]
-        detail = ""
-        if created:
-            detail += "其中 %d 個家族是復原列自行成立的（%s）；" % (
-                len(created), "、".join(created))
-        if joined:
-            detail += "另外 %d 筆復原列併入既有家族（%s）。" % (
-                len(joined), "、".join(joined))
-        rows.append(
-            "差距的來源是復原（recovery pass）：匯入時從市政府 API 補齊了 %d 筆"
-            "出版方截斷的列，本頁只讀 PDF，所以看不到這 %d 筆。%s"
-            % (recovered_rows, recovered_rows, detail))
+    rows = gap_sentences(emitted, doc)
     newer = [r for r in releases if r.published_date > published]
     for r in newer:
         if r.ingested:

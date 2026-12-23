@@ -388,6 +388,57 @@ def diff_releases(
     return diff
 
 
+@dataclass
+class PayloadGap:
+    """What separates this report's read of a gazette from the viewer's payload of it."""
+
+    projects: int = 0       # payload minus read
+    records: int = 0
+    #: (project id, 編號) of each recovered row that the read lacks
+    rows: list[tuple[str, int]] = field(default_factory=list)
+    #: the projects that hold such a row and no row of the read
+    created: list[str] = field(default_factory=list)
+
+    @property
+    def joined_rows(self) -> int:
+        return sum(1 for pid, _ in self.rows if pid not in self.created)
+
+    @property
+    def unexplained_projects(self) -> int:
+        return self.projects - len(self.created)
+
+    @property
+    def unexplained_records(self) -> int:
+        return self.records - len(self.rows)
+
+
+def payload_gap(read: list[ReleaseFamily], projects: list[dict]) -> PayloadGap:
+    """Compare a read with the projects of the emitted payload.
+
+    Both sides use :meth:`ReleaseRecord.content_key`. The payload side once used the text of the
+    地號 cell, a key of another shape, and the note named 652 projects as made by recovery where 2
+    were (2026-11-12 gazette, board item O10).
+
+    Keys are counted, because two part approvals can share a date and a land core. The rows that
+    were not recovered use up the read's rows first, so a recovered twin is seen as absent.
+    """
+    left = sum((f.member_keys() for f in read), Counter())
+    in_read: set[str] = set()
+    nodes = [(p["project_id"], n) for p in projects for n in p.get("nodes", [])]
+    gap = PayloadGap(projects=len(projects) - len(read), records=len(nodes) - left.total())
+    for pid, node in sorted(nodes, key=lambda x: bool(x[1].get("recovery"))):
+        key = ReleaseRecord(recno=node["recno"], iso_date=node.get("date", ""),
+                            land=node.get("land", ""), name=node.get("case_name", ""),
+                            district=node.get("district", "")).content_key()
+        if left[key] > 0:
+            left[key] -= 1
+            in_read.add(pid)
+        elif node.get("recovery"):
+            gap.rows.append((pid, node["recno"]))
+    gap.created = [pid for pid in dict.fromkeys(pid for pid, _ in gap.rows) if pid not in in_read]
+    return gap
+
+
 def excluded_rows_note(previous_id: str, previous_excluded: list[str],
                        current_id: str, current_excluded: list[str]) -> list[str]:
     """Sentences that warn a reader how an excluded row can pass for a removal.

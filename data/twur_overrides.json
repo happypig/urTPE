@@ -50,6 +50,30 @@
       "verified_on": "2026-11-13",
       "reason": "The family was reunified through the correction ledger on 2026-11-13 (confirm_merge, the 萬華區-華江段三小段-215-2地號等22筆 擬訂 with the 萬華區-華江段三小段-274地號等1筆 carve-out). Discovery had resolved the national page on the former identity's cache (萬華區-華江段三小段-215-2地號等22筆 -> view/216, title names the same unit); the current identity's cache was written before the merge and holds no link, and the alias union carries case ids and city milestones only (urtpe/links.py _merge_aliased_cache), so the link is recorded here as the gap-fill the override table exists for. Evidence: the view page's title above is the former identity's 擬訂 案名 verbatim.",
       "verified_by": "the former identity's own cache (result.json twur fields and view.html, written by discovery on the pre-merge identity) read 2026-11-13, the same day the ledger merge was confirmed"
+    },
+    "南港區-南港段一小段-520-2地號等18筆": {
+      "twur_view_id": "62",
+      "twur_url": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/62",
+      "portal_title": "擬訂臺北市南港區南港段一小段520-2地號等16筆土地(R13)都市更新事業計畫及權利變換",
+      "verified_on": "2026-12-23",
+      "reason": "The title says 520-2地號等16筆 and the gazette says 18筆, so the strict matcher refuses the count. The page's own 更新單元範圍 lists 18 parcels, and they are the 18 of the gazette cell (編號 1384 and 1337). Its approvals 97.03.10 and 98.09.07 are the dates of those two rows, and its 相關連結 names 09407071, a case of this project. The 16 is a drift of the portal's title.",
+      "verified_by": "read of the live portal page (title, 更新單元範圍, 推動歷程, 相關連結), compared parcel by parcel with the gazette's 地號 cell and with the project's cached city cases; the user decided N-D4 on 2026-12-23"
+    },
+    "松山區-敦化段二小段-449-12地號等28筆": {
+      "twur_view_id": "809",
+      "twur_url": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/809",
+      "portal_title": "擬訂臺北市松山區敦化段二小段449-12地號等25筆土地都市更新事業計畫及權利變換計畫案",
+      "verified_on": "2026-12-23",
+      "reason": "The title says 25筆, the count of the first approval, and the project's id says 28筆, the count since the change of 2024. The page's 更新單元範圍 lists 25 parcels: 24 are in the gazette cell of 編號 569 (25筆), and the page prints 449-4 where the cell has 449-14, one digit less. Its approvals 110.08.19 and 113.05.03 are the dates of 編號 569 and 258, and its 相關連結 names 10209291, a case of this project.",
+      "verified_by": "read of the live portal page (title, 更新單元範圍, 推動歷程, 相關連結), compared parcel by parcel with the gazette's 地號 cell and with the project's cached city cases; the user decided N-D4 on 2026-12-23"
+    },
+    "大同區-大龍段二小段-15地號等2筆": {
+      "twur_view_id": "23",
+      "twur_url": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/23",
+      "portal_title": "擬訂臺北市大同區大龍段二小段15地號等7筆土地都市更新事業計畫案",
+      "verified_on": "2026-12-23",
+      "reason": "The title says 7筆, the count of the first approval, and the project's id says 2筆 (原7筆), the count since the change of 2008. The page's 更新單元範圍 lists 7 parcels, and they are the 7 of the gazette cell of 編號 1434. Its approvals 94.04.16 and 97.04.28 are the dates of 編號 1434 and 1382, and its 相關連結 names 09303021, a case of this project. The project's former identity (大同區-大龍段二小段-15地號等7筆) was linked to the same page before the id changed.",
+      "verified_by": "read of the live portal page (title, 更新單元範圍, 推動歷程, 相關連結), compared parcel by parcel with the gazette's 地號 cell and with the project's cached city cases; the user decided N-D4 on 2026-12-23"
     }
   }
 }

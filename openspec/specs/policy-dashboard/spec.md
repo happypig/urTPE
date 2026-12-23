@@ -86,6 +86,12 @@ order from the project's own records as a whole:
 3. 已領建照未開工 — neither, but a 建照核發日期 among its case milestones.
 4. 已核定未領建照 — none of the above.
 
+When the city's use-permit dates (使照核發日期 and `Ulic_Date`) and the national
+portal's 使用核發日期 all state the same day, that day is the project's
+completion date, and a use-permit witness of another day is not one of its
+completion dates: two independent records of the project outweigh a permit
+matched to it by parcel. The dates are compared as days, not as text.
+
 A project's completion date is the latest of its completion dates; its start
 date and its permit date are the earliest of each. The stage SHALL read from
 the project level, never from the stage label of its latest approval node,
@@ -117,6 +123,21 @@ permit", "Permit issued, not started", "Under construction", "Completed".
 
 - **WHEN** a project's latest approval node is a 變更 of a 權利變換計畫 and the project carries no construction date
 - **THEN** its stage is still 已核定未領建照
+
+#### Scenario: Both portals agree and the use permit is of another day
+
+- **WHEN** the city states 2016/01/26 and the national portal states 105.01.26, and the project's use-permit witness is dated 2021-05-20
+- **THEN** the completion date is 2016-01-26, the total time to completion ends on it, and the last recorded activity does not move to 2021-05-20
+
+#### Scenario: The portals disagree
+
+- **WHEN** the city and the national portal state different use-permit days
+- **THEN** the completion date is the latest of all the project's completion dates, the use-permit witness included
+
+#### Scenario: Only one portal states a date
+
+- **WHEN** one portal states a use-permit day, the other states none, and the use-permit witness is later
+- **THEN** the completion date is the latest of all the project's completion dates, the use-permit witness included
 
 ### Requirement: Idle time is measured from the last recorded progress to the gazette's own date
 

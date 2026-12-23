@@ -47,5 +47,7 @@ None.
 
 - **A second land core in one name** (5 projects, for example 成功段三小段3 and 臨沂段一小段487-2). Every case of these
   projects starts with the project's own core, so none is lost today. Board step 5i owns the question.
+  *Corrected 2026-12-23:* that holds for the cases the projects hold. Three cases that start with a second core are held by
+  no project (`11412065`, `10002011`, `09703171`); see step 5i of the board.
 - **One identity for a part over the years.** 木柵623 wrote `-A區(A1基地)` in 2019 and `(甲區段)(A1基地)` in 2026. The
   基地 name is the token that stays. O1 and O2 can use it; this change does not store it.

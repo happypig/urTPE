@@ -131,22 +131,22 @@ entries, the guard mitigation and the register checker. No step waits for one of
 | 2 | I | **A2** — offline candidate-only fast path | **P1** | fix only | A1 | **done**: closed 2026-11-22 |
 | 3 | I | **A3** — structured poll adapter and failure logs | **P1** | fix only | — | **done**: closed 2026-11-22 |
 | 3b | I | **A8** — the nightly sweep takes the lock and reports a failed rebuild (outside the standing word; started at the user's word 2026-11-22) | **P1** | fix only | — | **done**: closed 2026-11-22 |
-| 4 | I | **A4** — deterministic PDF-cycle coordinator | **P1** | OpenSpec change | A1–A3, U-D1 | **done**: archived 2026-11-25 |
-| 5 | I | **A5** — report ownership and publication mode | **P1** | OpenSpec change | A4, U-D2, U-D3 | **done**: archived 2026-12-13 |
-| 5b | I | **A9** — a productive sweep publishes its payload through the emission publisher | **P1** | OpenSpec change | A4, A5, A8, U-D10 | **done**: archived 2026-11-29 |
-| 5c | I | **A10** — the cycle status page shows the newest sweep records | **P2** | OpenSpec change | A9, U-D11 | **done**: archived 2026-11-30 |
-| 5d | I | **A11** — differential check, invariants and a frozen fixture instead of exact live counts; an explained-diff guard in the sweep publisher | **P1** | OpenSpec change | A9, U-D12 | **done**: archived 2026-12-13 |
+| 4 | I | **A4** — deterministic PDF-cycle coordinator | **P1** | OpenSpec change `a4-pdf-cycle-coordinator` | A1–A3, U-D1 | **done**: archived 2026-11-25 |
+| 5 | I | **A5** — report ownership and publication mode | **P1** | OpenSpec change `a5-cycle-emission-publication` | A4, U-D2, U-D3 | **done**: archived 2026-12-13 |
+| 5b | I | **A9** — a productive sweep publishes its payload through the emission publisher | **P1** | OpenSpec change `a9-sweep-payload-publication` | A4, A5, A8, U-D10 | **done**: archived 2026-11-29 |
+| 5c | I | **A10** — the cycle status page shows the newest sweep records | **P2** | OpenSpec change `a10-cycle-status-sweep-record` | A9, U-D11 | **done**: archived 2026-11-30 |
+| 5d | I | **A11** — differential check, invariants and a frozen fixture instead of exact live counts; an explained-diff guard in the sweep publisher | **P1** | OpenSpec change `a11-live-payload-validation` | A9, U-D12 | **done**: archived 2026-12-13 |
 | 5e | I | **Date order of merged cases** — an older case cannot replace a newer date on the project card | **P2** | OpenSpec change `keep-latest-case-date` | — | **done**: archived 2026-12-23 |
-| 5f | I | **`refresh-searches-every-parcel`** — the refresh and first discovery ask for more parcels of a unit than the first | **P2** | OpenSpec change | — | **done**: archived 2026-12-23 |
+| 5f | I | **`refresh-searches-every-parcel`** — the refresh and first discovery ask for more parcels of a unit than the first | **P2** | OpenSpec change `refresh-searches-every-parcel` | — | **done**: archived 2026-12-23 |
 | 5g | I | **Tests that use the live network** — give them recorded answers | **P1** | fix only | — | **done**: closed 2026-12-23 |
 | 5h | II | **Nameless orphan cases** — the name fallback of M3 | **P2** | OpenSpec change `name-nameless-orphans` | — | **done**: archived 2026-12-23 |
-| 5j | II | **F8-C** — remove a cross-listed case from the wrong holder, and keep it out at the next search | **P1** | OpenSpec change | — | **done**: archived 2026-12-23 |
+| 5j | II | **F8-C** — remove a cross-listed case from the wrong holder, and keep it out at the next search | **P1** | OpenSpec change `remove-foreign-cases` | — | **done**: archived 2026-12-23 |
 | 5k | I | **Rewards and implementation cards** — an approved case comes before an application that is not approved | **P1** | OpenSpec change `approved-case-supplies-card` | — | **done**: archived 2026-12-23 |
-| 5l | II | **M6 fix 1** — the 原 parcels of the anchor 案名 count as own parcels | **P2** | OpenSpec change | — | **done**: archived 2026-12-23 |
-| 6 | II | **D11 = A** — S1's own-parcel form adopts the count rule | **P2** | OpenSpec change | — | **done**: archived 2026-11-24 |
+| 5l | II | **M6 fix 1** — the 原 parcels of the anchor 案名 count as own parcels | **P2** | OpenSpec change `former-parcels-are-own` | — | **done**: archived 2026-12-23 |
+| 6 | II | **D11 = A** — S1's own-parcel form adopts the count rule | **P2** | OpenSpec change `d11-search-guard-count-rule` | — | **done**: archived 2026-11-24 |
 | 7a | IV | **N1** — the sweep reads every result page and probes list-title hits first | **P2** | OpenSpec change `twur-sweep-coverage` (one change with 7b) | N-D1 | **done**: archived 2026-11-29 |
 | 7b | IV | **N2** — a title with no 等N筆 can still match | **P2** | the same change `twur-sweep-coverage` | N-D2 | **done**: archived 2026-11-29 |
-| 7e | IV | **N3** — a shared city case id counts as identity evidence | **P2** | OpenSpec change | N-D3, N5 (7d), §39, §12; the S3/S5 choice only if N3 is shown to be a membership rule | **done**: closed 2026-12-23, not built (N-D3) |
+| 7e | IV | **N3** — a shared city case id counts as identity evidence | **P2** | none opened (it needed an OpenSpec change) | N-D3, N5 (7d), §39, §12; the S3/S5 choice only if N3 is shown to be a membership rule | **done**: closed 2026-12-23, not built (N-D3) |
 
 ### Why this order (2026-12-23)
 

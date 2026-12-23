@@ -7,6 +7,7 @@ import asyncio
 import copy
 import html.parser
 import json
+import os
 import re
 import shutil
 import sys
@@ -369,6 +370,10 @@ class DiscoveryResult:
     # like own_parcels: discovery writes it on both paths, the backfill covers old
     # caches, and an empty list is a named report state (view_gate_no_counts).
     own_counts: list[int] = field(default_factory=list)
+    # remove-foreign-cases: cases this project held and lost to the project they belong to,
+    # {case_id: {name, owner, removed}}. Every join site treats a recorded id as known, or
+    # the first-parcel search would add 大龍265-7's six neighbour cases again each night.
+    foreign_cases: dict[str, dict] = field(default_factory=dict)
     status: str = "unresolved"  # resolved, unresolved, multi-case, error
     error: str = ""
 
@@ -673,6 +678,7 @@ def discover_project_links(
         result.case_case_names = dict(prior.case_case_names)
         result.view_rejected = {k: dict(v) for k, v in prior.view_rejected.items()}
         result.adopted_from_view = dict(prior.adopted_from_view)
+        result.foreign_cases = {k: dict(v) for k, v in prior.foreign_cases.items()}
 
     # ── Step 1: Taipei platform search by section + parcel ──────────────────
     city_entries: list[dict] = []
@@ -720,6 +726,7 @@ def discover_project_links(
                 extra_sections=extra_sections, held=held, known={e["case_id"] for e in city_entries},
                 ignore=set(dropped_by_guard), delay=delay)
             city_entries = [*city_entries, *more_parcels[0]["found"]]
+    city_entries, _ = _without_foreign(result, city_entries)
     result.search_rejected = dropped_by_guard
     result.candidate_names = {
         e["case_id"]: e.get("case_name", "")
@@ -866,6 +873,7 @@ def _absorb_view_case_ids(project, result: "DiscoveryResult", view_html: str, de
     # 09608220, 09511211, 09807161). Skip them here; the §8 gate below drops
     # any stale entry.
     rejected = set(getattr(result, "view_rejected", {}) or {})
+    rejected |= set(getattr(result, "foreign_cases", None) or {})
     ids = [c for c in ids if c not in rejected]
     known = list(result.city_case_ids)
     fresh_ids = [c for c in ids if c not in known]
@@ -1837,6 +1845,8 @@ def offer_rejected_ids(cache_dir: Path, rejected: dict[str, dict[str, str]]) -> 
             target = load_project_cache(cache_dir, target_pid)
             if target is None:
                 continue
+            if cid in target.foreign_cases:
+                continue
             changed = False
             if cid not in target.city_case_ids:
                 target.city_case_ids.append(cid)
@@ -2349,14 +2359,17 @@ def _merge_aliased_cache(cache_dir: Path, project_id: str, project_cache: Path,
         return []
 
     added: list[str] = []
-    known = set(result.city_case_ids)
+    for cid, rec in (other.foreign_cases or {}).items():
+        if cid not in result.city_case_ids:
+            result.foreign_cases.setdefault(cid, dict(rec))
+    known = set(result.city_case_ids) | set(result.foreign_cases)
     for cid in other.city_case_ids:
         if cid not in known:
             result.city_case_ids.append(cid)
             known.add(cid)
             added.append(cid)
     for cid, ms in (other.case_milestones or {}).items():
-        if cid not in result.case_milestones:
+        if cid not in result.case_milestones and cid not in result.foreign_cases:
             result.case_milestones[cid] = dict(ms or {})
             if cid not in added:
                 added.append(cid)
@@ -2643,7 +2656,7 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
                     "implementation_refetched": [], "payload_sizes": [],
                     "unconfirmed": [], "view_rejection_lifted": [],
                     "view_gate_no_parcels": [], "view_gate_no_counts": [],
-                    "land_core_healed": [], "parcel_search": {},
+                    "land_core_healed": [], "parcel_search": {}, "foreign_skipped": [],
                     "error": ""}
     if cached is None:
         report["error"] = "no cache"
@@ -2722,6 +2735,9 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
             report["parcel_search"] = more_parcels[0]
             found_under = {f["case_id"]: f["parcel"] for f in more_parcels[0]["found"]}
             entries = [*entries, *more_parcels[0]["found"]]
+        recorded = set(cached.foreign_cases)
+        entries, report["foreign_skipped"] = _without_foreign(cached, entries)
+        changed = changed or set(cached.foreign_cases) != recorded
         known = set(cached.city_case_ids) | set(cached.case_milestones)
         for e in entries:
             cid = str(e.get("case_id") or "")
@@ -2761,7 +2777,7 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
         except Exception as exc:  # a failed list is a failure, not "nothing"
             report["error"] = f"168 list: {type(exc).__name__}: {exc}"
             return report
-        known = set(cached.city_case_ids) | set(cached.case_milestones)
+        known = set(cached.city_case_ids) | set(cached.case_milestones) | set(cached.foreign_cases)
         for row in list_rows:
             cid = str((row or {}).get("case_id") or "").strip()
             if not cid or cid in known:
@@ -3163,7 +3179,7 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
             report["error"] = f"portal title search: {type(exc).__name__}: {exc}"
             return report
         if portal_rows:
-            known = set(cached.city_case_ids) | set(cached.case_milestones)
+            known = set(cached.city_case_ids) | set(cached.case_milestones) | set(cached.foreign_cases)
             portal_ids: list[str] = []
             for row in portal_rows:
                 view_id = str((row or {}).get("view_id") or "").strip()
@@ -3923,7 +3939,8 @@ def sibling_candidates(disc, held_elsewhere=()) -> list[str]:
     held |= {str(c) for c in (getattr(disc, "view_verified_case_ids", None) or [])}
     held |= {str(c) for c in (getattr(disc, "view_rejected", None) or {})}
     skip = held | {str(c) for c in held_elsewhere} \
-        | set(getattr(disc, "sibling_probed", None) or {})
+        | set(getattr(disc, "sibling_probed", None) or {}) \
+        | set(getattr(disc, "foreign_cases", None) or {})
     digits: dict[str, list[int]] = {}
     for cid in held:
         if len(cid) == 8 and cid.isdigit():
@@ -4340,11 +4357,180 @@ def _withdraw_found_case(disc, cid: str, section: str, more_parcels: tuple,
     record["answered"].pop(f"{section} {parcel}", None)
     budget.failed += 1
     budget.found -= 1
+    _drop_case(disc, cid)
+
+
+def _drop_case(disc: DiscoveryResult, cid: str) -> None:
+    """Take one case out of the case list and out of every per-case layer."""
     if cid in disc.city_case_ids:
         disc.city_case_ids.remove(cid)
     for layer in (disc.case_milestones, disc.candidate_names, disc.case_schedules,
                   disc.case_headers, disc.case_case_names, disc.implementation, disc.rewards):
         layer.pop(cid, None)
+
+
+# ── remove-foreign-cases (board step 5j, F8 option C) ───────────────────────
+
+def _fits_unit(disc, case_name: str) -> bool:
+    return bool(case_name) and unit_accepts_case_name(disc.land_core, case_name,
+                                                      disc.own_parcels, disc.own_counts)
+
+
+def foreign_holdings(discs: dict[str, DiscoveryResult]) -> list[dict]:
+    """The cases a project holds that belong to another project which holds them too. Pure.
+
+    Four conditions (design D1): another of ``discs`` holds the case; its name fails the
+    unit rule here; it passes the unit rule there; and this project's national page does not
+    name it. The second and third together are what makes it safe: an older signal without
+    them would have removed 4 right holdings of 13 (board M12). The fourth keeps the three
+    cases that 萬隆623's page names. A project without a parcel list, or a case that no store
+    names, is not decided: a missing name is no evidence.
+
+    Returns ``[{case_id, holder, owner, name}]`` in the order of ``discs``.
+    """
+    names = {pid: {**{c: n for c, n in (d.search_rejected or {}).items() if str(n or "").strip()},
+                   **emission_case_names(d)} for pid, d in discs.items()}
+    holders: dict[str, list[str]] = {}
+    for pid, d in discs.items():
+        for cid in d.city_case_ids:
+            holders.setdefault(cid, []).append(pid)
+    found = []
+    for pid, d in discs.items():
+        if not d.own_parcels:
+            continue
+        for cid in d.city_case_ids:
+            if len(holders[cid]) < 2 or cid in (d.view_verified_case_ids or []):
+                continue
+            name = names[pid].get(cid) or ""
+            if not name or _fits_unit(d, name):
+                continue
+            owner = next((o for o in holders[cid]
+                          if o != pid and _fits_unit(discs[o], names[o].get(cid) or name)), "")
+            if owner:
+                found.append({"case_id": cid, "holder": pid, "owner": owner, "name": name})
+    return found
+
+
+def _without_foreign(disc: DiscoveryResult, entries: list[dict]) -> tuple[list[dict], list[str]]:
+    """The entries of a search without the cases recorded as foreign, and the ids left out.
+
+    A recorded case whose name now fits the unit is let through and its record goes
+    (design D3): the city renames a case when an amendment changes the unit's parcels."""
+    kept, skipped = [], []
+    for e in entries:
+        cid = str(e.get("case_id") or "")
+        if cid in disc.foreign_cases:
+            if not _fits_unit(disc, e.get("case_name") or ""):
+                skipped.append(cid)
+                continue
+            del disc.foreign_cases[cid]
+        kept.append(e)
+    return kept, skipped
+
+
+def remove_foreign_cases(cache_dir, project_ids, *, apply: bool = True, limit: Optional[int] = None,
+                         backup_dir=None, today: str = "") -> dict:
+    """Apply :func:`foreign_holdings` to the caches of ``project_ids``, offline.
+
+    Only the payload's projects are read, so a stranded directory of an older identity is
+    neither a holder nor an owner. More than ``limit`` selected cases are a fault of the rule
+    or of the parcel lists and not a finding: nothing is removed and ``over_limit`` is set.
+    The caller holds the lock. A written file keeps its last-write time, which means "when
+    the cases were last read" (design D6). Returns ``{selected, removed, over_limit}``."""
+    files, discs = {}, {}
+    for pid in project_ids:
+        rf = resolve_cache_dir(Path(cache_dir), pid) / "result.json"
+        try:
+            discs[pid] = DiscoveryResult(**json.loads(rf.read_text(encoding="utf-8")))
+        except (OSError, ValueError, TypeError):
+            continue
+        files[pid] = rf
+    selected = foreign_holdings(discs)
+    report = {"selected": selected, "removed": [],
+              "over_limit": limit is not None and len(selected) > limit}
+    if not apply or report["over_limit"]:
+        return report
+    today = today or time.strftime("%Y-%m-%d")
+    for pid in dict.fromkeys(f["holder"] for f in selected):
+        disc, rf = discs[pid], files[pid]
+        for f in (f for f in selected if f["holder"] == pid):
+            _drop_case(disc, f["case_id"])
+            disc.foreign_cases[f["case_id"]] = {"name": f["name"], "owner": f["owner"], "removed": today}
+            report["removed"].append(f)
+        disc.taipei_milestones, disc.milestones_source = merged_case_dates(
+            disc.city_case_ids, disc.case_milestones)
+        stat = rf.stat()
+        if backup_dir is not None:
+            dest = Path(backup_dir) / rf.parent.name / rf.name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(rf, dest)
+        rf.write_text(json.dumps(asdict(disc), ensure_ascii=False, indent=2), encoding="utf-8")
+        os.utime(rf, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    return report
+
+
+def live_case_adapters() -> dict:
+    """{layer: adapter} of the city's per-case endpoints, for :func:`join_case`."""
+    return {"header": fetch_taipei_case_header_api, "milestones": fetch_taipei_milestones_api,
+            "implementation": fetch_taipei_implementation_api, "rewards": fetch_taipei_rewards_api}
+
+
+def join_case(disc: DiscoveryResult, found: dict, fetch: dict) -> None:
+    """Join one found case with every layer a refresh would read. `fetch` is
+    {layer: adapter}; an adapter that raises leaves `disc` untouched.
+
+    A header without a 案名 is a failed read, not an empty one: the adapter reads a block
+    page as {}, and no refresh selects these projects, so an empty case would stay."""
+    cid = found["case_id"]
+    header = fetch["header"](cid) or {}
+    if not str(header.get("CASE_NAME") or "").strip():
+        raise LookupError("its header names no case")
+    milestones = {k: v for k, v in (fetch["milestones"](cid) or {}).items() if v}
+    implementation = fetch["implementation"](cid) or {}
+    rewards = fetch["rewards"](cid) or {}
+    _join_unit_case(disc, cid, found["case_name"], header, milestones)
+    status = refreshed_schedule(found["schedule"], schedule_from_top(header), milestones,
+                                header_state=state_of_header(header))
+    if status:
+        disc.case_schedules[cid] = status
+    if implementation:
+        disc.implementation[cid] = implementation
+    if rewards:
+        disc.rewards[cid] = rewards
+    # The merged projection is what the emission reads (D7: derived from the cases).
+    disc.taipei_milestones, disc.milestones_source = merged_case_dates(
+        disc.city_case_ids, disc.case_milestones)
+
+
+def admit_named_case(disc: DiscoveryResult, cid: str, *, held: Optional[HeldCases],
+                     fetch: Optional[dict] = None) -> str:
+    """Join a case that another source names for this project: a person, or a city table.
+
+    玉成253-1's `10405042` and `10405044` are returned by no parcel search under any of the
+    unit's 16 parcels. The case's own header decides: it must name a case that fits the unit
+    rule. Returns "" when the case joined, else the reason; ``disc`` is then unchanged."""
+    fetch = fetch or live_case_adapters()
+    if cid in disc.city_case_ids:
+        return "the project holds it already"
+    if cid in disc.foreign_cases:
+        return f"recorded as foreign, owner {disc.foreign_cases[cid].get('owner', '')}"
+    if cid in disc.view_rejected:
+        return "rejected by the project's own view gate"
+    others = held.others(cid, disc.project_id) if held is not None else []
+    if others:
+        return f"held by {', '.join(others)}"
+    try:
+        name = str((fetch["header"](cid) or {}).get("CASE_NAME") or "").strip()
+        if not name:
+            return "its header names no case"
+        if not _fits_unit(disc, name):
+            return f"its header names another unit: {name}"
+        join_case(disc, {"case_id": cid, "case_name": name, "schedule": ""}, fetch)
+    except Exception as exc:  # a stall: the case stays out, whole
+        return f"not read ({type(exc).__name__}: {exc})"
+    if held is not None:
+        held.add(cid, disc.project_id)
+    return ""
 
 
 def resolve_node_cases(member, disc, fetch_header=None, fetch_milestones=None,
@@ -4531,6 +4717,7 @@ def resolve_node_cases(member, disc, fetch_header=None, fetch_milestones=None,
     # attach reads the caches' persisted finds and issues no request.
     known = set(getattr(disc, "city_case_ids", None) or [])
     known |= set(getattr(disc, "view_verified_case_ids", None) or [])
+    known |= set(getattr(disc, "foreign_cases", None) or {})
     # 10 ids share a filing day's first 7 digits; the node's own date implies
     # no filing day offline, so the probe walks every known id's batch — and
     # every memo id's batch (玉成166's A區/B區 cases 10203261/2 are named only
@@ -4737,6 +4924,7 @@ def resolve_node_cases(member, disc, fetch_header=None, fetch_milestones=None,
 # 2.6: the unplaced-node flag. A node every resolver step misses is named on
 # its record — never silently unbound (the truncated-records rule).
 _UNPLACED_FLAG = "節點未能對應平台案件(案名:{name}, 日期:{date})"
+_ORPHAN_FLAGS = ("孤兒案件名稱無法解析地段地號(", "孤兒案件未達相似度門檻(")
 
 
 def _flag_date(value: str) -> str:
@@ -4921,6 +5109,7 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
             obj.case_case_names = v.get("case_case_names", {})
             obj.view_rejected = v.get("view_rejected", {})
             obj.adopted_from_view = v.get("adopted_from_view", {})
+            obj.foreign_cases = v.get("foreign_cases", {})
             disc_by_pid[k] = obj
 
     for project in projects:
@@ -4997,7 +5186,7 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
         # §8 (reject-foreign-view-cases): the ownership-gate records ride the
         # payload beside case_schedules, so a rejection is auditable offline.
         # Legacy results without the fields emit without the keys.
-        for _f in ("view_rejected", "adopted_from_view"):
+        for _f in ("view_rejected", "adopted_from_view", "foreign_cases"):
             _v = getattr(disc, _f, None)
             if _v:
                 project.links[_f] = dict(_v)
@@ -5144,6 +5333,7 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
                 anchored_case_ids.add(cid)
 
         orphan_case_ids = set(disc.city_case_ids) - anchored_case_ids
+        orphan_flags: set[str] = set()
         if orphan_case_ids and project.members:
             anchor_record = next(
                 (m for m in project.members if m.recno == project.anchor_recno),
@@ -5214,6 +5404,7 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
                             flag = (f"孤兒案件未達相似度門檻(案{cid}:"
                                     f"{sim:.2f}<{_link_threshold():.2f}:"
                                     f"{case_name[:40]})")
+                        orphan_flags.add(flag)
                         if flag not in anchor_record.review_flags:
                             anchor_record.review_flags = list(anchor_record.review_flags) + [flag]
                     continue
@@ -5245,6 +5436,13 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
                 # sorted at publication, not at build: the build order follows the
                 # concurrent Taipei fetches, and two runs must emit the same file
                 project.links["orphan_nodes"] = _sorted_orphan_nodes(orphan_nodes)
+        # remove-foreign-cases D8: an orphan flag is a property of this emission, but --from-js
+        # carries it inside the payload; one that was not derived again no longer holds (its
+        # case left the project, or found its node).
+        for member in project.members:
+            if any(f.startswith(_ORPHAN_FLAGS) and f not in orphan_flags for f in member.review_flags):
+                member.review_flags = [f for f in member.review_flags
+                                       if not f.startswith(_ORPHAN_FLAGS) or f in orphan_flags]
 
         # building-permit-adapter (S15, C5): the building authority's 使用執照
         # 摘要 witnesses the 使照 date the two portals copy. The index is the

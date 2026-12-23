@@ -218,7 +218,8 @@ def _names_from_cache(c, cid):
         v = (c.get(key) or {}).get(cid)
         if isinstance(v, str) and v:
             return v
-    return ""
+    # the name of a case that left its wrong holder lives in the record (remove-foreign-cases)
+    return ((c.get("foreign_cases") or {}).get(cid) or {}).get("name", "")
 
 
 class TestTheFrozenPinReinterpreted:

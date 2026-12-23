@@ -55,6 +55,7 @@ from urtpe.links import (  # noqa: E402
     anchor_search_key,
     cached_cases_awaiting_approval,
     refresh_project,
+    remove_foreign_cases,
     resolve_cache_dir,
 )
 from urtpe.lock import LockHeld, SingleWriterLock  # noqa: E402
@@ -67,6 +68,9 @@ MAX_SECONDS = 300
 # 0 is final (the user, 2026-12-23): 631 searches of second and third additional parcels found no
 # missed case (urotpe_api.md §10.14). The other callers use links.EXTRA_PARCELS_PER_RUN.
 EXTRA_PARCELS = 0
+# remove-foreign-cases D5: the nine cases of 2026-12-23 took two years to collect. More than
+# this in one run is a fault of the rule or of a parcel list, and a person must look.
+MAX_FOREIGN = 10
 
 
 def select_candidates(cache_dir: Path, payload_keys: dict | None = None) -> list[str]:
@@ -183,6 +187,19 @@ def main(argv: list[str] | None = None) -> int:
         lock.release()
 
 
+def _remove_foreign(cache_dir: Path, project_ids) -> None:
+    """A case the searches let in although it is another project's leaves on the same run
+    (remove-foreign-cases D4). A finding for a person is never a failure of the step."""
+    rep = remove_foreign_cases(cache_dir, project_ids, limit=MAX_FOREIGN)
+    if rep["over_limit"]:
+        print(f"{len(rep['selected'])} foreign case(s) selected, more than {MAX_FOREIGN}: none removed; "
+              "look with python scripts/remove_foreign_cases.py")
+        return
+    for f in rep["removed"]:
+        print(f"  {f['holder']}: {f['case_id']} is a case of {f['owner']}; removed")
+    print(f"{len(rep['removed'])} foreign case(s) removed")
+
+
 def _refresh(cache_dir: Path, keys: dict, candidates: list[str],
              extra_parcels: int = EXTRA_PARCELS) -> int:
     """Re-fetch each candidate. The caller holds the lock."""
@@ -256,6 +273,7 @@ def _refresh(cache_dir: Path, keys: dict, candidates: list[str],
           f"{not_searched} not searched; {failures} failure(s)")
     print(budget.summary() if extra_parcels else
           "additional parcels: off (first parcel only; --extra-parcels N asks for more)")
+    _remove_foreign(cache_dir, keys)
     return 1 if failures else 0
 
 

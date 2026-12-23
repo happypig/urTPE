@@ -114,6 +114,10 @@ def _live_pairs():
             for cid, nm in (c.get(key) or {}).items():
                 if isinstance(nm, str) and L.extract_landcore_from_case_name(nm):
                     names.setdefault(cid, nm)
+        # remove-foreign-cases took seven of the pairs out of their wrong holder; the city's
+        # name then lives in the record, and the measured population stays the same.
+        for cid, rec in (c.get("foreign_cases") or {}).items():
+            names.setdefault(cid, rec["name"])
         yield pid, c, cnt, views, names
 
 
@@ -433,9 +437,9 @@ def test_the_search_guard_accepts_62_pairs_the_count_rule_refuses_and_may_only_s
 
 def test_after_d11_the_guard_refuses_the_54_own_parcel_pairs_and_keeps_the_8_stem():
     """The post-D11 guard over the same frozen 62: every own-parcel-form pair is
-    refused (the count rule), every stem-form pair keeps its pre-D11 verdict —
-    the stem cross-listings are F8 option C, which waits for D11 and the S3/S5
-    choice (user decision 2026-11-15). Measured 2026-11-24: 54 own_parcel, 8 stem."""
+    refused (the count rule), every stem-form pair keeps its pre-D11 verdict.
+    Measured 2026-11-24: 54 own_parcel, 8 stem. The guard still admits the 8; seven of them
+    left their wrong holder over all projects instead (remove-foreign-cases, 2026-12-23)."""
     cache_root = ROOT / "data" / ".link_cache"
     refused, stem_admitted = [], []
     for pid, cid, _st in S1_PAIRS:
@@ -449,6 +453,7 @@ def test_after_d11_the_guard_refuses_the_54_own_parcel_pairs_and_keeps_the_8_ste
             if isinstance(v, str) and v:
                 name = v
                 break
+        name = name or ((c.get("foreign_cases") or {}).get(cid) or {}).get("name", "")
         core, own = c.get("land_core") or "", tuple(c.get("own_parcels") or [])
         rule = L._parcel_rule(name, own[0], own)
         v = L.membership_verdict(name, L.Unit(core, own,

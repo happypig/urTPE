@@ -15,6 +15,13 @@ changes into a dated backup directory first, and paces one request per second.
 
     python scripts/admit_unit_cases.py
     python scripts/admit_unit_cases.py --apply
+
+A case that no search returns is admitted by name (remove-foreign-cases, board step 5j): its
+own header must name a case that fits the project, and no other project may hold it. The two
+cases of 玉成段二小段253-1 are returned under none of the unit's 16 parcels. Exit 1 when one of
+the named cases did not join.
+
+    python scripts/admit_unit_cases.py --project <project_id> --case 10405042 [--case ...] [--apply]
 """
 from __future__ import annotations
 
@@ -112,6 +119,59 @@ def run(cache_dir: Path, projects: dict, backup_dir: Path, *, apply: bool = Fals
     return report
 
 
+def run_named(cache_dir: Path, project_ids, pid: str, case_ids: list[str], backup_dir: Path, *,
+              apply: bool = False, fetch: dict | None = None, sleep=time.sleep,
+              delay: float = 1.0) -> dict:
+    """Admit the named cases of one project. The dry run issues no request."""
+    report: dict = {"plan": list(case_ids), "admitted": [], "refused": {}}
+    if not apply:
+        return report
+    rf = links.resolve_cache_dir(cache_dir, pid) / "result.json"
+    disc = DiscoveryResult(**json.loads(rf.read_text(encoding="utf-8")))
+    held = links.HeldCases(cache_dir, project_ids)
+    for cid in case_ids:
+        sleep(delay)
+        why = links.admit_named_case(disc, cid, held=held, fetch=fetch)
+        if why:
+            report["refused"][cid] = why
+        else:
+            report["admitted"].append(cid)
+    if report["admitted"]:
+        dest = backup_dir / rf.parent.name
+        dest.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(rf, dest / rf.name)
+        rf.write_text(json.dumps(asdict(disc), ensure_ascii=False, indent=2), encoding="utf-8")
+    return report
+
+
+def _main_named(args, cache_dir: Path, projects: dict, backup_dir: Path) -> int:
+    if args.project not in projects or not (
+            links.resolve_cache_dir(cache_dir, args.project) / "result.json").is_file():
+        print(f"no payload project with a cache: {args.project}", file=sys.stderr)
+        return 1
+    if not args.apply:
+        print(f"dry run: {len(args.case)} named case(s) for {args.project}: {' '.join(args.case)} "
+              "(no request issued)")
+        return 0
+    lock = SingleWriterLock(cache_dir.parent)
+    try:
+        lock.acquire()
+    except LockHeld as exc:
+        print(f"LOCKED: {exc}", file=sys.stderr)
+        return 5
+    try:
+        report = run_named(cache_dir, projects, args.project, args.case, backup_dir, apply=True)
+    finally:
+        lock.release()
+    for cid in report["admitted"]:
+        print(f"  + {args.project}: {cid}")
+    for cid, why in report["refused"].items():
+        print(f"  ! {args.project}: {cid} not admitted: {why}")
+    if report["admitted"]:
+        print(f"backup: {backup_dir}")
+    return 1 if report["refused"] else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--cache", default=str(ROOT / "data" / ".link_cache"))
@@ -119,6 +179,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--apply", action="store_true",
                     help="read header and milestones live, write the caches "
                          "(default: dry run, no request)")
+    ap.add_argument("--project", help="with --case: the project that the named cases belong to")
+    ap.add_argument("--case", action="append", default=[], metavar="CASE_ID",
+                    help="a case id that no search returns; its own header decides")
     args = ap.parse_args(argv)
 
     cache_dir = Path(args.cache)
@@ -128,6 +191,11 @@ def main(argv: list[str] | None = None) -> int:
     doc = json.loads(Path(args.payload).read_text(encoding="utf-8"))
     projects = {p["project_id"]: p for p in doc["projects"]}
     backup_dir = cache_dir.parent / f".link_cache_backup_{time.strftime('%Y%m%d_%H%M%S')}_admitcases"
+
+    if args.case or args.project:
+        if not (args.case and args.project):
+            ap.error("--project and --case go together")
+        return _main_named(args, cache_dir, projects, backup_dir)
 
     if not args.apply:
         report = run(cache_dir, projects, backup_dir, apply=False)

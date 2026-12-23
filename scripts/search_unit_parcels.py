@@ -59,34 +59,6 @@ def new_report() -> dict:
             "stopped": "", "summary": "", "requests": 0, "left": 0}
 
 
-def join_case(disc: DiscoveryResult, found: dict, fetch) -> None:
-    """Join one found case with every layer a refresh would read. `fetch` is
-    {layer: adapter}; an adapter that raises leaves `disc` untouched.
-
-    A header without a 案名 is a failed read, not an empty one: the adapter reads a block
-    page as {}, and no refresh selects these projects, so an empty case would stay."""
-    cid = found["case_id"]
-    header = fetch["header"](cid) or {}
-    if not str(header.get("CASE_NAME") or "").strip():
-        raise LookupError("its header names no case")
-    milestones = {k: v for k, v in (fetch["milestones"](cid) or {}).items() if v}
-    implementation = fetch["implementation"](cid) or {}
-    rewards = fetch["rewards"](cid) or {}
-    links._join_unit_case(disc, cid, found["case_name"], header, milestones)
-    status = links.refreshed_schedule(
-        found["schedule"], links.schedule_from_top(header), milestones,
-        header_state=links.state_of_header(header))
-    if status:
-        disc.case_schedules[cid] = status
-    if implementation:
-        disc.implementation[cid] = implementation
-    if rewards:
-        disc.rewards[cid] = rewards
-    # The merged projection is what the emission reads (D7: derived from the cases).
-    disc.taipei_milestones, disc.milestones_source = links.merged_case_dates(
-        disc.city_case_ids, disc.case_milestones)
-
-
 def run(cache_dir: Path, projects: dict[str, dict], backup_dir: Path, *, apply: bool = False,
         max_searches: int | None = 600, max_seconds: float | None = 1800, delay: float = 1.0,
         today: str = "", search=None, fetch_header=None, fetch_milestones=None,
@@ -171,7 +143,8 @@ def _one_parcel(pid, directory: Path, key, record, parcel, *, budget, held, sear
     for case in found["found"]:
         started = budget.clock()
         try:
-            join_case(disc, case, fetch)
+            links.join_case(disc, case, fetch)
+            disc.foreign_cases.pop(case["case_id"], None)   # its name fits now (remove-foreign-cases D3)
         except Exception as exc:            # a stall: the case stays out, the parcel unasked
             budget.failed += 1
             report["errors"].setdefault(pid, []).append(

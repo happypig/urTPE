@@ -1509,5 +1509,12 @@ refused 374 different cases.
 So the first and the last parcel of a unit find the cases that a parcel search can find. More rounds are not
 worth their searches.
 
+**Two cases that no parcel returns (found the same day, joined by hand).** 玉成段二小段 253-1 (16 parcels, each asked) has two
+cases of its own that `get_project_4search` returns under none of them: `10405042` (擬訂, 核定 2022/01/04, 施工中) and
+`10405044` (變更, 審查中). The city's district pages list both (`urotpe_district_pages.md`), and their headers
+name the unit. So a parcel search with no own case is not evidence that a unit has no case. The unit held three
+cases of its neighbours instead; they and six foreign cases of 大龍265-7 (§10.11) left the two projects
+(`remove-foreign-cases`).
+
 **Limits.** After the three, 9,287 parcels in 518 projects still have no answer. §10.13 measured on 18 multi-zone projects that the first
 and the last parcel together reach 111 of 112 own cases; no such figure exists for the whole corpus.

@@ -130,6 +130,8 @@ What is planned next is on the optimization board
 | `refresh_rederive_pass.py` | 6 | Taipei platform | Re-derive, re-fetch and label every project cache through the standing refresh. | yes | `data/.link_cache/` |
 | `refresh_unplaced_by_cell_section.py` | 6 | Taipei platform | Refresh the 7 projects that carry no city case id. | yes | `data/.link_cache/` |
 | `walk_unit_siblings.py` [5] | 6 | Taipei platform | Walk each unit's held id stems and add the sibling cases found. | yes, with `--apply` | `data/.link_cache/`, a dated backup |
+| `admit_unit_cases.py` [9] | 6 | Taipei platform | Add the cases of a unit that the count rule accepts, or a case that a person names (`--project`, `--case`). | yes, with `--apply` | `data/.link_cache/`, a dated backup |
+| `remove_foreign_cases.py` [9] | 6 | Link caches | Take a case out of a project when its own project holds it too. | yes, with `--apply` | `data/.link_cache/`, a dated backup |
 | `search_unit_parcels.py` [8] | 6 | Taipei platform | Search the parcels of every unit that no refresh asks for, and add the cases found. | yes, with `--apply` | `data/.link_cache/` (also `parcel_search.json`), a dated backup |
 | `harvest_case_names.py` | 6 | Taipei platform | Backfill candidate case names into the per-project caches. | **no** | `data/.link_cache/` |
 | `twur_sweep.py` [6] | 6 | National portal | Recover national-portal links for projects without one (the older sweep). | **no** | `data/.link_cache/` |
@@ -182,6 +184,14 @@ no cache. **no** means a cache writer that takes no lock.
    minutes (measured 2026-12-23). When it added a case,
    rebuild and commit in the same sitting: the nightly sweep refuses to publish a
    payload that holds another writer's cache change (section 11).
+9. A unit that was split from a larger one gets the larger one's cases from the
+   parcel search. `remove_foreign_cases.py` lists them (offline, no request) and
+   removes them with `--apply`. The removal is recorded in `foreign_cases`, so no
+   later search adds the case again. `refresh_awaiting_caches.py` applies the same
+   rule at its end, to at most ten cases; above ten it removes none and prints the
+   count. `admit_unit_cases.py --project <id> --case <case_id>` adds a case that no
+   search returns; the case's own header must name the unit. Rebuild and commit in
+   the same sitting after either one.
 
 ---
 

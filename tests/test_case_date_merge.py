@@ -151,7 +151,7 @@ def test_the_catch_up_command_joins_an_older_case_without_moving_a_date():
     disc = L.DiscoveryResult(project_id=u["project_id"], land_core="x", city_case_ids=ids,
                              case_milestones={c: dict(u["case_milestones"][c]) for c in ids})
     name = "變更臺北市萬華區雙園段二小段505地號等77筆土地都市更新權利變換計畫案-A區"
-    sup.join_case(disc, {"case_id": "09610232", "case_name": name, "schedule": ""},
+    sup.links.join_case(disc, {"case_id": "09610232", "case_name": name, "schedule": ""},
                   {"header": lambda c: {"CASE_NAME": name}, "implementation": lambda c: {},
                    "rewards": lambda c: {}, "milestones": lambda c: u["case_milestones"][c]})
     assert disc.city_case_ids[-1] == "09610232"

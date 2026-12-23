@@ -124,7 +124,7 @@ def _problem(e: Entry) -> str:
     if e.action not in ACTIONS:
         return f"unknown action {e.action!r}"
     for name in ("why", "by"):
-        if not str(getattr(e, name)).strip():
+        if not str(getattr(e, name) or "").strip():
             return f"no {name}"
     if e.action == "withdraw":
         return "" if e.supersedes else "a withdrawal names the entry it withdraws"

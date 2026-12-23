@@ -131,6 +131,8 @@ def test_a_withdrawn_uid_is_never_used_for_another_unit():
 def test_an_entry_names_its_author_and_reason(field):
     with pytest.raises(I.IdentityError, match=field):
         I.replay([new(**{field: "  "})])
+    with pytest.raises(I.IdentityError, match=field):
+        I.replay([new(**{field: None})])  # "why": null in a draft that a person edited
 
 
 @pytest.mark.parametrize("bad", [dict(action="guess"), dict(uid="中正區-甲段-1地號等2筆"),

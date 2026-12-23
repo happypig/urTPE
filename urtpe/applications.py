@@ -2,7 +2,7 @@
 
 openspec change application-identity (optimization board, O2). `case_id` is the city's lookup number
 for a case and no key: the pages print four of them for two cases each, in two districts. The case
-name is no key either: 316 names stand under two or more ids, because a case is filed again. Together
+name is no key either: 316 names stand under two or more ids (why was not measured). Together
 they are one value for each of the 3,670 rows of 2026-12-23
 (`docs/portals/urotpe_district_pages.md` §4).
 

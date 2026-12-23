@@ -219,8 +219,8 @@ The evidence does not establish why the district tables print the `11509xxx` id 
 repair an id by inference. Do not group records by `case_id` alone.
 
 **Measured again 2026-12-23** (12 requests, 3,670 distinct rows, 3,666 ids). The same four ids conflict, and no fifth one.
-`case_id` with the case name is one value for each row. The case name is not: 316 names stand under two or more ids,
-because a case is filed again. The payload holds the 大安區 case of `11510016` under its printed id. The rule is in
+`case_id` with the case name is one value for each row. The case name is not: 316 names stand under two or more ids.
+The cause was not measured. The payload holds the 大安區 case of `11510016` under its printed id. The rule is in
 `urtpe/applications.py` (OpenSpec change `application-identity`): both sides of a conflict are flagged, and no id is corrected.
 
 ---

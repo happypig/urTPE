@@ -1079,7 +1079,7 @@ def search_taipei_cases_api(section: str, parcel: str, dropped_out: Optional[dic
 
 def search_taipei_cases_for_node(section: str, parcel: str,
                                  extra_sections: Optional[list] = None,
-                                 strict: bool = False) -> list[dict]:
+                                 strict: bool = False, anchor_name: str = "") -> list[dict]:
     """The all-parcel search's raw form (resolve-recno-case step 4, design D5).
 
     The §6.7 name guard keys on the SEARCHED parcel, but a case found under a
@@ -1093,7 +1093,7 @@ def search_taipei_cases_for_node(section: str, parcel: str,
     as "no case" would mark the parcel as answered for good. The platform's own "no
     case" is an empty body with status 200 (measured 2026-12-23), so that stays [].
     """
-    return _search_taipei_raw(section, parcel, guard=False,
+    return _search_taipei_raw(section, parcel, guard=False, anchor_name=anchor_name,
                               extra_sections=extra_sections, strict=strict)
 
 
@@ -2082,12 +2082,15 @@ def _section_variants(section: str, anchor_name: str) -> list[str]:
     return out
 
 
-def fetch_taipei_milestones_api(case_id: str) -> dict[str, str]:
-    """Fetch 階段辦理過程 milestones via Get_project168_second.ashx."""
+def fetch_taipei_milestones_api(case_id: str, strict: bool = False) -> dict[str, str]:
+    """Fetch 階段辦理過程 milestones via Get_project168_second.ashx. ``strict`` raises on a
+    body that is not JSON; an empty body stays "no dates"."""
     body = _post_taipei_api(TAIPEI_STAGE_API, {"case_id": case_id})
     try:
         rows = json.loads(body)
     except json.JSONDecodeError:
+        if strict and body.strip():
+            raise _not_an_answer(body) from None
         return {}
     if not isinstance(rows, list) or not rows:
         return {}
@@ -2594,16 +2597,24 @@ def find_superseding_case(cid: str, case_milestones: dict,
         return hits[0], "", [k for k, v in own.items() if succ_ms.get(k) != v]
     return "", ("ambiguous" if hits else "none"), []
 
-def fetch_taipei_case_header_api(case_id: str) -> dict:
+def _not_an_answer(body: str) -> ValueError:
+    """For the ``strict`` adapters: a block page is a failed read, not an empty answer."""
+    return ValueError(f"not an answer of the case server: {body.strip()[:60]!r}")
+
+
+def fetch_taipei_case_header_api(case_id: str, strict: bool = False) -> dict:
     """Fetch the 基本資料 case header row via get_project168_top.ashx ({} if none).
 
     Its ``NAME`` is the platform's 目前辦理情形; measured identical to the data1
     辦理進度 (Get_project168_First ``name_progress_no``) on all 13 cases checked
-    2026-11-02, so one call per case suffices."""
+    2026-11-02, so one call per case suffices. ``strict`` raises ValueError on a body that is
+    not JSON (find-new-cases D9); an unknown number answers ``[]``, which stays {}."""
     body = _post_taipei_api(TAIPEI_TOP_API, {"case_id": case_id})
     try:
         rows = json.loads(body)
     except json.JSONDecodeError:
+        if strict:
+            raise _not_an_answer(body) from None
         return {}
     row = rows[0] if isinstance(rows, list) and rows else rows
     return row if isinstance(row, dict) else {}

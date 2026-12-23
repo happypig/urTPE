@@ -9,7 +9,8 @@ This document covers the server-rendered district case tables. It also compares 
 case details, milestones and link discovery.
 
 **12 district pages · 3,655 distinct published rows · 3,651 distinct `case_id` values ·
-no detail links in the tables.** No code in `urtpe/` currently reads these pages.
+no detail links in the tables.** Since 2026-12-23 `scripts/find_new_cases.py` reads these pages
+(§9). Before that, no code did.
 
 All counts in this document describe the dated measurements in §7. They are not a live
 contract. The city can add rows, change statuses or replace district URLs.
@@ -457,3 +458,31 @@ a person. The only manual check on record is the Venn counts, described above.
 **One manual fact.** The header check never asked about `11510016`. It is a conflicting ID
 that the screen did not select. Its header was read once on 2026-11-19, and the build script
 records that reply as a constant.
+
+---
+
+## 9. Use in the PDF cycle (2026-12-23)
+
+`scripts/find_new_cases.py` (openspec `find-new-cases`, board step 5m) reads the 12 pages after each
+new gazette. `urtpe/new_cases.py` holds the parser and the rules. Its answers to the open issues of §6:
+
+- **Completeness.** The page set is used whole or not at all. Each district must give rows, and must
+  list nine of ten cases that our projects hold in it. Measured on 2026-12-23: 2,059 of 2,064 held
+  cases, 156 of 159 in the lowest district.
+- **Conflicting IDs.** The page row never decides. The header of the number does. The conflicts of §4
+  are new numbers: the city renumbers recent applications, and the page keeps the old number.
+
+| Page row | Header of that number, 2026-12-23 | Present number |
+|---|---|---|
+| `11509011` 敦化段二小段449-12 | 大同段一小段393 | `11510011` |
+| `11509014`, `11509015` 寶清段二小段353-2 | 圓環段一小段184, 臨沂段一小段357 | `11510014`, `11510015` |
+| `11505026` 仁愛段一小段92 | no row (`[]`) | `11510009` |
+
+- **Statuses.** The page status 無 can be an approved case: `11505037` reads 無 on the page, and its
+  header says 業經本府核定 (2026-12-15). A header status 無 decides nothing, so that case is listed
+  for a person.
+- **Amendments.** An application belongs to a unit when its name passes the unit rule: the same
+  section, one of the unit's parcels, and a count that the unit had. It must fit exactly one project.
+
+The first reading found 59 cases that no project held and whose name fits exactly one project:
+13 to join, 19 closed, 21 without a status and 6 out-of-date numbers.

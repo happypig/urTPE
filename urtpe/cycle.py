@@ -44,8 +44,8 @@ import re
 from dataclasses import dataclass
 from typing import Callable, NamedTuple
 
-STEP_ORDER = ("poll_gazette", "poll_p168", "detect", "ingest", "refresh", "rebuild",
-              "post_ingest_check", "tests", "viewer_smoke", "publish_emission", "publish_report")
+STEP_ORDER = ("poll_gazette", "poll_p168", "detect", "ingest", "refresh",
+              "find_new_cases", "rebuild", "post_ingest_check", "tests", "viewer_smoke", "publish_emission", "publish_report")
 
 #: The two steps that run AFTER the hash is recorded finished, each a child command that commits
 #: and pushes (a5-cycle-emission-publication). Neither is tracked as progress, a failure of either
@@ -127,6 +127,9 @@ def build_steps(python: str = "python", pdf: str = "<pdf>", dry_run: bool = Fals
         Step("ingest", (python, "-m", "urtpe.cli", pdf, "-o", "data", "--viewer", "viewer",
                         "--links", "--recover-truncated"), 900, True),
         Step("refresh", (python, "scripts/refresh_awaiting_caches.py"), 1800, True),
+        # find-new-cases: ends itself after 45 minutes and exits 0 when the city stalls, so a search
+        # for new cases never keeps a gazette from its readers.
+        Step("find_new_cases", (python, "scripts/find_new_cases.py", "--apply"), 3600, True),
         Step("rebuild", (python, "-m", "urtpe.cli", "--from-js", "viewer/projects.data.js",
                          "-o", "data", "--viewer", "viewer", "--links"), 900, True),
         Step("post_ingest_check", (python, "scripts/post_ingest_check.py"), 1800, True),

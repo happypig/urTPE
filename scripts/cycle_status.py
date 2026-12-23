@@ -35,6 +35,10 @@ portal or the city was asked. A cache directory whose project is not in the payl
 as stranded and kept out of the ages. No banner: the state is known and would show every night.
 A missing cache or an unreadable payload gives a section that says so, never an error.
 
+A fourth section shows the newest search for new cases and its review list (openspec change
+find-new-cases). The cycle keeps nothing of what a step prints, so a case that needs a person was
+lost in the night. The page READS `data/.link_cache/new_cases.json` and never writes it.
+
     python scripts/cycle_status.py [--archive-root PATH] [--out PATH]
 """
 from __future__ import annotations
@@ -63,6 +67,7 @@ SHOW_RUNS = 60
 #: `scripts/fetch_remaining_national_portal.py`; `tests/test_cycle_status.py` pins the two together.
 SWEEP_LOG_REL = Path("data/.link_cache/sweep_runs.jsonl")
 SWEEP_LOG = ROOT / SWEEP_LOG_REL
+NEW_CASES = ROOT / "data" / ".link_cache" / "new_cases.json"
 SHOW_SWEEP_RUNS = 14            # one run a night: two weeks
 
 #: The link caches and the emitted payload, read (never written) for the freshness section
@@ -330,6 +335,59 @@ def _render_sweep(sweep_records: list[dict], now_iso: str) -> str:
        "newest_text": esc(newest) if newest else "沒有任何掃描執行紀錄", "rows": body}
 
 
+def read_new_cases(path: Path | str) -> dict | None:
+    """The record of `scripts/find_new_cases.py`, or None when there is no run to show."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        runs, review = data.get("runs"), data.get("review")
+    except (OSError, ValueError, AttributeError):
+        return None
+    if not isinstance(runs, list) or not runs or not isinstance(runs[-1], dict):
+        return None
+    return {"run": runs[-1], "review": [e for e in review if isinstance(e, dict)]
+            if isinstance(review, list) else []}
+
+
+def _render_new_cases(found: dict | None) -> str:
+    """The newest search for new cases, what passed a limit, and the cases a person must decide."""
+    esc = _html.escape
+    head = ('<h2 id="new-cases">新案搜尋</h2>\n<p class="sub">新公報入庫後，向市府查詢沒有專案持有的案件。'
+            '資料來自 <code>data/.link_cache/new_cases.json</code>；本頁只讀取，不寫入。</p>\n')
+    if not found:
+        return head + '<p id="new-cases-none" class="newest">沒有任何搜尋紀錄。</p>\n'
+    run, review = found["run"], found["review"]
+
+    def line(key, text):
+        return '<p id="new-cases-%s" class="newest">%s</p>\n' % (key, text)
+
+    out = head + line("run", "最新搜尋：%s，已查詢 %s / %s 個專案。" % (
+        esc(str(run.get("time", ""))), esc(str(run.get("asked", ""))), esc(str(run.get("projects", "")))))
+    if run.get("ended_by"):
+        out += line("ended", "提前結束：%s。下次從尚未查詢的專案開始。" % esc(str(run["ended_by"])))
+    if run.get("page_problem"):
+        out += line("page", "行政區案件頁未採用：%s。" % esc(str(run["page_problem"])))
+    for key, field, text in (("joins", "joins_over_limit", "可加入的案件有 %s 件，超過單次上限，全部未加入，請人工檢視。"),
+                             ("foreign", "foreign_over_limit", "疑似他案誤掛有 %s 件，超過單次上限，全部未移除，請人工檢視。")):
+        if run.get(field):
+            out += '<div id="new-cases-%s" class="warn show">%s</div>\n' % (key, text % esc(str(run[field])))
+    joined = ["%s（%s）" % (esc(str(c.get("case_id", ""))), esc(str(c.get("project_id", ""))))
+              for c in run.get("joined") or [] if isinstance(c, dict)]
+    out += line("joined", "本次加入 %d 件%s" % (len(joined), "：" + "、".join(joined) if joined else "。"))
+    rows = "\n".join('<tr><td class="nowrap"><code>%s</code></td><td>%s</td><td>%s</td><td>%s</td>'
+                     '<td class="nowrap">%s</td></tr>' % tuple(
+                         esc(str(e.get(k, ""))) for k in ("case_id", "name", "project_id", "reason", "first_seen"))
+                     for e in review) or '<tr><td colspan="5">沒有待檢視的案件。</td></tr>'
+    return out + """<div class="wrap">
+<table class="review-table">
+<thead><tr><th>案號</th><th>案名</th><th>相符專案</th><th>待檢視原因</th><th>首次出現</th></tr></thead>
+<tbody>
+%s
+</tbody>
+</table>
+</div>
+""" % rows
+
+
 def _render_freshness(freshness: dict | None) -> str:
     """The cache-age section. Figures only, no warning banner: the state is known and would show on
     every night until a refresh change lands. Each row carries its figures as `data-*` attributes."""
@@ -362,7 +420,7 @@ def _render_freshness(freshness: dict | None) -> str:
 
 
 def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None = None,
-           freshness: dict | None = None) -> str:
+           freshness: dict | None = None, new_cases: dict | None = None) -> str:
     """The page as one HTML string. Pure: records, the sweep's records, the cache ages and a clock
     in, text out. Without `sweep_records` the sweep table is empty and its warning is on. Without
     `freshness` the cache section says no reading is available."""
@@ -408,18 +466,20 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
 </tbody>
 </table>
 </div>
-%(sweep)s%(fresh)s<script>%(script)s</script>
+%(new)s%(sweep)s%(fresh)s<script>%(script)s</script>
 </main>
 </body>
 </html>
 """ % {"css": _CSS, "show": " show" if stale_now else "", "hours": STALE_HOURS,
        "newest": esc(newest), "newest_text": newest_text, "rows": body_rows, "script": _SCRIPT,
-       "sweep": _render_sweep(sweep_records or [], now_iso), "fresh": _render_freshness(freshness)}
+       "sweep": _render_sweep(sweep_records or [], now_iso), "fresh": _render_freshness(freshness),
+       "new": _render_new_cases(new_cases)}
 
 
 def write_page(archive_root: Path | str, now_iso: str | None = None,
                out: Path | str | None = None, sweep_log: Path | str | None = None,
-               cache_dir: Path | str | None = None, payload: Path | str | None = None) -> Path:
+               cache_dir: Path | str | None = None, payload: Path | str | None = None,
+               new_cases: Path | str | None = None) -> Path:
     """Read the records, write the page. The only file written is the page itself: the cycle
     record, the sweep record, the link caches and the payload are read, never written."""
     root = Path(archive_root)
@@ -428,7 +488,8 @@ def write_page(archive_root: Path | str, now_iso: str | None = None,
     now_iso = now_iso or datetime.now().astimezone().isoformat(timespec="seconds")
     page = render(_read_records(root), now_iso,
                   _read_sweep_records(Path(sweep_log) if sweep_log else SWEEP_LOG),
-                  cache_freshness(cache_dir or CACHE_DIR, payload or PAYLOAD, now_iso))
+                  cache_freshness(cache_dir or CACHE_DIR, payload or PAYLOAD, now_iso),
+                  read_new_cases(new_cases or NEW_CASES))
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name(target.name + ".tmp")
     tmp.write_text(page, encoding="utf-8")

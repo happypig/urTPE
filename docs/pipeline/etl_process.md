@@ -100,7 +100,7 @@ What is planned next is on the optimization board
 
 | Script | Stage | Source | Purpose | Lock | Writes |
 | --- | --- | --- | --- | --- | --- |
-| `run_cycle.py` | 1–8, then after 8 | Archive | Poll both sources. Ingest an archived gazette that is newer than the dataset and verifies. Refresh, rebuild, check, test, then publish. Never passes a bypass flag. `--dry-run` reads only; `--resume <sha256>` restarts a stopped hash at its failed stage. | none held; each command takes its own | The archive root: `cycle_log.jsonl`, `cycle_state.json`, `cycle_status.html` (the status page, local only) |
+| `run_cycle.py` | 1–8, then after 8 | Archive | Poll both sources. Ingest an archived gazette that is newer than the dataset and verifies. Refresh, look for new cases, rebuild, check, test, then publish. Never passes a bypass flag. `--dry-run` reads only; `--resume <sha256>` restarts a stopped hash at its failed stage. | none held; each command takes its own | The archive root: `cycle_log.jsonl`, `cycle_state.json`, `cycle_status.html` (the status page, local only) |
 | `poll_gazette.py` [1] | 1 | PDF | Check whether a new gazette exists, and report what was seen. | — | The archive: the PDF, `index.jsonl`, `poll_state.json`, `poll_log.jsonl` |
 | `poll_p168.py` [1] | 1 | 168 list | Poll the city's 168 fast-track case list and detect a change by hash. | — | The archive: `p168_snapshots/`, `p168_state.json`, `p168_log.jsonl` |
 | `publish_release_diff.py` | after 8 | Report | Only after a finished ingest: publish the four generated pages as one set when the report or the payload counts changed. It reads the counts and never writes the payload. | — | `docs/release-diff.html`, `docs/coverage-report.html`, `docs/domain-model.html`, `docs/etl_process.html` (commit and push) |
@@ -117,6 +117,7 @@ What is planned next is on the optimization board
 | --- | --- | --- | --- | --- | --- |
 | `python -m urtpe.cli <pdf> … --links --recover-truncated` | 1–8 | PDF | Full ingest: run all eight stages from an archived PDF (§11). | yes | `data/*`, `viewer/projects.data.js`, the archive index |
 | `refresh_awaiting_caches.py` [3] | 6 | Taipei platform | Refresh the caches whose cases were awaiting approval when last written. | yes | `data/.link_cache/` |
+| `find_new_cases.py` [10] | 6 | District case pages, Taipei platform | Look for cases that no project holds. Join the clear ones, list the others. The cycle runs it after the refresh of a new gazette. | yes, with `--apply` | `data/.link_cache/` (also `new_cases.json`), a dated backup |
 | `refresh_whole_corpus.py` [3] | 6 | Taipei platform | Whole-corpus refresh, in resumable slices. | per slice | `data/.link_cache/`, a checkpoint |
 | `python -m urtpe.cli --from-js viewer/projects.data.js … --links` | 6–8 | Payload | Rebuild: reload the payload and re-emit links, graph and viewer. | yes | `data/*`, `viewer/projects.data.js` |
 | `post_ingest_check.py` [4] | after 8 | Checks | Verify an emission, apply bounded existing repairs, then update the reports. | — | The documentation pages and reports |
@@ -192,6 +193,17 @@ no cache. **no** means a cache writer that takes no lock.
    count. `admit_unit_cases.py --project <id> --case <case_id>` adds a case that no
    search returns; the case's own header must name the unit. Rebuild and commit in
    the same sitting after either one.
+10. `find_new_cases.py` reads the 12 district case pages, then searches the first
+   parcel of every project. The case's own header decides, because the pages print
+   old numbers and old states. A case joins when its name fits exactly one project
+   and the city shows it as approved, or as under review with an application later
+   than the project's newest gazette row. An unclear case goes to the review list.
+   The status page shows the list and the newest run. The command ends itself after
+   45 minutes or the third failed request, keeps its results and exits 0, so a city
+   that stalls never stops a gazette. The next run starts with the projects asked
+   longest ago. More than 20 joins in one run: none is written. Without `--apply` it
+   asks the city and writes nothing. After a run by hand, rebuild and commit in the
+   same sitting.
 
 ---
 
@@ -847,6 +859,11 @@ recorded for 36 hours. It also shows the newest 14 nights of the sweep, read fro
 `publish: failed` or `rebuild_failed` shows as stopped, and a second banner warns when
 no sweep record is newer than 36 hours. Read this table after a quiet morning: a refused
 sweep publication leaves the payload dirty, and a `nothing_new` cycle does not show it.
+
+After the runs, the page shows the newest search for new cases and its review list
+(`find-new-cases`), read from `data/.link_cache/new_cases.json`. Read the list after a
+night with a new gazette: a listed case waits for a person. To add one, use
+`admit_unit_cases.py --project <id> --case <case_id> --apply`, then rebuild and commit.
 
 A third section shows how old the link caches are (a12): per portal, the oldest and the median
 age in days and how many are 30 days or more, for the projects in the payload. The national

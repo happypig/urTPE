@@ -6,8 +6,8 @@ openspec change a4-pdf-cycle-coordinator (optimization board, A4). The coordinat
 existing commands in one fixed order and adds no polling, ingest or refresh logic of its own:
 
     poll_gazette --json, poll_p168 --json, detect, ingest, refresh_awaiting_caches,
-    rebuild (--from-js), post_ingest_check, pytest, viewer_smoke, publish_emission,
-    publish_report.
+    find_new_cases, rebuild (--from-js), post_ingest_check, pytest, viewer_smoke,
+    publish_emission, publish_report.
 
 The coordinator's own use of git is one read-only `git status`. After a FINISHED ingest it
 records the hash as finished and then runs two child commands, emission first. The commits and

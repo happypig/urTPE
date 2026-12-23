@@ -49,6 +49,8 @@ def _name_of(argv):
         return "poll_p168"
     if "refresh_awaiting_caches.py" in joined:
         return "refresh"
+    if "find_new_cases.py" in joined:
+        return "find_new_cases"
     if "post_ingest_check.py" in joined:
         return "post_ingest_check"
     if "publish_emission.py" in joined:
@@ -139,8 +141,8 @@ def h(tmp_path, rc):
 
 def test_a_new_gazette_runs_every_step_once_in_order(h):
     assert h.run() == 0
-    assert h.names() == ["poll_gazette", "poll_p168", "ingest", "refresh", "rebuild",
-                         "post_ingest_check", "tests", "viewer_smoke", "publish_emission",
+    assert h.names() == ["poll_gazette", "poll_p168", "ingest", "refresh", "find_new_cases",
+                         "rebuild", "post_ingest_check", "tests", "viewer_smoke", "publish_emission",
                          "publish_report"]
     ingest_argv = dict(h.calls)["ingest"]
     assert NEW.path in ingest_argv                       # the archived dated file, never the live link
@@ -340,10 +342,10 @@ def test_the_coordinator_leaves_the_data_lock_free_between_steps(h, rc):
         with SingleWriterLock(h.data):
             seen.append((_name_of(argv), (h.archive / LOCK_NAME).exists()))
         return rc.RunResult(0)
-    for name in ("ingest", "refresh", "rebuild"):
+    for name in ("ingest", "refresh", "find_new_cases", "rebuild"):
         h.results[name] = child
     assert h.run() == 0
-    assert [n for n, _ in seen] == ["ingest", "refresh", "rebuild"]
+    assert [n for n, _ in seen] == ["ingest", "refresh", "find_new_cases", "rebuild"]
     # while a child ran, the coordinator held its OWN lock, over the archive root
     assert all(cycle_lock_held for _, cycle_lock_held in seen)
     assert not (h.data / LOCK_NAME).exists()

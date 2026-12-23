@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 2259 collected, ~4-7min, fully offline
+python -m pytest                      # 2304 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -19,8 +19,8 @@ python scripts/sync_domain_model.py --check
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2259 collected**;
-  the full run reports **2254 passed, 1 skipped, 4 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2304 collected**;
+  the full run reports **2299 passed, 1 skipped, 4 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 4 xfails are strict and named: the
   offer step and the orphan name branch still refuse the anchor-parcel drifted cases of
@@ -85,7 +85,9 @@ help text for a reason.
   `result.json` because that file's mtime means "when the cases were last read". Losing it
   costs searches, never a case. `foreign_cases` in `result.json` names the cases that left a
   project because another project owns them (`remove-foreign-cases`); without it the parcel search
-  of 大龍265-7 adds six neighbour cases again. The CLI and the sweep scripts both write into it;
+  of 大龍265-7 adds six neighbour cases again. `new_cases.json` there holds the runs, the review list
+  and the search order of `find_new_cases.py`; losing it costs an order and the first-seen days.
+  The CLI and the sweep scripts both write into it;
   whoever runs second must respect the single-writer rule. The `data/.link_cache_backup_*`
   directories (25 on 2026-12-23, plus one `.link_cache_wip_*`) are the state before a past
   incident or a hand-started cache change — do not delete them casually.
@@ -163,7 +165,11 @@ Violating any of these corrupts output silently rather than raising.
   and `cycle_state.json` live in the archive root; `cycle_status.html` there is a local,
   unpublished status page. It also reads, and never writes, the newest 14 nightly sweep records
   (`data/.link_cache/sweep_runs.jsonl`, A10): a night with `publish: failed` or `rebuild_failed`
-  shows as stopped, and a second banner warns when no sweep record is newer than 36 hours. A third section shows the age of the link caches (`view.html` and `result.json` last-write times, a12; no banner). Resume a stopped hash with
+  shows as stopped, and a second banner warns when no sweep record is newer than 36 hours. A third section shows the age of the link caches (`view.html` and `result.json` last-write times, a12; no banner).
+  Between the refresh and the rebuild the cycle looks for cases that no project holds
+  (`scripts/find_new_cases.py --apply`, rules in `urtpe/new_cases.py`, `find-new-cases`): it joins a
+  case only when its own header fits exactly one project and the city shows it as live, lists the
+  unclear ones on the status page, and exits 0 when the city stalls (45 minutes at most). Resume a stopped hash with
   `python scripts/run_cycle.py --resume <sha256>`; `--dry-run` writes nothing.
 - **The publisher serves one PDF link at a time and repoints it on every publication**, so
   the live link names "whatever is newest", not any particular gazette. A *version-specific*
@@ -281,7 +287,7 @@ Violating any of these corrupts output silently rather than raising.
   A failed push is reported, and the committed pages are then ahead of the served ones —
   which `check_deploy.py` reports as stale. A push sends every commit that is ahead of
   `origin/main`, not only these pages.
-- `scripts/` — 192 files, of which 117 are `probe_*.py`. Undated ones (`poll_gazette.py`,
+- `scripts/` — 193 files, of which 117 are `probe_*.py`. Undated ones (`poll_gazette.py`,
   `fetch_remaining_national_portal.py`, `build_project_aliases.py`, `stranded_report.py`)
   are durable tools; dated ones (`*_2026MMDD`) and `probe_*.py` are one-shot archaeology.
   `post_ingest_check.py` validates all emitted layers, runs standing checks, and uses

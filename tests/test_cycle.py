@@ -45,7 +45,7 @@ def test_the_steps_run_in_the_fixed_order():
     # a5-cycle-emission-publication: the emission publisher runs before the report publisher
     names = [s.name for s in cycle.build_steps(python="py")]
     assert names == ["poll_gazette", "poll_p168", "detect", "ingest", "refresh",
-                     "rebuild", "post_ingest_check", "tests", "viewer_smoke",
+                     "find_new_cases", "rebuild", "post_ingest_check", "tests", "viewer_smoke",
                      "publish_emission", "publish_report"]
     assert tuple(names) == cycle.STEP_ORDER
 
@@ -198,7 +198,7 @@ def test_a_stopped_cycle_names_the_failed_stage_and_is_not_finished():
 
 def test_the_stage_after_each_step():
     assert cycle.next_step_after("ingest") == "refresh"
-    assert cycle.next_step_after("refresh") == "rebuild"       # never skipped on a failed refresh
+    assert cycle.next_step_after("refresh") == "find_new_cases"       # never skipped on a failed refresh
     assert cycle.next_step_after("viewer_smoke") == "publish_emission"
     assert cycle.next_step_after("publish_emission") == "publish_report"
     assert cycle.next_step_after("publish_report") is None

@@ -46475,6 +46475,7 @@
         "twur": "",
         "taipei": [
           "11505036",
+          "11505037",
           "11505038"
         ],
         "milestones_national": {},
@@ -46598,15 +46599,47 @@
             "權變申請核定日期": "2026/10/20",
             "核定日期": "2026/12/15",
             "權變核定日期": "2026/12/15"
+          },
+          "11505037": {
+            "計畫公聽會日期": "2024/10/20",
+            "權變公聽會日期": "2024/10/20",
+            "申請計畫日期": "2024/12/13",
+            "申請權變日期": "2024/12/13",
+            "公告公展日期": "2025/05/15",
+            "權變公告公展日期": "2025/05/15",
+            "公展公聽會日期": "2025/05/28",
+            "權變公展公聽會日期": "2025/05/28",
+            "審議通過日期": "2026/09/21",
+            "權變審議通過日期": "2026/09/21",
+            "申請幹事會日期": "2026/03/09",
+            "權變申請幹事會日期": "2026/03/09",
+            "召開幹事會日期": "2026/05/05",
+            "權變召開幹事會日期": "2026/05/05",
+            "申請幹事複審日期": "2026/05/26",
+            "權變申請幹事複審日期": "2026/05/26",
+            "召開幹事複審日期": "2026/06/22",
+            "權變召開幹事複審日期": "2026/06/22",
+            "申請聽證日期": "2026/07/16",
+            "權變申請聽證日期": "2026/07/16",
+            "召開聽證日期": "2026/08/27",
+            "權變召開聽證日期": "2026/08/27",
+            "召開審議會日期": "2026/09/21",
+            "權變召開審議會日期": "2026/09/21",
+            "申請核定日期": "2026/10/20",
+            "權變申請核定日期": "2026/10/20",
+            "核定日期": "2026/12/15",
+            "權變核定日期": "2026/12/15"
           }
         },
         "candidate_names": {
           "11505036": "擬訂臺北市中正區成功段三小段3地號等46筆土地及臨沂段一小段487-2地號等43筆土地都市更新事業計畫及權利變換計畫案(成功段區域住宅棟)",
-          "11505038": "擬訂臺北市中正區成功段三小段3地號等46筆土地及臨沂段一小段487-2地號等43筆土地都市更新事業計畫及權利變換計畫案(成功段區域辦公棟)"
+          "11505038": "擬訂臺北市中正區成功段三小段3地號等46筆土地及臨沂段一小段487-2地號等43筆土地都市更新事業計畫及權利變換計畫案(成功段區域辦公棟)",
+          "11505037": "擬訂臺北市中正區成功段三小段3地號等46筆土地及臨沂段一小段487-2地號等43筆土地都市更新事業計畫及權利變換計畫案(臨沂段區域)"
         },
         "case_schedules": {
           "11505036": "已核定",
-          "11505038": "已核定"
+          "11505038": "已核定",
+          "11505037": "已核准"
         },
         "view_verified_case_ids": [],
         "orphan_nodes": [
@@ -46649,6 +46682,47 @@
               "核定日期": "2026/12/15",
               "權變核定日期": "2026/12/15"
             },
+            "milestones_taipei_case": {
+              "計畫公聽會日期": "2024/10/20",
+              "權變公聽會日期": "2024/10/20",
+              "申請計畫日期": "2024/12/13",
+              "申請權變日期": "2024/12/13",
+              "公告公展日期": "2025/05/15",
+              "權變公告公展日期": "2025/05/15",
+              "公展公聽會日期": "2025/05/28",
+              "權變公展公聽會日期": "2025/05/28",
+              "審議通過日期": "2026/09/21",
+              "權變審議通過日期": "2026/09/21",
+              "申請幹事會日期": "2026/03/09",
+              "權變申請幹事會日期": "2026/03/09",
+              "召開幹事會日期": "2026/05/05",
+              "權變召開幹事會日期": "2026/05/05",
+              "申請幹事複審日期": "2026/05/26",
+              "權變申請幹事複審日期": "2026/05/26",
+              "召開幹事複審日期": "2026/06/22",
+              "權變召開幹事複審日期": "2026/06/22",
+              "申請聽證日期": "2026/07/16",
+              "權變申請聽證日期": "2026/07/16",
+              "召開聽證日期": "2026/08/27",
+              "權變召開聽證日期": "2026/08/27",
+              "召開審議會日期": "2026/09/21",
+              "權變召開審議會日期": "2026/09/21",
+              "申請核定日期": "2026/10/20",
+              "權變申請核定日期": "2026/10/20",
+              "核定日期": "2026/12/15",
+              "權變核定日期": "2026/12/15"
+            }
+          },
+          {
+            "case_id": "11505037",
+            "case_name": "擬訂臺北市中正區成功段三小段3地號等46筆土地及臨沂段一小段487-2地號等43筆土地都市更新事業計畫及權利變換計畫案(臨沂段區域)",
+            "orphan": true,
+            "provenance": "orphan-case-anchoring",
+            "stage": "擬訂",
+            "track": "事業計畫、權利變換",
+            "node_date": "2026-12-15",
+            "schedule": "已核准",
+            "milestones_taipei": {},
             "milestones_taipei_case": {
               "計畫公聽會日期": "2024/10/20",
               "權變公聽會日期": "2024/10/20",
@@ -46740,7 +46814,25 @@
         "case_id": "11505038",
         "review_flags": [
           "payload Base_Area conflicts across cases: 11505038=12244.67 vs 11505036=6122.33",
-          "payload Base_Area conflicts across cases: 11505038=12244.67 vs 11505036=6122.33"
+          "payload Base_Area conflicts across cases: 11505038=12244.67 vs 11505037=2946.88",
+          "payload Settle_Old_Doors conflicts across cases: 11505038=69.0 vs 11505037=13.0",
+          "payload Welfare_Area conflicts across cases: 11505038=2683.11 vs 11505037=250.6",
+          "payload State_Area conflicts across cases: 11505038=3580.25 vs 11505037=2876.26",
+          "payload Muni_Area conflicts across cases: 11505038=6243.75 vs 11505037=17.62",
+          "payload StateLand1_Owner conflicts across cases: 11505038=中華民國/財政部國有財產署、國防部政治作戰局\t\t\t\t\t vs 11505037=中華民國/財政部國有財產署",
+          "payload STATELAND2_OWNER conflicts across cases: 11505038=臺北市/臺北市政府文化局、臺北市政府財政局、臺北市稅捐稽徵處、臺北市自來水事業處\t\t\t\t\t vs 11505037=臺北市/臺北市政府工務局新建工程處、臺北市政府財政局",
+          "payload StateLand1_Area conflicts across cases: 11505038=3580.25 vs 11505037=2876.26",
+          "payload StateLand2_Area conflicts across cases: 11505038=6243.75 vs 11505037=17.62",
+          "payload Base_Area conflicts across cases: 11505038=12244.67 vs 11505036=6122.33",
+          "payload Base_Area conflicts across cases: 11505038=12244.67 vs 11505037=2946.88",
+          "payload Settle_Old_Doors conflicts across cases: 11505038=69.0 vs 11505037=13.0",
+          "payload Welfare_Area conflicts across cases: 11505038=2683.11 vs 11505037=250.6",
+          "payload State_Area conflicts across cases: 11505038=3580.25 vs 11505037=2876.26",
+          "payload Muni_Area conflicts across cases: 11505038=6243.75 vs 11505037=17.62",
+          "payload StateLand1_Owner conflicts across cases: 11505038=中華民國/財政部國有財產署、國防部政治作戰局\t\t\t\t\t vs 11505037=中華民國/財政部國有財產署",
+          "payload STATELAND2_OWNER conflicts across cases: 11505038=臺北市/臺北市政府文化局、臺北市政府財政局、臺北市稅捐稽徵處、臺北市自來水事業處\t\t\t\t\t vs 11505037=臺北市/臺北市政府工務局新建工程處、臺北市政府財政局",
+          "payload StateLand1_Area conflicts across cases: 11505038=3580.25 vs 11505037=2876.26",
+          "payload StateLand2_Area conflicts across cases: 11505038=6243.75 vs 11505037=17.62"
         ]
       },
       "rewards": {
@@ -46771,12 +46863,20 @@
         "case_id": "11505036",
         "review_flags": [
           "payload F conflicts across cases: 11505036=0.0 vs 11505038=48978.68",
+          "payload F conflicts across cases: 11505036=0.0 vs 11505037=6630.48",
           "payload F0 conflicts across cases: 11505036=13714.02 vs 11505038=48978.68",
+          "payload F0 conflicts across cases: 11505036=13714.02 vs 11505037=6630.48",
           "payload CHARITY_BUILD conflicts across cases: 11505036=0.0 vs 11505038=2679.17",
+          "payload CHARITY_BUILD conflicts across cases: 11505036=0.0 vs 11505037=250.6",
+          "payload DEVELOP_PUBFACILITY conflicts across cases: 11505036=0.0 vs 11505037=4.5",
           "payload GREENBUILD_DESIGN conflicts across cases: 11505036=1469.36 vs 11505038=3918.29",
+          "payload GREENBUILD_DESIGN conflicts across cases: 11505036=1469.36 vs 11505037=397.83",
           "payload SEISMIC_DESIGN conflicts across cases: 11505036=2448.93 vs 11505038=4897.87",
+          "payload SEISMIC_DESIGN conflicts across cases: 11505036=2448.93 vs 11505037=663.05",
           "payload TIME_REWARD conflicts across cases: 11505036=1224.47 vs 11505038=2448.93",
-          "payload SCALE_REWARD conflicts across cases: 11505036=8571.26 vs 11505038=17142.54"
+          "payload TIME_REWARD conflicts across cases: 11505036=1224.47 vs 11505037=331.52",
+          "payload SCALE_REWARD conflicts across cases: 11505036=8571.26 vs 11505038=17142.54",
+          "payload SCALE_REWARD conflicts across cases: 11505036=8571.26 vs 11505037=2320.67"
         ]
       }
     },
@@ -86287,6 +86387,7 @@
       "links": {
         "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/155",
         "taipei": [
+          "09912100",
           "09912101",
           "09912102",
           "10306301",
@@ -86485,6 +86586,13 @@
             "申請權變日期": "2018/11/13",
             "權變召開聽證日期": "2019/01/04",
             "權變核定日期": "2019/02/26"
+          },
+          "09912100": {
+            "計畫公聽會日期": "2011/03/23",
+            "概要公聽會日期": "2010/11/30",
+            "申請計畫日期": "2011/05/11",
+            "申請概要日期": "2010/12/09",
+            "概要核准日期": "2011/05/10"
           }
         },
         "candidate_names": {
@@ -86493,7 +86601,8 @@
           "10306303": "變更(第二次)臺北市信義區逸仙段二小段151地號等21筆土地都市更新權利變換計畫案(含釐正圖冊)-B區",
           "09912101": "擬訂臺北市信義區逸仙段二小段151地號等21筆土地都市更新事業計畫及權利變換計畫案-A區",
           "10306301": "變更臺北市信義區逸仙段二小段151地號等21筆土地都市更新事業計畫及權利變換計畫案-A區",
-          "10306304": "變更(第二次)臺北市信義區逸仙段二小段151地號等21筆土地都市更新權利變換計畫案(含釐正圖冊)-A區"
+          "10306304": "變更(第二次)臺北市信義區逸仙段二小段151地號等21筆土地都市更新權利變換計畫案(含釐正圖冊)-A區",
+          "09912100": "擬訂臺北市信義區逸仙段二小段151地號等21筆土地都市更新事業概要案"
         },
         "case_schedules": {
           "09912102": "施工中",
@@ -86508,6 +86617,24 @@
           "09912102"
         ],
         "orphan_nodes": [
+          {
+            "case_id": "09912100",
+            "case_name": "擬訂臺北市信義區逸仙段二小段151地號等21筆土地都市更新事業概要案",
+            "orphan": true,
+            "provenance": "orphan-case-anchoring",
+            "stage": "擬訂",
+            "track": "事業概要",
+            "node_date": "2011-05-10",
+            "schedule": "",
+            "milestones_taipei": {},
+            "milestones_taipei_case": {
+              "計畫公聽會日期": "2011/03/23",
+              "概要公聽會日期": "2010/11/30",
+              "申請計畫日期": "2011/05/11",
+              "申請概要日期": "2010/12/09",
+              "概要核准日期": "2011/05/10"
+            }
+          },
           {
             "case_id": "10306304",
             "case_name": "變更(第二次)臺北市信義區逸仙段二小段151地號等21筆土地都市更新權利變換計畫案(含釐正圖冊)-A區",
@@ -86577,6 +86704,7 @@
           "payload Base_Area conflicts across cases: 09912102=1177.0 vs 09912101=4926.0",
           "payload Base_Area conflicts across cases: 09912102=1177.0 vs 10306301=4926.0",
           "payload Base_Area conflicts across cases: 09912102=1177.0 vs 10306304=4926.0",
+          "payload Base_Area conflicts across cases: 09912102=1177.0 vs 09912100=6103.0",
           "payload Old_Doors conflicts across cases: 09912102=22.0 vs 10306303=1.0",
           "payload Old_Doors conflicts across cases: 09912102=22.0 vs 09912101=0.0",
           "payload Old_Doors conflicts across cases: 09912102=22.0 vs 10306304=0.0",
@@ -86619,13 +86747,16 @@
           "payload Landkind1_Area conflicts across cases: 09912102=377.0 vs 09912101=2868.0",
           "payload Landkind1_Area conflicts across cases: 09912102=377.0 vs 10306301=4926.0",
           "payload Landkind1_Area conflicts across cases: 09912102=377.0 vs 10306304=2491.0",
+          "payload Landkind1_Area conflicts across cases: 09912102=377.0 vs 09912100=2868.0",
           "payload Landkind2_Area conflicts across cases: 09912102=800.0 vs 09912101=3235.0",
           "payload Landkind2_Area conflicts across cases: 09912102=800.0 vs 10306304=2435.0",
+          "payload Landkind2_Area conflicts across cases: 09912102=800.0 vs 09912100=3235.0",
           "payload Eng_Start_Date conflicts across cases: 09912102=2014/10/13 vs 09912101=2014/03/05",
           "payload Ulic_Date conflicts across cases: 09912102=2018/08/07 vs 09912101=2018/09/20",
           "payload Base_Area conflicts across cases: 09912102=1177.0 vs 09912101=4926.0",
           "payload Base_Area conflicts across cases: 09912102=1177.0 vs 10306301=4926.0",
           "payload Base_Area conflicts across cases: 09912102=1177.0 vs 10306304=4926.0",
+          "payload Base_Area conflicts across cases: 09912102=1177.0 vs 09912100=6103.0",
           "payload Old_Doors conflicts across cases: 09912102=22.0 vs 10306303=1.0",
           "payload Old_Doors conflicts across cases: 09912102=22.0 vs 09912101=0.0",
           "payload Old_Doors conflicts across cases: 09912102=22.0 vs 10306304=0.0",
@@ -86668,8 +86799,10 @@
           "payload Landkind1_Area conflicts across cases: 09912102=377.0 vs 09912101=2868.0",
           "payload Landkind1_Area conflicts across cases: 09912102=377.0 vs 10306301=4926.0",
           "payload Landkind1_Area conflicts across cases: 09912102=377.0 vs 10306304=2491.0",
+          "payload Landkind1_Area conflicts across cases: 09912102=377.0 vs 09912100=2868.0",
           "payload Landkind2_Area conflicts across cases: 09912102=800.0 vs 09912101=3235.0",
           "payload Landkind2_Area conflicts across cases: 09912102=800.0 vs 10306304=2435.0",
+          "payload Landkind2_Area conflicts across cases: 09912102=800.0 vs 09912100=3235.0",
           "payload 開工日期 conflicts across plan cases: 09912102=2014/10/13 vs 09912101=2014/03/05",
           "payload 使照核發日期 conflicts across plan cases: 09912102=2018/08/07 vs 09912101=2018/09/20"
         ]
@@ -86706,6 +86839,7 @@
           "payload F conflicts across cases: 09912102=8331.22 vs 09912101=26387.8",
           "payload F conflicts across cases: 09912102=8331.22 vs 10306301=26422.21",
           "payload F conflicts across cases: 09912102=8331.22 vs 10306304=26422.21",
+          "payload F conflicts across cases: 09912102=8331.22 vs 09912100=0.0",
           "payload F0 conflicts across cases: 09912102=4331.0 vs 09912101=17202.26",
           "payload F0 conflicts across cases: 09912102=4331.0 vs 10306301=17202.26",
           "payload F0 conflicts across cases: 09912102=4331.0 vs 10306304=17202.26",
@@ -86724,6 +86858,7 @@
           "payload F5 conflicts across cases: 09912102=996.13 vs 09912101=5332.7",
           "payload F5 conflicts across cases: 09912102=996.13 vs 10306301=5367.11",
           "payload F5 conflicts across cases: 09912102=996.13 vs 10306304=5367.11",
+          "payload F5 conflicts across cases: 09912102=996.13 vs 09912100=0.0",
           "payload F5_1 conflicts across cases: 09912102=346.48 vs 09912101=1720.23",
           "payload F5_1 conflicts across cases: 09912102=346.48 vs 10306301=1720.23",
           "payload F5_1 conflicts across cases: 09912102=346.48 vs 10306304=1720.23",
@@ -89625,7 +89760,9 @@
           "area_section": "",
           "implementer": "國家住宅及都市更新中心",
           "planner": "丹棠開發股份有限公司",
-          "review_flags": [],
+          "review_flags": [
+            "孤兒案件未達相似度門檻(案11510012:0.45<0.70:擬訂臺北市信義區雅祥段一小段228-5地號等21筆土地都市更新事業計畫及權利變換)"
+          ],
           "auto_fixes": [],
           "district": "信義區",
           "district_land": "信義區",
@@ -89698,7 +89835,8 @@
       "links": {
         "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/1193",
         "taipei": [
-          "11410011"
+          "11410011",
+          "11510012"
         ],
         "milestones_national": {
           "事業計畫申請日期": "111.10.14",
@@ -89709,8 +89847,8 @@
         "milestones_taipei": {
           "計畫公聽會日期": "2022/08/29",
           "權變公聽會日期": "2022/08/29",
-          "申請計畫日期": "2022/10/14",
-          "申請權變日期": "2022/10/14",
+          "申請計畫日期": "2026/10/07",
+          "申請權變日期": "2026/10/07",
           "公告公展日期": "2022/11/17",
           "權變公告公展日期": "2022/11/17",
           "公展公聽會日期": "2022/12/09",
@@ -89739,8 +89877,8 @@
         "milestones_source": {
           "計畫公聽會日期": "11410011",
           "權變公聽會日期": "11410011",
-          "申請計畫日期": "11410011",
-          "申請權變日期": "11410011",
+          "申請計畫日期": "11510012",
+          "申請權變日期": "11510012",
           "公告公展日期": "11410011",
           "權變公告公展日期": "11410011",
           "公展公聽會日期": "11410011",
@@ -89796,13 +89934,19 @@
             "權變申請核定日期": "2025/02/14",
             "核定日期": "2025/10/07",
             "權變核定日期": "2025/10/07"
+          },
+          "11510012": {
+            "申請計畫日期": "2026/10/07",
+            "申請權變日期": "2026/10/07"
           }
         },
         "candidate_names": {
-          "11410011": "擬訂臺北市信義區雅祥段一小段6地號等21筆(原16筆)土地都市更新事業計畫及權利變換計畫案"
+          "11410011": "擬訂臺北市信義區雅祥段一小段6地號等21筆(原16筆)土地都市更新事業計畫及權利變換計畫案",
+          "11510012": "擬訂臺北市信義區雅祥段一小段228-5地號等21筆土地都市更新事業計畫及權利變換計畫案"
         },
         "case_schedules": {
-          "11410011": "已核准"
+          "11410011": "已核准",
+          "11510012": "審查中"
         },
         "twur_name": "擬訂臺北市信義區雅祥段一小段6地號等21筆(原16筆)土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [
@@ -89839,7 +89983,19 @@
         "Landkind1_Area": "8850.0",
         "StateLand1_Owner": "臺北市/臺北市政府財政局",
         "StateLand1_Area": "988.0",
-        "case_id": "11410011"
+        "case_id": "11410011",
+        "review_flags": [
+          "payload Base_Area conflicts across cases: 11410011=8850.0 vs 11510012=1054.0",
+          "payload Settle_Old_Doors conflicts across cases: 11410011=0.0 vs 11510012=27.0",
+          "payload State_Area conflicts across cases: 11410011=0.0 vs 11510012=40.0",
+          "payload StateLand1_Owner conflicts across cases: 11410011=臺北市/臺北市政府財政局 vs 11510012=中華民國/財政部國有財產署",
+          "payload StateLand1_Area conflicts across cases: 11410011=988.0 vs 11510012=40.0",
+          "payload Base_Area conflicts across cases: 11410011=8850.0 vs 11510012=1054.0",
+          "payload Settle_Old_Doors conflicts across cases: 11410011=0.0 vs 11510012=27.0",
+          "payload State_Area conflicts across cases: 11410011=0.0 vs 11510012=40.0",
+          "payload StateLand1_Owner conflicts across cases: 11410011=臺北市/臺北市政府財政局 vs 11510012=中華民國/財政部國有財產署",
+          "payload StateLand1_Area conflicts across cases: 11410011=988.0 vs 11510012=40.0"
+        ]
       },
       "rewards": {
         "Park_Cars": "0.0",
@@ -89866,7 +90022,22 @@
         "NEWTECH": "0.0",
         "PROREGENERAT1": "0.0",
         "PROREGENERAT2": "0.0",
-        "case_id": "11410011"
+        "case_id": "11410011",
+        "review_flags": [
+          "payload F conflicts across cases: 11410011=0.0 vs 11510012=674.21",
+          "payload F0 conflicts across cases: 11410011=14803.65 vs 11510012=1280.5",
+          "payload BUILDSAFE_CONDITION conflicts across cases: 11410011=0.0 vs 11510012=179.79",
+          "payload CHARITY_BUILD conflicts across cases: 11410011=2975.62 vs 11510012=0.0",
+          "payload GREENBUILD_DESIGN conflicts across cases: 11410011=1194.75 vs 11510012=142.29",
+          "payload WISDOMBUILD_DESIGN conflicts across cases: 11410011=1593.0 vs 11510012=142.29",
+          "payload SEISMIC_DESIGN conflicts across cases: 11410011=1991.25 vs 11510012=237.15",
+          "payload TIME_REWARD conflicts across cases: 11410011=1991.25 vs 11510012=83.0",
+          "payload SCALE_REWARD conflicts across cases: 11410011=4460.4 vs 11510012=0.0",
+          "payload BUILDPLANDES2 conflicts across cases: 11410011=0.0 vs 11510012=23.72",
+          "payload BUILDPLANDES3 conflicts across cases: 11410011=0.0 vs 11510012=356.16",
+          "payload BUILDPLANDES4 conflicts across cases: 11410011=597.38 vs 11510012=71.15",
+          "payload PROREGENERAT2 conflicts across cases: 11410011=0.0 vs 11510012=44.95"
+        ]
       }
     },
     {
@@ -100660,7 +100831,8 @@
           "10111101",
           "10312141",
           "10806011",
-          "10806012"
+          "10806012",
+          "11508005"
         ],
         "milestones_national": {
           "事業計畫申請日期": "104.06.04",
@@ -100668,7 +100840,7 @@
         },
         "milestones_taipei": {
           "概要公聽會日期": "2012/11/10",
-          "申請計畫日期": "2026/02/12",
+          "申請計畫日期": "2026/07/31",
           "申請概要日期": "2012/11/23",
           "概要核准日期": "2013/10/18",
           "計畫公聽會日期": "2014/12/14",
@@ -100684,7 +100856,7 @@
           "核定日期": "2019/02/20",
           "建照核發日期": "2022/07/19",
           "權變公聽會日期": "2019/06/01",
-          "申請權變日期": "2026/02/12",
+          "申請權變日期": "2026/07/31",
           "權變公告公展日期": "2020/03/02",
           "權變公展公聽會日期": "2020/03/17",
           "權變審議通過日期": "2021/01/15",
@@ -100697,7 +100869,7 @@
         },
         "milestones_source": {
           "概要公聽會日期": "10111101",
-          "申請計畫日期": "10806012",
+          "申請計畫日期": "11508005",
           "申請概要日期": "10111101",
           "概要核准日期": "10111101",
           "計畫公聽會日期": "10312141",
@@ -100713,7 +100885,7 @@
           "核定日期": "10312141",
           "建照核發日期": "10312141",
           "權變公聽會日期": "10806011",
-          "申請權變日期": "10806012",
+          "申請權變日期": "11508005",
           "權變公告公展日期": "10806011",
           "權變公展公聽會日期": "10806011",
           "權變審議通過日期": "10806011",
@@ -100761,18 +100933,24 @@
           "10806012": {
             "申請計畫日期": "2026/02/12",
             "申請權變日期": "2026/02/12"
+          },
+          "11508005": {
+            "申請計畫日期": "2026/07/31",
+            "申請權變日期": "2026/07/31"
           }
         },
         "candidate_names": {
           "10111101": "擬訂臺北市內湖區東湖段一小段14-2地號等1筆土地都市更新事業概要案",
           "10312141": "擬訂臺北市內湖區東湖段一小段14-2地號1筆土地都市更新事業計畫案",
           "10806011": "擬訂臺北市內湖區東湖段一小段14-2地號1筆土地都市更新權利變換計畫案",
-          "10806012": "變更臺北市內湖區東湖段一小段14-2地號等1筆土地都市更新事業計畫及權利變換計畫案"
+          "10806012": "變更臺北市內湖區東湖段一小段14-2地號等1筆土地都市更新事業計畫及權利變換計畫案",
+          "11508005": "變更臺北市內湖區東湖段一小段14-2地號等1筆土地都市更新事業計畫及權利變換計畫案"
         },
         "case_schedules": {
           "10312141": "施工中",
           "10806011": "已核准",
-          "10806012": "自行撤回"
+          "10806012": "自行撤回",
+          "11508005": "審查中"
         },
         "twur_name": "擬訂臺北市內湖區東湖段一小段14-2地號1筆土地都市更新事業計畫案",
         "view_verified_case_ids": [
@@ -100810,13 +100988,28 @@
             "track": "事業計畫、權利變換",
             "node_date": "",
             "schedule": "自行撤回",
-            "milestones_taipei": {
-              "申請計畫日期": "2026/02/12",
-              "申請權變日期": "2026/02/12"
-            },
+            "milestones_taipei": {},
             "milestones_taipei_case": {
               "申請計畫日期": "2026/02/12",
               "申請權變日期": "2026/02/12"
+            }
+          },
+          {
+            "case_id": "11508005",
+            "case_name": "變更臺北市內湖區東湖段一小段14-2地號等1筆土地都市更新事業計畫及權利變換計畫案",
+            "orphan": true,
+            "provenance": "orphan-case-anchoring",
+            "stage": "變更",
+            "track": "事業計畫、權利變換",
+            "node_date": "",
+            "schedule": "審查中",
+            "milestones_taipei": {
+              "申請計畫日期": "2026/07/31",
+              "申請權變日期": "2026/07/31"
+            },
+            "milestones_taipei_case": {
+              "申請計畫日期": "2026/07/31",
+              "申請權變日期": "2026/07/31"
             }
           }
         ]
@@ -111026,7 +111219,8 @@
         "taipei": [
           "10501282",
           "10912091",
-          "11410007"
+          "11410007",
+          "11509024"
         ],
         "milestones_national": {
           "事業計畫申請日期": "105.01.05",
@@ -111037,7 +111231,7 @@
         },
         "milestones_taipei": {
           "計畫公聽會日期": "2020/12/09",
-          "申請計畫日期": "2021/02/18",
+          "申請計畫日期": "2026/09/22",
           "公告公展日期": "2021/07/29",
           "公展公聽會日期": "2021/08/12",
           "審議通過日期": "2023/03/27",
@@ -111051,7 +111245,7 @@
           "核定日期": "2023/11/23",
           "建照核發日期": "2025/12/01",
           "權變公聽會日期": "2020/12/09",
-          "申請權變日期": "2025/06/18",
+          "申請權變日期": "2026/09/22",
           "權變公告公展日期": "2021/07/29",
           "權變公展公聽會日期": "2021/08/12",
           "權變審議通過日期": "2026/01/21",
@@ -111068,7 +111262,7 @@
         },
         "milestones_source": {
           "計畫公聽會日期": "10912091",
-          "申請計畫日期": "10912091",
+          "申請計畫日期": "11509024",
           "公告公展日期": "10912091",
           "公展公聽會日期": "10912091",
           "審議通過日期": "10912091",
@@ -111082,7 +111276,7 @@
           "核定日期": "10912091",
           "建照核發日期": "10501282",
           "權變公聽會日期": "10912091",
-          "申請權變日期": "11410007",
+          "申請權變日期": "11509024",
           "權變公告公展日期": "10912091",
           "權變公展公聽會日期": "10912091",
           "權變審議通過日期": "11410007",
@@ -111149,6 +111343,10 @@
             "權變審議通過日期": "2026/01/21",
             "權變申請核定日期": "2026/05/08",
             "權變核定日期": "2026/06/17"
+          },
+          "11509024": {
+            "申請計畫日期": "2026/09/22",
+            "申請權變日期": "2026/09/22"
           }
         },
         "search_rejected": {
@@ -111167,17 +111365,39 @@
         "candidate_names": {
           "10501282": "擬訂臺北市北投區大業段三小段184-1地號等10筆土地都市更新事業計畫案",
           "10912091": "變更臺北市北投區大業段三小段184-1地號等10筆土地都市更新事業計畫及擬訂權利變換計畫案",
-          "11410007": "變更臺北市北投區大業段三小段184-1地號等10筆土地都市更新權利變換計畫案"
+          "11410007": "變更臺北市北投區大業段三小段184-1地號等10筆土地都市更新權利變換計畫案",
+          "11509024": "變更(第二次)臺北市北投區大業段三小段184-1地號等10筆土地都市更新事業計畫及權利變換計畫案"
         },
         "case_schedules": {
           "10501282": "施工中",
           "10912091": "已核准",
-          "11410007": "已核准"
+          "11410007": "已核准",
+          "11509024": "審查中"
         },
         "twur_name": "擬訂臺北市北投區大業段三小段184-1地號10筆土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "10501282",
           "10912091"
+        ],
+        "orphan_nodes": [
+          {
+            "case_id": "11509024",
+            "case_name": "變更(第二次)臺北市北投區大業段三小段184-1地號等10筆土地都市更新事業計畫及權利變換計畫案",
+            "orphan": true,
+            "provenance": "orphan-case-anchoring",
+            "stage": "變更(第二次)",
+            "track": "事業計畫、權利變換",
+            "node_date": "",
+            "schedule": "審查中",
+            "milestones_taipei": {
+              "申請計畫日期": "2026/09/22",
+              "申請權變日期": "2026/09/22"
+            },
+            "milestones_taipei_case": {
+              "申請計畫日期": "2026/09/22",
+              "申請權變日期": "2026/09/22"
+            }
+          }
         ]
       },
       "published_date": "2026-12-17",
@@ -122525,6 +122745,7 @@
       "links": {
         "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/615",
         "taipei": [
+          "10106083",
           "10106084",
           "10106085",
           "10106086"
@@ -122665,6 +122886,13 @@
           "10106086": {
             "申請權變日期": "2023/05/15",
             "權變核定日期": "2023/07/19"
+          },
+          "10106083": {
+            "計畫公聽會日期": "2014/01/24",
+            "概要公聽會日期": "2012/06/08",
+            "申請計畫日期": "2014/05/07",
+            "申請概要日期": "2012/06/14",
+            "概要核准日期": "2014/01/07"
           }
         },
         "search_rejected": {
@@ -122673,7 +122901,8 @@
         "candidate_names": {
           "10106084": "擬訂臺北市北投區振興段四小段386地號等8筆土地都市更新事業計畫及權利變換計畫案",
           "10106085": "變更臺北市北投區振興段四小段386地號等8筆土地都市更新事業計畫及權利變換計畫案",
-          "10106086": "變更(第二次)臺北市北投區振興段四小段386地號等8筆土地都市更新權利變換計畫案"
+          "10106086": "變更(第二次)臺北市北投區振興段四小段386地號等8筆土地都市更新權利變換計畫案",
+          "10106083": "擬訂臺北市北投區振興段四小段386地號等8筆土地都市更新事業概要案"
         },
         "case_schedules": {
           "10106085": "已核准",
@@ -122683,6 +122912,26 @@
         "view_verified_case_ids": [
           "10106084",
           "10106085"
+        ],
+        "orphan_nodes": [
+          {
+            "case_id": "10106083",
+            "case_name": "擬訂臺北市北投區振興段四小段386地號等8筆土地都市更新事業概要案",
+            "orphan": true,
+            "provenance": "orphan-case-anchoring",
+            "stage": "擬訂",
+            "track": "事業概要",
+            "node_date": "2014-01-07",
+            "schedule": "",
+            "milestones_taipei": {},
+            "milestones_taipei_case": {
+              "計畫公聽會日期": "2014/01/24",
+              "概要公聽會日期": "2012/06/08",
+              "申請計畫日期": "2014/05/07",
+              "申請概要日期": "2012/06/14",
+              "概要核准日期": "2014/01/07"
+            }
+          }
         ],
         "permit": {
           "permit_no": "112使字第0096號",
@@ -122722,12 +122971,14 @@
         "StateLand1_Area": "119.0",
         "case_id": "10106084",
         "review_flags": [
+          "payload Base_Area conflicts across cases: 10106084=1316.0 vs 10106083=1323.0",
           "payload Urban_Renew_Fee conflicts across cases: 10106084=877518150.0 vs 10106085=877597178.0",
           "payload Urban_Renew_Fee conflicts across cases: 10106084=877518150.0 vs 10106086=873582711.0",
           "payload pc_afterUpdTotalValue conflicts across cases: 10106084=2413218489.0 vs 10106085=2413902193.0",
           "payload pc_afterUpdTotalValue conflicts across cases: 10106084=2413218489.0 vs 10106086=2419708977.0",
           "payload Land_Owners_Pir conflicts across cases: 10106084=41.0 vs 10106086=35.0",
           "payload StateLand1_Owner conflicts across cases: 10106084=臺北市政府財政局(臺北市) vs 10106086=臺北市政府財政局/臺北市",
+          "payload Base_Area conflicts across cases: 10106084=1316.0 vs 10106083=1323.0",
           "payload Urban_Renew_Fee conflicts across cases: 10106084=877518150.0 vs 10106085=877597178.0",
           "payload Urban_Renew_Fee conflicts across cases: 10106084=877518150.0 vs 10106086=873582711.0",
           "payload pc_afterUpdTotalValue conflicts across cases: 10106084=2413218489.0 vs 10106085=2413902193.0",
@@ -122757,7 +123008,10 @@
         "F5_5": "0.0",
         "F5_6": "177.66",
         "F6": "463.13",
-        "case_id": "10106084"
+        "case_id": "10106084",
+        "review_flags": [
+          "payload name_reward_no conflicts across cases: 10106084=建築基地1.5倍之基準容積 vs 10106083=未申請獎勵(整建維護)"
+        ]
       }
     },
     {
@@ -135379,6 +135633,7 @@
       "links": {
         "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/77",
         "taipei": [
+          "09611230",
           "09611231",
           "09611232"
         ],
@@ -135451,6 +135706,13 @@
             "審議通過日期": "2009/12/14",
             "召開審議會日期": "2009/12/14",
             "核定日期": "2010/08/20"
+          },
+          "09611230": {
+            "計畫公聽會日期": "2008/02/04",
+            "概要公聽會日期": "2007/11/23",
+            "申請計畫日期": "2008/02/22",
+            "申請概要日期": "2007/11/28",
+            "概要核准日期": "2008/01/23"
           }
         },
         "search_rejected": {
@@ -135458,7 +135720,8 @@
         },
         "candidate_names": {
           "09611231": "擬訂臺北市南港區中南段二小段859地號等1筆土地都市更新事業計畫案",
-          "09611232": "變更臺北市南港區中南段二小段859地號等1筆土地都市更新事業計畫案"
+          "09611232": "變更臺北市南港區中南段二小段859地號等1筆土地都市更新事業計畫案",
+          "09611230": "擬訂臺北市南港區中南段二小段859地號等1筆土地都市更新事業概要案"
         },
         "case_schedules": {
           "09611231": "施工中",
@@ -135467,6 +135730,26 @@
         "twur_name": "擬訂臺北市南港區中南段二小段859地號土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "09611231"
+        ],
+        "orphan_nodes": [
+          {
+            "case_id": "09611230",
+            "case_name": "擬訂臺北市南港區中南段二小段859地號等1筆土地都市更新事業概要案",
+            "orphan": true,
+            "provenance": "orphan-case-anchoring",
+            "stage": "擬訂",
+            "track": "事業概要",
+            "node_date": "2008-01-23",
+            "schedule": "",
+            "milestones_taipei": {},
+            "milestones_taipei_case": {
+              "計畫公聽會日期": "2008/02/04",
+              "概要公聽會日期": "2007/11/23",
+              "申請計畫日期": "2008/02/22",
+              "申請概要日期": "2007/11/28",
+              "概要核准日期": "2008/01/23"
+            }
+          }
         ],
         "permit": {
           "permit_no": "102使字第0146號",
@@ -135532,7 +135815,9 @@
         "case_id": "09611231",
         "review_flags": [
           "payload F conflicts across cases: 09611231=5982.01 vs 09611232=8343.41",
+          "payload F conflicts across cases: 09611231=5982.01 vs 09611230=0.0",
           "payload F5 conflicts across cases: 09611231=884.56 vs 09611232=1456.24",
+          "payload F5 conflicts across cases: 09611231=884.56 vs 09611230=0.0",
           "payload F5_1 conflicts across cases: 09611231=285.84 vs 09611232=476.4",
           "payload F5_6 conflicts across cases: 09611231=0.0 vs 09611232=381.12",
           "payload F6 conflicts across cases: 09611231=0.0 vs 09611232=1789.72"
@@ -136128,6 +136413,7 @@
       "links": {
         "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/102",
         "taipei": [
+          "09707080",
           "09707081",
           "09707082",
           "09707083",
@@ -136255,6 +136541,15 @@
             "申請概要日期": "2008/07/23",
             "概要核准日期": "2008/09/26",
             "權變核定日期": "2014/03/13"
+          },
+          "09707080": {
+            "計畫公聽會日期": "2008/11/13",
+            "權變公聽會日期": "2008/11/13",
+            "概要公聽會日期": "2008/07/08",
+            "申請計畫日期": "2009/02/25",
+            "申請權變日期": "2009/02/25",
+            "申請概要日期": "2008/07/23",
+            "概要核准日期": "2008/09/26"
           }
         },
         "search_rejected": {
@@ -136264,11 +136559,34 @@
           "09707081": "擬訂臺北市南港區中南段二小段862地號等1筆土地都市更新事業計畫及權利變換計畫案",
           "09707082": "變更臺北市南港區中南段二小段862地號等1筆土地都市更新事業計畫及權利變換計畫案",
           "09707083": "變更(第二次)臺北市南港區中南段二小段862地號等1筆土地都市更新權利變換計畫案(釐正圖冊)",
-          "09707084": "變更(第三次)臺北市南港區中南段二小段862地號等1筆土地都市更新權利變換計畫案"
+          "09707084": "變更(第三次)臺北市南港區中南段二小段862地號等1筆土地都市更新權利變換計畫案",
+          "09707080": "擬訂臺北市南港區中南段二小段862地號等1筆土地都市更新事業概要案"
         },
         "twur_name": "擬訂臺北市南港區中南段二小段862地號土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [
           "09707081"
+        ],
+        "orphan_nodes": [
+          {
+            "case_id": "09707080",
+            "case_name": "擬訂臺北市南港區中南段二小段862地號等1筆土地都市更新事業概要案",
+            "orphan": true,
+            "provenance": "orphan-case-anchoring",
+            "stage": "擬訂",
+            "track": "事業概要",
+            "node_date": "2008-09-26",
+            "schedule": "",
+            "milestones_taipei": {},
+            "milestones_taipei_case": {
+              "計畫公聽會日期": "2008/11/13",
+              "權變公聽會日期": "2008/11/13",
+              "概要公聽會日期": "2008/07/08",
+              "申請計畫日期": "2009/02/25",
+              "申請權變日期": "2009/02/25",
+              "申請概要日期": "2008/07/23",
+              "概要核准日期": "2008/09/26"
+            }
+          }
         ],
         "permit": {
           "permit_no": "102使字第0211號",
@@ -136336,7 +136654,11 @@
         "F5_5": "0.0",
         "F5_6": "0.0",
         "F6": "0.0",
-        "case_id": "09707081"
+        "case_id": "09707081",
+        "review_flags": [
+          "payload F conflicts across cases: 09707081=5242.05 vs 09707080=0.0",
+          "payload F5 conflicts across cases: 09707081=966.89 vs 09707080=0.0"
+        ]
       }
     },
     {
@@ -136439,6 +136761,7 @@
       "links": {
         "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/83",
         "taipei": [
+          "09611260",
           "09611261"
         ],
         "milestones_national": {
@@ -136500,10 +136823,18 @@
             "申請核定日期": "2009/02/20",
             "核定日期": "2009/03/27",
             "建照核發日期": "2009/06/29"
+          },
+          "09611260": {
+            "計畫公聽會日期": "2008/01/22",
+            "概要公聽會日期": "2007/11/26",
+            "申請計畫日期": "2008/02/01",
+            "申請概要日期": "2007/12/03",
+            "概要核准日期": "2008/01/07"
           }
         },
         "candidate_names": {
-          "09611261": "擬訂臺北市南港區中南段二小段865地號等1筆土地都市更新事業計畫案"
+          "09611261": "擬訂臺北市南港區中南段二小段865地號等1筆土地都市更新事業計畫案",
+          "09611260": "擬訂臺北市南港區中南段二小段865地號等1筆土地都市更新事業概要案"
         },
         "case_schedules": {
           "09611261": "施工中"
@@ -136511,6 +136842,26 @@
         "twur_name": "擬訂臺北市南港區中南段二小段865地號1筆土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "09611261"
+        ],
+        "orphan_nodes": [
+          {
+            "case_id": "09611260",
+            "case_name": "擬訂臺北市南港區中南段二小段865地號等1筆土地都市更新事業概要案",
+            "orphan": true,
+            "provenance": "orphan-case-anchoring",
+            "stage": "擬訂",
+            "track": "事業概要",
+            "node_date": "2008-01-07",
+            "schedule": "",
+            "milestones_taipei": {},
+            "milestones_taipei_case": {
+              "計畫公聽會日期": "2008/01/22",
+              "概要公聽會日期": "2007/11/26",
+              "申請計畫日期": "2008/02/01",
+              "申請概要日期": "2007/12/03",
+              "概要核准日期": "2008/01/07"
+            }
+          }
         ],
         "permit": {
           "permit_no": "100使字第0050號",
@@ -136573,7 +136924,12 @@
         "F5_5": "0.0",
         "F5_6": "0.0",
         "F6": "0.0",
-        "case_id": "09611261"
+        "case_id": "09611261",
+        "review_flags": [
+          "payload F conflicts across cases: 09611261=6625.06 vs 09611260=0.0",
+          "payload F4 conflicts across cases: 09611261=123.91 vs 09611260=0.0",
+          "payload F5 conflicts across cases: 09611261=1230.4 vs 09611260=0.0"
+        ]
       }
     },
     {
@@ -139032,6 +139388,7 @@
       "links": {
         "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/673",
         "taipei": [
+          "10007211",
           "10111131",
           "10111132",
           "11502015"
@@ -139162,6 +139519,15 @@
             "核定日期": "2019/08/27",
             "權變核定日期": "2019/08/27",
             "建照核發日期": "2021/10/08"
+          },
+          "10007211": {
+            "計畫公聽會日期": "2012/11/13",
+            "權變公聽會日期": "2012/11/13",
+            "概要公聽會日期": "2011/07/21",
+            "申請計畫日期": "2013/06/28",
+            "申請權變日期": "2013/06/28",
+            "申請概要日期": "2011/08/10",
+            "概要核准日期": "2012/06/07"
           }
         },
         "search_rejected": {
@@ -139170,7 +139536,8 @@
         "candidate_names": {
           "10111132": "變更臺北市南港區南港段一小段19-1地號等34筆土地都市更新事業計畫及權利變換計畫案",
           "11502015": "變更(第二次)臺北市南港區南港段一小段19-1地號等34筆土地都市更新權利變換計畫案",
-          "10111131": "擬訂臺北市南港區南港段一小段19-1地號等34筆土地都市更新事業計畫及權利變換計畫案"
+          "10111131": "擬訂臺北市南港區南港段一小段19-1地號等34筆土地都市更新事業計畫及權利變換計畫案",
+          "10007211": "擬訂臺北市南港區南港段一小段19-1地號等34筆土地都市更新事業概要案"
         },
         "case_schedules": {
           "10111132": "已核准",
@@ -139179,6 +139546,28 @@
         },
         "twur_name": "擬訂臺北市南港區南港段一小段19-1地號等34筆土地都市更新事業計畫及權利變計畫案",
         "view_verified_case_ids": [],
+        "orphan_nodes": [
+          {
+            "case_id": "10007211",
+            "case_name": "擬訂臺北市南港區南港段一小段19-1地號等34筆土地都市更新事業概要案",
+            "orphan": true,
+            "provenance": "orphan-case-anchoring",
+            "stage": "擬訂",
+            "track": "事業概要",
+            "node_date": "2012-06-07",
+            "schedule": "",
+            "milestones_taipei": {},
+            "milestones_taipei_case": {
+              "計畫公聽會日期": "2012/11/13",
+              "權變公聽會日期": "2012/11/13",
+              "概要公聽會日期": "2011/07/21",
+              "申請計畫日期": "2013/06/28",
+              "申請權變日期": "2013/06/28",
+              "申請概要日期": "2011/08/10",
+              "概要核准日期": "2012/06/07"
+            }
+          }
+        ],
         "permit": {
           "permit_no": "115使字第0178號",
           "date": "2026-09-30",
@@ -139221,23 +139610,33 @@
           "payload Exe_Way conflicts across cases: 10111131=權利變換 vs 11502015=權利變換計畫",
           "payload Old_Doors conflicts across cases: 10111131=15.0 vs 11502015=174.0",
           "payload Settle_Old_Doors conflicts across cases: 10111131=12.0 vs 11502015=0.0",
+          "payload New_Parkings2 conflicts across cases: 10111131=122.0 vs 10007211=0.0",
           "payload Urban_Renew_Fee conflicts across cases: 10111131=1460011608.0 vs 10111132=1453978706.0",
           "payload Urban_Renew_Fee conflicts across cases: 10111131=1460011608.0 vs 11502015=1453979085.0",
+          "payload Urban_Renew_Fee conflicts across cases: 10111131=1460011608.0 vs 10007211=0.0",
           "payload pc_afterUpdTotalValue conflicts across cases: 10111131=3632500864.0 vs 11502015=3632528794.0",
+          "payload Private_Area conflicts across cases: 10111131=2833.0 vs 10007211=0.0",
+          "payload State_Area conflicts across cases: 10111131=216.0 vs 10007211=0.0",
           "payload Land_Owners_Pir conflicts across cases: 10111131=66.0 vs 11502015=42.0",
           "payload Landkind1 conflicts across cases: 10111131=R1住宅區(供住宅使用) vs 10111132=住宅區(供住宅使用)",
           "payload Landkind1 conflicts across cases: 10111131=R1住宅區(供住宅使用) vs 11502015=住宅區(供住宅使用)",
+          "payload Landkind1_Area conflicts across cases: 10111131=3049.0 vs 10007211=0.0",
           "payload StateLand1_Owner conflicts across cases: 10111131=財政部國有財產署(中華民國) vs 10111132=財政部國有財產署/中華民國",
           "payload StateLand1_Owner conflicts across cases: 10111131=財政部國有財產署(中華民國) vs 11502015=中華民國/財政部國有財產署",
           "payload Exe_Way conflicts across cases: 10111131=權利變換 vs 11502015=權利變換計畫",
           "payload Old_Doors conflicts across cases: 10111131=15.0 vs 11502015=174.0",
           "payload Settle_Old_Doors conflicts across cases: 10111131=12.0 vs 11502015=0.0",
+          "payload New_Parkings2 conflicts across cases: 10111131=122.0 vs 10007211=0.0",
           "payload Urban_Renew_Fee conflicts across cases: 10111131=1460011608.0 vs 10111132=1453978706.0",
           "payload Urban_Renew_Fee conflicts across cases: 10111131=1460011608.0 vs 11502015=1453979085.0",
+          "payload Urban_Renew_Fee conflicts across cases: 10111131=1460011608.0 vs 10007211=0.0",
           "payload pc_afterUpdTotalValue conflicts across cases: 10111131=3632500864.0 vs 11502015=3632528794.0",
+          "payload Private_Area conflicts across cases: 10111131=2833.0 vs 10007211=0.0",
+          "payload State_Area conflicts across cases: 10111131=216.0 vs 10007211=0.0",
           "payload Land_Owners_Pir conflicts across cases: 10111131=66.0 vs 11502015=42.0",
           "payload Landkind1 conflicts across cases: 10111131=R1住宅區(供住宅使用) vs 10111132=住宅區(供住宅使用)",
           "payload Landkind1 conflicts across cases: 10111131=R1住宅區(供住宅使用) vs 11502015=住宅區(供住宅使用)",
+          "payload Landkind1_Area conflicts across cases: 10111131=3049.0 vs 10007211=0.0",
           "payload StateLand1_Owner conflicts across cases: 10111131=財政部國有財產署(中華民國) vs 10111132=財政部國有財產署/中華民國",
           "payload StateLand1_Owner conflicts across cases: 10111131=財政部國有財產署(中華民國) vs 11502015=中華民國/財政部國有財產署"
         ]
@@ -139265,6 +139664,7 @@
         "F6": "259.58",
         "case_id": "10111132",
         "review_flags": [
+          "payload name_reward_no conflicts across cases: 10111132=建築基地1.5倍之基準容積 vs 10007211=未申請獎勵(整建維護)",
           "payload F conflicts across cases: 10111132=9764.89 vs 11502015=0.0",
           "payload F0 conflicts across cases: 10111132=6860.25 vs 11502015=2904.64"
         ]
@@ -145151,6 +145551,7 @@
       "links": {
         "twur": "",
         "taipei": [
+          "10007301",
           "10406241",
           "10406242",
           "11503008"
@@ -145173,7 +145574,10 @@
           "召開幹事複審日期": "2020/12/02",
           "申請聽證日期": "2021/01/29",
           "召開聽證日期": "2021/12/22",
-          "召開審議會日期": "2022/04/11"
+          "召開審議會日期": "2022/04/11",
+          "概要公聽會日期": "2011/07/30",
+          "申請概要日期": "2011/11/11",
+          "概要核准日期": "2013/09/17"
         },
         "milestones_source": {
           "申請計畫日期": "10406242",
@@ -145192,7 +145596,10 @@
           "召開幹事複審日期": "10406241",
           "申請聽證日期": "10406241",
           "召開聽證日期": "10406241",
-          "召開審議會日期": "10406241"
+          "召開審議會日期": "10406241",
+          "概要公聽會日期": "10007301",
+          "申請概要日期": "10007301",
+          "概要核准日期": "10007301"
         },
         "case_milestones": {
           "10406242": {
@@ -145221,12 +145628,19 @@
             "召開審議會日期": "2022/04/11",
             "申請核定日期": "2022/08/01",
             "核定日期": "2023/04/13"
+          },
+          "10007301": {
+            "概要公聽會日期": "2011/07/30",
+            "申請計畫日期": "2015/07/28",
+            "申請概要日期": "2011/11/11",
+            "概要核准日期": "2013/09/17"
           }
         },
         "candidate_names": {
           "10406242": "變更臺北市南港區南港段一小段601地號等25筆土地都市更新事業計畫案",
           "11503008": "擬訂臺北市南港區南港段一小段601地號等25筆土地都市更新權利變換計畫案",
-          "10406241": "擬訂臺北市南港區南港段一小段601地號等25筆土地都市更新事業計畫案"
+          "10406241": "擬訂臺北市南港區南港段一小段601地號等25筆土地都市更新事業計畫案",
+          "10007301": "擬訂臺北市南港區南港段一小段601地號等19筆土地都市更新事業概要案"
         },
         "case_schedules": {
           "10406242": "已核准",
@@ -145235,6 +145649,27 @@
         },
         "view_verified_case_ids": [],
         "orphan_nodes": [
+          {
+            "case_id": "10007301",
+            "case_name": "擬訂臺北市南港區南港段一小段601地號等19筆土地都市更新事業概要案",
+            "orphan": true,
+            "provenance": "orphan-case-anchoring",
+            "stage": "擬訂",
+            "track": "事業概要",
+            "node_date": "2013-09-17",
+            "schedule": "",
+            "milestones_taipei": {
+              "概要公聽會日期": "2011/07/30",
+              "申請概要日期": "2011/11/11",
+              "概要核准日期": "2013/09/17"
+            },
+            "milestones_taipei_case": {
+              "概要公聽會日期": "2011/07/30",
+              "申請計畫日期": "2015/07/28",
+              "申請概要日期": "2011/11/11",
+              "概要核准日期": "2013/09/17"
+            }
+          },
           {
             "case_id": "11503008",
             "case_name": "擬訂臺北市南港區南港段一小段601地號等25筆土地都市更新權利變換計畫案",
@@ -145292,12 +145727,19 @@
         "case_id": "10406241",
         "review_flags": [
           "payload Exe_Way conflicts across cases: 10406241=權利變換 vs 11503008=權利變換計畫",
+          "payload Base_Area conflicts across cases: 10406241=6500.0 vs 10007301=3989.12",
           "payload New_Parkings2 conflicts across cases: 10406241=347.0 vs 10406242=350.0",
+          "payload New_Parkings2 conflicts across cases: 10406241=347.0 vs 10007301=0.0",
           "payload New_Parkings conflicts across cases: 10406241=323.0 vs 10406242=307.0",
           "payload Welfare_Area conflicts across cases: 10406241=0.0 vs 10406242=1342.97",
           "payload Welfare_Area conflicts across cases: 10406241=0.0 vs 11503008=1342.97",
           "payload Urban_Renew_Fee conflicts across cases: 10406241=4997298232.0 vs 10406242=5021259761.0",
+          "payload Urban_Renew_Fee conflicts across cases: 10406241=4997298232.0 vs 10007301=0.0",
           "payload pc_afterUpdTotalValue conflicts across cases: 10406241=11741194840.0 vs 10406242=12231633560.0",
+          "payload Private_Area conflicts across cases: 10406241=5948.82 vs 10007301=0.0",
+          "payload State_Area conflicts across cases: 10406241=110.18 vs 10007301=0.0",
+          "payload Muni_Area conflicts across cases: 10406241=441.0 vs 10007301=0.0",
+          "payload Landkind1_Area conflicts across cases: 10406241=6500.0 vs 10007301=0.0",
           "payload StateLand1_Owner conflicts across cases: 10406241=財政部國有財產署(中華民國) vs 10406242=財政部國有財產局/中華民國",
           "payload StateLand1_Owner conflicts across cases: 10406241=財政部國有財產署(中華民國) vs 11503008=中華民國/財政部國有財產署",
           "payload STATELAND2_OWNER conflicts across cases: 10406241=臺北市政府財政局(臺北市) vs 10406242=臺北市政府財政局/臺北市",
@@ -145305,12 +145747,19 @@
           "payload StateLand3_Owner conflicts across cases: 10406241=臺北市南港區公所(臺北市) vs 10406242=臺北市南港區公所/臺北市",
           "payload StateLand3_Owner conflicts across cases: 10406241=臺北市南港區公所(臺北市) vs 11503008=臺北市/台北市南港區公所",
           "payload Exe_Way conflicts across cases: 10406241=權利變換 vs 11503008=權利變換計畫",
+          "payload Base_Area conflicts across cases: 10406241=6500.0 vs 10007301=3989.12",
           "payload New_Parkings2 conflicts across cases: 10406241=347.0 vs 10406242=350.0",
+          "payload New_Parkings2 conflicts across cases: 10406241=347.0 vs 10007301=0.0",
           "payload New_Parkings conflicts across cases: 10406241=323.0 vs 10406242=307.0",
           "payload Welfare_Area conflicts across cases: 10406241=0.0 vs 10406242=1342.97",
           "payload Welfare_Area conflicts across cases: 10406241=0.0 vs 11503008=1342.97",
           "payload Urban_Renew_Fee conflicts across cases: 10406241=4997298232.0 vs 10406242=5021259761.0",
+          "payload Urban_Renew_Fee conflicts across cases: 10406241=4997298232.0 vs 10007301=0.0",
           "payload pc_afterUpdTotalValue conflicts across cases: 10406241=11741194840.0 vs 10406242=12231633560.0",
+          "payload Private_Area conflicts across cases: 10406241=5948.82 vs 10007301=0.0",
+          "payload State_Area conflicts across cases: 10406241=110.18 vs 10007301=0.0",
+          "payload Muni_Area conflicts across cases: 10406241=441.0 vs 10007301=0.0",
+          "payload Landkind1_Area conflicts across cases: 10406241=6500.0 vs 10007301=0.0",
           "payload StateLand1_Owner conflicts across cases: 10406241=財政部國有財產署(中華民國) vs 10406242=財政部國有財產局/中華民國",
           "payload StateLand1_Owner conflicts across cases: 10406241=財政部國有財產署(中華民國) vs 11503008=中華民國/財政部國有財產署",
           "payload STATELAND2_OWNER conflicts across cases: 10406241=臺北市政府財政局(臺北市) vs 10406242=臺北市政府財政局/臺北市",
@@ -145342,6 +145791,7 @@
         "F6": "552.17",
         "case_id": "10406242",
         "review_flags": [
+          "payload name_reward_no conflicts across cases: 10406242=建築基地1.5倍之基準容積 vs 10007301=未申請獎勵(整建維護)",
           "payload F conflicts across cases: 10406242=23478.19 vs 11503008=6244.45",
           "payload F0 conflicts across cases: 10406242=14625.0 vs 11503008=8853.18",
           "payload F4 conflicts across cases: 10406242=12.3 vs 11503008=12.29",
@@ -188780,43 +189230,23 @@
           "area_section": "",
           "implementer": "孫立彬",
           "planner": "丹棠開發股份有限公司",
-          "review_flags": [
-            "節點未能對應平台案件(案名:擬訂臺北市士林區陽明段二小段291號等5筆土地事業概要案, 日期:2020-12-03)"
-          ],
+          "review_flags": [],
           "auto_fixes": [],
           "district": "士林區",
           "district_land": "士林區",
           "stage_事業計畫": null,
           "stage_權利變換": null,
           "links": {
-            "taipei": [],
+            "taipei": [
+              "10903311"
+            ],
             "milestones_national": {},
             "milestones_taipei": {
-              "計畫公聽會日期": "2021/06/18",
-              "權變公聽會日期": "2021/06/18",
-              "申請計畫日期": "2021/08/23",
-              "申請權變日期": "2021/08/23",
-              "公告公展日期": "2021/10/14",
-              "權變公告公展日期": "2021/10/14",
-              "公展公聽會日期": "2021/10/27",
-              "權變公展公聽會日期": "2021/10/27",
-              "審議通過日期": "2023/10/16",
-              "權變審議通過日期": "2023/10/16",
-              "申請幹事會日期": "2022/01/17",
-              "權變申請幹事會日期": "2022/01/17",
-              "召開幹事會日期": "2022/04/11",
-              "權變召開幹事會日期": "2022/04/11",
-              "申請聽證日期": "2023/03/10",
-              "權變申請聽證日期": "2023/03/10",
-              "召開聽證日期": "2023/08/18",
-              "權變召開聽證日期": "2023/08/18",
-              "召開審議會日期": "2023/10/16",
-              "權變召開審議會日期": "2023/10/16",
-              "申請核定日期": "2024/01/24",
-              "權變申請核定日期": "2024/01/24",
-              "核定日期": "2024/05/02",
-              "權變核定日期": "2024/05/02",
-              "建照核發日期": "2024/10/25"
+              "概要公聽會日期": "2020/03/31",
+              "申請概要日期": "2020/04/21",
+              "概要核准日期": "2020/12/03",
+              "概要審議會通過日期": "2020/08/21",
+              "概要召開審議會日期": "2020/08/21"
             }
           },
           "national_badges": true
@@ -188925,6 +189355,7 @@
       "links": {
         "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/1073",
         "taipei": [
+          "10903311",
           "10903312"
         ],
         "milestones_national": {
@@ -188959,6 +189390,11 @@
           "核定日期": "2024/05/02",
           "權變核定日期": "2024/05/02",
           "建照核發日期": "2024/10/25",
+          "概要公聽會日期": "2020/03/31",
+          "申請概要日期": "2020/04/21",
+          "概要核准日期": "2020/12/03",
+          "概要審議會通過日期": "2020/08/21",
+          "概要召開審議會日期": "2020/08/21",
           "開工日期": "2024/12/09"
         },
         "milestones_source": {
@@ -188987,6 +189423,11 @@
           "核定日期": "10903312",
           "權變核定日期": "10903312",
           "建照核發日期": "10903312",
+          "概要公聽會日期": "10903311",
+          "申請概要日期": "10903311",
+          "概要核准日期": "10903311",
+          "概要審議會通過日期": "10903311",
+          "概要召開審議會日期": "10903311",
           "開工日期": "10903312"
         },
         "case_milestones": {
@@ -189016,6 +189457,13 @@
             "核定日期": "2024/05/02",
             "權變核定日期": "2024/05/02",
             "建照核發日期": "2024/10/25"
+          },
+          "10903311": {
+            "概要公聽會日期": "2020/03/31",
+            "申請概要日期": "2020/04/21",
+            "概要核准日期": "2020/12/03",
+            "概要審議會通過日期": "2020/08/21",
+            "概要召開審議會日期": "2020/08/21"
           }
         },
         "search_rejected": {
@@ -189024,7 +189472,8 @@
           "11412005": "擬訂臺北市士林區陽明段一小段193地號等40筆土地都市更新事業計畫及權利變換計畫案"
         },
         "candidate_names": {
-          "10903312": "擬訂臺北市士林區陽明段二小段291地號等5筆土地都市更新事業計畫及權利變換計畫案"
+          "10903312": "擬訂臺北市士林區陽明段二小段291地號等5筆土地都市更新事業計畫及權利變換計畫案",
+          "10903311": "擬訂臺北市士林區陽明段二小段291地號等5筆土地事業概要案"
         },
         "case_schedules": {
           "10903312": "施工中"
@@ -317038,6 +317487,7 @@
       "links": {
         "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/160",
         "taipei": [
+          "09610230",
           "09610231",
           "09610232",
           "09610233",
@@ -317195,6 +317645,15 @@
             "權變召開審議會日期": "2014/10/13",
             "權變申請核定日期": "2014/10/29",
             "權變核定日期": "2015/02/03"
+          },
+          "09610230": {
+            "計畫公聽會日期": "2008/06/26",
+            "權變公聽會日期": "2008/06/26",
+            "概要公聽會日期": "2007/10/23",
+            "申請計畫日期": "2009/01/22",
+            "申請權變日期": "2009/01/22",
+            "申請概要日期": "2007/11/02",
+            "概要核准日期": "2007/12/20"
           }
         },
         "search_rejected": {
@@ -317207,7 +317666,8 @@
           "09610235": "變更臺北市萬華區雙園段二小段505地號等77筆土地都市更新事業計畫案-A區",
           "09610236": "變更臺北市萬華區雙園段二小段505地號等77筆土地都市更新事業計畫案-B區",
           "09610237": "變更(第二次)臺北市萬華區雙園段二小段505地號等77筆土地都市更新權利變換計畫案-B區",
-          "09610232": "變更臺北市萬華區雙園段二小段505地號等77筆土地都市更新權利變換計畫案-A區"
+          "09610232": "變更臺北市萬華區雙園段二小段505地號等77筆土地都市更新權利變換計畫案-A區",
+          "09610230": "擬訂臺北市萬華區雙園段二小段505地號等77筆土地都市更新事業概要案"
         },
         "case_schedules": {
           "09610233": "已核准",
@@ -317219,6 +317679,28 @@
         "twur_name": "擬訂臺北市萬華區雙園段二小段505地號等77筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [
           "09610231"
+        ],
+        "orphan_nodes": [
+          {
+            "case_id": "09610230",
+            "case_name": "擬訂臺北市萬華區雙園段二小段505地號等77筆土地都市更新事業概要案",
+            "orphan": true,
+            "provenance": "orphan-case-anchoring",
+            "stage": "擬訂",
+            "track": "事業概要",
+            "node_date": "2007-12-20",
+            "schedule": "",
+            "milestones_taipei": {},
+            "milestones_taipei_case": {
+              "計畫公聽會日期": "2008/06/26",
+              "權變公聽會日期": "2008/06/26",
+              "概要公聽會日期": "2007/10/23",
+              "申請計畫日期": "2009/01/22",
+              "申請權變日期": "2009/01/22",
+              "申請概要日期": "2007/11/02",
+              "概要核准日期": "2007/12/20"
+            }
+          }
         ],
         "permit": {
           "permit_no": "106使字第0079號",
@@ -317423,6 +317905,7 @@
           "payload F conflicts across cases: 09610231=11485.68 vs 09610235=3739.59",
           "payload F conflicts across cases: 09610231=11485.68 vs 09610236=7822.8",
           "payload F conflicts across cases: 09610231=11485.68 vs 09610237=7822.8",
+          "payload F conflicts across cases: 09610231=11485.68 vs 09610230=0.0",
           "payload F0 conflicts across cases: 09610231=7670.52 vs 09610233=2468.52",
           "payload F0 conflicts across cases: 09610231=7670.52 vs 09610234=5202.0",
           "payload F0 conflicts across cases: 09610231=7670.52 vs 09610235=2468.52",
@@ -317438,6 +317921,7 @@
           "payload F4 conflicts across cases: 09610231=111.16 vs 09610235=35.77",
           "payload F4 conflicts across cases: 09610231=111.16 vs 09610236=75.39",
           "payload F4 conflicts across cases: 09610231=111.16 vs 09610237=75.39",
+          "payload F4 conflicts across cases: 09610231=111.16 vs 09610230=0.0",
           "payload F4_2 conflicts across cases: 09610231=111.16 vs 09610233=35.77",
           "payload F4_2 conflicts across cases: 09610231=111.16 vs 09610234=75.39",
           "payload F4_2 conflicts across cases: 09610231=111.16 vs 09610235=35.77",
@@ -317448,6 +317932,7 @@
           "payload F5 conflicts across cases: 09610231=2630.68 vs 09610235=804.32",
           "payload F5 conflicts across cases: 09610231=2630.68 vs 09610236=1903.07",
           "payload F5 conflicts across cases: 09610231=2630.68 vs 09610237=1903.07",
+          "payload F5 conflicts across cases: 09610231=2630.68 vs 09610230=0.0",
           "payload F5_1 conflicts across cases: 09610231=767.05 vs 09610233=123.42",
           "payload F5_1 conflicts across cases: 09610231=767.05 vs 09610234=260.11",
           "payload F5_1 conflicts across cases: 09610231=767.05 vs 09610235=123.42",

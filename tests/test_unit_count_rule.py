@@ -121,31 +121,20 @@ def _live_pairs():
         yield pid, c, cnt, views, names
 
 
-def test_the_count_rule_newly_refuses_only_pairs_the_gate_never_sees():
-    """Pinned set (F7 addendum): of the guard-only pairs (86 before F5's land-core
-    repair; 84 after it, because 寶清51-13's two cases now match by land core),
-    22 passed the rule and 62 are newly refused; the 3 that reach the gate all pass.
-    25 pass since the parcel search of 2026-12-23 joined three cases under a unit's old
-    first parcel (振興166-2 10211301, 雙連689 09908061, 金華455-3 09112270).
-    A change to these numbers fails here and names the drift."""
-    refused, passed, gate_visible_refused = [], [], []
+def test_the_count_rule_only_narrows_the_older_rule():
+    """Over every name the live caches hold: what the rule accepts, the older rule accepted.
+
+    Until 2026-12-23 this test also pinned the size of the difference (25 pairs pass and 62
+    are refused, F7 addendum). Each new case moved those numbers, and a unit's former parcels
+    moved them again (former-parcels-are-own: 30 and 66), so a joined case could stop the
+    ingest of the next gazette until a person set the numbers (board U-D12)."""
+    seen = 0
     for pid, c, cnt, views, names in _live_pairs():
         core, own = c.get("land_core") or "", c.get("own_parcels") or []
         for cid, nm in names.items():
-            old = _old_rule(core, nm, own)
-            new = L.unit_accepts_case_name(core, nm, own, cnt)
-            lc = L.extract_landcore_from_case_name(nm)
-            guard_only = old and not (lc == core
-                                      or L.compute_landcore_similarity(core, lc) >= 0.7)
-            if old and not new:
-                refused.append((pid, cid))
-                if cid in views:
-                    gate_visible_refused.append((pid, cid))
-            elif guard_only and new:
-                passed.append((pid, cid))
-            assert new <= old, (pid, cid)          # the rule only narrows
-    assert gate_visible_refused == [], gate_visible_refused
-    assert (len(passed), len(refused)) == (25, 62), (len(passed), len(refused))
+            seen += 1
+            assert L.unit_accepts_case_name(core, nm, own, cnt) <= _old_rule(core, nm, own), (pid, cid)
+    assert seen, "the caches hold no case name: the check looked at nothing"
 
 
 # ── 1.3 the walk uses the single rule ─────────────────────────────────────────
@@ -403,36 +392,27 @@ S1_PAIRS = json.loads((ROOT / "tests" / "fixtures" / "s1_accepts_count_rule_refu
                       .read_text(encoding="utf-8"))["pairs"]
 
 
-def _s1_accepts_rule_refuses():
-    out = {}
+def test_the_search_guard_never_admits_an_own_parcel_name_that_the_count_rule_refuses():
+    """F3 made discovery pass own_parcels to the search guard (S1); S1's own-parcel form had no
+    count test, so a fresh discovery would have taken the 46 held_none pairs of the fixture.
+    The user decided 2026-11-15 (docs/inspections/inspection-batchF.md, D11): option A, the
+    own-parcel form adopts the count rule (d11-search-guard-count-rule).
+
+    The fixture freezes the 62 pairs the decision was measured on. Over the live caches the
+    verdict is tested and not the number of pairs: the search meets a neighbour's case under an
+    own parcel at any time, and the pair is refused as it should be (board U-D12)."""
+    assert len(S1_PAIRS) == 62
+    assert sum(1 for _, _, st in S1_PAIRS if st == "held_none") == 46
     for pid, c, cnt, views, names in _live_pairs():
         core, own = c.get("land_core") or "", c.get("own_parcels") or []
         if not own:
             continue
+        unit = L.Unit(core, tuple(own), tuple(c.get("own_counts") or ()), "")
         for cid, nm in names.items():
-            lc = L.extract_landcore_from_case_name(nm)
-            if (L._section_text(lc) == L._section_text(core)
-                    and L._case_name_carries_parcel(nm, own[0], own)
-                    and not L.unit_accepts_case_name(core, nm, own, c.get("own_counts") or [])):
-                out[(pid, cid)] = ("held_here" if cid in (c.get("city_case_ids") or [])
-                                   else None)
-    return out
-
-
-def test_the_search_guard_accepts_62_pairs_the_count_rule_refuses_and_may_only_shrink():
-    """F3 made discovery pass own_parcels to the search guard (S1); S1's own-parcel
-    form had no count test, so a FRESH discovery (or a refresh with a 5-part key)
-    would re-accept the held_none pairs below, the 'other 46' that D2 left out.
-    That conflict (docs/inspections/inspection-batchF.md, D11) the user decided
-    2026-11-15: option A, the own-parcel form adopts the count rule — implemented
-    by d11-search-guard-count-rule. The fixture still freezes the 62-pair
-    form-versus-rule population the decision was measured on; it may shrink, never
-    grow. The guard's post-D11 verdicts are pinned by the companion test."""
-    frozen = {(a, b) for a, b, _ in S1_PAIRS}
-    live = set(_s1_accepts_rule_refuses())
-    assert live <= frozen, f"new S1-only pairs: {sorted(live - frozen)}"
-    assert len(S1_PAIRS) == 62
-    assert sum(1 for _, _, st in S1_PAIRS if st == "held_none") == 46
+            if (L._parcel_rule(nm, own[0], own) == "own_parcel"
+                    and not L.unit_accepts_case_name(core, nm, own, unit.own_counts)):
+                assert not L.membership_verdict(nm, unit, "search_guard",
+                                                searched_parcel=own[0]).accept, (pid, cid, nm)
 
 
 def test_after_d11_the_guard_refuses_the_54_own_parcel_pairs_and_keeps_the_8_stem():

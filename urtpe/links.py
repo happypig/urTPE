@@ -654,7 +654,13 @@ def discover_project_links(
                 cached.own_counts = counts      # unit-count-rule: same follow-the-payload rule
                 moved = True
             if moved:
+                # The time of result.json means "when the cases were last read"
+                # (cache_is_stale_for, the status page), and nothing was read here.
+                rf = resolve_cache_dir(cache_dir, project.project_id) / "result.json"
+                stat = rf.stat() if rf.is_file() else None
                 save_project_cache(cache_dir, project.project_id, cached)
+                if stat and rf.is_file():
+                    os.utime(rf, ns=(stat.st_atime_ns, stat.st_mtime_ns))
             return cached
 
     # B3 (Batch B): a fresh re-discovery starts from a bare DiscoveryResult, so
@@ -1515,16 +1521,54 @@ def own_counts_of(project) -> list[int]:
     return sorted(counts)
 
 
+_NAME_TOKENS = re.compile(
+    r"(?P<section>[^\d區及、,()]+段(?:[一二三四五六七八九十]+小段)?)(?=\d)"
+    r"|(?P<former>\(原)|(?P<close>\))"
+    r"|(?P<parcels>\d+(?:-\d+)?(?:[、,]\d+(?:-\d+)?)*)(?=地號)")
+
+
+def former_parcels_of_name(case_name: str, section: str) -> list[str]:
+    """The parcels a 案名 states after 原 in the unit's own section. Pure.
+
+    A unit renamed after a parcel merger reads `623地號1筆(原519地號等23筆)`, and the
+    city's older cases keep the old name (former-parcels-are-own, board M6 fix 1). The
+    section in force is the last one stated before the parcel: 中正44's 原224-1 follows
+    臨沂段二小段 and is not a parcel of 中正段一小段. `(原35筆)` is a count: only digits in
+    front of 地號 are read."""
+    import unicodedata
+    text = re.sub(r"\s+", "", unicodedata.normalize("NFKC", case_name or ""))
+    out: list[str] = []
+    here, in_former = "", False
+    for m in _NAME_TOKENS.finditer(text):
+        if m["section"]:
+            here = m["section"]
+        elif m["former"]:
+            in_former = True
+        elif m["close"]:
+            in_former = False
+        elif in_former and section and here == section:
+            out += [p for p in re.split("[、,]", m["parcels"]) if p not in out]
+    return out
+
+
+def own_parcel_list(first_parcel, cell_parcels, case_name: str, section: str) -> list[str]:
+    """The unit's own parcels: first_parcel, the other parcels of its 地號 cell in cell
+    order, then the former parcels its 案名 states. The former ones are last, so the
+    first-parcel search does not change and the additional searches ask one of them
+    first (``spread_order``)."""
+    parcels = [str(first_parcel or ""), *(str(p) for p in cell_parcels or []),
+               *former_parcels_of_name(case_name, section)]
+    return list(dict.fromkeys(p for p in parcels if p))
+
+
 def own_parcels_of(record) -> list[str]:
-    """The unit's own parcels: the record's first_parcel first, then the other
-    parcels of its 地號 cell in cell order.
+    """:func:`own_parcel_list` of a record.
 
     One definition for every writer (discovery, the backfill, the search key and
     the live pin). The cell's own order differs from this in 40 payload projects,
     and a second order flipped their caches on a re-emit (F3 live pin)."""
-    first = str(getattr(record, "first_parcel", "") or "")
-    cell = [str(p) for p in (getattr(record, "parcels", None) or []) if str(p)]
-    return ([first] if first else []) + [p for p in cell if p != first]
+    return own_parcel_list(getattr(record, "first_parcel", ""), getattr(record, "parcels", None),
+                           getattr(record, "name", "") or "", getattr(record, "section", "") or "")
 
 
 def _section_text(land_core: str) -> str:
@@ -4078,8 +4122,8 @@ def anchor_search_key(project: dict) -> Optional[tuple]:
     if not (anchor and anchor.get("section") and anchor.get("first_parcel")):
         return None
     first = str(anchor["first_parcel"])
-    parcels = list(dict.fromkeys(
-        [first] + [str(p) for p in anchor.get("parcels") or [] if str(p)]))
+    parcels = own_parcel_list(first, anchor.get("parcels"), anchor.get("case_name") or "",
+                              anchor["section"])
     return (anchor["section"], first, anchor.get("case_name") or "", parcels,
             cell_section(anchor.get("land") or "") or "")
 

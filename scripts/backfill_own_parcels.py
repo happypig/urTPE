@@ -30,17 +30,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from urtpe.links import own_parcel_list  # noqa: E402
 from urtpe.lock import LockHeld, SingleWriterLock  # noqa: E402
 
 
 def anchor_parcels(project: dict) -> list[str]:
-    """The anchor record's parcels, first parcel first."""
+    """The anchor record's own parcels, first parcel first (links.own_parcel_list)."""
     anchor = next((n for n in project.get("nodes") or ()
                    if n.get("recno") == project.get("anchor_recno")),
                   (project.get("nodes") or [{}])[0])
-    first = str(anchor.get("first_parcel") or "")
-    parcels = [str(p) for p in (anchor.get("parcels") or []) if str(p)]
-    return ([first] if first else []) + [p for p in parcels if p != first]
+    return own_parcel_list(anchor.get("first_parcel"), anchor.get("parcels"),
+                           anchor.get("case_name") or "", anchor.get("section") or "")
 
 
 def anchor_counts(project: dict) -> list[int]:

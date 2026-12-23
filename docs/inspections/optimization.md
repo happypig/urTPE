@@ -97,8 +97,7 @@ register's evidence column; the dated history stays in each item's own section.
 
 | Step | Part | Item | Priority | Form | Depends on | State |
 |---:|---|---|---|---|---|---|
-| 5l | II | **M6 fix 1** — the 原 parcels of the anchor 案名 count as own parcels | **P2** | OpenSpec change | — | decided |
-| 5m | I | **New applications** — a project with no case under review is searched too | **P2** | OpenSpec change | 5l if it uses the refresh | decided (both sources, after each new gazette) |
+| 5m | I | **New applications** — a project with no case under review is searched too | **P2** | OpenSpec change | — | decided (both sources, after each new gazette) |
 | 7 | II | **S5**, then **S3** — the choice of rule for the orphan name branch and for the offer step | **P2** | a decision each; an OpenSpec change for S5 if the site moves | S5: 5h (the same code branch and the same spec); S3: — | decided (S5-2, S3-1) |
 | 7c | IV | **N4** — record the hand-checked links as overrides (nine on 2026-11-26; three left after N1 and N2, see "N5 first measurement") | **P2** | data entry, no code | N-D4 | decided |
 | 7d | IV | **N5** — first re-measure | **P2** | read-only measurement | N1, N2, N4 | observed 2026-12-13, after N1 and N2 only (N4 not done) |
@@ -143,6 +142,7 @@ entries, the guard mitigation and the register checker. No step waits for one of
 | 5h | II | **Nameless orphan cases** — the name fallback of M3 | **P2** | OpenSpec change `name-nameless-orphans` | — | **done**: archived 2026-12-23 |
 | 5j | II | **F8-C** — remove a cross-listed case from the wrong holder, and keep it out at the next search | **P1** | OpenSpec change | — | **done**: archived 2026-12-23 |
 | 5k | I | **Rewards and implementation cards** — an approved case comes before an application that is not approved | **P1** | OpenSpec change `approved-case-supplies-card` | — | **done**: archived 2026-12-23 |
+| 5l | II | **M6 fix 1** — the 原 parcels of the anchor 案名 count as own parcels | **P2** | OpenSpec change | — | **done**: archived 2026-12-23 |
 | 6 | II | **D11 = A** — S1's own-parcel form adopts the count rule | **P2** | OpenSpec change | — | **done**: archived 2026-11-24 |
 | 7a | IV | **N1** — the sweep reads every result page and probes list-title hits first | **P2** | OpenSpec change `twur-sweep-coverage` (one change with 7b) | N-D1 | **done**: archived 2026-11-29 |
 | 7b | IV | **N2** — a title with no 等N筆 can still match | **P2** | the same change `twur-sweep-coverage` | N-D2 | **done**: archived 2026-11-29 |
@@ -160,8 +160,8 @@ entries, the guard mitigation and the register checker. No step waits for one of
    need the S3/S5 choice (M12), and it corrects dates and figures that a reader sees now.
 5. **5k after 5j** (both archived 2026-12-23). The cards of 大龍265-7 and 玉成253-1 read a foreign case until then. The number of
    projects that 5k must correct is right only after 5j.
-6. **5m after 5j, and after 5l if it uses the refresh.** A first-parcel search returns the foreign cases of
-   大龍265-7 (the record of 5j keeps them out), and a whole-corpus refresh before 5l cuts held cases (M6, "Exposure").
+6. **5m after 5j, and after 5l if it uses the refresh** (both archived 2026-12-23). A first-parcel search returns the foreign cases of
+   大龍265-7 (the record of 5j keeps them out), and a whole-corpus refresh before 5l cut held cases (M6, "Exposure").
 7. **Part III waits for step 7, not for step 8.** The register named both. A6 is parked, so Part III could
    never start. O-D6 (ratified 2026-11-22) gives the pending lane its own cadence, so O9 does not need A6.
 
@@ -253,8 +253,8 @@ disagreement in these documents would then stop a gazette ingest.
 | **S5** — does the orphan name branch adopt the gate rule? | decided | 2026-12-23 | M4, M10, M12. The "measure first" decision of 2026-11-15 is done (M4). On 2026-12-23 the gate rule draws 15 cases (12 on 2026-12-13) and still refuses 12. | the Decisions table records the user's choice; if the site moves, its OpenSpec change is archived | 5h | S5-2, the gate rule (the user's word of 2026-12-23). Open its change after 5h, and measure the 15 cases again first |
 | **S3** — does the offer step adopt the gate rule? | decided | 2026-12-23 | M7, M9, M10, M12. The two unheld ids that a new rule would have offered are now joined by the parcel search. | as for S5 | — | S3-1, keep (the user's word of 2026-12-23). Record its two expected test failures as a decided exception |
 | **S3 offer pool** — the offer step reads all 730 caches; 53 are not payload projects | proposed | 2026-12-13 | M10 | an OpenSpec change that modifies the requirement at `openspec/specs/cache-freshness/spec.md:461` is archived | the user | decide whether to open the change (the board recommends it, at low priority) |
-| **M6 fix 1** (step 5l) — add the 原 parcels of the anchor 案名 to `own_parcels` | decided | 2026-12-23 | M6, M7 | its OpenSpec change is archived; a test first showed the 5 latent rejections | — | open and implement the change (part of the run that the user started on 2026-12-23). Measure the effect first, and stop if it differs from M6. It must come before any whole-corpus refresh (M6, "Exposure"; U-D9) |
-| **U-D9** — is `refresh_whole_corpus.py` scheduled? | proposed | 2026-11-22 | Decisions table | the Decisions table records the user's word | the user | decide; do not run a whole-corpus refresh before M6 fix 1 (M6, "Exposure") |
+| **Ledger entry 3** — the merge of 萬隆519地號等56筆 with 萬隆623 does not apply any more | proposed | 2026-12-23 | the gazette of 2026-12-09 prints the 地號 cell of that row (編號 1221, 2013-02-07) in full. The `confirm_merge` entry of 2026-11-10 holds the old, cut text, so it matches no row, and the unit is two projects since the ingest of 2026-12-16 (`c15fab5`). The other 13 entries still match. An unmatched entry is printed by the ingest only, and the status page does not show it | the two rows are in one project again; the status page names an unmatched entry | the user (the ledger is outside the repository) | append one entry with the full text of the cell; then propose that the status page shows unmatched entries |
+| **U-D9** — is `refresh_whole_corpus.py` scheduled? | proposed | 2026-11-22 | Decisions table | the Decisions table records the user's word | the user | decide. M6 fix 1 is in place since 2026-12-23, so a whole-corpus refresh no longer cuts the cases of M6 |
 | **N-D3**, **N-D4** | decided | 2026-12-23 | Decisions table; "N5 first measurement" | the Decisions table records the user's word | — | N-D4 yes for the rows that pass a parcel check, N-D3 no (the user's word of 2026-12-23) |
 | **N4** — overrides for the hand-checked links | decided | 2026-12-23 | N4; "N5 first measurement" (three rows left of nine) | the entries are committed on `origin/main` and the `unattached_overrides` report after the next rebuild is clean | — | write the entries right after an ingest, not before one (N4, trap 1) |
 | **N5** — re-measure after each step | observed | 2026-12-13 | "N5 first measurement": 12 → 6 construction-stage projects with no view id, after N1 and N2 only | a run after N4 (and after N3, if it is built) is recorded | N4 | run `scripts/temp_unjoined_projects.py` again after N4, with its output outside the repository |
@@ -311,6 +311,7 @@ disagreement in these documents would then stop a gazette ingest.
 | **Nameless orphan cases** (step 5h) — four orphan records have no name, so the viewer draws no node | archived | 2026-12-23 | code and payload `f071b99`, archived as `2026-12-23-name-nameless-orphans` (1 requirement added, 1 modified). The payload changed in the 5 predicted projects only: `11412011` is on 編號 90 and `09210151` on 編號 1435, 萬隆463 shows 開工日期 2007/01/31, and `10203261` and `10203262` have a review flag on 編號 522. One date left a timeline: 編號 90 no longer shows 核定日期 2026/02/03 of its own (its 權變核定日期, the same date, stays), because a node with several cases shows the dates of the first one. |
 | **F8-C** (step 5j) — remove a cross-listed case from the wrong holder | archived | 2026-12-23 | code and payload `03f75ef`, archived as `2026-12-23-remove-foreign-cases` (2 requirements added, 1 modified). Nine foreign cases left two projects, and the three of 萬隆623 stay. A live first-parcel search for 大龍265-7, on a copy of the caches, returned the six again and added none. The payload changed in the two projects only: 大龍265-7 shows 核定日期 2012/04/26 (was 2026/11/10) and the figures of its own cases; 玉成253-1 shows 2022/01/04 from its own `10405042`, and 編號 522 has its case. The nodes without a city case are 3 now (編號 2, 10, 635). The daily refresh applies the rule at its end, to at most ten cases. Evidence before the change: M9, M12 |
 | **An application under review replaces the approved figures on the rewards card** (step 5k) | archived | 2026-12-23 | code and payload `d638231`, archived as `2026-12-23-approved-case-supplies-card` (1 requirement added to `taipei-implementation-data`). 21 rewards cards and 19 implementation cards changed, as measured before; no date and no node changed. 文德232 shows F 4,965.93 of the approved `10311011`. 5 rewards cards and 2 implementation cards still read an application, because no other case has figures. In 5 projects the approved case has one field only (基地面積), so the 執行情形 card is short: 信義38, 福和472-1, 市府426, 復興65, 懷生475 |
+| **M6 fix 1** (step 5l) — add the 原 parcels of the anchor 案名 to `own_parcels` | archived | 2026-12-23 | code `6a15738`, archived as `2026-12-23-former-parcels-are-own` (1 requirement added, 1 modified). The effect differs from M6 (2026-11-30), and the difference is explained: 4 projects get one parcel each and not 8, because two hold theirs in the 地號 cell already and two name a parcel of another section; and 5 held cases pass now, not 6. The sixth, `09611281` of 萬隆623, fails the count rule since 519地號等56筆 is a project of its own again (see "Ledger entry 3"). No refused case starts to pass, no payload value changed, and the live search of the four parcels found nothing new. Not covered: a former count. 龍泉217-7 is named 原217-6地號等20筆, and its 概要 `10112091` (20筆) is still refused, because 20 is not in the counts of the unit |
 
 ---
 
@@ -596,6 +597,9 @@ Their title parcels are in the anchor's own 地號 cell, so the own-parcel rule
 The risk is a title parcel missing from `own_parcels`, and in our data that occurs only after a
 renumbering or merger with "原…地號". The 5 ids above are the complete list of latent
 rejections, and fix 1 covers all of them. Script: `measure_vv_landcore.py` (session scratchpad).
+
+*Corrected 2026-12-23 (step 5l): fix 1 is applied (`former-parcels-are-own`). See the register for the difference
+from this measurement.*
 
 Effect on the board: none. M6 adds no decision and opens no change. A fix needs an openspec
 change on the user's word, with a test first that shows the 5 rejections.

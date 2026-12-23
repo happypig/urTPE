@@ -5,7 +5,7 @@ this header and the dated paragraphs in the Parts are true on their dates only. 
 agree with the register, the register is correct.
 
 Collected 2026-11-15 to 2026-11-20. Item identifiers do not change: `U1–U8`, `A1–A7`,
-`U-D1–U-D5`, `M1–M11`, `D11`, `O1–O11` and `O-D1–O-D7`.
+`U-D1–U-D5`, `M1–M12`, `D11`, `O1–O11` and `O-D1–O-D7`.
 Added 2026-11-26: Part IV (`N1–N5`, `N-D1–N-D4`). The user decided N-D1 and N-D2 the same day, as one
 OpenSpec change, `twur-sweep-coverage` (implemented, committed as `f13b998`, archived 2026-11-29 as
 `2026-11-29-twur-sweep-coverage`; see "N1 and N2 result"). N-D3, N-D4, N3, N4 and N5 are not decided or started.
@@ -22,7 +22,7 @@ populations of the live payload, so the next gazette's cycle stops at `tests`.
 | Part | Subject | Items | Priority | Origin |
 |---|---|---|---|---|
 | I | Run the PDF and city-platform update as one deterministic cycle | U1–U12, A1–A11, U-D1–U-D12 | **P1** | exploration 2026-11-19; U9, A8 and U-D6–U-D9 added 2026-11-22; A8 started and U-D6 decided that day (state of each: see the status register); U10, A9 and U-D10 added 2026-11-29; U11, A10 and U-D11 added the same day; U12, A11 and U-D12 added the same day |
-| II | Gen-1 membership: measurements that follow decisions D11 and S3/S5 | M1–M11, D11 | **P2** | moved here from `docs/inspections/inspection-batchF.md` |
+| II | Gen-1 membership: measurements that follow decisions D11 and S3/S5 | M1–M12, D11 | **P2** | moved here from `docs/inspections/inspection-batchF.md` |
 | III | Gen-2 viewer: one `project_uid` for applications and approvals | O1–O11, O-D1–O-D7 | **P3** | exploration 2026-11-19, re-measured 2026-11-20; O10 and O11 added 2026-11-21 |
 | IV | Gen-1 national-portal coverage: construction-stage projects with no twur view id | N1–N5, N-D1–N-D4 | **P2** | measured 2026-11-26; see "Part IV" |
 
@@ -87,7 +87,7 @@ register's evidence column; the dated history stays in each item's own section.
 | 5c | I | **A10** — the cycle status page shows the newest sweep records | **P2** | OpenSpec change | A9, U-D11 | **done**: archived 2026-11-30 |
 | 5d | I | **A11** — differential check, invariants and a frozen fixture instead of exact live counts; an explained-diff guard in the sweep publisher | **P1** | OpenSpec change | A9, U-D12 | **done**: archived 2026-12-13 |
 | 5e | I | **Date order of merged cases** — an older case cannot replace a newer date on the project card | **P2** | OpenSpec change `keep-latest-case-date` | — | **done**: archived 2026-12-23 |
-| 5f | I | **`refresh-searches-every-parcel`** — the refresh and first discovery ask for more parcels of a unit than the first | **P2** | OpenSpec change | code: —; live round and the daily refresh's number: 5e | implemented |
+| 5f | I | **`refresh-searches-every-parcel`** — the refresh and first discovery ask for more parcels of a unit than the first | **P2** | OpenSpec change | — | observed |
 | 5g | I | **Tests that use the live network** — give them recorded answers | **P2** | fix only | — | proposed |
 | 5h | II | **Nameless orphan cases** — the name fallback of M3 | **P3** | not decided (fix only or OpenSpec change) | — | proposed |
 | 5i | I | **Units with parcels in two sections** — the parcel list keeps the section of each parcel | **P3** | measurement, then decide | — | proposed |
@@ -115,7 +115,7 @@ register's evidence column; the dated history stays in each item's own section.
 **Steps 5e to 5i were added on 2026-12-23.** They follow the 3b precedent, so steps 6 to 20 keep
 their numbers. Only one dependency existed in this group: the live round of 5f, and its additional
 searches in the daily refresh, waited for 5e, because the last case in the list set the date. 5e is
-archived, so 5f waits only for the user's word. 5h is a
+archived, and the live round of 5f was done on 2026-12-23. 5h is a
 Part II item; it is here to keep the five items of 2026-12-23 together. All five are outside the
 standing word of 2026-11-22 (see "Decisions to make"): each one waits for a separate word.
 
@@ -193,10 +193,10 @@ disagreement in these documents would then stop a gazette ingest.
 
 | Item | State | Since | Evidence | Done when | Waits for | Next action |
 |---|---|---|---|---|---|---|
-| **S5** — does the orphan name branch adopt the gate rule? | proposed | 2026-11-15 | M4, M10. The "measure first" decision of 2026-11-15 is done (M4). | the Decisions table records the user's choice; if the site moves, its OpenSpec change is archived | the user | choose S5-1, S5-2 or S5-3 (M10; the board recommends S5-2) |
-| **S3** — does the offer step adopt the gate rule? | proposed | 2026-11-15 | M7, M9, M10 | as for S5 | the user | choose S3-1, S3-2 or S3-3 (M10; the board recommends S3-1, with its two xfails recorded as a decided exception) |
+| **S5** — does the orphan name branch adopt the gate rule? | proposed | 2026-11-15 | M4, M10, M12. The "measure first" decision of 2026-11-15 is done (M4). On 2026-12-23 the gate rule draws 15 cases (12 on 2026-12-13) and still refuses 12. | the Decisions table records the user's choice; if the site moves, its OpenSpec change is archived | the user | choose S5-1, S5-2 or S5-3 (M10; the board recommends S5-2) |
+| **S3** — does the offer step adopt the gate rule? | proposed | 2026-11-15 | M7, M9, M10, M12. The two unheld ids that a new rule would have offered are now joined by the parcel search. | as for S5 | the user | choose S3-1, S3-2 or S3-3 (M10; the board recommends S3-1, with its two xfails recorded as a decided exception) |
 | **S3 offer pool** — the offer step reads all 730 caches; 53 are not payload projects | proposed | 2026-12-13 | M10 | an OpenSpec change that modifies the requirement at `openspec/specs/cache-freshness/spec.md:461` is archived | the user | decide whether to open the change (the board recommends it, at low priority) |
-| **F8-C** — remove a cross-listed case from the wrong holder | parked | 2026-11-15 | Decisions table; M9 | the Decisions table records the rule and the user's word | the S3/S5 choice | after S3 and S5, base the rule on M9's signal (held at project level only, not on an own node) |
+| **F8-C** — remove a cross-listed case from the wrong holder | parked | 2026-11-15 | Decisions table; M9, M12. M9's signal with a second-holder test is not safe: 4 of the 13 holdings that it removes are right (M12). F8-C does not need the S3/S5 choice. | the Decisions table records the rule and the user's word | the user (the wait was decided on 2026-11-15) | decide whether to end the wait and open its change. The board recommends it, with two more tests: the case name does not fit the holder, and the holder's national page does not name the case |
 | **M6 fix 1** — add the 原 parcels of the anchor 案名 to `own_parcels` | proposed | 2026-11-30 | M6, M7 | its OpenSpec change is archived; a test first showed the 5 latent rejections | the user | decide whether to open the change; it does not depend on S3/S5 (M10) |
 | **U-D9** — is `refresh_whole_corpus.py` scheduled? | proposed | 2026-11-22 | Decisions table | the Decisions table records the user's word | the user | decide; do not run a whole-corpus refresh before M6 fix 1 (M6, "Exposure") |
 | **N-D3**, **N-D4** | proposed | 2026-11-26 | Decisions table; "N5 first measurement" | the Decisions table records the user's word | the user | decide them as one choice: both now cover the same three rows (南港520-2, 敦化449-12, 大龍15). The board recommends a hand check of the three rows, N4 overrides for those that pass, and no N3 now. |
@@ -214,7 +214,9 @@ disagreement in these documents would then stop a gazette ingest.
 | **twur links** — 25 payload projects without a `twur` link | waits for an event | 2026-12-14 | `sweep_runs.jsonl`: on 2026-12-14 at 00:30 the sweep processed 24 of 25 candidates and linked 0 (1 skipped); the no-match ledger holds 24 entries probed that night | each project is linked, or a person records it as not on twur | the next 14-day re-probe, about 2026-12-28 | read `sweep_runs.jsonl` after that night; the list and the class of each are in `docs/portals/national_links_snapshot_2026-11-29.md` |
 | **Old no-match ledger entries** | observed | 2026-12-14 | the ledger holds 26 entries last probed on 2026-08-25 (15) and 2026-10-06 (11) after the processing sweep of 2026-12-14. "Open after 2026-11-30" counted 25 and said that the next sweep clears them; that is not confirmed. | the cause is known, and the entries are cleared or explained | nothing (a read-only check) | find why the sweep of 2026-12-14 kept them |
 | **Guard mitigation** — the explained-diff guard stays closed after a refusal | parked | 2026-11-29 | U12 (option A, accepted by the user) | the user decides with the evidence of a real refusal | a refusal that happens | reconsider with that evidence |
-| **`refresh-searches-every-parcel`** (step 5f) — the daily refresh and first discovery ask the city for the first parcel of a unit only, so they miss a case that is listed under another parcel | implemented | 2026-12-23 | the proposal is `b5d6d94`; the code is in the commit that sets this state; the cause and the measurements are in `docs/portals/urotpe_api.md` §10.13. Task groups 1 to 4 are done (24 of 32 tasks). The user decided on 2026-12-23 that the daily refresh asks for 0 additional parcels until step 5e is done; first discovery and the whole-corpus refresh ask for 2. Full suite 2026-12-23: 2,131 passed, 1 skipped, 4 xfailed. An offline replay over 17 projects found the three known missed cases in its first 17 searches and no other case. 31 of the 377 parcels of §10.13 gave no answer. | the live round (task group 5) is observed, and the change is archived | the user's word for the live round (step 5e is archived) | set `EXTRA_PARCELS` in `scripts/refresh_awaiting_caches.py` to 2, then do the live round by day, with the rebuild and the commit in the same sitting |
+| **`refresh-searches-every-parcel`** (step 5f) — the daily refresh and first discovery ask the city for the first parcel of a unit only, so they miss a case that is listed under another parcel | observed | 2026-12-23 | the proposal is `b5d6d94`, the code `6a9854d`; the cause is in `docs/portals/urotpe_api.md` §10.13. 31 of 32 tasks are done. First discovery and the whole-corpus refresh ask for 2 additional parcels; the daily refresh asks for 0 (the user's word of 2026-12-23). **Live round 2026-12-23** (§10.14): 601 searches, one additional parcel for each of the 600 projects that have one. 22 cases in 19 projects joined; all were checked by hand, and all are of their unit. 11 of them (8 projects) are listed under the additional parcel only. The other 11 are new applications, see the next row. The daily refresh had selected 1 of the 8 projects. **Daily refresh with 2, one run by hand the same day:** 172 additional searches, 162 parcels asked for the first time in 82 of the 100 selected projects, 0 cases found, 306 s for the step. The other projects had no second additional parcel asked. The round also showed that the command did not finish a round that a limit had cut short; corrected. | the change is archived | the user: the number of the daily refresh, the archive | decide `EXTRA_PARCELS` in `scripts/refresh_awaiting_caches.py`, 0 or 2 (recommended: 0), then archive |
+| **New applications in a project with no case under review** — the daily refresh does not see them | proposed | 2026-12-23 | the daily refresh selects only projects with a case that awaits an approval (`select_candidates`, `scripts/refresh_awaiting_caches.py`). The round of step 5f asked 600 projects and found a new application in 11 that it had not selected (`docs/portals/urotpe_api.md` §10.14); the first parcel returns all 11. | a new application of any payload project is seen within a stated time | the user | decide a schedule for a search of every project's first parcel (about 680 searches, 35 to 50 minutes at the speed of §10.14) |
+| **An application under review replaces the approved figures on the rewards card** | proposed | 2026-12-23 | `select_best_payload` (`urtpe/links.py`) takes the payload with the most fields. 文德段二小段 232 shows F 1,104.19 of 11511010 (審查中) since the round of step 5f, and showed F 4,965.93 of the approved 10311011 before. Measured 2026-12-23 on the new payload: in 25 projects the card reads a case that is not approved (17 審查中, 6 自行撤回, 1 已駁回, 1 已失效), and in 19 of them an approved case has rewards of its own. For 198 more the cache names no status. | an approved case's payload is preferred, or the user keeps the rule | the user | decide the rule: an approved case first, then the most fields |
 | **Tests that use the live network** (step 5g) — `AGENTS.md` calls the suite fully offline | proposed | 2026-12-23 | with every connection refused, 29 tests in 8 test files tried to reach `gis.uro.taipei` (26) or `twur.nlma.gov.tw` (3). Only the discovery and refresh test files were measured. Three tests fail without a network, also at `b5d6d94`: `test_the_default_refresh_rederives_the_status`, `test_refresh_stores_header_approval_dates`, `test_the_default_refresh_searches_and_records_the_successor`. The cycle's `tests` stage runs them, so a stall of the city site can stop a gazette ingest. | a commit on `origin/main` gives these tests recorded answers, and the full suite passes with the network refused | the user (a fix only, with no dependency) | measure the other test files, then correct the tests; until then, correct the words "fully offline" in `AGENTS.md` |
 | **Nameless orphan cases** (step 5h) — four orphan records have no name, so the viewer draws no node | proposed | 2026-11-15 | M3 ("Not applied"). Read again 2026-12-23: the same four are nameless, `11412011` (玉成166), `10203261` and `10203262` (玉成253-1) and `09210151` (萬隆463). | the name fallback of M3 is on `origin/main` with a test, or the user decides not to build it | the user | decide whether to build it: 2 new nodes and 2 new flags (M3) |
 | **Units with parcels in two sections** (step 5i) — the parcel list keeps one section name | proposed | 2026-12-23 | six anchor 地號 cells name a second section (中正446-1, 中正44, 成功3, 康寧430-48, 康寧262, 崇仁新村711-3), read 2026-12-23. In three units the list holds second-section parcels under the first section's name (中正446-1: 38, 康寧430-48: 23, 康寧262: 2), so a search asks the city for a different parcel. In the other three (中正44, 成功3, 崇仁新村711-3) the list holds none of them, so no search asks for them. `refresh-searches-every-parcel` names this as a non-goal. | the user decides, and the commit or the archived change is on `origin/main` | the user | measure what a search of the second-section parcels returns for the six units, then decide |
@@ -302,8 +304,8 @@ changed from `no-cases` to `has-approved` that day, under the lock, with a backu
 | U-D11 | Where does the person see the night's sweep result? | the existing cycle status page reads the newest `sweep_runs.jsonl` records, read-only (see U11) | **decided 2026-11-29** (the user's word to log it and open the change) |
 | U-D12 | Must a sweep-made or gazette-made move of a pinned count of the live payload stop the next ingest? | no: validate by a differential check, invariants, frozen-fixture counts and, for a sweep, an explained-diff guard in the publisher; no person re-pins (see U12) | **decided 2026-11-29** (the user accepted the recommendation: no stop for sweep- or gazette-made drift; four layers, no re-pin by a person; and, the same day, option A: the explained-diff guard may stay closed after a refusal until a person commits or reverts the extra change) |
 | D11 | Does S1's own-parcel form adopt the count rule? | **A** | **decided 2026-11-15: A.** Implemented 2026-11-24 (`d11-search-guard-count-rule`; see Part II). |
-| S3/S5 | Does S5 adopt the gate rule? | measure first (M4), then decide | **decided 2026-11-15: measure first.** M4 is that measurement. The choice after it is not decided: rows S3 and S5 of the status register (M10, 2026-12-13, measures both). |
-| F8-C | Remove a cross-listed case from the wrong holder? | wait for D11 and the S3/S5 choice | **decided 2026-11-15: wait** |
+| S3/S5 | Does S5 adopt the gate rule? | measure first (M4), then decide | **decided 2026-11-15: measure first.** M4 is that measurement. The choice after it is not decided: rows S3 and S5 of the status register (M10, 2026-12-13, measures both; M12, 2026-12-23, updates it). |
+| F8-C | Remove a cross-listed case from the wrong holder? | wait for D11 and the S3/S5 choice | **decided 2026-11-15: wait.** M12 (2026-12-23) shows that the wait is no longer necessary and that the rule needs two more tests; not decided. |
 | O-D1 | Where does the identity ledger live, and who may append? | a separate append-only file with the correction ledger's rules (keyed on land core and date, never on 編號 or `case_id` alone) | **ratified 2026-11-22** |
 | O-D2 | What evidence assigns a record to a `project_uid`? | the `membership_verdict` land-core rule, the same district, and manual review for every ambiguous match (O5 measured one) | **ratified 2026-11-22** |
 | O-D3 | Does any of the four conflicting IDs get a ledger correction? | no. Record the evidence; let the city correct its own ID | **ratified 2026-11-22** |
@@ -348,14 +350,14 @@ Text is unchanged; only the file changed. References such as "see Part II" or
 |---|---|---|
 | header, order, status register, decisions | all | this file |
 | I — deterministic update cycle | U1–U12, A1–A11, U-D1–U-D12 | `optimization-part1.md` |
-| II — gen-1 membership | M1–M11, D11 | this file |
+| II — gen-1 membership | M1–M12, D11 | this file |
 | III — gen-2 viewer | O1–O11, O-D1–O-D7 | `optimization-part3.md` |
 | IV — national-portal coverage | N1–N5, N-D1–N-D4 | this file |
 | appendix, corrections, provenance | — | `optimization-part3.md` |
 
 ---
 
-## Part II — Gen-1 membership: measurements after decisions D11 and S3/S5 (M1–M11)
+## Part II — Gen-1 membership: measurements after decisions D11 and S3/S5 (M1–M12)
 
 These measurements concern the gen-1 membership rules, not the district-page source.
 They moved here from `docs/inspections/inspection-batchF.md` without content changes. Their D11,
@@ -997,6 +999,47 @@ Conclusions.
    an official old-to-new record (`w2.land.gov.taipei` is still blocked from this machine).
 
 Effect on the board: none. M11 adds no decision and opens no change.
+
+**M12. S3, S5 and F8-C after the parcel searches (2026-12-23, offline, read-only).** Source: the
+payload of 2026-12-23 after the live round of step 5f (681 projects, 1,457 records) and the caches
+behind it. Scripts: `s5.py`, `s5b.py` (session scratchpad, not kept).
+
+*S5.* The refusal flags are 27 (24 before the round). The three new ones are cases that the round
+joined under an old first parcel: `10211301` (振興166-2), `09908061` (雙連689) and `09112270`
+(金華455-3). The gate rule accepts all three by an own parcel, so S5-2 now draws **15** cases (M10: 12)
+and still refuses 12. No id of the 15 is held by a second project.
+
+*S3.* M10 found one gain of the new rules that is more than a repeat: an offer for two ids that no
+cache held, `10211301` and `09112270`. The parcel search has now joined both to their projects. The
+cost that M10 measured (the gate rule makes 4 correct offers ambiguous) was not measured again. The
+argument for S3-1 is stronger.
+
+*F8-C.* 12 ids are held by two projects. The rule on this board ("another project also holds the id,
+and the holder has no own node for it") reaches 13 holdings. In 4 of them the case belongs there:
+
+| Holding | Name fits the holder (gate rule) | On the holder's national page | The board's rule | With the two tests |
+|---|---|---|---|---|
+| 大龍265-7: `10908271`–`10908274`, `11411016`, `11411017` | no | no | remove | remove |
+| 玉成253-1: `10203261`, `10203262`, `10405043` | no | no | remove | remove |
+| 玉成253地號等9筆: `10405043` | yes | no | **remove (wrong)** | keep |
+| 萬隆519: `10303241`, `10303242` | yes | yes | **remove (wrong)** | keep |
+| 萬隆623: `09611281` | no | yes | **remove (wrong)** | keep |
+
+- `10405043` is on no node of either holder, so the board's rule removes it from both projects.
+- The two tests are: the case name does not fit the holder under the gate rule, and the holder's
+  national page does not name the case. With them the rule removes 9 holdings and keeps the 4.
+- The wrong holdings do visible harm: they set 25 of the 31 project dates of 大龍265-7, and
+  `10203261` and `10203262` set 10 of the 21 dates of 玉成253-1. `keep-latest-case-date` does not
+  correct this, because the later date of a foreign case still wins.
+- F8-C does not need the S3/S5 choice: no S5 case is held twice, and S3-1 changes nothing.
+- A parcel search is not evidence of membership here. The parcels of 265-7 return the neighbour's six
+  cases (`urotpe_api.md` §10.11), and those of 玉成166 do not return two of its own (§10.13).
+
+*Recommendation (not a decision).* S5: S5-2. S3: S3-1. F8-C: end the wait, and open its own change with
+the two tests above.
+
+Effect on the board: M12 adds no decision and opens no change. It updates the rows S3, S5 and F8-C of
+the status register.
 
 ---
 

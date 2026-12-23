@@ -1426,10 +1426,10 @@ the cause was not traced.~~ **Traced the same day, by a replay of the code on a 
   payload reach, against 99 for the first alone. The exception is 木柵623's 11509003 (664 only).
 - The fix is the OpenSpec change `refresh-searches-every-parcel`: first discovery and the whole-corpus
   refresh ask for 2 more parcels per project and run, and `scripts/search_unit_parcels.py` covers the other
-  projects. The daily refresh can do the same (`--extra-parcels`), but its default is 0 until an older case
-  can no longer replace a newer project date (optimization board, step 5e). An
+  projects. The daily refresh can do the same (`--extra-parcels`), but its default is 0 until the user raises
+  it (optimization board, step 5f). An
   offline replay over these 17 projects found the three cases in its first 17 searches and nothing else in
-  the other 343. The live round over the corpus has not run yet.
+  the other 343. The live round over the corpus is §10.14.
 - **"No case" is an empty body with status 200**, not `[]` (two requests, 2026-12-23). A body that is not
   empty and not JSON is a block or error page, so a caller that remembers answers must not read it as empty.
 
@@ -1443,3 +1443,58 @@ the cause was not traced.~~ **Traced the same day, by a replay of the code on a 
   at a time, a pause after each failure) got most of the rest. An unanswered request is not an empty
   result: record it as unanswered.
 - "Held" is the payload's own list, so a case that is in neither the payload nor any answer is not seen.
+
+### 10.14 One additional parcel for every project (2026-12-23)
+
+**Question.** How many cases does the corpus miss because discovery and the refresh ask for the first
+parcel of a unit only?
+
+**Method.** `scripts/search_unit_parcels.py --apply`, one round: one additional parcel (normally the last
+one) for each of the 600 payload projects that have more than one parcel. The first run stopped at its time limit of
+30 minutes after 417 searches; a second run did the other 184. Together 601 searches, one of them a
+repeat of the only parcel that gave no answer. Each found case was then compared with a live search of
+the first parcel of its project.
+
+**Result: 22 cases in 19 projects joined.** They are of two kinds:
+
+| Kind | Cases | Projects | Per 100 searches |
+|---|---|---|---|
+| Listed under the additional parcel, not under the first | 11 | 8 | 1.8 |
+| New application (審查中) that the first parcel returns too | 11 | 11 | 1.8 |
+
+The first kind is what the first-parcel search misses:
+
+| Project | Cases | What they are |
+|---|---|---|
+| 逸仙段二小段 151 | 09912101, 10306301, 10306304 | the three A區 cases, 施工中; only the other zone was held |
+| 金華段四小段 455-3 | 09112270, 10912111 | the 概要 under the old first parcel 508; a withdrawn 變更 |
+| 長安段二小段 63 | 09812041 | 概要, 已失效 |
+| 振興段四小段 166-2 | 10211301 | the first 事業計畫 application under the old parcel 168-3, 已駁回 |
+| 南港段一小段 619 | 09409282 | 概要, 已核准 |
+| 市府段一小段 764-6 | 10810201 | 變更, 已駁回 |
+| 雙連段三小段 689 | 09908061 | 概要 under the old first parcel 726, 已核准 |
+| 萬慶段三小段 483-3 | 09408230 | 概要, 已核准 |
+
+- **Every joined case is of its unit** (all 22 checked by name and lead parcel). No case has a second holder.
+- **The second kind has another cause.** The daily refresh reads only the projects with a case that awaits an
+  approval. These 11 had none, so a new application was not seen. The date of their last real read is not recorded: ten of the
+  cache files carry the time of a local backfill (2026-11-15, `91f7088`), which asked the city nothing. The joined case makes the project a candidate again (89 candidates before the round, 100 after).
+- **More parcels in the daily refresh would find little of the first kind:** it selected 1 of the 8 projects.
+- The unit rule refused 480 different cases; 200 of them are held by another project. 41 of the other 280
+  start at a parcel of the unit that was asked, for example 永昌段四小段 48地號等133筆 for 46-4. They look like
+  earlier applications on another division of the land. They were not examined one by one.
+- In three projects (振興166-2, 雙連689, 金華455-3) the case under the old first parcel joined the list, but the orphan
+  rule compares the whole land core and refuses to draw it (0.35 against 0.70). The record carries a review flag.
+- 文德段二小段 232: the rewards card now reads the new application 11511010 (F 1,104.19) and not the approved
+  10311011 (F 4,965.93), because `select_best_payload` takes the payload with the most fields.
+
+**Speed.** 4.3 s per search in the first run and 3.0 s in the second, with a pause of 1 s before each request.
+A round of 600 needs 30 to 45 minutes.
+
+**The daily refresh with 2 additional parcels, one run by hand after the round:** 100 projects selected, 172
+additional searches, 162 of them for a parcel not asked before (82 projects), 0 cases found. The step took
+306 s, inside its limits. The round had already asked one additional parcel of these projects, so this
+measures the second and third parcel of 82 projects, not the first.
+
+**Limits.** After the two, 9,755 parcels in 546 projects still have no answer. §10.13 measured on 18 multi-zone projects that the first
+and the last parcel together reach 111 of 112 own cases; no such figure exists for the whole corpus.

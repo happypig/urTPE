@@ -37,7 +37,7 @@ list, for 11 fixed records.
   then the middle of the widest gap). For today's 89 daily candidates that is at most 150 more
   searches. **The daily refresh starts at 0** (`--extra-parcels`, decided 2026-12-23): the cycle
   publishes unattended, and a found case could move a project date back. `keep-latest-case-date` removed
-  the second reason. The number goes to 2 on the user's word, with the live round.
+  the second reason. After the live round the number stays 0 until the user raises it (design D3).
 - A case found **only under an additional parcel** joins on the unit rule
   (`unit_accepts_case_name`), and never when another project holds it.
 - Each project cache directory records which parcels were searched and when, in its own file,

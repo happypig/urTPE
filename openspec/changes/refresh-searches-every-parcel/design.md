@@ -78,8 +78,11 @@ searches in a step with 1,800 s, beside the per-case requests.
 cycle asks for the first parcel only, as before this change. The reason is the first risk below. First
 discovery and the hand-started whole-corpus refresh keep 2: a new project shows no earlier date that could
 go back, and a person reads the whole-corpus result. *Updated 2026-12-23:* `keep-latest-case-date` corrects the
-merge, so that reason is gone. The default stays 0 until the user raises it (board step 5f), because the live
-round has not yet shown what the searches join, and the cycle publishes with no person looking.
+merge, so that reason is gone. The live round of the same day gave the figures for the decision: all 22 joined
+cases were right, but the daily refresh had selected only 1 of the 8 projects with a missed case, and three of the cases
+moved a pinned count, which would have stopped the cycle at its `tests` step. One run by hand with 2 after the
+round asked 162 new parcels in 82 projects and found no case (306 s). The default stays 0 until the user
+raises it (board step 5f).
 
 **D4. The unit rule decides a case found only under an additional parcel.** The search guard admits
 the searched parcel and its stem without a count. That is tolerable for one parcel and wrong

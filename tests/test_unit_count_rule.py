@@ -120,7 +120,9 @@ def _live_pairs():
 def test_the_count_rule_newly_refuses_only_pairs_the_gate_never_sees():
     """Pinned set (F7 addendum): of the guard-only pairs (86 before F5's land-core
     repair; 84 after it, because 寶清51-13's two cases now match by land core),
-    22 pass the rule and 62 are newly refused; the 3 that reach the gate all pass.
+    22 passed the rule and 62 are newly refused; the 3 that reach the gate all pass.
+    25 pass since the parcel search of 2026-12-23 joined three cases under a unit's old
+    first parcel (振興166-2 10211301, 雙連689 09908061, 金華455-3 09112270).
     A change to these numbers fails here and names the drift."""
     refused, passed, gate_visible_refused = [], [], []
     for pid, c, cnt, views, names in _live_pairs():
@@ -139,7 +141,7 @@ def test_the_count_rule_newly_refuses_only_pairs_the_gate_never_sees():
                 passed.append((pid, cid))
             assert new <= old, (pid, cid)          # the rule only narrows
     assert gate_visible_refused == [], gate_visible_refused
-    assert (len(passed), len(refused)) == (22, 62), (len(passed), len(refused))
+    assert (len(passed), len(refused)) == (25, 62), (len(passed), len(refused))
 
 
 # ── 1.3 the walk uses the single rule ─────────────────────────────────────────

@@ -36,14 +36,14 @@
 
 ## 5. Live round and re-emit (by day, in one sitting, on the user's word)
 
-- [ ] 5.1 `--apply --max-searches 600`; keep the report. Check the joined cases by hand (all of them up to 30, else 30) against the unit's 案名 and parcels
-- [ ] 5.2 Rebuild with `python -m urtpe.cli --from-js viewer/projects.data.js -o data --viewer viewer --links`; compare with the committed payload: only projects with a joined case change, the project ids, their order and the record count stay the same, and no id gains a second holder
-- [ ] 5.3 List each project whose card changed its zone or its figures
-- [ ] 5.4 Run the viewer smoke, `post_ingest_check.py --check-only` and the full suite; re-pin live counts where a joined case moves them
-- [ ] 5.5 Report the yield (cases found per 100 searches, projects with a find) so the user can decide on more rounds and on a schedule
+- [x] 5.1 `--apply --max-searches 600`; keep the report. Check the joined cases by hand (all of them up to 30, else 30) against the unit's 案名 and parcels *(2026-12-23: 417 searches in 30 minutes, then 184; 22 cases in 19 projects, all 22 checked by name and lead parcel. The first run stopped inside the round, and the next one would not have finished it: the order is corrected, red test first)*
+- [x] 5.2 Rebuild with `python -m urtpe.cli --from-js viewer/projects.data.js -o data --viewer viewer --links`; compare with the committed payload: only projects with a joined case change, the project ids, their order and the record count stay the same, and no id gains a second holder *(19 projects change, exactly those with a joined case; ids, order and counts equal; no second holder)*
+- [x] 5.3 List each project whose card changed its zone or its figures *(`docs/portals/urotpe_api.md` §10.14; no list chip changes; the rewards card of 文德232 reads the new application)*
+- [x] 5.4 Run the viewer smoke, `post_ingest_check.py --check-only` and the full suite; re-pin live counts where a joined case moves them *(2,162 passed, 1 skipped, 4 xfailed; one live count re-pinned, `tests/test_unit_count_rule.py` 22 to 25, the three cases under an old first parcel)*
+- [x] 5.5 Report the yield (cases found per 100 searches, projects with a find) so the user can decide on more rounds and on a schedule *(11 cases per 601 searches that the first parcel does not return, and 11 new applications that it does)*
 
 ## 6. Close
 
-- [ ] 6.1 Docs: the script table and lock notes in `docs/pipeline/etl_process.md`, the `data/.link_cache/` note and the test counts in `AGENTS.md`, the result of the round in `docs/portals/urotpe_api.md`; run `sync_etl_process.py --check`
-- [ ] 6.2 `openspec validate refresh-searches-every-parcel --strict`; rehearse the archive on a copy of `openspec/` and compare the synced specs with `scripts/probe_spec_unprotected.py`
+- [x] 6.1 Docs: the script table and lock notes in `docs/pipeline/etl_process.md`, the `data/.link_cache/` note and the test counts in `AGENTS.md`, the result of the round in `docs/portals/urotpe_api.md`; run `sync_etl_process.py --check`
+- [x] 6.2 `openspec validate refresh-searches-every-parcel --strict`; rehearse the archive on a copy of `openspec/` and compare the synced specs with `scripts/probe_spec_unprotected.py` *(rehearsed 2026-12-23: 3 added, 2 modified, 33 specs valid)*
 - [ ] 6.3 Commit path by path; archive on the user's word

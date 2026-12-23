@@ -8,7 +8,7 @@ under others, and the refresh reaches only the projects that await an approval. 
 (docs/portals/urotpe_api.md 10.13). This command covers every payload project.
 
 It works in ROUNDS: one never-answered parcel of each project, then a second one, so a run
-that stops early has covered many projects. The second search of a unit finds most of what
+that stops early has covered many projects, and the next run finishes the round first. The second search of a unit finds most of what
 its first parcel misses. What was answered is recorded in each project's
 `parcel_search.json`, so the next run continues and never repeats a search.
 
@@ -129,13 +129,16 @@ def run(cache_dir: Path, projects: dict[str, dict], backup_dir: Path, *, apply: 
     budget = ParcelSearchBudget(per_project=None, max_searches=max_searches,
                                 max_seconds=max_seconds, clock=clock)
     held = HeldCases(cache_dir, projects)
-    for n in range(max((len(ask) for *_, ask in todo.values()), default=0)):
+    # A round is counted over all runs: a project that already has n answers waits for round n.
+    # The live run of 2026-12-23 stopped in round 0 with 183 of 600 projects not reached.
+    done = {pid: len(record["answered"]) for pid, (_, _, record, _) in todo.items()}
+    for n in range(max((done[pid] + len(ask) for pid, (*_, ask) in todo.items()), default=0)):
         for pid, (directory, key, record, ask) in todo.items():
-            if n >= len(ask):
+            if not 0 <= n - done[pid] < len(ask):
                 continue
             if not budget.is_open():
                 break
-            _one_parcel(pid, directory, key, record, ask[n], budget=budget, held=held,
+            _one_parcel(pid, directory, key, record, ask[n - done[pid]], budget=budget, held=held,
                         search=search, fetch=fetch, sleep=sleep, delay=delay, today=today,
                         backup_dir=backup_dir, report=report)
         if not budget.is_open():

@@ -306,8 +306,8 @@ def test_the_summary_names_the_limit_that_ended_the_searches(awaiting, capsys, m
 
 
 def test_the_unattended_refresh_asks_for_the_first_parcel_only(awaiting, capsys):
-    """The 04:00 cycle publishes what it joins with no person looking, and no live round has yet
-    shown what these searches join. The default stays 0 until the user raises it (board step 5f)."""
+    """The 04:00 cycle publishes what it joins with no person looking, and it selects few of the
+    projects that miss a case (1 of 8, 2026-12-23). 0 until the user raises it (board step 5f)."""
     from urtpe.cycle import build_steps
     step = next(s for s in build_steps() if s.name == "refresh")
     assert not [a for a in step.argv if "extra-parcels" in a]      # the cycle takes the default

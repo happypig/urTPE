@@ -227,7 +227,8 @@ SHALL run as a dry run unless told to apply: the dry run SHALL issue no request,
 write no file, and report how many projects and parcels were never answered.
 
 When applied, it SHALL work in rounds: one never-answered parcel for each project,
-then a second one, so a run that stops early has covered many projects. It SHALL stop
+then a second one, so a run that stops early has covered many projects. The next run SHALL
+finish that round before it asks any project for a further parcel. It SHALL stop
 at a stated number of searches or after a stated time, SHALL wait between requests,
 and SHALL stop after 3 failed searches. It SHALL hold the single-writer lock and write nothing when
 another run holds it. It SHALL copy a project's cached cases to a dated backup
@@ -245,6 +246,10 @@ commit the dataset; it SHALL name the rebuild command when it added a case.
 #### Scenario: A round covers every project before any project gets a second parcel
 - **WHEN** 600 projects have an unanswered additional parcel and the limit is 600 searches
 - **THEN** each of the 600 projects is searched once
+
+#### Scenario: A run that stopped inside a round is finished first
+- **WHEN** a run stops after 417 of 600 projects, one of them without an answer, and the command runs again
+- **THEN** it asks for one parcel of that project and of each of the other 183 before any other project gets a second one
 
 #### Scenario: A resolved project that no refresh selects is reached
 - **WHEN** every cached case of 文山區-萬隆段二小段-463 is approved, and `09210152` is listed only under 466, 471 and 500

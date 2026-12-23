@@ -116,6 +116,22 @@ def test_a_round_covers_every_project_before_a_second_parcel(tree):
     assert city.asked[:2] == [(HUAISHENG, "45-2"), (WANLONG, "500")]
 
 
+def test_the_next_run_finishes_the_round_before_it_starts_another(tree):
+    """The live round of 2026-12-23 stopped at its time limit after 417 of 600 projects. The
+    next run would have asked those for a second parcel before the other 183 got one."""
+    _run(tree, City(), max_searches=1)
+    city = City()
+    _run(tree, city, max_searches=3)
+    assert [p for p, _ in city.asked] == [WANLONG, HUAISHENG, WANLONG]
+
+
+def test_a_parcel_without_an_answer_is_first_in_the_next_run(tree):
+    _run(tree, City(fail={"45-2"}), max_searches=2)          # 懷生16 got no answer, 萬隆463 did
+    city = City()
+    _run(tree, city, max_searches=1)
+    assert city.asked == [(HUAISHENG, "45-2")]
+
+
 def test_the_first_round_reaches_a_resolved_project(tree):
     rep = _run(tree, City(), max_searches=2)
     assert rep["added"][WANLONG] == [NEW]

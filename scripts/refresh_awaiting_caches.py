@@ -28,8 +28,8 @@ writer may have changed the cache between the first look and the lock.
 Each unit's first parcel is searched as before. `--extra-parcels N` searches up to N of its
 other parcels too (refresh-searches-every-parcel), because the city lists some cases under those
 only. The default is 0 on the user's word (2026-12-23; optimization board, step 5f): the cycle
-publishes with no person looking, and no live round has yet shown what these searches join. (The
-first reason, that an older find could move a project date back, ended with keep-latest-case-date.)
+publishes with no person looking, and this script selects few of the projects that miss a case (1
+of the 8 that scripts/search_unit_parcels.py found on 2026-12-23).
 A failed search of one of THOSE is printed and
 does not set the exit code, and after 3 failures or 5 minutes the run asks for no more of them:
 this script is a step of the daily cycle, which stops at the first non-zero exit.
@@ -64,7 +64,7 @@ EXIT_LOCK_HELD = 5  # the same code urtpe.cli returns for LockHeld
 # The limits of the additional parcel searches, inside the cycle's 1,800 s step (design D6).
 MAX_FAILURES = 3
 MAX_SECONDS = 300
-# 0 until the user's word for the live round (board step 5f), then links.EXTRA_PARCELS_PER_RUN.
+# 0 until the user raises it (board step 5f); the other callers use links.EXTRA_PARCELS_PER_RUN.
 EXTRA_PARCELS = 0
 
 

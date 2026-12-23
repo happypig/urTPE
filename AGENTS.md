@@ -307,12 +307,12 @@ Violating any of these corrupts output silently rather than raising.
   regions; `--check` reports stale fields without writing. Historical prose stays
   outside the markers.
 - `data/`, `data_test/` — generated output; gitignored except the six tracked files above.
-- `openspec/` — 33 specs, spec-driven workflow. **`openspec/config.yaml` holds the
+- `openspec/` — 34 specs, spec-driven workflow. **`openspec/config.yaml` holds the
   authoritative project context** (calendars, identity rules, the 編號 warning) plus
   per-artifact rules and the test-first gate. Read it before proposing a change.
   `openspec/changes/` holds `archive/` plus the in-flight changes. Run `openspec list`
   before proposing one — another session may already have opened it.
-  `sweep-payload-publication` (2026-11-29) is the newest spec.
+  `renewal-unit-identity` (2026-12-23) is the newest spec.
 
 ## Docs — which one answers your question
 

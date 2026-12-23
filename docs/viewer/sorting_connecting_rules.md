@@ -71,7 +71,7 @@ Source identity = `national` or `case:<case_id>`; provenance chain: implementati
 | PDF node | its date-anchored case_id (§6.13 ROC/ISO matcher) | **its anchored case's own timeline** (`case_milestones[case_id]`, §8 chimera fix); fallback = project-level merged dict when the case has no per-case data |
 | Virtual node | its own case_id | (payload on `orphan_nodes`: milestones_taipei/national, node_date, schedule badge) |
 
-Project-level `links.milestones_taipei` (last-write-wins merged dict) is **unchanged** — it feeds the 階段辦理過程 card and construction-chain provenance (`milestones_source`).
+Project-level `links.milestones_taipei` is a merged dict: for each label, the latest date that one of the project's own cases holds (last-write-wins until `keep-latest-case-date`, 2026-12-23). The emission computes it from `links.case_milestones`. It feeds the 階段辦理過程 card and construction-chain provenance (`milestones_source`).
 
 ## 5. Where each rule is spec'd
 

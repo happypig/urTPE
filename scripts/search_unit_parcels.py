@@ -83,10 +83,8 @@ def join_case(disc: DiscoveryResult, found: dict, fetch) -> None:
     if rewards:
         disc.rewards[cid] = rewards
     # The merged projection is what the emission reads (D7: derived from the cases).
-    disc.taipei_milestones, disc.milestones_source = {}, {}
-    for held in disc.city_case_ids:
-        links.merge_stage_milestones(disc.taipei_milestones, disc.milestones_source, held,
-                                     disc.case_milestones.get(held) or {})
+    disc.taipei_milestones, disc.milestones_source = links.merged_case_dates(
+        disc.city_case_ids, disc.case_milestones)
 
 
 def run(cache_dir: Path, projects: dict[str, dict], backup_dir: Path, *, apply: bool = False,

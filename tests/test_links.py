@@ -809,10 +809,12 @@ class TestImplementationEmission:
         assert "rewards" not in emitted
         # v1 consumer contract: existing fields unchanged in meaning. The
         # fixture's case_milestones (resolve-recno-case: the nodes bind by
-        # date, not position) ride the emitted links too.
+        # date, not position) ride the emitted links too, and since
+        # keep-latest-case-date so does their source map: it is computed at
+        # emission, so a result without a stored map no longer emits without one.
         assert set(emitted["links"].keys()) == {
             "twur", "taipei", "milestones_national", "milestones_taipei",
-            "case_milestones"}
+            "case_milestones", "milestones_source"}
 
     def test_conflicting_payloads_flagged_in_emitted_object(self):
         project = self._make_project()
@@ -1577,12 +1579,15 @@ class TestFirstHolderProvenance:
         assert all_ms["建照核發日期"] == "2006/07/11"
         assert source["建照核發日期"] == "09001120", "an equal value must keep the first case's credit"
 
-    def test_merge_different_value_keeps_last_write_wins(self):
+    def test_merge_different_value_keeps_the_later_date_in_either_order(self):
+        """Last-write-wins until keep-latest-case-date (2026-12-23)."""
         from urtpe.links import merge_stage_milestones
-        all_ms, source = {}, {}
-        merge_stage_milestones(all_ms, source, "10011041", {"建照核發日期": "2017/02/07"})
-        merge_stage_milestones(all_ms, source, "10011042", {"建照核發日期": "2019/06/19"})
-        assert all_ms["建照核發日期"] == "2019/06/19" and source["建照核發日期"] == "10011042"
+        cases = [("10011041", "2017/02/07"), ("10011042", "2019/06/19")]
+        for order in (cases, cases[::-1]):
+            all_ms, source = {}, {}
+            for cid, date in order:
+                merge_stage_milestones(all_ms, source, cid, {"建照核發日期": date})
+            assert all_ms["建照核發日期"] == "2019/06/19" and source["建照核發日期"] == "10011042"
 
     def test_plan_case_equal_date_credits_first_plan_case(self):
         from urtpe.links import pick_implementation_payload

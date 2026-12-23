@@ -304,7 +304,7 @@ class DiscoveryResult:
     # Per-case milestone timelines: {case_id: {label: date}} — retained so node
     # links can be anchored by 核定日期 instead of list position.
     case_milestones: dict[str, dict[str, str]] = field(default_factory=dict)
-    # Label → winning case_id from the last-write-wins stage merge, so slot
+    # Label → winning case_id from the stage merge (the latest date wins), so slot
     # provenance (建照核發日期 included) is provable at the viewer.
     milestones_source: dict[str, str] = field(default_factory=dict)
     # Per-case 執行階段 (third.ashx) / 獎勵資料 (fourth.ashx) payloads.
@@ -3246,11 +3246,7 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
     #
     # It runs LAST, so it sees every case id the refresh added: the search
     # step's appended ids and the view absorb's ids.
-    merged: dict[str, str] = {}
-    merged_source: dict[str, str] = {}
-    for cid in cached.city_case_ids:
-        merge_stage_milestones(merged, merged_source, cid,
-                               cached.case_milestones.get(cid) or {})
+    merged, merged_source = merged_case_dates(cached.city_case_ids, cached.case_milestones)
     if merged != cached.taipei_milestones or merged_source != cached.milestones_source:
         changed = True
     cached.taipei_milestones = merged
@@ -3448,16 +3444,48 @@ def merge_stage_milestones(
     all_ms: dict[str, str], source: dict[str, str], cid: str, ms: dict[str, str]
 ) -> None:
     """Merge one case's stage milestones, recording which case won each label
-    so slot provenance stays provable at the viewer. D4a (2026-11-05): an
-    EQUAL value keeps the first case's credit — two plan cases sharing one
+    so slot provenance stays provable at the viewer.
+
+    The LATEST date wins, whatever the order of the cases (keep-latest-case-date).
+    Until 2026-12-23 the last case read won, and the list is in the order the cases
+    were found: 560 dates in 111 projects were older than one an own case held
+    (吉林898 showed 核定 2023/10/18, its gazette 2026-03-10). D4a (2026-11-05): an
+    EQUAL date keeps the first case's credit — two plan cases sharing one
     printed date (榮星53's 建照) are one event, and the later read must not
-    steal the provenance; a DIFFERENT value keeps last-write-wins (a re-dated
-    row is new information)."""
+    steal the provenance."""
     for label, v in ms.items():
-        if label in all_ms and all_ms[label] == v:
-            continue
-        all_ms[label] = v
-        source[label] = cid
+        if v and (label not in all_ms or _case_date(v) > _case_date(all_ms[label])):
+            all_ms[label] = v
+            source[label] = cid
+
+
+def _case_date(value: str) -> str:
+    """A case date in a form that compares as a date; '' for a value that is not one, so
+    it never displaces a date."""
+    iso = _iso_date(str(value or ""))
+    return iso if re.fullmatch(r"\d{4}-\d{2}-\d{2}", iso) else ""
+
+
+def merged_case_dates(case_ids, case_milestones: dict,
+                      credit: Optional[dict] = None) -> tuple[dict[str, str], dict[str, str]]:
+    """({label: date}, {label: case id}): the project's merged dates, from its own cases only.
+
+    ``case_ids`` is the project's case list. A case outside it (a rejected one keeps its
+    dates in the cache) does not count, and a stored merge is not an input: the city
+    withdraws and re-dates (光華282), and a comparison with the old value would keep it.
+
+    ``credit`` is the recorded source map of an emitted payload. A payload sorts its case
+    ids, so "the first case read" is lost there (245 credits, 58 projects): a recorded
+    credit stays as long as that case holds the winning date (design D4)."""
+    dates: dict[str, str] = {}
+    source: dict[str, str] = {}
+    for cid in case_ids:
+        merge_stage_milestones(dates, source, cid, case_milestones.get(cid) or {})
+    for label, cid in (credit or {}).items():
+        if label in dates and cid in case_ids and (
+                case_milestones.get(cid) or {}).get(label) == dates[label]:
+            source[label] = cid
+    return dates, source
 
 
 def schedule_from_top(top_row: dict) -> str:
@@ -4846,6 +4874,7 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
             obj.taipei_milestones = v.get("milestones_taipei", {})
             obj.case_milestones = v.get("case_milestones", {})
             obj.milestones_source = v.get("milestones_source", {})
+            obj.recorded_credit = obj.milestones_source
             obj.implementation = v.get("implementation", {})
             obj.rewards = v.get("rewards", {})
             obj.search_rejected = v.get("search_rejected", {})
@@ -4880,32 +4909,32 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
             }
             continue
 
+        # keep-latest-case-date D3: the merged dates are computed HERE, from the per-case
+        # dates emitted beside them. The stored merge follows whatever rule was in force
+        # when the cache was last refreshed, and rewriting the caches would falsify their
+        # file time, which means "when the city was last read". Every reader below (the
+        # card, a node without dates of its own, the orphan nodes) uses this one pair.
+        merged_dates, merged_source = merged_case_dates(
+            disc.city_case_ids, getattr(disc, "case_milestones", None) or {},
+            credit=getattr(disc, "recorded_credit", None))
+        # D5: a label no case holds keeps its value. In the payload form the construction
+        # dates (開工, 使照, 成果報備) are such labels, and so is every date of a legacy
+        # project without per-case dates.
+        stored_source = getattr(disc, "milestones_source", None) or {}
+        for label, date in (disc.taipei_milestones or {}).items():
+            if label not in merged_dates:
+                merged_dates[label] = date
+                if label in stored_source:
+                    merged_source[label] = stored_source[label]
+
         project.links = {
             "twur": disc.twur_url,
             "taipei": sorted(disc.city_case_ids),
             "milestones_national": disc.national_milestones.copy(),
-            "milestones_taipei": disc.taipei_milestones.copy(),
+            "milestones_taipei": dict(merged_dates),
         }
-        source_map = dict(getattr(disc, "milestones_source", None) or {})
-        # D4a (2026-11-05): a payload round-trip carries the merged dict, so a
-        # --from-js rebuild cannot see the per-case order the live merge used.
-        # Re-derive the credit ONLY for labels whose per-case values agree on
-        # one date across carriers (the equal-value case the first-holder rule
-        # governs — 榮星53's shared 建照); a label whose carriers disagree is
-        # a live last-write-wins whose true order the payload cannot restore,
-        # so its round-tripped credit stands.
-        per_case = getattr(disc, "case_milestones", None) or {}
-        if per_case:
-            for label in list(source_map):
-                holders = [cid for cid in disc.city_case_ids
-                           if label in (per_case.get(cid) or {})]
-                if len(holders) < 2:
-                    continue
-                values = {per_case[cid][label] for cid in holders}
-                if len(values) == 1:
-                    source_map[label] = holders[0]
-        if source_map:
-            project.links["milestones_source"] = source_map
+        if merged_source:
+            project.links["milestones_source"] = dict(merged_source)
         if getattr(disc, "case_milestones", None):
             project.links["case_milestones"] = {
                 k: dict(v) for k, v in disc.case_milestones.items()
@@ -5022,9 +5051,9 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
                                            if f not in stale]
 
             # §12 #2 chimera emit fix: the node carries ITS OWN approval's
-            # per-case timeline, not the project-level last-write-wins merged
+            # per-case timeline, not the project-level merged
             # dict (319 families have multiple distinct 核定日期 — the merged
-            # value shows the newest fetched case's date on every node). The
+            # value is the newest one, the same on every node). The
             # merged dict remains the fallback and stays at project level
             # unchanged (the 階段辦理過程 card + milestones_source provenance).
             anchored_cid = node_links["taipei"][0] if node_links["taipei"] else ""
@@ -5032,8 +5061,7 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
             if own_ms:
                 node_links["milestones_taipei"] = dict(own_ms)
             else:
-                node_links["milestones_taipei"] = dict(
-                    getattr(disc, "taipei_milestones", None) or {})
+                node_links["milestones_taipei"] = dict(merged_dates)
 
             # §9.4 gazette printing anomaly: the PDF's printed 階段 may
             # disagree with the platform's recorded case state for the
@@ -5091,8 +5119,7 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
                 project.members[0],
             )
             anchor_landcore_str = build_land_core_key(anchor_record)
-            source_map = getattr(disc, "milestones_source", None) or {}
-            attributed_case_ids = set(source_map.values())
+            attributed_case_ids = set(merged_source.values())
             anchored_date_pool = set()
             for aid in anchored_case_ids:
                 anchored_date_pool |= set((disc.case_milestones.get(aid) or {}).items())
@@ -5131,7 +5158,10 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
                     shared = own_dates & anchored_date_pool
                     if len(shared) >= TWIN_BRIDGE_MIN_SHARED_DATES:
                         similar = True
-                        twin_shared_dates = dict(shared)
+                        # in the case's own order: a set has none, and every rebuild
+                        # would write these dates in another one (玉成166's 11412011)
+                        twin_shared_dates = {label: date for label, date in own_milestones.items()
+                                             if (label, date) in shared}
                 if not similar:
                     # parse-listed-parcel-names: a named orphan that fails the
                     # gate is named on the anchor record, never dropped
@@ -5159,9 +5189,9 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
                     orphan_milestones_taipei = dict(twin_shared_dates)
                 else:
                     orphan_milestones_taipei = {}
-                    for label, src_cid in source_map.items():
-                        if src_cid == cid and label in disc.taipei_milestones:
-                            orphan_milestones_taipei[label] = disc.taipei_milestones[label]
+                    for label, src_cid in merged_source.items():
+                        if src_cid == cid and label in merged_dates:
+                            orphan_milestones_taipei[label] = merged_dates[label]
                 orphan_milestones_national = dict(disc.case_milestones.get(cid) or {})
                 orphan_nodes.append({
                     "case_id": cid,

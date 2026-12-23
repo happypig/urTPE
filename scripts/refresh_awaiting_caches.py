@@ -27,9 +27,10 @@ writer may have changed the cache between the first look and the lock.
 
 Each unit's first parcel is searched as before. `--extra-parcels N` searches up to N of its
 other parcels too (refresh-searches-every-parcel), because the city lists some cases under those
-only. The default is 0: a found case is mostly an old one, it is appended last, and the last case
-sets the project's date, so the unattended cycle would publish dates that go back (user's word,
-2026-12-23; optimization board, steps 5e and 5f). A failed search of one of THOSE is printed and
+only. The default is 0 on the user's word (2026-12-23; optimization board, step 5f): the cycle
+publishes with no person looking, and no live round has yet shown what these searches join. (The
+first reason, that an older find could move a project date back, ended with keep-latest-case-date.)
+A failed search of one of THOSE is printed and
 does not set the exit code, and after 3 failures or 5 minutes the run asks for no more of them:
 this script is a step of the daily cycle, which stops at the first non-zero exit.
 
@@ -63,8 +64,7 @@ EXIT_LOCK_HELD = 5  # the same code urtpe.cli returns for LockHeld
 # The limits of the additional parcel searches, inside the cycle's 1,800 s step (design D6).
 MAX_FAILURES = 3
 MAX_SECONDS = 300
-# 0 until an older case can no longer replace a newer project date (board step 5e), then
-# links.EXTRA_PARCELS_PER_RUN.
+# 0 until the user's word for the live round (board step 5f), then links.EXTRA_PARCELS_PER_RUN.
 EXTRA_PARCELS = 0
 
 

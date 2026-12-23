@@ -77,7 +77,9 @@ searches in a step with 1,800 s, beside the per-case requests.
 *Decided 2026-12-23 (the user's word):* the targeted refresh's default is **0**, so the unattended
 cycle asks for the first parcel only, as before this change. The reason is the first risk below. First
 discovery and the hand-started whole-corpus refresh keep 2: a new project shows no earlier date that could
-go back, and a person reads the whole-corpus result. When the merge order is corrected, the default becomes 2.
+go back, and a person reads the whole-corpus result. *Updated 2026-12-23:* `keep-latest-case-date` corrects the
+merge, so that reason is gone. The default stays 0 until the user raises it (board step 5f), because the live
+round has not yet shown what the searches join, and the cycle publishes with no person looking.
 
 **D4. The unit rule decides a case found only under an additional parcel.** The search guard admits
 the searched parcel and its stem without a count. That is tolerable for one parcel and wrong
@@ -163,9 +165,8 @@ second search finds most of what is missing. A run that stops early has then don
   order when two differ, and a found case is appended last even when it is older. Measured offline
   2026-12-23: 6 of the 13 held cases that the first parcel does not return would do so (雙園505's
   `09610232` moves 申請權變日期 from 2017 to 2014), and so would 1,032 of 1,370 held cases moved to the end]
-  → not solved here. A first-parcel find is normally a new case, and an additional-parcel find mostly an
-  old one, so this change makes the known weakness common. The merge order needs its own change;
-  until then the targeted refresh's default of 0 keeps the unattended cycle out of it (D3).
+  → solved by `keep-latest-case-date` (2026-12-23): the latest date of the project's own cases wins, whatever
+  the order, so an older find moves no date. The measurement above is of the rule before that change.
 - [The live round finds many cases, and the cards of many projects change zone] → the command lists
   every joined case; the re-emit task compares the payload project by project before the commit.
 - [A joined case is not the unit's] → the unit rule, `held_elsewhere`, a dated backup, and a hand

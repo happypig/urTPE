@@ -6,9 +6,8 @@ After the refresh repeats the project's first-parcel search, it SHALL also searc
 additional parcels of the unit, up to a number per project that is a setting of the run.
 The whole-corpus refresh, which a person starts, SHALL use 2. The targeted refresh SHALL
 take the number from its operator, and its default SHALL be 0, because the daily cycle runs
-it with the default and publishes the result with no person looking: a case found this way
-is mostly an old one, and the merged project dates take the last case in list order, so an
-old case can replace a newer date. The rules for the first-parcel search do not change: its
+it with the default and publishes the result with no person looking, and no live round has
+yet shown what these searches join. The rules for the first-parcel search do not change: its
 failure is still a failure of that project.
 
 A failed search of an **additional** parcel SHALL NOT be a failure of the project or

@@ -306,9 +306,8 @@ def test_the_summary_names_the_limit_that_ended_the_searches(awaiting, capsys, m
 
 
 def test_the_unattended_refresh_asks_for_the_first_parcel_only(awaiting, capsys):
-    """A found case is appended last, and the last case sets the project's date, so an old case
-    would move a date back and the 04:00 cycle would publish it with no person looking (6 of 13
-    held cases, 2026-12-23). The default stays 0 until the merge order is corrected."""
+    """The 04:00 cycle publishes what it joins with no person looking, and no live round has yet
+    shown what these searches join. The default stays 0 until the user raises it (board step 5f)."""
     from urtpe.cycle import build_steps
     step = next(s for s in build_steps() if s.name == "refresh")
     assert not [a for a in step.argv if "extra-parcels" in a]      # the cycle takes the default
@@ -409,6 +408,17 @@ def test_first_discovery_asks_two_more_parcels(tmp_path, discovery):
     assert res.candidate_names[NEW] == _names(WANLONG)[NEW]
     assert res.case_milestones[NEW]
     assert len(L.load_parcel_record(tmp_path, WANLONG)["answered"]) == 2
+
+
+def test_an_older_case_found_last_moves_no_date_back_in_first_discovery(tmp_path, discovery, monkeypatch):
+    """keep-latest-case-date: a found case is read last, and it is mostly an old one."""
+    held = UNITS[WANLONG]["held"][0]
+    dates = {held: {"核定日期": "2010/05/06"}, NEW: {"核定日期": "2005/03/22", "申請計畫日期": "2004/01/02"}}
+    monkeypatch.setattr(L, "fetch_taipei_milestones_api", lambda cid: dict(dates.get(cid, {})))
+    res = L.LinksDiscovery(str(tmp_path), delay=0).run([_project()])[WANLONG]
+    assert res.city_case_ids[-1] == NEW
+    assert res.taipei_milestones == {"核定日期": "2010/05/06", "申請計畫日期": "2004/01/02"}
+    assert res.milestones_source == {"核定日期": held, "申請計畫日期": NEW}
 
 
 def test_a_failed_additional_search_is_no_error_of_the_discovery(tmp_path, discovery, capsys):

@@ -97,10 +97,9 @@ register's evidence column; the dated history stays in each item's own section.
 
 | Step | Part | Item | Priority | Form | Depends on | State |
 |---:|---|---|---|---|---|---|
-| 5j | II | **F8-C** — remove a cross-listed case from the wrong holder, and keep it out at the next search | **P1** | OpenSpec change | — | decided (remove nine, add two) |
-| 5k | I | **Rewards and implementation cards** — an approved case comes before an application that is not approved | **P1** | not decided (fix only or OpenSpec change) | 5j (two cards read a foreign case now) | decided (an unapproved case goes last) |
+| 5k | I | **Rewards and implementation cards** — an approved case comes before an application that is not approved | **P1** | not decided (fix only or OpenSpec change) | — | decided (an unapproved case goes last) |
 | 5l | II | **M6 fix 1** — the 原 parcels of the anchor 案名 count as own parcels | **P2** | OpenSpec change | — | decided |
-| 5m | I | **New applications** — a project with no case under review is searched too | **P2** | OpenSpec change | 5j; 5l if it uses the refresh | decided (both sources, after each new gazette) |
+| 5m | I | **New applications** — a project with no case under review is searched too | **P2** | OpenSpec change | 5l if it uses the refresh | decided (both sources, after each new gazette) |
 | 7 | II | **S5**, then **S3** — the choice of rule for the orphan name branch and for the offer step | **P2** | a decision each; an OpenSpec change for S5 if the site moves | S5: 5h (the same code branch and the same spec); S3: — | decided (S5-2, S3-1) |
 | 7c | IV | **N4** — record the hand-checked links as overrides (nine on 2026-11-26; three left after N1 and N2, see "N5 first measurement") | **P2** | data entry, no code | N-D4 | decided |
 | 7d | IV | **N5** — first re-measure | **P2** | read-only measurement | N1, N2, N4 | observed 2026-12-13, after N1 and N2 only (N4 not done) |
@@ -143,6 +142,7 @@ entries, the guard mitigation and the register checker. No step waits for one of
 | 5f | I | **`refresh-searches-every-parcel`** — the refresh and first discovery ask for more parcels of a unit than the first | **P2** | OpenSpec change | — | **done**: archived 2026-12-23 |
 | 5g | I | **Tests that use the live network** — give them recorded answers | **P1** | fix only | — | **done**: closed 2026-12-23 |
 | 5h | II | **Nameless orphan cases** — the name fallback of M3 | **P2** | OpenSpec change `name-nameless-orphans` | — | **done**: archived 2026-12-23 |
+| 5j | II | **F8-C** — remove a cross-listed case from the wrong holder, and keep it out at the next search | **P1** | OpenSpec change | — | **done**: archived 2026-12-23 |
 | 6 | II | **D11 = A** — S1's own-parcel form adopts the count rule | **P2** | OpenSpec change | — | **done**: archived 2026-11-24 |
 | 7a | IV | **N1** — the sweep reads every result page and probes list-title hits first | **P2** | OpenSpec change `twur-sweep-coverage` (one change with 7b) | N-D1 | **done**: archived 2026-11-29 |
 | 7b | IV | **N2** — a title with no 等N筆 can still match | **P2** | the same change `twur-sweep-coverage` | N-D2 | **done**: archived 2026-11-29 |
@@ -158,10 +158,10 @@ entries, the guard mitigation and the register checker. No step waits for one of
    evidence.
 4. **5j apart from step 7, and before it.** Until 2026-12-23 step 7 held S3, S5 and F8-C together. F8-C does not
    need the S3/S5 choice (M12), and it corrects dates and figures that a reader sees now.
-5. **5k after 5j.** The cards of 大龍265-7 and 玉成253-1 read a foreign case now. The number of
+5. **5k after 5j** (5j archived 2026-12-23). The cards of 大龍265-7 and 玉成253-1 read a foreign case until then. The number of
    projects that 5k must correct is right only after 5j.
-6. **5m after 5j, and after 5l if it uses the refresh.** A first-parcel search keeps the foreign cases of
-   大龍265-7, and a whole-corpus refresh before 5l cuts held cases (M6, "Exposure").
+6. **5m after 5j, and after 5l if it uses the refresh.** A first-parcel search returns the foreign cases of
+   大龍265-7 (the record of 5j keeps them out), and a whole-corpus refresh before 5l cuts held cases (M6, "Exposure").
 7. **Part III waits for step 7, not for step 8.** The register named both. A6 is parked, so Part III could
    never start. O-D6 (ratified 2026-11-22) gives the pending lane its own cadence, so O9 does not need A6.
 
@@ -193,7 +193,7 @@ Five dependencies cross Part boundaries:
 4. **O9 changes Part I.** A pending lane adds an acquisition step, a join step and three
    state layers to the update cycle. Part I stays correct for the approved lane. O9 lists
    the effect on U1–U7.
-5. **5k and 5m (Part I) wait for 5j (Part II).** See "Why this order" above.
+5. **5k and 5m (Part I) waited for 5j (Part II)**, archived 2026-12-23. See "Why this order" above.
 
 ---
 
@@ -253,7 +253,6 @@ disagreement in these documents would then stop a gazette ingest.
 | **S5** — does the orphan name branch adopt the gate rule? | decided | 2026-12-23 | M4, M10, M12. The "measure first" decision of 2026-11-15 is done (M4). On 2026-12-23 the gate rule draws 15 cases (12 on 2026-12-13) and still refuses 12. | the Decisions table records the user's choice; if the site moves, its OpenSpec change is archived | 5h | S5-2, the gate rule (the user's word of 2026-12-23). Open its change after 5h, and measure the 15 cases again first |
 | **S3** — does the offer step adopt the gate rule? | decided | 2026-12-23 | M7, M9, M10, M12. The two unheld ids that a new rule would have offered are now joined by the parcel search. | as for S5 | — | S3-1, keep (the user's word of 2026-12-23). Record its two expected test failures as a decided exception |
 | **S3 offer pool** — the offer step reads all 730 caches; 53 are not payload projects | proposed | 2026-12-13 | M10 | an OpenSpec change that modifies the requirement at `openspec/specs/cache-freshness/spec.md:461` is archived | the user | decide whether to open the change (the board recommends it, at low priority) |
-| **F8-C** (step 5j) — remove a cross-listed case from the wrong holder | decided | 2026-12-23 | Decisions table; M9, M12. M9's signal with a second-holder test is not safe: 4 of the 13 holdings that it removes are right (M12). F8-C does not need the S3/S5 choice. A removal alone does not last: the first-parcel search keeps the six cases of 大龍265-7 by its stem form, so the next refresh adds them again (M12). It depends on two steps: on 5h, because `10203261` and `10203262` have a name in the case header only, and a case without a name reads as "does not fit"; and on the archive of 5f, because that change modifies the same search requirement. **Checked 2026-12-23:** the parcel search under all 16 parcels of 玉成253-1 returns no case of its own, only cases of 253等9筆 and 732. The city's case table (`docs/portals/urotpe_district_pages.md`) lists two that are its own and that no project holds: `10405042` (擬訂, 核定 2022-01-04, the date of its gazette row, 施工中) and `10405044` (變更, 審查中). The rule selects exactly the nine holdings on all projects, and keeps the three of 萬隆623 that its national page names. | its OpenSpec change is archived; 大龍265-7 and 玉成253-1 show the dates of their own cases, and a new first-parcel search does not add the nine again | 5f, 5h | open and implement the change (the user's word of 2026-12-23). A case leaves a holder only when another project holds it, its name fits that project and not this one, and the holder's national page does not name it. Record the removal, so that no later search adds the case again. Add `10405042` and `10405044` to 玉成253-1 in the same write |
 | **M6 fix 1** (step 5l) — add the 原 parcels of the anchor 案名 to `own_parcels` | decided | 2026-12-23 | M6, M7 | its OpenSpec change is archived; a test first showed the 5 latent rejections | — | open and implement the change (part of the run that the user started on 2026-12-23). Measure the effect first, and stop if it differs from M6. It must come before any whole-corpus refresh (M6, "Exposure"; U-D9) |
 | **U-D9** — is `refresh_whole_corpus.py` scheduled? | proposed | 2026-11-22 | Decisions table | the Decisions table records the user's word | the user | decide; do not run a whole-corpus refresh before M6 fix 1 (M6, "Exposure") |
 | **N-D3**, **N-D4** | decided | 2026-12-23 | Decisions table; "N5 first measurement" | the Decisions table records the user's word | — | N-D4 yes for the rows that pass a parcel check, N-D3 no (the user's word of 2026-12-23) |
@@ -311,6 +310,7 @@ disagreement in these documents would then stop a gazette ingest.
 | **`refresh-searches-every-parcel`** (step 5f) — the daily refresh and first discovery ask the city for the first parcel of a unit only, so they miss a case that is listed under another parcel | archived | 2026-12-23 | proposal `b5d6d94`, code `6a9854d`, the two live rounds `0c4a606` and `88c32ea`. Archived as `2026-12-23-refresh-searches-every-parcel`. First discovery and the whole-corpus refresh ask for 2 additional parcels, the daily refresh for 0 (the user's final word of 2026-12-23): 631 searches of second and third additional parcels found no missed case. The rounds joined 23 cases (11 that the first parcel does not return, 12 new applications); see `docs/portals/urotpe_api.md` §10.14. |
 | **Tests that use the live network** (step 5g) — `AGENTS.md` calls the suite fully offline | closed | 2026-12-23 | `d3fc6d1` on `origin/main`: `tests/offline/offline_guard.py` replays recorded answers, and it refuses and names every other request, also in a child process. The full suite passed with the network refused (2,168 passed, 1 skipped, 4 xfailed). Before it: 33 tests in 10 files asked a live site, and 21 failed without one. |
 | **Nameless orphan cases** (step 5h) — four orphan records have no name, so the viewer draws no node | archived | 2026-12-23 | code and payload `f071b99`, archived as `2026-12-23-name-nameless-orphans` (1 requirement added, 1 modified). The payload changed in the 5 predicted projects only: `11412011` is on 編號 90 and `09210151` on 編號 1435, 萬隆463 shows 開工日期 2007/01/31, and `10203261` and `10203262` have a review flag on 編號 522. One date left a timeline: 編號 90 no longer shows 核定日期 2026/02/03 of its own (its 權變核定日期, the same date, stays), because a node with several cases shows the dates of the first one. |
+| **F8-C** (step 5j) — remove a cross-listed case from the wrong holder | archived | 2026-12-23 | code and payload `03f75ef`, archived as `2026-12-23-remove-foreign-cases` (2 requirements added, 1 modified). Nine foreign cases left two projects, and the three of 萬隆623 stay. A live first-parcel search for 大龍265-7, on a copy of the caches, returned the six again and added none. The payload changed in the two projects only: 大龍265-7 shows 核定日期 2012/04/26 (was 2026/11/10) and the figures of its own cases; 玉成253-1 shows 2022/01/04 from its own `10405042`, and 編號 522 has its case. The nodes without a city case are 3 now (編號 2, 10, 635). The daily refresh applies the rule at its end, to at most ten cases. Evidence before the change: M9, M12 |
 
 ---
 
@@ -1110,6 +1110,8 @@ dates and figures that a reader sees now.
 
 Effect on the board: M12 adds no decision and opens no change. It updates the rows S3, S5 and F8-C of
 the status register, and F8-C is a step of its own since the review of 2026-12-23 (step 5j).
+*Corrected 2026-12-23 (step 5j): applied. The removal is recorded on the project, so the search guard keeps its
+stem form and a later search does not add the nine again.*
 
 ---
 

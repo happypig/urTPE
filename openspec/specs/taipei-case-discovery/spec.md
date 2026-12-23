@@ -68,9 +68,10 @@ evidence: it is the shape of the 54 pairs the count rule refuses (measured
 The name guard SHALL keep the two older forms unchanged: a name that declares
 **the searched parcel itself** needs no count test when the searched parcel is the
 unit's first parcel, and the legacy **stem form**
-(a name carrying the pre-subdivision stem) SHALL keep its current behaviour —
-its cross-listings are a separate open decision (F8 option C) and this change
-does not decide them. A parcel-less name SHALL still be admitted only by
+(a name carrying the pre-subdivision stem) SHALL keep its current behaviour,
+because a split unit's own older cases carry that name too. A larger neighbour's
+case that it lets in leaves the project again by "A case of another unit leaves
+its wrong holder and stays out". A parcel-less name SHALL still be admitted only by
 corroboration.
 
 A case returned **only under an additional parcel** SHALL be admitted by the unit
@@ -155,7 +156,7 @@ uses); this state is a named behaviour, not a silent widening.
 #### Scenario: The stem form keeps its behaviour
 - **WHEN** a case's name carries the pre-subdivision stem of the searched parcel (e.g. 大龍段一小段265地號 while the unit is 265-7), with or without a passing count
 - **AND** the searched parcel is the unit's first parcel
-- **THEN** the guard's verdict is the one it gives today, whichever way it falls (the stem form's cross-listings await F8 option C)
+- **THEN** the guard's verdict is the one it gives today, whichever way it falls (a neighbour's case that it lets in is removed over all projects, not refused here)
 
 #### Scenario: No counts passed falls back to the land-core count
 - **WHEN** the caller passes the unit's parcels without counts and the case name declares an own parcel with a count equal to the unit's land-core count
@@ -404,4 +405,49 @@ commit the dataset; it SHALL name the rebuild command when it added a case.
 #### Scenario: The lock is held
 - **WHEN** another run holds the single-writer lock
 - **THEN** the command exits with the lock code and writes nothing
+
+### Requirement: A case of another unit leaves its wrong holder and stays out
+
+A project SHALL lose a case when all of these hold: another project of the payload holds the case; the case's name fails the unit rule for this project; the name passes the unit rule for that other project; and this project's own national page does not name the case. A case without a name in any store, and a project without a parcel list, SHALL NOT be decided. The removal SHALL take the case's dates, status, execution data and rewards with it, SHALL derive the project's merged dates again, and SHALL be recorded with the case's name and its owner. The other project's data SHALL NOT change, and the time at which the project's cases were last read SHALL NOT change.
+
+A recorded case SHALL NOT be added to the project again by a parcel search, the fast-track list, the national page, a sibling walk, an offered case or an older cache directory of the same project. When the city's name for the case passes the unit rule for the project, the record SHALL be lifted and the case SHALL join.
+
+The daily refresh SHALL apply the rule over all projects of the payload after it has read them. When it finds more than ten such cases in one run it SHALL remove none and SHALL say so. The emitted payload SHALL carry the record, and SHALL NOT carry a review flag about a case that the project no longer holds.
+
+#### Scenario: A larger neighbour's cases leave the unit that was split from it
+- **WHEN** 大龍段一小段265-7 (2筆, earlier 8筆) and 265地號等30筆 both hold `11411016`, whose name declares 265地號等30筆(原27筆)
+- **THEN** the case leaves 265-7 and stays with 265地號等30筆
+- **AND** 265-7 shows 核定日期 2012/04/26, the date of its own case
+
+#### Scenario: The next search does not bring it back
+- **WHEN** the search for parcel 265-7 returns the six recorded cases and the five own cases
+- **THEN** the project holds the five own cases, and none of the six is reported as added
+
+#### Scenario: A case that the national page names stays
+- **WHEN** 萬隆段二小段623 holds `09611281`, whose name declares 519地號等56筆, and the national page of 623 names that case
+- **THEN** the case stays with both projects
+
+#### Scenario: A case without a fitting owner stays
+- **WHEN** a case's name does not fit its holder, and no other project holds it or the name does not fit that project either
+- **THEN** nothing is removed
+
+#### Scenario: A renamed case returns
+- **WHEN** a case is recorded as foreign for a project and a later search returns it with a name that passes the unit rule for that project
+- **THEN** the record is lifted and the case joins the project
+
+#### Scenario: Too many at once is a fault, not a finding
+- **WHEN** the rule selects eleven cases at the end of one refresh
+- **THEN** none is removed, and the run names the count and the command that shows them
+
+### Requirement: A person can name a case that no search returns
+
+A command SHALL admit a case id that a person names for a project. The case SHALL join only when its own case header names a case, that name passes the unit rule for the project, no other project holds the case, and the project has not recorded it as foreign or as rejected. It SHALL join with its status, dates, execution data and rewards, or not at all. The command SHALL show what it would do, and issue no request, unless it is told to apply.
+
+#### Scenario: A case that is under no parcel of its unit
+- **WHEN** a person names `10405042` for 玉成段二小段253-1地號等16筆, no parcel search returns it, and its header reads 擬訂…253-1地號等16筆…
+- **THEN** the case joins the project and its gazette row of 2022-01-04
+
+#### Scenario: A named case of another unit is refused
+- **WHEN** a person names a case for a project and the case header names another unit
+- **THEN** the case does not join, and the command names the reason and exits with a failure
 

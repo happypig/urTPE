@@ -418,7 +418,7 @@
         <td>—</td>
         <td><span class="en">The archive root:</span><span class="zh">封存根目錄：</span> <code>cycle_status.html</code></td></tr>
 
-      <tr class="grp"><th colspan="6"><span class="en">Scheduled: <code>urtpe-nightly-sweep</code>, Wednesday 03:30, stops at 05:30. The name stayed when the task became weekly. The task does not carry <code>--wait-minutes</code> and <code>--max-minutes</code> yet, so a held lock still ends it at once.</span><span class="zh">排程：<code>urtpe-nightly-sweep</code>，每週三 03:30，05:30 停止。改為每週一次後，名稱沒有改變。排程工作尚未加上 <code>--wait-minutes</code> 與 <code>--max-minutes</code>，所以鎖被占用時仍會立即結束。</span></th></tr>
+      <tr class="grp"><th colspan="6"><span class="en">Scheduled: <code>urtpe-nightly-sweep</code>, Wednesday 03:30. It waits up to 90 minutes for its turn, and the crawl stops two hours after it got the lock, never past 00:15. Windows ends it after 4 hours. The name stayed when the task became weekly.</span><span class="zh">排程：<code>urtpe-nightly-sweep</code>，每週三 03:30。最多等待 90 分鐘輪到自己，爬取在取得鎖之後兩小時停止，且不超過 00:15。Windows 在 4 小時後結束它。改為每週一次後，名稱沒有改變。</span></th></tr>
       <tr><td><code>fetch_remaining_national_portal.py</code><sup>2</sup></td><td class="nowrap"><span class="en">6, then 7–8</span><span class="zh">6，再到 7–8</span></td>
         <td><span class="en">National portal</span><span class="zh">全國門戶</span></td>
         <td><span class="en">Backfill national-portal links for projects still missing them, then rebuild. With <code>--publish</code>, which the task carries, call <code>publish_emission.py --sweep-triggered</code> once after the rebuild.</span><span class="zh">為仍缺全國門戶連結的專案補連結，之後重建。加 <code>--publish</code> 時（排程工作有加），重建後呼叫一次 <code>publish_emission.py --sweep-triggered</code>。</span></td>

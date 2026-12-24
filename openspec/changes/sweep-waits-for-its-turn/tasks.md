@@ -28,7 +28,7 @@
 - [x] 4.1 `docs/pipeline/etl_process.md` and `docs/etl_process.html` (English and zh_TW), in the same commit as the code; `twur_sweep.py` is a stub; `AGENTS.md`; the board
 - [x] 4.2 Full suite in a clone; both `sync_*.py --check`; `openspec validate --all --strict`; a rehearsal of the archive on a copy, after `weekly-sweep-paged-status` *(2026-12-24: 2766 passed, 1 skipped, 2 xfailed; 39 items valid; all three changes applied, 36 specs valid)*
 - [x] 4.3 The page over the live records, written to a temporary folder *(2026-12-24: 33 records, none changed its style; the newest good run is 2026-12-24 00:30:06)*
-- [ ] 4.4 The Windows task: save its XML, then set `--wait-minutes 90 --max-minutes 120 --deadline 00:15 --reprobe-days 13 --publish` and a limit of 4 hours. **Needs the user's word**
+- [x] 4.4 The Windows task: save its XML, then set `--wait-minutes 90 --max-minutes 120 --deadline 00:15 --reprobe-days 13 --publish` and a limit of 4 hours. *(2026-12-24, on the user's word; only the arguments and the limit changed; the XML before is `scheduler_backup_20261224/urtpe-nightly-sweep.before-wait-minutes-20261224.xml` in the archive root)*
 
 ## 5. Observed
 

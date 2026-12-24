@@ -106,7 +106,7 @@ The jobs run one after the other. Each starts after the limit of the job before 
 | --- | --- | --- | --- |
 | `urtpe-cycle` | daily 00:30 | 2 h (02:30) | 1. writes the payload |
 | `urtpe-pending` | daily 03:00 | 10 min; the read stops itself after 7 | 2. places the pending cases on the payload |
-| `urtpe-nightly-sweep` | Wednesday 03:30 | 2 h: `--deadline 05:30`; Windows ends it at 06:00 | 3. looks for the national links that the payload lacks |
+| `urtpe-nightly-sweep` | Wednesday 03:30 | at most 90 min of waiting and 2 h of crawling, never past 00:15; Windows ends it after 4 h (07:30) | 3. looks for the national links that the payload lacks |
 
 The name `urtpe-nightly-sweep` stayed when the task became weekly, because logs and tests name it.
 A computer that was off at the start time runs the missed tasks together when it starts. The gazette cycle then goes first
@@ -119,8 +119,8 @@ A computer that was off at the start time runs the missed tasks together when it
 - With `--max-minutes N` the crawl stops N minutes after the sweep got the lock. A clock time alone is no limit after a late start, because
   a time that is already past means the next day. With both options the earlier limit stops the crawl.
 
-**The Windows task does not carry the two new options yet.** Its new arguments are ready: `--wait-minutes 90 --max-minutes 120 --deadline 00:15 --reprobe-days 13 --publish`,
-with a Windows limit of 4 hours. The pending lane does not wait. After a late start it may read the payload of the day before, and its next run corrects that.
+The Windows task runs the sweep with `--wait-minutes 90 --max-minutes 120 --deadline 00:15 --reprobe-days 13 --publish` since 2026-12-24. The stop time of 00:15
+keeps a late start away from the cycle of 00:30. The pending lane does not wait. After a late start it may read the payload of the day before, and its next run corrects that.
 
 **Scheduled: `urtpe-cycle`, daily 00:30, two hours at most. One coordinator runs these steps in order and stops at the first refusal.**
 
@@ -131,7 +131,7 @@ with a Windows limit of 4 hours. The pending lane does not wait. After a late st
 | `poll_p168.py` [1] | 1 | 168 list | Poll the city's 168 fast-track case list and detect a change by hash. | — | The archive: `p168_snapshots/`, `p168_state.json`, `p168_log.jsonl` |
 | `publish_release_diff.py` | after 8 | Report | Only after a finished ingest: publish the four generated pages as one set when the report or the payload counts changed. It reads the counts and never writes the payload. | — | `docs/release-diff.html`, `docs/coverage-report.html`, `docs/domain-model.html`, `docs/etl_process.html` (commit and push) |
 
-**Scheduled: `urtpe-nightly-sweep`, Wednesday 03:30, stops at 05:30. Its second action writes the status page.**
+**Scheduled: `urtpe-nightly-sweep`, Wednesday 03:30. The crawl stops two hours after it got the lock, about 05:30 when nothing is in the way. The second action writes the status page.**
 
 | Script | Stage | Source | Purpose | Lock | Writes |
 | --- | --- | --- | --- | --- | --- |
@@ -538,7 +538,7 @@ The overnight sweep `scripts/fetch_remaining_national_portal.py` backfills
 projects still missing twur links (WAF-polite: 60–180 s sleeps, `--deadline`
 default 06:30, or `--max-minutes`), writes into the same cache, and regenerates the viewer by
 spawning `--from-js --links --viewer`. The task `urtpe-nightly-sweep` runs it
-on Wednesday at 03:30 with `--deadline 05:30 --reprobe-days 13 --publish` (daily at 00:30 until
+on Wednesday at 03:30 with `--wait-minutes 90 --max-minutes 120 --deadline 00:15 --reprobe-days 13 --publish` (daily at 00:30 until
 2026-12-24). A project without a match is asked again on the second Wednesday: with the default of 14 days its last
 probe is some seconds too young, and it would wait for a third week. Since 2026-11-22 (A8, `2e37855`) it
 takes the single-writer lock over `data/` for the crawl, releases it before the

@@ -12,8 +12,8 @@ nameless 孤 anchors carrying the other project's 建照 / 開工 dates — meas
 This pass runs on the cache of every payload project that holds
 ``view_verified_case_ids`` — the defect does not depend on the awaiting state —
 under the single-writer lock, in two stages. A folder outside the payload is
-skipped and counted: 24 of them cost 192 requests on 2026-12-24 and named
-themselves as the source of cases that the unit had always held.
+skipped and counted. In an offline replay of 2026-12-25, 24 of them took 192
+requests, and two became the source of cases that the unit had always held.
 
 1. ``refresh_project`` per cache: re-fetches each case's header (harvesting
    CASE_NAME into ``case_case_names``), then the in-refresh gate decides every
@@ -187,8 +187,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  NOT OFFERED {cid}: rejected by {src}; only a cache folder outside "
                   f"the payload fits: {named}")
         for (src, cid), fitting in ambiguous.items():
+            named = "; ".join(f"{pid} (the source itself, by its former identity)" if pid == src else pid
+                              for pid in fitting)
             print(f"  NOT OFFERED {cid}: rejected by {src}; {len(fitting)} projects fit, "
-                  f"and the step does not choose: {'; '.join(fitting)}")
+                  f"and the step does not choose: {named}")
 
         print(f"\n{len(candidates)} project(s) verified; {len(rejected_ids)} rejection(s); "
               f"{len(moves)} offer(s); {len(outside) + len(ambiguous)} not offered "

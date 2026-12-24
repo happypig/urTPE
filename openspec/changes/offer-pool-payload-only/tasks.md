@@ -23,7 +23,8 @@ The measurement that a POC would give is done (2026-12-24, offline, over all 733
 - [x] 4.1 `tests/test_offer_pool.py`: the caller and the report name the projects that fit an ambiguous case; the script skips a folder outside the payload, still reads a project under its former folder, and `--dry-run` lists the same projects *(7 red before the code)*
 - [x] 4.2 `urtpe/links.py` (`ambiguous_out`), `scripts/verify_view_verified_ids.py` (selection by the payload, two report lines)
 - [x] 4.3 The spec: "ambiguous owner" goes, and the pass covers the caches of payload projects
-- [x] 4.4 Replay the script with the new code on a scratch copy, offline *(4,772 requests, 1 offer, `09611281` named with its two projects; the caches equal those of the second run in D7)*
+- [x] 4.4 The source itself can be one of the projects that fit (`09611281`): a test, red before the code; the report line; the spec clause and its scenario
+- [x] 4.5 Replay the script with the new code on a scratch copy, offline *(4,772 requests, 1 offer, `09611281` named with its two projects; the caches equal those of the second run in D7)*
 
 ## 5. Checks and close
 

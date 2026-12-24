@@ -79,7 +79,7 @@ select this project, so the first job that would write the record back is a full
 ### D6 — Two projects fit: the report says it, and no cache changes (the user, 2026-12-25)
 
 The live requirement said two things: no cache is modified, and `view_rejected` records "ambiguous owner". The code did the first, and the run said nothing. The spec now says what happens, and the report names every project that fits. A
-reason in `view_rejected` was rejected for the cause in D3. In 3,672 case numbers of the caches and the 12 district pages, 4 cases fit two projects, all of them 萬隆519 and 萬隆623. One of them, `09611281`, would come up in the next run.
+reason in `view_rejected` was rejected for the cause in D3. In 3,672 case numbers of the caches and the 12 district pages, 4 cases fit two projects, all of them 萬隆519 and 萬隆623. One of them, `09611281`, would come up in the next run: 萬隆623 rejects it (it declares 56 parcels, and 623 had 1 and 23), and 萬隆519 fits it, and so does the former text of 623. So the source is one of the two, and the report says which one. The rejection itself is a rule of the gate and older than this change: a refresh of 萬隆623 before the next ingest takes the case off 623, and 萬隆519 keeps it.
 The nearest other pair is 南港531 and 南港531-4: the case `10907302` scores 0.95 and 0.64, below the limit of 0.7. So the list is probably empty after the ingest that joins the two.
 
 ### D7 — A folder outside the payload is no source (the user, 2026-12-25)

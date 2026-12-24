@@ -89,7 +89,7 @@ The **count rule**: a name passes when its declared count (`等N筆`), or one of
 
 After the verification pass, for each rejected id whose city-name land core matches the cache land core of exactly one other project of the emitted payload at `LINK_THRESHOLD = 0.7`, the system SHALL add the id to that project's `city_case_ids` (appended, never re-ordered — the positional fallback binds by index), fetch its milestones when the target cache does not hold them, and record the move as `adopted_from_view[cid] = source_project_id` on the target cache, with the source recording the rejection. When no other project of the payload matches, the id stays only in `view_rejected`. When more than one project matches, the system SHALL NOT guess — the same rule `data/project_aliases.json` applies to ambiguous pairs: no cache is modified, the id stays only in `view_rejected` with the reason that the verification wrote, and the run report SHALL name the id, the source project and each project that fits. The move SHALL happen under the same single-writer lock and in the same run that writes the source cache. Matching SHALL use the land core, never 編號 or `project_id` (both churn).
 
-The candidates SHALL be the projects of the payload, each read through the cache folder that its id resolves to, so a project whose cache stands in the folder of its former identity is a candidate too. A cache folder that belongs to no project of the payload SHALL never receive an id. Such a folder counts in one way only: when `data/project_aliases.json` names it as the former identity of a payload project, a match with it counts as a match with that project when the system decides whether the owner is ambiguous. It SHALL NOT make that project the target by itself.
+The candidates SHALL be the projects of the payload, each read through the cache folder that its id resolves to, so a project whose cache stands in the folder of its former identity is a candidate too. A cache folder that belongs to no project of the payload SHALL never receive an id. Such a folder counts in one way only: when `data/project_aliases.json` names it as the former identity of a payload project, a match with it counts as a match with that project when the system decides whether the owner is ambiguous. This holds for the source project too: when its own former identity matches beside another project, the case can be the source's own, so the owner is ambiguous, and the run report SHALL say which of the named projects is the source. Such a folder SHALL NOT make a project the target by itself.
 
 When only folders outside the payload match, no cache is modified. The run report SHALL then name the id, the source project, each of these folders, and the payload project whose former identity the folder is, where there is one. Without a readable payload that holds at least one project, the pass SHALL stop with a non-zero exit before its first request.
 
@@ -133,6 +133,12 @@ When only folders outside the payload match, no cache is modified. The run repor
 
 - **WHEN** a rejected id's city name matches one project of the payload, and also a folder outside the payload that `data/project_aliases.json` names as the former identity of another project of the payload
 - **THEN** no cache is modified, because two projects of the payload fit
+
+#### Scenario: The former identity of the source makes the owner ambiguous
+
+- **WHEN** the project 文山區-萬隆段二小段-623地號等1筆 has rejected id 09611281, whose city name (文山區萬隆段二小段519地號等56筆) matches the project 文山區-萬隆段二小段-519地號等56筆 and also the folder 文山區-萬隆段二小段-519地號等23筆, the former identity of the source
+- **THEN** no cache is modified
+- **AND** the run report names both projects and says that 文山區-萬隆段二小段-623地號等1筆 is the source
 
 #### Scenario: A project whose cache stands under its former identity is a candidate
 

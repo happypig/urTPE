@@ -200,7 +200,7 @@ def test_the_script_offers_to_the_payload_project(cache, run, capsys):
 
 
 def test_the_script_names_a_case_that_two_projects_fit(cache, run, capsys):
-    """09611281 on 2026-12-25: 萬隆623 rejects it, 萬隆519 and the former text of 623 fit it, and the run said nothing."""
+    """The step was silent about such a case until 2026-12-25, so a person could not decide it."""
     root = _rejecting(cache, WANLONG461, name_of(WANLONG519_23), WANLONG519_56, WANLONG623, WANLONG519_23)
     before = files(root)
     code, _ = run(root, [WANLONG461, WANLONG519_56, WANLONG623])
@@ -211,8 +211,22 @@ def test_the_script_names_a_case_that_two_projects_fit(cache, run, capsys):
     assert "0 offer(s)" in out and "1 not offered" in out
 
 
+def test_the_source_itself_can_be_one_of_the_projects_that_fit(cache, run, capsys):
+    """09611281 (519地號等56筆), the one real case of this shape: 萬隆623 rejects it, 萬隆519 fits it, and so does the former text of
+    623. The case can be the source's own, so nothing is written, and the report says which of the two is the source."""
+    root = _rejecting(cache, WANLONG623, name_of(WANLONG519_56), WANLONG519_56, WANLONG519_23)
+    before = files(root)
+    code, _ = run(root, [WANLONG519_56, WANLONG623])
+    out = capsys.readouterr().out
+    assert code == 0 and files(root) == before and "0 offer(s)" in out
+    line = next(x for x in out.splitlines() if "NOT OFFERED 9" in x)
+    assert f"{WANLONG623} (the source itself, by its former identity)" in line
+    assert WANLONG519_56 in line and line.count("the source itself") == 1
+
+
 def test_the_script_does_not_read_a_folder_outside_the_payload(cache, run, capsys):
-    """24 such folders were asked again on 2026-12-24. One of the same unit then became the "source" of the unit's own case."""
+    """24 such folders were selected in an offline replay of 2026-12-25. Two of them became the "source" of cases that the unit
+    of today had always held."""
     root = _rejecting(cache, DALONG15_OLD, name_of(DALONG15), DALONG15)
     cache(DALONG23, view_verified_case_ids=["1"])
     before = files(root)

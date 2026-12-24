@@ -2019,6 +2019,7 @@ def offer_rejected_ids(cache_dir: Path, rejected: dict[str, dict[str, str]], pro
     - more than one → no guess, the same rule data/project_aliases.json
       applies to ambiguous pairs. Nothing is written: ``view_rejected`` is in the
       payload, so ``ambiguous_out`` gets {(source, case_id): [the projects that fit]}.
+      The source is one of them when its own former identity fits (09611281, 萬隆623).
 
     offer-pool-payload-only: a folder of no payload project (52 of 733 on
     2026-12-24) never receives an id. As the former identity of a payload project

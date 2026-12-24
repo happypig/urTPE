@@ -628,6 +628,8 @@ node's own circle, so this is a defect. The smoke check compares coordinates onl
 **Form.** An OpenSpec change on `history-graph` and `viewer-graph-layout`: a dashed line to the circle, one column for each section, and a canvas that cuts off nothing. It needs no new data. A new check must show that the line is **visible**.
 
 **Limit.** The text gets smaller in 8 of the 681 projects, by 17% at most. It gets larger in 642.
+*Measured again 2026-12-25, on the change itself:* smaller in 4, by 10% at most, and larger in 653. The canvas now follows the longest label, and the free place that it kept beside the execution dates is gone. The 44 nodes with sections draw
+38 boxes: 6 nodes repeat the values of the node before, and such a node has no box. All 92 cut-off labels were execution dates with a permit number.
 
 ### O13 — a UID for each unit under review
 

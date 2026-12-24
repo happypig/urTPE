@@ -1019,7 +1019,10 @@
     <code>https://happypig.github.io/urTPE</code> from <code>main</code> — a commit touching
     <code>viewer/</code> leaves the live site stale until pushed
     (<code>python scripts/check_deploy.py</code> reports fresh / stale / missing).
-    Render-path regression check: <code>node scripts/viewer_smoke.js</code> (manual, not pytest).</span><span class="zh"><code>write_projects_js</code> 重寫 <code>index.html</code> 與 <code>dashboard.html</code> 的 <code>?v=</code>。
+    Render-path regression check: <code>node scripts/viewer_smoke.js</code> (not in pytest; run it by hand, and the cycle
+    runs it after the tests). It also checks that each change box has a line to its record and that the style sheet gives
+    the line a stroke. Sizes and fit are checked on a frozen fixture (<code>tests/test_change_boxes.py</code>), so new data
+    cannot stop a gazette for a layout question.</span><span class="zh"><code>write_projects_js</code> 重寫 <code>index.html</code> 與 <code>dashboard.html</code> 的 <code>?v=</code>。
     payload 有自己的版本（發布日期 + 日期與計數的 4 位十六進位摘要）；程式檔與樣式檔共用一個版本
     （發布日期 + 檔案內容的 8 位十六進位摘要），所以程式檔一改，版本就改。相同輸入得到相同版本。
     修改程式檔或樣式檔的 commit 必須同時帶上新版本：先執行 <code>python -m urtpe.viewer</code>。
@@ -1027,7 +1030,9 @@
     <code>https://happypig.github.io/urTPE</code> — 觸及
     <code>viewer/</code> 的 commit 在推送前會讓線上站停留在舊版
     （<code>python scripts/check_deploy.py</code> 分別回報 fresh / stale / missing）。
-    渲染路徑的迴歸檢查：<code>node scripts/viewer_smoke.js</code>（手動，不進 pytest）。</span>
+    渲染路徑的迴歸檢查：<code>node scripts/viewer_smoke.js</code>（不進 pytest；可手動執行，週期也會在測試之後執行）。
+    它也檢查每個異動摘要框都有連到其紀錄的線，且樣式檔給了這條線筆劃。尺寸與是否放得下則以固定的測試資料檢查
+    （<code>tests/test_change_boxes.py</code>），因此新資料不會因為版面問題而擋下公報。</span>
   </div>
 </section>
 

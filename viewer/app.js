@@ -442,6 +442,28 @@ function buildConstructionChain(p) {
   return out;
 }
 
+// The width of a label before it is drawn: 1 em for a full-width character, 0.6 em for any other.
+function labelWidth(text, size) {
+  return [...String(text || "")].reduce((w, ch) => w + (ch.charCodeAt(0) > 255 ? size : 0.6 * size), 0);
+}
+
+// The sections of one node, side by side: one column for each section, the labels once at the left.
+function calloutGrid(sections) {
+  const labels = [...new Set(sections.flatMap(s => s.rows.map(r => r.label)))];
+  const columns = sections.map(s => ({ head: `[${s.section || "本區"}]`, cells: labels.map(l => s.rows.find(r => r.label === l)) }));
+  const widest = texts => Math.max(0, ...texts.map(t => labelWidth(t, 10)));
+  // 14: the padding and the border of the box; 10: the gap between two columns
+  const width = 14 + widest(labels) + columns.reduce((w, k) => w + 10 + widest([k.head, ...k.cells.map(r => r ? r.value : "—")]), 0);
+  return { labels, columns, width };
+}
+function calloutGridHtml(sections) {
+  const { labels, columns } = calloutGrid(sections);
+  const head = `<span></span>` + columns.map(k => `<span class="impl-callout-section">${escapeHtml(k.head)}</span>`).join("");
+  const cell = r => r ? `<b class="${r.changed ? "callout-diff" : ""}" title="${escapeHtml(r.value)}">${escapeHtml(r.value)}</b>` : "<b>—</b>";
+  const rows = labels.map((l, i) => `<span>${escapeHtml(l)}</span>` + columns.map(k => cell(k.cells[i])).join("")).join("");
+  return `<div class="impl-callout-grid" style="grid-template-columns:repeat(${columns.length + 1},max-content)">${head}${rows}</div>`;
+}
+
 // Implementation summary rows for a record's callout (only populated fields).
 // 4th row: non-empty 土地使用分區 values abbreviated and "/"-joined.
 function buildImplCallout(impl) {
@@ -1229,16 +1251,28 @@ function init() {
       firstCarrier = false;
     });
 
-    // §5.3.3 center the graph content horizontally. contentW is the graph's
-    // own width; svgW keeps a minimum W so narrow graphs are not scaled up.
-    // xOffset = (svgW - contentW) / 2 centers all content in the canvas.
-    const contentW =
-      PAD * 2 + colKeys.length * COL_W + (hasEvents ? COL_W + 250 : 0);
-    const svgMinW = Math.max(W, contentW);
+    // The texts of the graph. The width of the canvas and the drawing read them from here, so a label
+    // can never be longer than the canvas knows.
+    const nodeText = (n) => {
+      const secTok = areaTokenFromName(n.case_name);
+      return {
+        title: n.virtual
+          ? `${n.undated ? "(未核定) " : ""}${n.stage}${scheduleBadgeText(n.schedule)}`
+          : `${n.recno} · ${n.date}${perTrackStageText(n)}${scheduleBadgeText(caseScheduleOf(p, ((n.links || {}).taipei || [])[0]))}`,
+        sub: `${n.track}${n.area ? `（${n.area}區段）` : secTok ? `（${secTok}）` : ""}`,
+      };
+    };
+    const permit = (p.links || {}).permit || null;
+    const eventText = (e) => `${e.label}：${fmtDateReverse(e.date)}` +
+      (e.label === "使照核發日期" && permit && permit.permit_no
+        ? `　執照${permit.permit_no}${permit.date ? `（${fmtDateReverse(permit.date)}）` : ""}` : "");
 
-    // canvas width: at least W, and large enough for ghost column / callouts.
-    let svgW = svgMinW;
-    if (hasEvents) svgW = Math.max(svgW, eventColX + 250);
+    // reach: where the longest label ends. The label of an execution date can name a permit, and the
+    // canvas cut that off in 92 projects (connect-change-boxes).
+    const reach = Math.max(0,
+      ...[...nodes, ...virtualNodes].filter(n => posRaw[n.recno]).map(n => posRaw[n.recno].x + 14 +
+        Math.max(labelWidth(nodeText(n).title, 10), labelWidth(nodeText(n).sub, 9), nodeBadgeRowWidth(n, p))),
+      ...events.map(e => eventColX + 11 + Math.max(labelWidth(eventText(e), 11), labelWidth(e.prov, 9))));
     let svgH = PAD * 2 + contentH;
     callouts.forEach(c => {
       svgH = Math.max(svgH, posRaw[c.n.recno].y + 84);
@@ -1277,18 +1311,16 @@ function init() {
     // 2026-11-13 (675-payload): 1,426 callouts, 739 wrapped under the old
     // cap, the widest value ~302 px.
     const implBoxW = (c) => {
-      const sections = c.sections || [{ rows: c.rows }];
+      if (c.sections.length > 1) return Math.max(CALLOUT_MIN_W, calloutGrid(c.sections).width);
+      const sections = c.sections;
       const w = Math.max(...sections.flatMap(sec =>
         sec.rows.map(r => 8 + cjkUnits(r.label) * 10 + 6 + cjkUnits(r.value) * 10)));
       return Math.max(CALLOUT_MIN_W, w + CALLOUT_PAD);
     };
-    // one line per row, plus a section header per extra section.
-    const implBoxH = (c) => {
-      const sections = c.sections || [{ rows: c.rows }];
-      const rows = sections.reduce((a, s) => a + s.rows.length, 0);
-      const headers = c.sections && c.sections.length > 1 ? c.sections.length * 16 : 0;
-      return rows * 14 + 6 + headers;
-    };
+    // one line per row, plus the line of the headers when the sections stand side by side.
+    const implBoxH = (c) => c.sections.length > 1
+      ? (calloutGrid(c.sections).labels.length + 1) * 14 + 6
+      : c.sections[0].rows.length * 14 + 6;
 
     callouts.forEach(c => {
       c.boxW = implBoxW(c);
@@ -1298,17 +1330,10 @@ function init() {
     // gutter width = widest callout box (0 when no callouts)
     const gutterW = callouts.length ? Math.max(...callouts.map(c => c.boxW)) : 0;
 
-    // canvas width: at least W, plus gutter if present, plus ghost column / callouts.
-    // contentW already includes gutterW so tracks start right of the gutter.
-    svgW = svgMinW + gutterW;
-    if (hasEvents) svgW = Math.max(svgW, eventColX + 250);
-
-    callouts.forEach(c => {
-      svgH = Math.max(svgH, posRaw[c.n.recno].y + 84);
-    });
-
-    // apply horizontal centering once svgW is final
-    const xOffset = (svgW - contentW) / 2;
+    // The gutter takes the free space of the minimum width first, and the canvas grows only when the
+    // gutter, the graph and its longest label do not fit in it. Together they stand in the middle.
+    const svgW = Math.max(W, gutterW + reach + 12);
+    const xOffset = Math.max(0, (svgW - gutterW - reach - PAD) / 2);
     const gutterX = xOffset + PAD; // gutter starts after left padding
     const pos = {};
     const evPos = {};
@@ -1329,7 +1354,11 @@ function init() {
       c.rect = { x, y, w: c.boxW, h };
       lastBoxBottom = y + h;
       svgH = Math.max(svgH, y + h + CALLOUT_PAD);
-      svgW = Math.max(svgW, gutterX + c.boxW + CALLOUT_PAD);
+      // The line: along the box to the edge of the gutter, a slope, then along the row of its record to
+      // the circle. Boxes and records have one order, a row holds one record, and no label stands
+      // between the gutter and the first track: so it crosses nothing.
+      const y0 = Math.min(Math.max(np.y, y + 6), y + h - 6), edge = gutterX + gutterW;
+      c.line = [[x + c.boxW, y0], [edge, y0], [edge + 28, np.y], [np.x - 10, np.y]];
     });
 
     // layoutRects: every placed rectangle for the viewer smoke overlap guard.
@@ -1338,14 +1367,8 @@ function init() {
       const r = c.rect;
       return { id: `callout:${c.n.recno}`, x: r.x, y: r.y, w: r.w, h: r.h };
     };
-    const leaderSeg = (c) => {
-      const r = c.rect, np = pos[c.n.recno];
-      const x1 = r.x + r.w; // right edge of gutter box
-      const y1 = c.leadY != null ? c.leadY : r.y + c.boxH / 2;
-      const x2 = np.x - 7;
-      const y2 = y1;
-      return { id: `leader:${c.n.recno}`, x1, y1, x2, y2, owns: `callout:${c.n.recno}` };
-    };
+    const leaderSegs = (c) => c.line.slice(1).map(([x2, y2], i) => (
+      { id: `leader:${c.n.recno}:${i}`, x1: c.line[i][0], y1: c.line[i][1], x2, y2, owns: `callout:${c.n.recno}` }));
     const nodeLabelRect = (n) => {
       const r = labelRectOf(n);
       return { id: `node:${n.recno}`, x: r.x, y: r.y, w: r.w, h: r.h };
@@ -1444,14 +1467,7 @@ function init() {
     [...nodes, ...virtualNodes].forEach(n => {
       const p2 = pos[n.recno];
       if (!p2) return;
-      const secTok = areaTokenFromName(n.case_name);
-      const areaTxt = n.area ? `（${escapeHtml(n.area)}區段）` : (secTok ? `（${escapeHtml(secTok)}）` : "");
-      const label = n.virtual
-        ? `${n.undated ? "(未核定) " : ""}${n.stage}`
-        : `${n.recno} · ${n.date}${perTrackStageText(n)}`;
-      const schedTxt = n.virtual
-        ? scheduleBadgeText(n.schedule)
-        : scheduleBadgeText(caseScheduleOf(p, ((n.links || {}).taipei || [])[0]));
+      const { title, sub } = nodeText(n);
       const badges = getNodeMilestoneBadges(n, p);
       const ghost = n.track === "事業概要" ? " ghost" : "";
       const virtualCls = n.virtual ? " virtual" : "";
@@ -1461,8 +1477,8 @@ function init() {
       s += `<g class="node${ghost}${virtualCls} ${n.is_current ? "current" : ""}" transform="translate(${p2.x},${p2.y})">
         ${n.virtual ? `<title>孤兒案例（orphan-case-anchoring）· 案${escapeHtml(n.case_id)}</title>` : ""}
         <circle r="9"></circle>
-        <text class="title" x="14" y="3">${escapeHtml(label)}${escapeHtml(schedTxt)}</text>
-        <text class="sub" x="14" y="15">${escapeHtml(n.track)}${areaTxt}</text>
+        <text class="title" x="14" y="3">${escapeHtml(title)}</text>
+        <text class="sub" x="14" y="15">${escapeHtml(sub)}</text>
         ${badges ? `<foreignObject x="14" y="-27" width="${nodeBadgeRowWidth(n, p)}" height="15" style="overflow:visible"><div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;gap:2px;white-space:nowrap;">${badges}</div></foreignObject>` : ""}
       </g>`;
     });
@@ -1471,7 +1487,6 @@ function init() {
     // building-permit-adapter (S15): the 使照 slot's callout names the
     // building authority's permit when the project carries one.
     if (hasEvents) {
-      const permit = (p.links || {}).permit || null;
       const viewUrl = (p.links || {}).twur || "";
       events.forEach(e => {
         const b = evPos[e.label];
@@ -1479,9 +1494,6 @@ function init() {
         const href = (!e.national && !e.anchored && e.case)
           ? `https://gis.uro.taipei/r_progress_detail.aspx?case_id=${e.case}`
           : "";
-        const isUlic = e.label === "使照核發日期";
-        const permitTxt = (isUlic && permit && permit.permit_no)
-          ? `　執照${permit.permit_no}${permit.date ? `（${fmtDateReverse(permit.date)}）` : ""}` : "";
         // E5+E6 (inspection-batchE, user decisions 2026-11-12): the 國 badge
         // fires on a national hit alone (natCorroborated no longer badges —
         // corroboration is not a second witness) and opens the project's
@@ -1491,7 +1503,7 @@ function init() {
           ? `<foreignObject x="-5" y="-24" width="18" height="14"><div xmlns="http://www.w3.org/1999/xhtml"><a class="node-milestone-badge national badge-link" href="${escapeHtml(viewUrl)}" target="_blank" rel="noopener" title="${vmView ? "view/" + vmView[1] : "國土署入口網"}">國</a></div></foreignObject>`
           : "";
         const inner = `<circle r="6"></circle>
-          <text class="event-label ${colorCls}" x="11" y="3">${escapeHtml(e.label)}：${escapeHtml(fmtDateReverse(e.date))}${escapeHtml(permitTxt)}</text>
+          <text class="event-label ${colorCls}" x="11" y="3">${escapeHtml(eventText(e))}</text>
           ${e.prov ? `<text class="chain-prov" x="11" y="14">${escapeHtml(e.prov)}</text>` : ""}
           ${nationalBadge}`;
         s += `<g class="event-node" transform="translate(${b.x},${b.y})">` +
@@ -1501,59 +1513,18 @@ function init() {
     }
 
     // Per-record implementation callouts: render the pre-placed rects in the gutter.
-    // E7: a joined node's callout carries one section group per case, headed
-    // with the area suffix; sizing uses the widest section.
+    // E7: a joined node's box has one column for each case, headed with the label of its badge.
     callouts.forEach(c => {
       const r = c.rect;
-      const np = pos[c.n.recno];
-      const rowsHtml = c.sections.map(sec =>
-        (c.sections.length > 1
-          ? `<div class="impl-callout-section">[${escapeHtml(sec.section || "本區")}]</div>`
-          : "") +
-        sec.rows.map(row =>
+      const rowsHtml = c.sections.length > 1 ? calloutGridHtml(c.sections) : c.sections[0].rows.map(row =>
         `<div class="impl-callout-row"><span>${escapeHtml(row.label)}</span><b class="${row.changed ? "callout-diff" : ""}" title="${escapeHtml(row.value)}">${escapeHtml(row.value)}</b></div>`
-      ).join("")).join("");
-      // Route the leader horizontally at a y that clears every neighbour node's
-      // label band across the gutter span; otherwise center on the box.
-      const leadX1 = r.x + r.w, leadX2 = np.x - 7;
-      const leaderOverlap = (cy) => {
-        for (const nn of nodes) {
-          if (nn.recno === c.n.recno) continue;
-          const lr = labelRectOf(nn);
-          if (!lr) continue;
-          const lo = lr.y, hi = lr.y + lr.h;
-          // closed interval: the smoke guard's segRectHit treats a leader ON a
-          // band's edge as a crossing, so the dodge must too (懷生931: a
-          // dodged leader landed exactly on node 1093's band top and the
-          // guard failed the render)
-          if (cy >= lo && cy <= hi && leadX1 < lr.x + lr.w && leadX2 > lr.x) {
-            return true;
-          }
-        }
-        return false;
-      };
-      // try the box center, then scan ys across the box height (every 2 px);
-      // fall back to placing the leader at the node's row so it enters the node
-      // circle perpendicularly rather than crossing a label band horizontally.
-      let leadY = r.y + c.boxH / 2;
-      if (leaderOverlap(leadY)) {
-        let found = false;
-        for (let cy = r.y + 4; cy <= r.y + c.boxH - 4 && !found; cy += 2) {
-          if (!leaderOverlap(cy)) { leadY = cy; found = true; }
-        }
-        if (!found) leadY = np.y + 9;
-      }
-      c.leadY = leadY;
-      s += `<line class="callout-leader" x1="${leadX1}" y1="${leadY}" x2="${leadX2}" y2="${leadY}"></line>`;
+      ).join("");
+      s += `<path class="callout-leader" d="M${c.line.map(q => q.join(",")).join("L")}"></path>`;
       s += `<foreignObject x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"><div xmlns="http://www.w3.org/1999/xhtml" class="impl-callout">${rowsHtml}</div></foreignObject>`;
     });
     // layoutRects: every placed rectangle for the viewer smoke overlap guard.
-    // Exported AFTER the callout loop so leaderSeg reads the final c.leadY —
-    // fix-callout-wrap-height D2: built before the loop, the exported leader
-    // carried the box center (the pre-dodge fallback) while the drawn leader
-    // sat at its dodged y, so the guard policed a line nobody renders
-    // (崇仰68: the drawn leader cleared every band; the exported one crossed
-    // node 1092's and failed the degrade fixture).
+    // The leaders are the parts of c.line, the same points that are drawn: a guard over other
+    // points once policed a line that nobody rendered (fix-callout-wrap-height D2, 崇仰68).
     window.__LAYOUT_RECTS = {
       gutterX: xOffset + PAD,
       gutterW,
@@ -1561,7 +1532,7 @@ function init() {
       nodes: nodes.map(nodeLabelRect),
       events: events.map(eventRect),
       orphans: virtualNodes.filter(v => pos[v.recno]).map(orphanRect).filter(Boolean),
-      leaders: callouts.map(leaderSeg),
+      leaders: callouts.flatMap(leaderSegs),
       orphanEdges: orphanDots.map(orphanEdge).filter(Boolean),
     };
     s += "</svg></div></div>";

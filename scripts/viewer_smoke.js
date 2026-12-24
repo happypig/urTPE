@@ -316,6 +316,7 @@ check("the deep link read path is registered",
   let orphanProjects = 0;
   let guardFailures = 0;
   let missingOrphanEdges = 0;
+  let boxes = 0, boxesWithoutLine = 0;
   for (const pp of doc.projects) {
     const implNodes = (pp.nodes || []).filter((n) => n.implementation);
     const orphans = (pp.links || {}).orphan_nodes || [];
@@ -323,6 +324,10 @@ check("the deep link read path is registered",
     if (implNodes.length) calloutProjects++;
     if (orphans.length) orphanProjects++;
     renderDetailApp(pp);
+    const drawnHtml = String(detailEl.innerHTML || "");
+    const drawnBoxes = (drawnHtml.match(/class="impl-callout"/g) || []).length;
+    boxes += drawnBoxes;
+    boxesWithoutLine += Math.max(0, drawnBoxes - (drawnHtml.match(/class="callout-leader"/g) || []).length);
     const L = context.window.__LAYOUT_RECTS || {
       callouts: [], nodes: [], events: [], orphans: [], leaders: [], orphanEdges: [],
     };
@@ -417,6 +422,17 @@ check("the deep link read path is registered",
   check("overlap guard: no leader crosses box/label", guardFailures === 0, "see above");
   check("overlap guard: every named orphan has a dotted edge orphan line", missingOrphanEdges === 0,
     `${missingOrphanEdges} missing orphan edges`);
+
+  // ── the line of a change box can be seen (connect-change-boxes, 2026-12-25) ──
+  // The lines were drawn for months and no style sheet gave them a stroke. This is a fault of the
+  // code, so it may stop a gazette. Sizes and fit depend on the data and are checked on a frozen
+  // fixture instead (tests/test_change_boxes.py).
+  const css = fs.readFileSync(path.join(ROOT, "viewer", "app.css"), "utf8");
+  const lineRule = (css.match(/\.callout-leader\s*\{([^}]*)\}/) || [])[1] || "";
+  const lineVisible = /stroke:\s*(?!none)[^;\s]+/.test(lineRule);
+  check("change boxes: every box has a line, and the line has a stroke",
+    boxes === 0 || (boxesWithoutLine === 0 && lineVisible),
+    `${boxes} boxes, ${boxesWithoutLine} without a line${lineVisible ? "" : ", no stroke for .callout-leader in app.css"}`);
 
   // ── the badge row is not clipped (2026-11-15, 華中247) ──────────────────────
   // The row sits in an SVG <foreignObject>, which CLIPS what overflows its

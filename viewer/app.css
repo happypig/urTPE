@@ -344,6 +344,8 @@ table.recs tr.current td { background: #fef2f2; }
 .impl-callout-row b.callout-diff { color: #dc2626; }
 .badge-link { cursor: pointer; }
 .callout-tail { fill: #e2c93b; }
+/* from a box to the circle of its record; without this rule no line is visible (connect-change-boxes) */
+.callout-leader { fill: none; stroke: #b8960c; stroke-width: 1.2; stroke-dasharray: 4 3; }
 
 /* 相關連結 debug toggle (default off) */
 .links-debug { margin-top: 10px; }
@@ -385,6 +387,13 @@ table.recs tr.current td { background: #fef2f2; }
    2). flex-shrink 0 keeps the rendered wrap identical to the model's. */
 .impl-callout-row span { color: #57534e; flex-shrink: 0; }
 .impl-callout-row b { font-weight: 600; margin-inline-start: auto; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* the sections of one record side by side: the labels once, one column for each section */
+.impl-callout-grid { display: grid; column-gap: 10px; line-height: 14px; white-space: nowrap; }
+.impl-callout-grid span { color: #57534e; }
+.impl-callout-grid .impl-callout-section { line-height: 14px; color: #64748b; }
+.impl-callout-grid b { font-weight: 600; }
+.impl-callout-grid b.callout-diff { color: #dc2626; }
 
 /* 案名 suffix in the 相關連結 section */
 .link-case-name { color: #52525b; font-size: 12px; }

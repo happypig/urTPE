@@ -823,7 +823,12 @@ against the served bytes.
 
 Render-path regression check (manual, not in pytest):
 `node scripts/viewer_smoke.js` runs the real `init() → renderList() →
-renderDetail()` path against the payload in a stub DOM.
+renderDetail()` path against the payload in a stub DOM. The cycle runs it too, after
+the tests, and a failure stops the publication (§11). So it holds only what a fault of
+the code can break. Since 2026-12-25 it also checks that each change box has a line to
+its record and that `viewer/app.css` gives this line a stroke: for months the line was
+drawn and nobody could see it. Whether a label or a box fits depends on the data. That
+is checked on a frozen fixture, in `tests/test_change_boxes.py`.
 
 ---
 

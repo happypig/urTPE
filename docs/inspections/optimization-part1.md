@@ -1,4 +1,4 @@
-# Optimization board — Part I: the deterministic update cycle (U1–U14, A1–A16)
+# Optimization board — Part I: the deterministic update cycle (U1–U14, A1–A17)
 
 > Part of the optimization board. The order table, the decisions table, Part II and
 > Part IV are in `optimization.md`. Item ids (U, A, M, D, O, N) are unchanged.
@@ -637,7 +637,7 @@ stop the next gazette with `dirty_tree`. So the job must rebuild, check and publ
 **Alternatives rejected.** (a) A scheduled whole-corpus run: thousands of requests in one night, and one stall loses the round. (b) A branch of the cycle: U-D4 keeps the city cadence apart from the PDF ingestion. (c) A trigger on the 168 hash: it is no
 change detector for cases (U7).
 
-### Automation items A1–A16
+### Automation items A1–A17
 
 The Status and Notes cells of the two tables below are dated history. The state of each item is
 in the status register of `optimization.md` (added 2026-12-14).
@@ -662,6 +662,7 @@ in the status register of `optimization.md` (added 2026-12-14).
 | A14 | U14 — the last-asked record, the repair of `refresh_whole_corpus.py`, and the second reading of held permits | **P2** | **OpenSpec change** | A13 | step 8b |
 | A15 | U14 — one full city refresh by a person | **P2** | measurement, then data entry | A14 | step 8c; it is the measurement that A6 waits for |
 | A16 | U14 — the sweep reads linked national pages again | **P3** | **OpenSpec change** | A13, A14, A6 | step 8d; it needs the publication mode of A6 |
+| A17 | `docs/etl_process.html` describes every scheduled job, as `docs/pipeline/etl_process.md` does | **P3** | **fix only** | — | step 8e; the ETL document rule in `optimization.md` keeps the two level after it |
 
 A1–A3 can land independently without opening a periodic ingest change. They do not authorize
 A4. A4 without A5 can generate and verify but cannot publish. A5 decides who may commit and

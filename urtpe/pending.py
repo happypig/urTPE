@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from urtpe import identity, links
 from urtpe.applications import Application
@@ -189,3 +189,93 @@ def possible_same(units) -> list[tuple[PendingUnit, PendingUnit]]:
                 a.under_review and a.case_id > last and _applicant_key(a.rows[-1].implementer) in who
                 for a in late.members)]
     return out
+
+
+# ── the applications of a draft for the identity ledger ─────────────────────
+
+@dataclass(frozen=True)
+class ApplicationReview:
+    """An application that a person must decide for a unit, with the evidence that the rule does not use."""
+
+    project_id: str
+    case_id: str
+    case_name: str
+    status: str
+    reason: str
+    known_as: tuple[str, ...]
+    applicant: str
+    implementer: str
+    applicant_agrees: str
+
+
+@dataclass
+class ApplicationDraft:
+    entries: list[identity.Entry] = field(default_factory=list)
+    review: list[ApplicationReview] = field(default_factory=list)
+
+
+def _single_uids(projects, state: identity.State, made: identity.Draft | None = None) -> dict[str, str]:
+    """project -> its uid in the ledger, or the one that this draft makes. A uid on two projects is none."""
+    report = identity.compare(projects, state)
+    uids = {**report.settled, **{pid: uid for pid, (uid, _) in report.partial.items()}}
+    new = {m: e.project_uid for e in (made.entries if made else ()) if e.new_unit for m in e.members}
+    for p in projects:
+        if found := {new[k] for n in p["nodes"] if (k := identity.approval(n)) in new}:
+            uids.setdefault(p["project_id"], min(found))
+    return {pid: uid for pid, uid in uids.items() if uid not in report.spread}
+
+
+def _why_a_person(place: Placement) -> str:
+    """The ledger is stricter than the dataset: an entry is durable, and the dataset is built again."""
+    if place.action != "unit":
+        return place.reason
+    if place.reason != "land_core":
+        return "it fits the unit by one of its parcels only"
+    if place.known_as:
+        return "the unit holds this exact name under " + "、".join(place.known_as)
+    return ""
+
+
+def draft_applications(apps, projects, state: identity.State, made: identity.Draft, only=None,
+                       gazette_date: str = "") -> ApplicationDraft:
+    """One entry per unit for the applications that the land core places in it. Append it after the entries of `made`,
+    which can make the unit. An application with a uid is passed over, and a pending one belongs to no unit."""
+    out, places, uids = ApplicationDraft(), Places(projects), _single_uids(projects, state, made)
+    sure = defaultdict(list)
+    for a in sorted((a for a in apps if not a.meeting_label), key=lambda a: (a.case_id, a.member[2])):
+        if state.uid_of(a.member):
+            continue
+        place = places.place(a)
+        for pid in place.fits:
+            if only is not None and pid not in only:
+                continue
+            why = _why_a_person(place) or ("" if pid in uids else "the unit has no single uid")
+            if not why:
+                sure[pid].append(a.member)
+                continue
+            who, builder = a.rows[-1].implementer, places.implementer(pid)
+            known = place.known_as
+            out.review.append(ApplicationReview(pid, a.case_id, a.case_name, a.status, why, known, who, builder,
+                                                compare_applicants(who, builder)))
+    out.entries = [identity.Entry("assign", uids[pid], tuple(members), evidence="land_core", gazette_date=gazette_date,
+                                  why="the land core of the case name fits this project and no other")
+                   for pid, members in sure.items()]
+    return out
+
+
+def draft_application_by_hand(apps, projects, state: identity.State, project_id: str, case_id: str,
+                              gazette_date: str = "") -> identity.Entry:
+    """One application that a person decided for a unit. The reason is empty, and an append refuses it so."""
+    if project_id not in {p["project_id"] for p in projects}:
+        raise identity.IdentityError(f"no project {project_id}")
+    uid = _single_uids(projects, state).get(project_id)
+    if not uid:
+        raise identity.IdentityError(f"{project_id} has no uid of its own: append its approvals first")
+    places = Places(projects)
+    found = [a for a in apps if a.case_id == case_id and not a.meeting_label and project_id in places.place(a).fits]
+    if len(found) != 1:
+        raise identity.IdentityError(f"no application {case_id} fits {project_id}" if not found
+                                     else f"{case_id} names {len(found)} cases that fit {project_id}")
+    if known := state.uid_of(found[0].member):
+        raise identity.IdentityError(f"{case_id} has the uid {known}")
+    return identity.Entry("assign", uid, (found[0].member,), evidence="manual", gazette_date=gazette_date)

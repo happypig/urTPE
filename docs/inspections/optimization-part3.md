@@ -311,6 +311,10 @@ yet.*
 **Recommendation: prove gen-2 on these nine units first.** Add units only by user decision
 after each match is checked.
 
+**Built 2026-12-24** as the OpenSpec change `draft-named-units` (state: see the status register). The draft, the evidence for the five and
+the append commands are in [`identity-draft-2026-12-24/`](identity-draft-2026-12-24/README.md). The rule decided 18 approvals and 33 applications.
+Exactly the five above are for a person. The proof ran on a temporary ledger; the live one waits for the user.
+
 ### O8 — what the gen-2 Viewer shows
 
 **The question.** What does a reader see once one unit holds both pending applications and

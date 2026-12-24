@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 2595 collected, ~4-7min, fully offline
+python -m pytest                      # 2615 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -19,8 +19,8 @@ python scripts/sync_domain_model.py --check
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2595 collected**;
-  the full run reports **2592 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2615 collected**;
+  the full run reports **2612 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -231,7 +231,9 @@ Violating any of these corrupts output silently rather than raising.
   changed text between two gazettes, and no land core did. `status` and `draft` are read-only; only a person runs
   `append`, and no scheduled task calls the script. A line that cannot be read stops the reader (a skipped one would
   make a known unit look new). Two uids in one project, or one uid on two, is reported and never resolved. **The live
-  file does not exist until a person makes the first append** (board item O7).
+  file does not exist until a person makes the first append** (board item O7). `draft --only <project_id>` (repeatable) limits a
+  draft to named units, and `--reading <file>` adds their applications in entries of their own (`draft-named-units`). The files
+  that wait for the first append are in `docs/inspections/identity-draft-2026-12-24/`: append those, because a new draft makes other uids.
 - `urtpe/applications.py` — one application of the district pages (`application-identity`, board item O2). **Never
   group by `case_id`**: four printed ids name two cases each. Never group by name either: 316 names stand under two or
   more ids. `application_id` comes from both, a conflict is flagged on both sides and never repaired (O-D3), and the

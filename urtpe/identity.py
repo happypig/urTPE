@@ -349,8 +349,11 @@ def _changed_key(keys: list[Member], lost: list[tuple[Member, str]]) -> str:
     return ""
 
 
-def draft(projects: list[dict], state: State, gazette_date: str = "") -> Draft:
-    """The entries that the evidence rule decides, and every other approval without a uid."""
+def draft(projects: list[dict], state: State, gazette_date: str = "", only=None) -> Draft:
+    """The entries that the evidence rule decides, and every other approval without a uid. `only` names the
+    projects to draft; each is still compared with every project."""
+    if unknown := set(only or ()) - {p["project_id"] for p in projects}:
+        raise IdentityError("no project " + "、".join(sorted(unknown)))
     out, report = Draft(), compare(projects, state)
     units = {p["project_id"]: unit_of(p) for p in projects}
     holders = defaultdict(set)
@@ -360,7 +363,7 @@ def draft(projects: list[dict], state: State, gazette_date: str = "") -> Draft:
     for p in projects:
         pid = p["project_id"]
         uid = report.partial[pid][0] if pid in report.partial else ""
-        if not (uid or pid in report.without):
+        if not (uid or pid in report.without) or (only is not None and pid not in only):
             continue
         bare = [n for n in p["nodes"] if not state.uid_of(approval(n))]
         everywhere = ""

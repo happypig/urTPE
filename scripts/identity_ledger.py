@@ -3,11 +3,14 @@
     python scripts/identity_ledger.py status
     python scripts/identity_ledger.py draft --out draft.jsonl
     python scripts/identity_ledger.py draft --project <project_id> --out one.jsonl
+    python scripts/identity_ledger.py draft --only <project_id> --reading pending/readings/<time>.json --out some.jsonl
+    python scripts/identity_ledger.py draft --project <project_id> --reading <file> --application <case_id> --out one.jsonl
     python scripts/identity_ledger.py append draft.jsonl --by "<name>"
 
 `status` and `draft` are read-only. Only `append` writes, and only a person runs it: no scheduled
 task calls this script. A draft for one project holds the approvals that the evidence rule leaves
-to a person; write its `why` before the append. Exit 0 is done, 1 is a refusal (nothing written).
+to a person; write its `why` before the append. `--only` (repeatable) limits the draft to named projects, and
+`--reading` adds the applications of the district pages (`pending_applications.py read`). Exit 0 is done, 1 is a refusal (nothing written).
 """
 from __future__ import annotations
 
@@ -19,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from urtpe import identity  # noqa: E402
+from urtpe import applications, identity, pending, pending_dataset  # noqa: E402
 from urtpe.identity_store import IdentityLedger, dump_entries, load_entries  # noqa: E402
 
 
@@ -42,23 +45,48 @@ def print_status(projects, ledger) -> None:
         print(f"  - {' @ '.join(member[1:])}: {uid}")
 
 
+def _check_options(args) -> None:
+    if args.project and args.only:
+        raise identity.IdentityError("--project drafts one project by hand; it does not go with --only")
+    if args.application and not (args.project and args.reading):
+        raise identity.IdentityError("--application needs --project and --reading")
+    if args.project and args.reading and not args.application:
+        raise identity.IdentityError("--project with --reading needs --application")
+
+
 def make_draft(args, doc, ledger) -> None:
+    _check_options(args)
     if args.out and args.out.resolve() == ledger.path.resolve():
         raise identity.IdentityError("a draft cannot be written to the ledger itself")
     state, day = ledger.state(), doc.get("published_date") or ""
-    if args.project:
-        entries, review = [identity.draft_by_hand(doc["projects"], state, args.project, day)], []
+    projects, apps, more = doc["projects"], [], pending.ApplicationDraft()
+    if args.reading:
+        reading = json.loads(args.reading.read_text(encoding="utf-8"))
+        apps = applications.applications(pending_dataset.rows_of(reading, projects), projects)
+    if args.application:
+        entries, review = [pending.draft_application_by_hand(apps, projects, state, args.project, args.application, day)], []
+    elif args.project:
+        entries, review = [identity.draft_by_hand(projects, state, args.project, day)], []
     else:
-        made = identity.draft(doc["projects"], state, day)
-        entries, review = made.entries, made.review
+        made = identity.draft(projects, state, day, only=args.only)
+        more = pending.draft_applications(apps, projects, state, made, only=args.only, gazette_date=day)
+        entries, review = [*made.entries, *more.entries], made.review
     if args.out:
         args.out.write_text(dump_entries(entries), encoding="utf-8", newline="\n")
     else:
         sys.stdout.write(dump_entries(entries))
-    print(f"drafted {len(entries)} entries with {sum(len(e.members) for e in entries)} approvals; "
-          f"{len(review)} approvals for a person", file=sys.stderr)
+    kinds = [m[0] for e in entries for m in e.members]
+    print(f"drafted {len(entries)} entries with {kinds.count('approval')} approvals"
+          + (f" and {kinds.count('application')} applications" if args.reading else "")
+          + f"; {len(review)} approvals" + (f" and {len(more.review)} applications" if args.reading else "")
+          + " for a person", file=sys.stderr)
     for r in review:
         print(f"  - {r.project_id} 編號 {r.recno}: {r.reason} ({r.case_name})", file=sys.stderr)
+    for r in more.review:
+        print(f"  - {r.project_id} application {r.case_id}: {r.reason}\n      {r.case_name} | {r.status}\n"
+              f"      applicant {r.applicant or '(blank)'}; latest approval {r.implementer or '(blank)'}: "
+              f"{r.applicant_agrees}" + (f"; also printed as {'、'.join(r.known_as)}" if r.known_as else ""),
+              file=sys.stderr)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -72,6 +100,9 @@ def main(argv: list[str] | None = None) -> int:
     d = sub.add_parser("draft", help="propose entries; writes nothing to the ledger")
     d.add_argument("--out", type=Path)
     d.add_argument("--project", help="the approvals of one project that a person decided")
+    d.add_argument("--only", action="append", metavar="PROJECT_ID", help="draft this project only; repeat for more")
+    d.add_argument("--reading", type=Path, help="a reading of the district pages: draft the applications too")
+    d.add_argument("--application", metavar="CASE_ID", help="with --project and --reading: one application that a person decided")
     a = sub.add_parser("append", help="append a checked draft to the ledger")
     a.add_argument("draft", type=Path)
     a.add_argument("--by", default="", help="who decided")
@@ -88,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
             print_status(doc["projects"], ledger)
         else:
             make_draft(args, doc, ledger)
-    except identity.IdentityError as exc:
+    except (identity.IdentityError, pending_dataset.ReadingError) as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 1
     return 0

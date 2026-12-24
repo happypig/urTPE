@@ -78,11 +78,17 @@ def test_a_stopped_run_looks_different_from_a_finished_one_and_a_quiet_one(cs):
     ("ingested", "finished"), ("nothing_new", "quiet"), ("already_done", "quiet"),
     ("refused", "stopped"), ("stopped", "stopped"), ("awaiting_diagnosis", "stopped"),
     ("locked", "waiting"), ("dirty_tree", "waiting"), ("another_cycle", "waiting"),
-    ("publish_failed", "stopped"),
+    ("publish_failed", "stopped"), ("city_unavailable", "waiting"),
 ])
 def test_every_outcome_has_a_style(cs, outcome, klass):
     html = cs.render([_rec(T3, outcome)], NOW_FRESH)
     assert 'class="run %s" data-outcome="%s"' % (klass, outcome) in html
+
+
+def test_a_night_that_waited_for_the_city_says_what_did_not_answer(cs):
+    html = cs.render([_rec(T3, "city_unavailable", exit_code=7, reason="parcel search: URLError")], NOW_FRESH)
+    row = re.search(r'<tr class="run waiting" data-outcome="city_unavailable".*?</tr>', html, re.S).group(0)
+    assert "市府主機沒有回應" in row and "parcel search: URLError" in row
 
 
 def test_a_quiet_day_is_not_shown_as_a_failure(cs):

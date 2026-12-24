@@ -25,7 +25,9 @@ old pages, and if the second child fails that lag stays until a retry (`check_de
 stale and the record names the failed stage). It never passes `--allow-reconcile-block` or `--no-archive`, and stops at
 the first step that exits non-zero. One step is the exception: a failed poll of the 168 list goes into
 the record with its cause (`poll_causes`), and the cycle goes on, because that list decides nothing
-about a gazette (openspec poll-168-not-fatal). A failed publication is its own outcome, `publish_failed`: it
+about a gazette (openspec poll-168-not-fatal). Before the ingest the cycle asks the city host
+`gis.uro.taipei` about a case that it certainly holds, because the refresh after the ingest cannot
+work without that host; no answer is `city_unavailable`, and the gazette waits for the next run. A failed publication is its own outcome, `publish_failed`: it
 never un-finishes the hash and never brings the ingest back, and a failed emission publication
 stops the report publication, because the pages would describe an emission that did not land.
 
@@ -40,12 +42,14 @@ directory, keeps two cycles apart without ever blocking a child.
 
 Exit codes: 0 finished, nothing to do, or already done; 1 a step failed, a hash awaits a
 person's diagnosis, or a publication failed; 2 bad usage; 5 a lock was held or another cycle was running; 6 refused
-because an owned path has uncommitted changes. The record says the rest.
+because an owned path has uncommitted changes; 7 the city host did not answer before the ingest.
+The record says the rest.
 
     python scripts/run_cycle.py [--dry-run] [--resume SHA256] [--archive-root PATH]
 
 `--dry-run` runs only the two polls (with their own `--dry-run`), says what it would do, and
-writes nothing. It exits 1 when the gazette poll failed, not when only the 168 poll did.
+writes nothing. It asks the city host too when an ingest would start. It exits 1 when the gazette
+poll failed, not when only the 168 poll did.
 `--resume` restarts a stopped hash at its failed stage; polls are skipped.
 """
 from __future__ import annotations
@@ -71,6 +75,13 @@ from urtpe.lock import LockHeld, SingleWriterLock  # noqa: E402
 LOG_NAME = "cycle_log.jsonl"
 STATE_NAME = "cycle_state.json"
 PAYLOAD = ROOT / "viewer" / "projects.data.js"
+
+#: What the city host is asked before an ingest: (case, section, first parcel). Three finished cases
+#: of 2002 and 2005 in three districts, each found by its own parcel (measured 2026-12-24). More than
+#: one, because the city gives a case a new number at times and empties the old one.
+KNOWN_CASES = (("08907101", "仁愛段四小段", "54"),
+               ("08909161", "龍泉段一小段", "712"),
+               ("09001120", "榮星段六小段", "53"))
 
 
 @dataclass
@@ -104,6 +115,7 @@ class Deps:
     dataset_date: Callable[[], str]
     data_dir: Path
     archive_dir: Path
+    city_answers: Callable[[], tuple]
     status_page: Callable[[], None] | None = None
 
 
@@ -200,9 +212,26 @@ def _poll_p168(opts: Options, deps: Deps) -> tuple[str, str]:
     except Exception as exc:  # noqa: BLE001 - a poll that cannot start is a failed poll
         word, cause = "failed", cycle.one_line("%s: %s" % (type(exc).__name__, exc))
     if cause:
-        print("poll_p168: %s: %s (the cycle goes on with the last good 168 snapshot)" % (word, cause),
+        print("poll_p168: %s: %s (this does not stop the cycle; the last good 168 snapshot stays)" % (word, cause),
               file=sys.stderr)
     return word, cause
+
+
+def _ask_city(deps: Deps) -> tuple[bool, str]:
+    """(answered, why not), asked before an ingest. Never raises: at that point the hash is known, and
+    the handler for unexpected failures would mark it as stopped."""
+    try:
+        ok, why = deps.city_answers()
+    except Exception as exc:  # noqa: BLE001 - a question that cannot be asked has no answer
+        ok, why = False, "%s: %s" % (type(exc).__name__, exc)
+    return bool(ok), cycle.one_line(why)
+
+
+def _say(text: str) -> None:
+    """Print a line that can hold text of the city. Under the Windows task stdout has the code page of
+    the machine, and `print` raises on a character that it does not hold."""
+    enc = getattr(sys.stdout, "encoding", None) or "utf-8"
+    print(text.encode(enc, "backslashreplace").decode(enc), flush=True)
 
 
 def run(opts: Options, deps: Deps) -> int:
@@ -226,7 +255,7 @@ def _finish(deps: Deps, polls: dict, outcome: str, **kw) -> int:
     """Append the record, refresh the status page (best effort), return the exit code."""
     record = cycle.make_record(_now(deps), polls, outcome, **kw)
     deps.store.append(record)
-    print("cycle: %s%s" % (outcome, (" - " + record["reason"]) if record["reason"] else ""))
+    _say("cycle: %s%s" % (outcome, (" - " + record["reason"]) if record["reason"] else ""))
     if deps.status_page is not None:
         try:
             deps.status_page()
@@ -298,7 +327,8 @@ def _cycle(opts: Options, deps: Deps) -> int:
         run_steps = [n for n in order[order.index(start):] if n not in cycle.PUBLICATION_STEPS]
 
         # Before the first step that writes: the dirty-tree check (only when the cycle starts
-        # fresh at the ingest; past it the dirt is this cycle's own), then the lock probe.
+        # fresh at the ingest; past it the dirt is this cycle's own), then the lock probe, then the
+        # question to the city, last because it is the only one that leaves this machine.
         if start == "ingest":
             dirty = deps.git_dirty(cycle.OWNED_PATHS)
             if cycle.dirty_decision(True, dirty) == "refuse":
@@ -314,6 +344,12 @@ def _cycle(opts: Options, deps: Deps) -> int:
                               last_stage=last_stage, failed_stage=start,
                               exit_code=cycle.EXIT_LOCKED,
                               reason="a writer holds the lock over data/: %s" % exc)
+        if start == "ingest":
+            answered, why = _ask_city(deps)
+            if not answered:
+                return finish("city_unavailable", sha256=sha, gazette_id=gazette_id,
+                              last_stage=last_stage,
+                              reason="the city host did not answer before the ingest: %s" % why)
 
         cycle.mark_in_progress(state, sha, gazette_id, start, _now(deps))
         deps.store.save_state(state)
@@ -409,6 +445,10 @@ def _dry_run(opts: Options, deps: Deps) -> int:
             dirty = deps.git_dirty(cycle.OWNED_PATHS)
             if cycle.dirty_decision(True, dirty) == "refuse":
                 print("dry run: it would be REFUSED: uncommitted changes in " + ", ".join(dirty))
+            else:
+                answered, why = _ask_city(deps)
+                _say("dry run: the city host answers" if answered else
+                     "dry run: it would WAIT for the city host, and the next run would ask again: " + why)
     else:
         print("dry run: %s for %s %s" % (det.kind, det.gazette_id, det.reason))
     return cycle.EXIT_OK if gazette_ok else cycle.EXIT_FAILED
@@ -440,6 +480,35 @@ def _real_git_dirty(paths: tuple) -> list:
     if proc.returncode:
         raise RuntimeError("git status failed: %s" % proc.stderr.strip())
     return [line[3:].strip().strip('"') for line in proc.stdout.splitlines() if line.strip()]
+
+
+def _city_answers() -> tuple[bool, str]:
+    """Does the city host answer what the refresh will ask it: (answered, why not).
+
+    The three questions of the refresh about one known case: the parcel search, the case header and
+    the dates. A failed request or an error page ends the question at once. An EMPTY answer about a
+    case that the city certainly holds is no answer either (the refresh would read it as "the case is
+    gone" and mark it with 無), but it can also mean that the city moved this one case, so the next
+    known case is asked. It never asks for the 168 list, which decides nothing about a gazette."""
+    from urtpe import links                                   # only on a night with a gazette
+    empty = []
+    for cid, section, parcel in KNOWN_CASES:
+        questions = (
+            ("parcel search", lambda: any(e.get("case_id") == cid for e in
+                                          links.search_taipei_cases_for_node(section, parcel, strict=True))),
+            ("case header", lambda: links.fetch_taipei_case_header_api(cid, strict=True).get("CASE_NAME")),
+            ("case dates", lambda: links.fetch_taipei_milestones_api(cid, strict=True)))
+        for what, ask in questions:
+            try:
+                good = ask()
+            except Exception as exc:  # noqa: BLE001 - whatever failed, the host gave no answer
+                return False, cycle.one_line("%s of case %s: %s: %s" % (what, cid, type(exc).__name__, exc))
+            if not good:
+                empty.append("%s of case %s" % (what, cid))
+                break
+        else:
+            return True, ""
+    return False, "empty answers: " + ", ".join(empty)
 
 
 def _dataset_date() -> str:
@@ -490,7 +559,7 @@ def main(argv=None) -> int:
     deps = Deps(runner=_real_runner, git_dirty=_real_git_dirty, store=CycleStore(root),
                 clock=lambda: datetime.now().astimezone(), list_archived=list_archived,
                 verify=verify, dataset_date=_dataset_date, data_dir=ROOT / "data",
-                archive_dir=root, status_page=status_page)
+                archive_dir=root, city_answers=_city_answers, status_page=status_page)
     return run(Options(dry_run=args.dry_run, resume=args.resume, python=sys.executable,
                        archive_root=args.archive_root), deps)
 

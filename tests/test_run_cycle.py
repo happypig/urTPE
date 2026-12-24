@@ -84,6 +84,8 @@ class Harness:
         self.archived = [NEW]
         self.dataset = "2026-11-12"
         self.verify = (True, "")
+        self.city = (True, "")             # what the city host answers, or an exception
+        self.city_calls = 0
         self.store = rc.CycleStore(self.archive)
         self.status_calls = 0
         self.status_error = None
@@ -104,6 +106,12 @@ class Harness:
         self.git_calls.append(tuple(paths))
         return list(self.dirty)
 
+    def city_answers(self):
+        self.city_calls += 1
+        if isinstance(self.city, Exception):
+            raise self.city
+        return self.city
+
     def status_page(self):
         self.status_calls += 1
         if self.status_error:
@@ -117,6 +125,7 @@ class Harness:
             verify=lambda a: self.verify,
             dataset_date=lambda: self.dataset,
             data_dir=self.data, archive_dir=self.archive,
+            city_answers=self.city_answers,
             status_page=self.status_page)
 
     def run(self, **opts):
@@ -602,6 +611,9 @@ def _scenario(h, rc, name):
     if name == "dirty_tree":
         h.dirty = ["viewer/projects.data.js"]
         return h.run()
+    if name == "city_unavailable":
+        h.city = (False, "the city host did not answer")
+        return h.run()
     if name == "awaiting_diagnosis":
         h.results["ingest"] = rc.RunResult(4)
         h.run()
@@ -618,7 +630,7 @@ def _scenario(h, rc, name):
 
 @pytest.mark.parametrize("name", ["nothing_new", "already_done", "refused", "stopped",
                                   "locked_at_start", "locked_mid_cycle", "dirty_tree",
-                                  "awaiting_diagnosis", "resume_stopped_again"])
+                                  "city_unavailable", "awaiting_diagnosis", "resume_stopped_again"])
 def test_the_report_is_never_published_unless_an_ingest_finished(h, rc, name):
     _scenario(h, rc, name)
     assert "publish_report" not in h.names()
@@ -626,7 +638,7 @@ def test_the_report_is_never_published_unless_an_ingest_finished(h, rc, name):
 
 @pytest.mark.parametrize("name", ["nothing_new", "already_done", "refused", "stopped",
                                   "locked_at_start", "locked_mid_cycle", "dirty_tree",
-                                  "awaiting_diagnosis", "resume_stopped_again"])
+                                  "city_unavailable", "awaiting_diagnosis", "resume_stopped_again"])
 def test_the_emission_is_never_published_unless_an_ingest_finished(h, rc, name):
     _scenario(h, rc, name)
     assert "publish_emission" not in h.names()
@@ -797,7 +809,7 @@ def test_a_clean_tree_is_not_dirty(tmp_path, monkeypatch):
     ("nothing_new", "nothing_new"), ("already_done", "already_done"), ("refused", "refused"),
     ("stopped", "stopped"), ("locked_at_start", "locked"), ("locked_mid_cycle", "locked"),
     ("dirty_tree", "dirty_tree"), ("awaiting_diagnosis", "awaiting_diagnosis"),
-    ("unverified", "refused"), ("publish_failed", "publish_failed"), ("internal", "stopped"),
+    ("city_unavailable", "city_unavailable"), ("unverified", "refused"), ("publish_failed", "publish_failed"), ("internal", "stopped"),
     ("internal_after_the_ingest", "publish_failed")])
 def test_the_cause_of_the_168_poll_survives_every_outcome(h, rc, name, outcome):
     """The outcome, the failed stage and the reason stay those of the event that ended the run."""
@@ -897,3 +909,202 @@ def test_the_night_of_2026_12_04_ends_with_an_ingest_and_a_page_that_names_the_f
     assert re.search(r'id="p168-stale" class="warn show">[^<]*%s' % re.escape(since), html)
     row = re.search(r'<tr class="run finished" data-outcome="ingested">.*?</tr>', html, re.S).group(0)
     assert "empty list" in row
+
+
+# --- the question to the city host before the ingest (poll-168-not-fatal, D9 to D12) --------------------
+# The refresh after the ingest searches 103 parcels on gis.uro.taipei, and one failed search stops the
+# hash for a person. A night on which that host is down must wait before the ingest instead.
+
+DOWN = (False, "parcel search of case 08907101: URLError: refused")
+
+
+@pytest.mark.parametrize("answer", [DOWN, OSError("no route to the city")], ids=["no answer", "the check raises"])
+def test_a_gazette_waits_when_the_city_host_does_not_answer(h, rc, answer):
+    h.city = answer
+    h.results["poll_p168"], word, cause = _bad_168(rc, "failed")
+    before = sorted(p.name for p in h.data.rglob("*"))
+    assert h.run() == 7 == cycle.EXIT_CITY
+    assert h.names() == ["poll_gazette", "poll_p168"]
+    (rec,) = h.records()
+    assert (rec["outcome"], rec["exit_code"], rec["failed_stage"], rec["last_stage"]) == (
+        "city_unavailable", 7, "", "detect")
+    assert rec["sha256"] == NEW.sha256 and rec["gazette_id"] == NEW.gazette_id
+    assert ("refused" if answer is DOWN else "OSError: no route to the city") in rec["reason"]
+    assert rec["polls"]["p168"] == word and cause in rec["poll_causes"]["p168"]
+    assert h.state()["hashes"] == {}, "only the moment was refused, not the gazette"
+    assert sorted(p.name for p in h.data.rglob("*")) == before
+
+
+def test_the_next_run_ingests_the_gazette_that_waited_for_the_city(h):
+    h.city = DOWN
+    assert h.run() == 7 and h.run() == 7
+    h.city = (True, "")
+    h.calls.clear()
+    assert h.run() == 0
+    assert h.names() == ["poll_gazette", "poll_p168", *AFTER_THE_POLLS]
+    assert [r["outcome"] for r in h.records()] == ["city_unavailable", "city_unavailable", "ingested"]
+    assert h.state()["hashes"][NEW.sha256]["status"] == "finished"
+
+
+def test_the_city_is_asked_once_and_before_the_ingest(h, rc):
+    seen = []
+    h.results["ingest"] = lambda argv: seen.append(h.city_calls) or rc.RunResult(0)
+    assert h.run() == 0
+    assert seen == [1] and h.city_calls == 1
+
+
+@pytest.mark.parametrize("name", ["nothing_new", "already_done", "awaiting_diagnosis", "unverified",
+                                  "dirty_tree", "locked_at_start", "failed_gazette_poll"])
+def test_the_city_is_not_asked_when_no_ingest_would_start(h, rc, name):
+    if name == "already_done":
+        h.run()
+    elif name == "awaiting_diagnosis":
+        h.results["ingest"] = rc.RunResult(4)
+        h.run()
+    h.city_calls = 0
+    if name == "unverified":
+        h.verify = (False, "digest")
+        h.run()
+    elif name == "failed_gazette_poll":
+        h.results["poll_gazette"] = rc.RunResult(1)
+        h.run()
+    elif name in ("already_done", "awaiting_diagnosis"):
+        h.run()
+    else:
+        _scenario(h, rc, name)
+    assert h.city_calls == 0
+
+
+def test_a_resume_after_the_ingest_does_not_ask(h, rc):
+    h.results["rebuild"] = rc.RunResult(1)
+    h.run()
+    h.results["rebuild"], h.city, h.city_calls = None, DOWN, 0
+    assert h.run(resume=NEW.sha256) == 0
+    assert h.city_calls == 0
+
+
+def test_a_resume_at_the_ingest_waits_too_and_the_next_run_needs_no_person(h, rc):
+    h.results["ingest"] = rc.RunResult(4)
+    h.run()
+    h.results["ingest"], h.city = None, DOWN
+    assert h.run(resume=NEW.sha256) == 7
+    entry = h.state()["hashes"][NEW.sha256]
+    assert (entry["status"], entry["next_stage"]) == ("in_progress", "ingest")
+    assert h.run() == 7, "the next run asks again"
+    h.city = (True, "")
+    assert h.run() == 0
+    assert h.state()["hashes"][NEW.sha256]["status"] == "finished"
+
+
+def test_a_reason_that_the_console_cannot_print_does_not_stop_the_hash(h, rc, monkeypatch):
+    """The reason can hold text of an error page. `print` raised on it AFTER the record was written, and
+    the handler for unexpected failures then marked the hash as stopped."""
+    import io
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(io.BytesIO(), encoding="cp950", errors="strict"))
+    h.city = (False, "not an answer of the case server: '\ufffd \U0001f600'")
+    assert h.run() == 7
+    assert [r["outcome"] for r in h.records()] == ["city_unavailable"]
+    assert h.state()["hashes"] == {}
+    assert h.run(dry_run=True) == 0
+
+
+@pytest.mark.parametrize("answer", [DOWN, OSError("no route to the city")], ids=["no answer", "the check raises"])
+def test_a_dry_run_says_that_the_gazette_would_wait_for_the_city(h, capsys, answer):
+    h.city = answer
+    assert h.run(dry_run=True) == 0
+    out = capsys.readouterr().out
+    assert "would WAIT" in out and ("refused" if answer is DOWN else "no route to the city") in out
+    assert h.records() == [] and h.state()["hashes"] == {}
+
+
+@pytest.mark.parametrize("name", ["quiet", "dirty"])
+def test_a_dry_run_asks_the_city_only_when_an_ingest_would_start(h, name):
+    if name == "quiet":
+        h.dataset = NEW.gazette_id
+    else:
+        h.dirty = ["viewer/projects.data.js"]
+    assert h.run(dry_run=True) == 0
+    assert h.city_calls == 0
+
+
+def test_the_command_line_uses_the_real_question(rc, tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(rc, "run", lambda opts, deps: seen.append(deps) or 0)
+    assert rc.main(["--dry-run", "--archive-root", str(tmp_path)]) == 0
+    assert seen[0].city_answers is rc._city_answers
+
+
+# --- what the question asks -----------------------------------------------------------------------------
+
+def test_the_real_answers_of_the_city_count_as_an_answer(rc):
+    """Over the recorded answers of 2026-12-24, so a changed field name is seen here."""
+    assert rc._city_answers() == (True, "")
+
+
+@pytest.fixture
+def city(rc, monkeypatch):
+    """The three questions over a stub. `city[name] = f(params) -> body`; `city["asked"]` is the log."""
+    from urtpe import links
+    names = {links.TAIPEI_SEARCH_API: "search", links.TAIPEI_TOP_API: "header", links.TAIPEI_STAGE_API: "dates"}
+    by_parcel = {parcel: cid for cid, _section, parcel in rc.KNOWN_CASES}
+    c = {"asked": [],
+         "search": lambda p: json.dumps([{"case_name": "a", "details":
+                                          "r_progress_detail.aspx?case_id=" + by_parcel[p["monobuf"]]}]),
+         "header": lambda p: json.dumps([{"CASE_ID": p["case_id"], "CASE_NAME": "a", "NAME": "b"}]),
+         "dates": lambda p: json.dumps([{"Plan_Open_Date": "2001/01/18"}])}
+
+    def post(url, params, max_retries=3):
+        assert url != links.TAIPEI_168_LIST_API, "the 168 list decides nothing about a gazette"
+        c["asked"].append(names[url])
+        return c[names[url]](params)
+    monkeypatch.setattr(links, "_post_taipei_api", post)
+    return c
+
+
+QUESTIONS = ["search", "header", "dates"]
+
+
+def test_one_good_case_is_enough(rc, city):
+    assert rc._city_answers() == (True, "")
+    assert city["asked"] == QUESTIONS
+
+
+@pytest.mark.parametrize("question", QUESTIONS)
+@pytest.mark.parametrize("kind", ["no connection", "error page"])
+def test_a_failed_request_ends_the_question_at_once(rc, city, question, kind):
+    def bad(params):
+        if kind == "no connection":
+            raise OSError("reset\nby the host")
+        return "<html>Service Unavailable</html>"            # with status 200
+    city[question] = bad
+    ok, why = rc._city_answers()
+    assert ok is False and city["asked"] == QUESTIONS[:QUESTIONS.index(question) + 1]
+    assert ("reset by the host" if kind == "no connection" else "Service Unavailable") in why
+    assert rc.KNOWN_CASES[0][0] in why and "\n" not in why
+
+
+@pytest.mark.parametrize("question", QUESTIONS)
+@pytest.mark.parametrize("body", ["", "[]", '[{"error": "busy"}]'])
+def test_an_empty_answer_about_every_known_case_is_no_answer(rc, city, question, body):
+    """The refresh would read this state as "the case is gone", mark it with 無 and exit 0."""
+    city[question] = lambda params: body
+    ok, why = rc._city_answers()
+    assert ok is False
+    # the header endpoint answers `[]` for a number that it does not know, so an empty body from it is
+    # a failed read, which ends the question at the first case
+    at_once = question == "header" and body == ""
+    assert [cid in why for cid, _s, _p in rc.KNOWN_CASES] == [True, not at_once, not at_once]
+
+
+@pytest.mark.parametrize("question", QUESTIONS)
+def test_one_case_that_the_city_moved_does_not_hold_a_gazette(rc, city, question):
+    """The city gives a case a new number and empties the old one (11501041 -> 11510008)."""
+    cid, _section, parcel = rc.KNOWN_CASES[0]
+    good = city[question]
+    city[question] = lambda p: "[]" if (p.get("case_id") == cid or p.get("monobuf") == parcel) else good(p)
+    assert rc._city_answers() == (True, "")
+
+
+def test_the_known_cases_are_several_and_of_different_units(rc):
+    assert len(rc.KNOWN_CASES) >= 2
+    assert len({section for _c, section, _p in rc.KNOWN_CASES}) == len(rc.KNOWN_CASES)

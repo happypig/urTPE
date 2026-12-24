@@ -660,7 +660,7 @@ was 468 of 468 (`docs/portals/urotpe_district_pages.md` §3, and the dashboard "
 **Proposed:**
 
 1. **A18:** a failed 168 poll is recorded in `cycle_log.jsonl` and shown on the status page, and the cycle goes on. `post_ingest_check.py` then uses the last good snapshot, as it can today. A failed poll of the gazette page still stops the cycle.
-   It modifies `pdf-cycle-coordinator`.
+   It modifies `pdf-cycle-coordinator`. Amended 2026-12-24 (the user's word): before an ingest the cycle asks the city host about a known case, and without an answer the gazette waits for the next run.
 2. **A19:** the poll leaves the cycle. Before that, the coverage report and the second id source read the 12 district pages. They ask the city themselves, as `find_new_cases.py` does; they never read `pending/`, because the two lanes fail
    independently (O-D4). First count, over the four weeks, how often the list has a case before the pages (`11512012` was one). The row recovery keeps its one live read of the list for the 核定公告 date. The old snapshots stay in the archive.
 

@@ -757,7 +757,9 @@ renderDetail()` path against the payload in a stub DOM.
 The scheduled `urtpe-cycle` task (daily 00:30) runs `scripts/run_cycle.py`. For
 a new archived gazette it runs sections 11.1 to 11.3 by itself, then the tests
 and the viewer smoke run, and it stops at the first refusal. The one exception is
-the poll of the 168 list: when it fails, the cycle goes on. After a finished
+the poll of the 168 list: when it fails, the cycle goes on. Before the ingest it asks
+the city host for an answer, and without one the gazette waits for the next run
+(section 11.5). After a finished
 ingest it runs two child commands, in this order: `scripts/publish_emission.py`,
 then `scripts/publish_release_diff.py`. The pollers never ingest. The
 coordinator's own use of git is one read-only `git status`; the commits and the
@@ -908,10 +910,19 @@ in `poll_causes.p168`. The run keeps its own outcome, so a quiet day stays `noth
 `poll_p168.py` run by hand ends that warning when the page is written again (`cycle_status.py`, or
 the next scheduled job).
 
-**A night on which the whole city host is down can still stop a hash.** The refresh step searches
-parcels on the same host (`gis.uro.taipei`), and one failed search makes it exit 1, after the ingest.
-A list that hangs can also pass the time limit of the ingest or of the refresh, because both read it
-live. The hash then waits for a person: when the host answers again, use `--resume` (step 3 below).
+**A gazette waits when the city host does not answer.** The refresh step searches parcels on
+`gis.uro.taipei`, and one failed search makes it exit 1, after the ingest. So the cycle asks that host
+before it starts an ingest, and only then: the parcel search, the header and the dates of a case that
+the city certainly holds (`KNOWN_CASES` in `run_cycle.py`, three cases; one with good answers is
+enough). A failed request, an error page and an empty answer are no answer. The run then ends as
+`city_unavailable` with exit 7. It writes nothing under `data/` and marks no hash, the page shows it as
+waiting with the reason, and the next run asks again without a person. It never asks for the 168 list,
+so a list that is down alone holds no gazette. When the reason says `empty answers` on several nights
+and the site works in a browser, the known cases changed: replace them.
+
+The hash can still stop when the host fails after that question, or when the 168 list hangs: the
+ingest and the refresh both read it live and can pass their time limits. Such a hash waits for a
+person. When the host answers again, use `--resume` (step 3 below).
 
 The page also shows the newest runs of the sweep, read from
 `data/.link_cache/sweep_runs.jsonl` (A10). It never writes that file. A night with

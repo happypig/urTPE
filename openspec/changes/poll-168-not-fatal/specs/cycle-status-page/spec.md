@@ -40,3 +40,13 @@ The generator SHALL only read the state of the poller. When that state is missin
 
 - **WHEN** neither the state nor any record names a good poll of the 168 list
 - **THEN** the page says so
+
+### Requirement: The page shows a gazette that waits for the city host as waiting
+
+The page SHALL show a run that started no ingest because the city host gave no answer in the style of a transient stop, not as a failure and not as a quiet day, with a label of its own and with the question that had no answer.
+
+#### Scenario: A night without an answer of the city host
+
+- **WHEN** the record of a run says that the city host gave no answer before the ingest
+- **THEN** its row is shown as waiting
+- **AND** the row says which question had no answer

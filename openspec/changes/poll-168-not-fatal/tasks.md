@@ -28,3 +28,24 @@
 ## 5. Observed
 
 - [ ] 5.1 The first scheduled cycle with the new code writes `poll_causes`. A real failed 168 poll cannot be planned; when one comes, compare its row with this change
+
+## 6. Amendment, tests first: the city host is asked before the ingest
+
+- [x] 6.1 The cycle (`tests/test_run_cycle.py`): no answer, and a question that raises, start no ingest, write nothing, mark no hash and keep the cause of the 168 poll; the next run ingests; a resume at the ingest waits too; one question in a run, before the ingest
+- [x] 6.2 Not asked: a quiet day, a finished hash, a hash that awaits diagnosis, an unverified file, a dirty tree, a held lock, a failed gazette poll, a resume after the ingest
+- [x] 6.3 A reason that the console cannot print does not mark the hash as stopped; the dry run says that the gazette would wait and exits 0
+- [x] 6.4 The question: the recorded answers of the city pass; a failed request and an error page end it at once; an empty answer about every known case is no answer; one moved case is no obstacle; the 168 list is never asked
+- [x] 6.5 The exit code, the style of the row and its reason; the command line uses the real question
+- [x] 6.6 Confirm that they are red for the right reason *(2026-12-24: first with only the new field of `Deps` in place, so that the missing behaviour fails and not the missing name: 14 failed and 19 had no `KNOWN_CASES` to read. The ten cases that say when it is not asked were green, because a cycle that never asks also does not ask at the wrong time)*
+
+## 7. Amendment, implementation
+
+- [x] 7.1 `urtpe/cycle.py`: the outcome and its exit code; the docstring
+- [x] 7.2 `scripts/run_cycle.py`: the known cases, the question, its place, the dry run, the safe print; the docstring
+- [x] 7.3 `scripts/cycle_status.py`: the label; the warning about the 168 list no longer says that the cycle goes on, because on such a night it can wait for the host
+
+## 8. Amendment, proof and documents
+
+- [x] 8.1 The ETL document in both languages, `AGENTS.md`, the board
+- [x] 8.2 Full suite; both `sync_*.py --check`; `openspec validate --all --strict`; a rehearsal of the archive on a copy *(2026-12-24: 2887 passed, 1 skipped, 2 xfailed, in two parts at the same time; 40 items valid; the rehearsal added 4 requirements, modified 1 and removed 0; the one live line that changed is the sentence about a transient stop)*
+- [x] 8.3 The question against the live host, once *(2026-12-24: a good answer in 1.5 s; the same code against an address that refuses the connection says so after 15 s)*

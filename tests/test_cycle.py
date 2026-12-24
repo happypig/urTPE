@@ -275,7 +275,7 @@ def test_finishing_clears_the_progress_entry():
     ("nothing_new", 0), ("ingested", 0), ("already_done", 0),
     ("refused", 1), ("stopped", 1), ("awaiting_diagnosis", 1),
     ("locked", 5), ("another_cycle", 5),
-    ("dirty_tree", 6), ("publish_failed", 1),
+    ("dirty_tree", 6), ("publish_failed", 1), ("city_unavailable", 7),
 ])
 def test_the_exit_code_of_each_outcome(outcome, code):
     assert cycle.exit_code_for(outcome) == code

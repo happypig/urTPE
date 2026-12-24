@@ -117,6 +117,7 @@ STYLE = {
     "awaiting_diagnosis": ("stopped", "等待診斷"),
     "locked": ("waiting", "鎖被占用"),
     "dirty_tree": ("waiting", "工作樹未提交"),
+    "city_unavailable": ("waiting", "市府主機沒有回應"),
     "another_cycle": ("waiting", "另一個週期在跑"),
     "publish_failed": ("stopped", "發布失敗"),
 }
@@ -212,7 +213,7 @@ def _render_p168(records: list[dict], state: dict | None) -> str:
     since = "自 %s 起沒有成功的輪詢，其後" % last if last else "沒有成功輪詢的紀錄，已有"
     warning = "" if not failed else (
         '<div id="p168-stale" class="warn show">168 清單%s %d 次執行輪詢失敗。'
-        '週期照常繼續；覆蓋度報告使用最後一次成功的快照。</div>\n' % (since, failed))
+        '這項失敗本身不會使週期停止；覆蓋度報告使用最後一次成功的快照。</div>\n' % (since, failed))
     return warning + '<p id="p168-good" class="newest">168 清單最後一次成功輪詢：%s</p>' % (last or "沒有紀錄")
 
 

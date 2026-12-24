@@ -22,10 +22,17 @@ one. The gazette of 2026-11-25 waited three days because the list came back empt
 is recorded with its cause and the cycle goes on. A failed poll of the gazette page still stops the
 cycle, and so does a later step whose own requests to the city fail.
 
+**A gazette waits for the city host, before the ingest** (the same change). The refresh after the
+ingest searches about a hundred parcels on `gis.uro.taipei`, and one failed search stops the hash for
+a person, with a dataset that no reader sees yet. So the cycle asks that host about a case that it
+certainly holds before it starts an ingest. No answer is `city_unavailable`: nothing is written, the
+hash is not marked, and the next run asks again. It never asks for the 168 list: a list that is down
+alone must not hold a gazette.
+
 **A refusal waits for a person; a busy moment does not.** A non-zero exit is a refusal, not a
 flake (AGENTS.md), so a hash that stopped at one is never retried by a later scheduled run. A
-held lock (exit 5), a dirty tree and another running cycle are transient: the data was not
-refused, only the moment.
+held lock (exit 5), a dirty tree, another running cycle and a city host that does not answer before
+the ingest are transient: the data was not refused, only the moment.
 
 **The emission and the report are published last, after the hash is finished** (design D13, and
 openspec a5-cycle-emission-publication). The coordinator's own git use is read-only, but after a
@@ -68,15 +75,17 @@ EXIT_FAILED = 1
 EXIT_USAGE = 2
 EXIT_LOCKED = 5      # the code urtpe.cli returns for LockHeld
 EXIT_DIRTY = 6
+EXIT_CITY = 7        # the city host gave no answer before the ingest
 
 OUTCOMES = ("nothing_new", "ingested", "already_done", "refused", "stopped",
-            "awaiting_diagnosis", "locked", "another_cycle", "dirty_tree", "publish_failed")
+            "awaiting_diagnosis", "locked", "another_cycle", "dirty_tree", "publish_failed",
+            "city_unavailable")
 
 _EXIT_FOR_OUTCOME = {
     "nothing_new": EXIT_OK, "ingested": EXIT_OK, "already_done": EXIT_OK,
     "refused": EXIT_FAILED, "stopped": EXIT_FAILED, "awaiting_diagnosis": EXIT_FAILED,
     "locked": EXIT_LOCKED, "another_cycle": EXIT_LOCKED,
-    "dirty_tree": EXIT_DIRTY,
+    "dirty_tree": EXIT_DIRTY, "city_unavailable": EXIT_CITY,
     "publish_failed": EXIT_FAILED,
 }
 

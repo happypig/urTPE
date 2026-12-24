@@ -199,7 +199,26 @@ def test_a_drawn_case_without_an_application_keeps_the_old_tag(page):
     assert row["目前辦理情形（更新處列表）"] == "更新處列表未刊載" and row["目前辦理情形（審議平台）"] == "—", "each column speaks of its own source"
 
 
-def test_not_printed_needs_both_files(page):
+def test_the_file_alone_holds_every_application(page):
+    """The first state after step 14b: no payload has the applications yet, so all of them are in the file."""
+    doc, own = _payload(), _own()
+    observed = doc.pop("applications_observed_at")
+    for p in doc["projects"]:
+        own["applications"] += [{**a, "project_id": p["project_id"]} for a in p["links"].pop("applications")]
+    state = dict(projects=doc, applications=own, stamp={"confirmed_at": observed})
+    show = "return [page.byId.meta.textContent, page.rows().map(r => r.text)];"
+    both, alone = page(show, stamp={"confirmed_at": observed}), page(show, **state)
+    assert alone[1] == both[1] and alone[0] == re.sub("；專案內的申請.*", "", both[0]).replace("申請單元 2", "2")
+    for title in (LATE, SPLIT, FROM_FILE, W519, W623):
+        assert _table(page.detail(title, **state)) == _table(page.detail(title)), title
+        assert [c["title"] for c in _circles(page.detail(title, **state))] == [c["title"] for c in _circles(page.detail(title))]
+    row = next(p for p in own["applications"] if p["case_id"] == "11510011")
+    own["applications"].remove(row)
+    cell = next(r for r in _table(page.detail(SPLIT, **state)) if r["案件編號"].startswith("11510011"))
+    assert cell["目前辦理情形（更新處列表）"] == "更新處列表未刊載", "the whole list is loaded"
+
+
+def test_not_printed_needs_the_application_file(page):
     """Without the application file the page cannot know what the city prints."""
     detail = page.detail(FROM_FILE, applications=None)
     assert "更新處列表未刊載" not in detail
@@ -360,10 +379,29 @@ def test_the_search_reads_the_applications(page, query, title):
 
 # --- the graph, the table and the newest case --------------------------------------------
 
+def _split_with(cid: str, applied: str = "", milestones: dict | None = None) -> dict:
+    """The payload in which one drawn application of SPLIT has these dates and no other."""
+    doc = _payload()
+    links = next(p for p in doc["projects"] if p["project_id"] == SPLIT)["links"]
+    next(g for g in links["orphan_nodes"] if g["case_id"] == cid).update(node_date="", milestones_taipei_case=milestones or {}, milestones_national={})
+    next(a for a in links["applications"] if a["case_id"] == cid)["applied"] = applied
+    return doc
+
+
 def test_a_circle_without_a_date_stands_after_the_last_lower_number(page):
-    rows = _table(page.detail(SPLIT))
-    assert [r["案件編號"][:8] for r in rows] == ["09909271", "10209291", "10209292", "11510011"]
-    assert [c["title"].split(" · ")[0] for c in _circles(page.detail(SPLIT))][1:3] == ["569", "258"]
+    """Before, a circle without any date stood above every approval."""
+    order = lambda doc: [r["案件編號"][:8] for r in _table(page.detail(SPLIT, projects=doc))]
+    assert order(_split_with("11510011")) == ["09909271", "10209291", "10209292", "11510011"]
+    assert order(_split_with("09909271")) == ["09909271", "10209291", "10209292", "11510011"], "no lower number: above all rows"
+
+
+@pytest.mark.parametrize("dates", [{"applied": "2023-06-01"}, {"milestones": {"申請計畫日期": "2023/06/01"}}])
+def test_a_circle_stands_at_its_date_also_among_the_execution_dates(page, dates):
+    """The key that orders the rows also places the execution dates between them, and both are ISO dates."""
+    detail = page.detail(SPLIT, projects=_split_with("11510011", **dates))
+    y = {c["body"].split("case_id=")[1][:8]: c["y"] for c in _circles(detail)}
+    events = {label: float(v) for v, label in re.findall(r'<g class="event-node" transform="translate\([-\d.]+,([-\d.]+)\)">.*?>(\S+?)：', detail, re.S)}
+    assert y["10209291"] < events["建照核發日期"] < y["11510011"] < events["開工日期"] < y["10209292"], (y, events)
 
 
 def test_one_table_row_for_each_circle_in_the_same_order(page):

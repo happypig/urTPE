@@ -1045,7 +1045,13 @@ function init() {
     // compares node dates ascending first; the recno comparison decides only
     // between equal-or-absent dates. Cross-key order is untouched — the 603
     // pinned interleave and the 336 target never reach this layer.
-    const rowDate = m => m.date || ownEventDate(m, p) || (m.app || {}).applied || "";
+    // One key for the order of the rows and for the execution dates between them. The platform writes 2016/09/12, and
+    // as a text that is later than 2016-11-03; with applications it is read as a date. (Without them, 13 pairs of the
+    // payload of 2026-12-17 stand the wrong way round, as before.)
+    const rowDate = m => {
+      const d = m.date || ownEventDate(m, p) || (m.app || {}).applied || "";
+      return withApps ? fmtDate(d) : d;
+    };
     const byRowDate = [...nodes, ...virtualNodes]
       .slice()
       .sort((a, b) => {
@@ -1074,7 +1080,7 @@ function init() {
       // an undated-only cluster read "9999-12-31" and every event landed
       // above it — corpus 8 projects, 22 inverted pairs). The row order says
       // one thing, the event positions another; one key for both.
-      const mDate = m.date || ownEventDate(m, p) || "";
+      const mDate = m.date || rowDate(m);
       while (ei < sortedEvents.length && sortedEvents[ei].date < mDate) {
         timeline.push(sortedEvents[ei++]);
       }

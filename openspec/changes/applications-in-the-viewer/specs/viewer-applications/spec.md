@@ -7,10 +7,15 @@ application file. Without both, the viewer SHALL show exactly what it showed bef
 column, filter, mark, note, legend entry or warning, the list in the order of the 編號 of the current approval, and the
 count `N(+M) 筆`.
 
-With application data, this capability holds in place of an older rule at these points only: the label of an application
-in the graph (`virtual-milestone-nodes`: the tag 未核定, and the chain between two parts of one unit), the place of a row
-without any date (`viewer-graph-layout`), the marks and the count of a list row (`history-graph`), and the header, the
-order and the total of the list (`viewer-filtering`). Every other rule stays.
+With application data, this capability holds in place of an older rule at these points only:
+
+- `virtual-milestone-nodes`: the label of an application (the tag 未核定), and the chain between two parts of one unit
+- `viewer-graph-layout`: the place of a row without any date
+- `history-graph`: the marks and the count of a list row, and the link of a unit
+- `viewer-filtering`: the filters, the order and the total of the list; the rows of the record table, its new columns, and
+  the name 公報編號 for its column 編號
+
+Every other rule stays.
 
 #### Scenario: The payload of today
 
@@ -23,6 +28,13 @@ order and the total of the list (`viewer-filtering`). Every other rule stays.
 - **WHEN** the payload states `applications_observed_at` and the application file is missing
 - **THEN** the applications of the approved projects show, a line says that the units without an approval are missing, and
   the header does not call the number a total of the city
+
+#### Scenario: Only the application file has applications
+
+- **WHEN** the application file holds every application, each one of a project with its `project_id`, and the payload holds
+  none, as directly after the first publication
+- **THEN** every application stands at the same place as when the payload holds a part of them, the header gives the total
+  of the city, and a drawn case that the list does not print says so
 
 ### Requirement: A pending application never reads as an approval
 
@@ -126,14 +138,21 @@ applications.
 
 ### Requirement: The place of an application in the graph
 
-A circle with a date SHALL stand at its date. A circle without any date SHALL stand after the last dated row with a lower
+A circle with a date SHALL stand at its date, also among the execution dates, and a date in the form 2016/09/12 SHALL count as
+that day. A circle without any date SHALL stand after the last dated row with a lower
 case number, and above all rows when there is none. No date SHALL be derived from a number. Two parts of one unit that run
 side by side SHALL have no line of succession between them.
 
 #### Scenario: An application without a date
 
-- **WHEN** a project has approvals of the cases 10209291 and 10209292, and an application 11510011 without a date
+- **WHEN** a project has approvals of the cases 10209291 and 10209292, and nobody recorded a date for its application
+  11510011
 - **THEN** the application stands below both approvals
+
+#### Scenario: An application between two execution dates
+
+- **WHEN** a project has 建照核發日期 2023-02-01 and 開工日期 2023-09-20, and an application of 2023/06/01
+- **THEN** the circle of the application stands between the two
 
 ### Requirement: The table and the newest case under review
 
@@ -166,7 +185,7 @@ approval date of the platform for a case that the list shows as under review. An
 the city does not print SHALL show as `—` or as not recorded.
 
 A drawn case that belongs to another row SHALL link to that row. A drawn case that the city's page does not print SHALL say
-so, in the column of that page only. When one of the two files is missing, the page cannot know this, and SHALL say 未載入.
+so, in the column of that page only. Without the application file the page cannot know this, and SHALL say 未載入.
 
 #### Scenario: A case for a person
 

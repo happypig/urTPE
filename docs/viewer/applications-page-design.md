@@ -343,4 +343,5 @@ No question of this design is open. The board holds these decisions as `O-D9` to
 - **The column of the 審議平台 says 「—」** for a drawn case that the 更新處列表 does not print. The mock repeated the text of the other source there.
 - **No UID.** The title, the search and the links do not use `project_uid` yet (§5).
 - **No loader.** The page has no tag for `applications.stamp.js` and `applications.data.js`, because a tag for a missing file is a 404. 14b adds them before `applications.js`, and it must write its times in local time (`2026-12-25T03:04:05+08:00`), because the page prints them as they are.
-- With one file only, the header does not call the number a total of the city, and no case reads 「未刊載」.
+- Without the application file, the header does not call the number a total of the city, and no case reads 「未刊載」. The file alone, without applications in the payload, gives the same page as both: this is the first state after 14b (§6).
+- **A platform date such as `2016/09/12` is compared as a date.** The older code compares it as a text, so 13 pairs of circles and execution dates stand the wrong way round on the page of today. Only the page with applications corrects them.

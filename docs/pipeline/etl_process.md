@@ -835,7 +835,8 @@ against the served bytes.
 Render-path regression check (manual, not in pytest):
 `node scripts/viewer_smoke.js` runs the real `init() → renderList() →
 renderDetail()` path against the payload in a stub DOM. It runs the scripts that
-`index.html` names, so a script without a tag fails. The cycle runs it too, after
+`index.html` names, so a script without a tag fails. It accepts the header of a payload
+with applications and of one without (since 2026-12-25). The cycle runs it too, after
 the tests, and a failure stops the publication (§11). So it holds only what a fault of
 the code can break. Since 2026-12-25 it also checks that each change box has a line to
 its record and that `viewer/app.css` gives this line a stroke: for months the line was

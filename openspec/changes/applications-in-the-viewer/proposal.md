@@ -21,7 +21,7 @@ board item O8, step 16; design in `docs/viewer/applications-page-design.md`).
 
 ### Modified Capabilities
 
-None. The new capability names the four points at which it replaces a rule of `history-graph`, `virtual-milestone-nodes`, `viewer-graph-layout` or `viewer-filtering`, and only for a page that holds application data.
+None. The new capability names each point at which it replaces a rule of `history-graph`, `virtual-milestone-nodes`, `viewer-graph-layout` or `viewer-filtering`, and only for a page that holds application data.
 
 ## Impact
 

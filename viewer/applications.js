@@ -216,8 +216,9 @@ function applicationBar(filters, dims, dropdowns, rows, view, changed) {
 function headerLine(payload, own, stamp, rows) {
   const every = rows.flatMap(p => p.apps.map(a => [a, p])), n = x => x.toLocaleString("en");
   const inside = payload.applications_observed_at;
-  const what = own && inside ? `更新處列表：${n(every.length)} 件申請` : inside ? `專案內的申請（不含申請單元）：${n(every.length)} 件` : `申請單元的申請（不含專案內的申請）：${n(every.length)} 件`;
-  const times = [own && stamp && stamp.confirmed_at ? `申請單元 ${toMinute(stamp.confirmed_at)} 確認` : "", inside ? `專案內的申請 ${toMinute(inside)} 讀取` : ""].filter(Boolean);
+  // The application file holds every application that the payload does not hold, so with it the number is a total.
+  const what = own ? `更新處列表：${n(every.length)} 件申請` : `專案內的申請（不含申請單元）：${n(every.length)} 件`;
+  const times = [own && stamp && stamp.confirmed_at ? `${inside ? "申請單元 " : ""}${toMinute(stamp.confirmed_at)} 確認` : "", inside ? `專案內的申請 ${toMinute(inside)} 讀取` : ""].filter(Boolean);
   return `核定公報：${payload.counts.projects} 個專案、${payload.counts.records} 筆核定，統計至 ${payload.published_date || payload.generated_at || ""}　·　${what}，` +
     `列為審議中 ${n(every.filter(([a]) => a.group === "review").length)} 件（其中 ${n(every.filter(([a, p]) => isLate(p, a)).length)} 件公報已有核定）` +
     (times.length ? "。" + times.join("；") : "");
@@ -306,8 +307,8 @@ function elsewhere(p, cid) {
   const unsure = (p.unsure || {})[cid], other = APPLICATION_ROWS.get(applicationKey(cid, p.district));
   if (unsure) return applicationLink(unsure, "歸屬待人工確認");
   if (other) return applicationLink(other.a, `見 ${titleOf(other.row)}`);
-  // "not printed" is a statement about the whole list, so it needs both files
-  return `<span class="muted">${window.APPLICATIONS && window.PROJECTS.applications_observed_at ? "更新處列表未刊載" : "未載入"}</span>`;
+  // "not printed" is a statement about the whole list, and only with the application file the whole list is here
+  return `<span class="muted">${window.APPLICATIONS ? "更新處列表未刊載" : "未載入"}</span>`;
 }
 function applicationCell(col, p, n) {
   const cases = n.app ? [n.app] : ((n.links || {}).taipei || []).map(cid => applicationOf(p, cid) || { case_id: cid });

@@ -28,14 +28,14 @@
 
 ## 5. Goal 2: held permits
 
-- [ ] 5.1 `refresh_project` and its limit
-- [ ] 5.2 `refresh_awaiting_caches.py`: the limit, the report, the 168 list once
-- [ ] 5.3 Replay the refresh step again: 988 requests
+- [x] 5.1 `refresh_project` and its limit
+- [x] 5.2 `refresh_awaiting_caches.py`: the limit and the report
+- [x] 5.3 Replay the refresh step again *(1,294 = 1,116 + 178; with the shared list of 6.1: see 6.2)*
 
 ## 6. Goal 3: the whole-corpus tool
 
-- [ ] 6.1 `--reset`, `--delay`, `--national`, the guard, finished projects, exit codes, the report
-- [ ] 6.2 Replay a full pass offline: the number of requests with and without `--national`
+- [ ] 6.1 The 168 list once in a run, in both tools; `--reset`, `--delay`, `--national`, the guard, finished projects, exit codes, the report
+- [ ] 6.2 Replay the gazette night (988 requests) and a full pass, with and without `--national`
 
 ## 7. Proof and documents
 

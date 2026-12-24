@@ -177,7 +177,8 @@ def test_a_case_that_already_has_an_entry_is_not_refetched(tmp_path):
     pid = "乙"
     _write_cache(tmp_path, pid, case_milestones={
         "10105152": {"核定日期": "2019/02/14"},
-    }, city_case_ids=["10105152"], implementation={"10105152": {"F0": "1"}})
+    }, city_case_ids=["10105152"],
+        implementation={"10105152": {"F0": "1", "Ulic_Date": "2022/01/01"}})
 
     seen: list[str] = []
 
@@ -185,7 +186,7 @@ def test_a_case_that_already_has_an_entry_is_not_refetched(tmp_path):
              fetch_implementation=lambda cid: seen.append(cid) or {"Eng_Start_Date": "2004/09/24"},
              fetch_rewards=lambda cid: {})
 
-    assert seen == [], "a case with an entry must not be re-fetched"
+    assert seen == [], "a case with a 使照 can no longer change (last-asked-record)"
 
 
 def test_an_empty_implementation_reply_stores_nothing(tmp_path):

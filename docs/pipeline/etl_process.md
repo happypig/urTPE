@@ -250,6 +250,12 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
    `find_new_cases.py --apply`, the sweep, `harvest_case_names.py` and `repair_wiped_caches.py`. A script that
    reads single cases writes none. The file is no field of `result.json`, because the last-write time of that
    file means "when the cases were last read". Losing one costs an earlier question, never a case.
+12. A refresh reads the 開工 and 使照 data of a case again while the case can still change: it is approved and
+   not closed, it has no 使照 date, and its status is not 已完工 or 完成成果備查. A failed second reading, an
+   empty reply and a block page keep what the cache holds and never fail the project; the output names them.
+   After 3 failures or 5 minutes, `refresh_awaiting_caches.py` reads no more of them in that run. On a gazette
+   night this is 178 more requests (counted offline on 2026-12-24). That script asks only for the projects with a
+   case that waits for an approval, so it reaches 51 of the 334 cases under construction with no 使照 date.
 
 ---
 

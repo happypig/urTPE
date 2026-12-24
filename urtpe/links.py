@@ -2738,7 +2738,7 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
                     fetch_status=None, search=None, search_key=None,
                     fetch_implementation=None, fetch_rewards=None,
                     fetch_list=None, fetch_portal=None, search_extra=None,
-                    parcel_budget=None, held=None) -> dict:
+                    parcel_budget=None, held=None, permit_budget=None) -> dict:
     """Re-fetch the milestones and status of a cache's cases, in place.
 
     Thin driver over the platform adapters: ``fetch(case_id) -> {label: date}``
@@ -2799,6 +2799,10 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
     the unit rule and never when ``held`` names another holder. A failure THERE is reported
     in ``report["parcel_search"]`` and does not fail the project, nor does a failed read of
     a case found there: the daily cycle stops at the first failed step.
+
+    last-asked-record: every source that answered completely gets a time in the project's record
+    (``urtpe/answers.py``), and ``report["not_answered"]`` names the others that were asked. The
+    permit data of a case that can still change is read again, within ``permit_budget``.
     """
     if fetch is None:
         fetch = fetch_taipei_milestones_api
@@ -2830,6 +2834,8 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
                     "land_core_healed": [], "parcel_search": {}, "foreign_skipped": [],
                     # last-asked-record: the sources that were asked and did not answer every request
                     "not_answered": [],
+                    "permit_changes": [], "permits_kept": [], "permits_reread": 0, "permits_left_out": 0,
+                    "permits_finished": 0,
                     "error": ""}
     if cached is None:
         report["error"] = "no cache"
@@ -3133,15 +3139,20 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
     # cache holds neither). The selection is PER CASE: a project whose payload
     # holds entries for other cases still needs the missing one (青年130 holds
     # entries for two of its three cases, and the third carries the dates).
+    #
+    # last-asked-record: a held entry is read again while the case can still change. On
+    # 2026-12-24, 334 cases were under construction with no 使照, and no job asked again.
+    permit_budget = permit_budget or RereadBudget()
     for cid in list(cached.case_milestones.keys()):
-        if cached.case_schedules.get(cid) in TERMINAL_SCHEDULES:
-            continue
-        if cached.case_schedules.get(cid) == "無":
-            continue
-        ms = cached.case_milestones.get(cid) or {}
-        if not any(ms.get(f) for f in _APPROVAL_FIELDS):
+        status, ms = cached.case_schedules.get(cid, ""), cached.case_milestones.get(cid)
+        if not answers.approved_and_live(status, ms):
             continue
         if cached.implementation.get(cid):
+            if not answers.permit_can_change(status, ms, cached.implementation[cid]):
+                report["permits_finished"] += 1
+            elif fetch_implementation:
+                changed = _read_permit_again(cached, cid, fetch_implementation, permit_budget,
+                                             heard["permits"], report) or changed
             continue
         before_impl = len(cached.implementation.get(cid) or {})
         try:
@@ -3471,6 +3482,56 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
                   left_out=() if set(cached.city_case_ids) <= headers_read else ("headers",))
     report["error"] = report_error
     return report
+
+
+class RereadBudget:
+    """The limits that the second readings of one run share (last-asked-record D4). The refresh is a step of the
+    gazette cycle, and one stalled request can take 127 s. The time of answered readings counts too."""
+
+    def __init__(self, max_failures: int = 3, max_seconds: Optional[float] = None, clock=time.monotonic):
+        self.max_failures, self.max_seconds, self.clock = max_failures, max_seconds, clock
+        self.asked = self.failed = self.left_out = 0
+        self.seconds = 0.0
+
+    def is_open(self) -> bool:
+        return self.failed < self.max_failures and (self.max_seconds is None or self.seconds < self.max_seconds)
+
+    def summary(self) -> str:
+        return f"held permits: {self.asked} read again, {self.failed} failed, {self.left_out} left out"
+
+
+def _read_permit_again(cached, cid: str, fetch, budget: RereadBudget, heard: Heard, report: dict) -> bool:
+    """Read the held 開工 and 使照 data of a case once more. True when the entry changed.
+
+    The entry only goes when an answer with data replaces it. A failure is reported and never fails the project: the
+    cache lost nothing, and the gazette cycle stops at the first step that ends with an error."""
+    if not budget.is_open():
+        budget.left_out += 1
+        report["permits_left_out"] += 1
+        heard.missed += 1
+        return False
+    budget.asked += 1
+    report["permits_reread"] += 1
+    misses, new, why, started = heard.missed, {}, "empty answer", budget.clock()
+    try:
+        with listening(heard):
+            new = fetch(cid) or {}
+        failed = heard.missed > misses
+        why = "not an answer of the case server" if failed else why
+    except Exception as exc:
+        failed, why = True, f"{type(exc).__name__}: {exc}"
+        heard.missed = misses + 1
+    budget.seconds += budget.clock() - started
+    budget.failed += failed
+    was = cached.implementation[cid]
+    if not new:
+        report["permits_kept"].append({"case_id": cid, "why": why})
+    if not new or new == was:
+        return False
+    cached.implementation[cid] = new
+    report["permit_changes"] += [{"case_id": cid, "label": label, "was": was.get(key, ""), "now": new.get(key, "")}
+                                 for key, label in IMPLEMENTATION_MILESTONE_FIELDS if was.get(key, "") != new.get(key, "")]
+    return True
 
 
 def _view_labels_for(view_html: str, ids: list[str]) -> dict[str, str]:

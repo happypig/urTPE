@@ -34,6 +34,11 @@ A failed search of one of THOSE is printed and
 does not set the exit code, and after 3 failures or 5 minutes the run asks for no more of them:
 this script is a step of the daily cycle, which stops at the first non-zero exit.
 
+The 開工 and 使照 data of a case is read again while the case can still change (last-asked-record):
+178 more requests on a gazette night, counted offline on 2026-12-24. The same rule holds: a failed
+second reading is printed and does not set the exit code, and after 3 failures or 5 minutes the run
+reads no more of them.
+
 Exit codes: 0 done, 1 a project failed or the cache directory is missing, 5 another run
 holds the lock (the code `urtpe.cli` returns for `LockHeld`; nothing was written).
 
@@ -52,6 +57,7 @@ sys.path.insert(0, str(ROOT))
 from urtpe.links import (  # noqa: E402
     HeldCases,
     ParcelSearchBudget,
+    RereadBudget,
     anchor_search_key,
     cached_cases_awaiting_approval,
     refresh_project,
@@ -65,6 +71,7 @@ EXIT_LOCK_HELD = 5  # the same code urtpe.cli returns for LockHeld
 # The limits of the additional parcel searches, inside the cycle's 1,800 s step (design D6).
 MAX_FAILURES = 3
 MAX_SECONDS = 300
+PERMIT_SECONDS = 300        # and of the second readings of held permits
 # 0 is final (the user, 2026-12-23): 631 searches of second and third additional parcels found no
 # missed case (urotpe_api.md §10.14). The other callers use links.EXTRA_PARCELS_PER_RUN.
 EXTRA_PARCELS = 0
@@ -207,13 +214,14 @@ def _refresh(cache_dir: Path, keys: dict, candidates: list[str],
     budget = ParcelSearchBudget(per_project=extra_parcels, max_failures=MAX_FAILURES,
                                 max_seconds=MAX_SECONDS)
     held = HeldCases(cache_dir, keys)
+    permits = RereadBudget(max_failures=MAX_FAILURES, max_seconds=PERMIT_SECONDS)
     totals = {"updated": 0, "status_changes": 0, "removed": 0, "conflicts": 0,
               "closed": 0, "still_awaiting": 0, "added": 0, "superseded": 0,
               "no_successor": 0, "ambiguous": 0}
     not_searched = 0
     for pid in candidates:
         report = refresh_project(cache_dir, pid, search_key=keys.get(pid),
-                                 parcel_budget=budget, held=held)
+                                 parcel_budget=budget, held=held, permit_budget=permits)
         # Printed before the failure check: what a search did not answer is worth a line
         # even when the project fails afterwards. It is never a failure by itself.
         more = report.get("parcel_search") or {}
@@ -224,6 +232,8 @@ def _refresh(cache_dir: Path, keys: dict, candidates: list[str],
         for cid, r in (more.get("held_elsewhere") or {}).items():
             print(f"  {pid}: {cid} under parcel {r['parcel']} is held by "
                   f"{', '.join(r['holders'])}; not taken")
+        for k in report.get("permits_kept") or []:
+            print(f"  {pid}: permit of {k['case_id']} kept as it was ({k['why']})")
         if report.get("error"):
             failures += 1
             print(f"  FAILED {pid}: {report['error']}", file=sys.stderr)
@@ -244,6 +254,10 @@ def _refresh(cache_dir: Path, keys: dict, candidates: list[str],
         for r in report.get("conflicts") or []:
             print(f"  {pid}: CONFLICT {r['case_id']} {r['label']} {r['was']} "
                   f"absent from the platform reply; kept")
+        for c in report.get("permit_changes") or []:
+            print(f"  {pid}: permit {c['case_id']}: {c['label']} {c['was'] or '(none)'} -> {c['now'] or '(gone)'}")
+        if report.get("not_answered"):
+            print(f"  {pid}: no complete answer for {', '.join(report['not_answered'])}")
         if report.get("not_searched"):
             not_searched += 1
             print(f"  {pid}: not searched (no anchor 地段/地號 in the payload)")
@@ -273,6 +287,7 @@ def _refresh(cache_dir: Path, keys: dict, candidates: list[str],
           f"{not_searched} not searched; {failures} failure(s)")
     print(budget.summary() if extra_parcels else
           "additional parcels: off (first parcel only; --extra-parcels N asks for more)")
+    print(permits.summary())
     _remove_foreign(cache_dir, keys)
     return 1 if failures else 0
 

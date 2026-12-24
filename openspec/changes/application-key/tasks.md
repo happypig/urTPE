@@ -27,7 +27,7 @@
 
 - [x] 5.1 On copies: the number of applications and of keys, the unit of each old member, a dataset of the old and of the new code, `status`, a mixed ledger after a draft and an append *(2026-12-25: 3,667 and 3,667; 38 of 38; 3,667 entries, 1,070 units and 24 pairs equal but for the ids; clean; 1,328 entries appended to the copy, no conflict and no spread)*
 - [x] 5.2 `AGENTS.md`, `docs/pipeline/etl_process.md` and `docs/etl_process.html` (both languages), the board
-- [ ] 5.3 Full suite; both `sync_*.py --check`; `check_board.py --check`; `openspec validate --all --strict`; rehearse the archive on a copy, `pending-daily-run` first
+- [x] 5.3 Full suite; both `sync_*.py --check`; `check_board.py --check`; `openspec validate --all --strict`; rehearse the archive on a copy, `pending-daily-run` first *(2026-12-25: 3,132 passed, 1 skipped, 2 xfailed, the files without git in one process; the board and 45 OpenSpec items valid; after `pending-daily-run` the rehearsal renames 1, modifies 7 and adds 3 requirements, and before it OpenSpec refuses; only the two test counts of `docs/etl_process.html` are stale, and the merge sets them)*
 
 ## 6. After the merge
 

@@ -50,7 +50,7 @@ gazette PDF (uro.gov.taipei, ~2 MB, weekly-to-monthly)        168 list (gis.uro.
   │                → Project list → data/merged.tsv
   ▼
 [6] Links        urtpe/links.py — portal discovery onto the merged families (--links)   [PDF + portals]
-  │                also written outside the CLI: the sweep (urtpe-nightly-sweep, Tuesday 03:30)
+  │                also written outside the CLI: the sweep (urtpe-nightly-sweep, Wednesday 03:30)
   │                and refresh_*.py, harvest_case_names.py, ... (by hand)
   ▼
 [7] Graph        urtpe/graph.py — per-project node/edge history   [PDF + portals]
@@ -106,7 +106,7 @@ The jobs run one after the other. Each starts after the limit of the job before 
 | --- | --- | --- | --- |
 | `urtpe-cycle` | daily 00:30 | 2 h (02:30) | 1. writes the payload |
 | `urtpe-pending` | daily 03:00 | 10 min; the read stops itself after 7 | 2. places the pending cases on the payload |
-| `urtpe-nightly-sweep` | Tuesday 03:30 | 2 h: `--deadline 05:30`; Windows ends it at 06:00 | 3. looks for the national links that the payload lacks |
+| `urtpe-nightly-sweep` | Wednesday 03:30 | 2 h: `--deadline 05:30`; Windows ends it at 06:00 | 3. looks for the national links that the payload lacks |
 
 The name `urtpe-nightly-sweep` stayed when the task became weekly, because logs and tests name it.
 A computer that was off at the start time runs the missed tasks together when it starts. The locks then decide, and a job that
@@ -121,7 +121,7 @@ finds a lock held records that and waits for its next start.
 | `poll_p168.py` [1] | 1 | 168 list | Poll the city's 168 fast-track case list and detect a change by hash. | — | The archive: `p168_snapshots/`, `p168_state.json`, `p168_log.jsonl` |
 | `publish_release_diff.py` | after 8 | Report | Only after a finished ingest: publish the four generated pages as one set when the report or the payload counts changed. It reads the counts and never writes the payload. | — | `docs/release-diff.html`, `docs/coverage-report.html`, `docs/domain-model.html`, `docs/etl_process.html` (commit and push) |
 
-**Scheduled: `urtpe-nightly-sweep`, Tuesday 03:30, stops at 05:30. Its second action writes the status page.**
+**Scheduled: `urtpe-nightly-sweep`, Wednesday 03:30, stops at 05:30. Its second action writes the status page.**
 
 | Script | Stage | Source | Purpose | Lock | Writes |
 | --- | --- | --- | --- | --- | --- |
@@ -523,8 +523,8 @@ The overnight sweep `scripts/fetch_remaining_national_portal.py` backfills
 projects still missing twur links (WAF-polite: 60–180 s sleeps, `--deadline`
 default 06:30), writes into the same cache, and regenerates the viewer by
 spawning `--from-js --links --viewer`. The task `urtpe-nightly-sweep` runs it
-on Tuesday at 03:30 with `--deadline 05:30 --reprobe-days 13 --publish` (daily at 00:30 until
-2026-12-24). A project without a match is asked again on the second Tuesday: with the default of 14 days its last
+on Wednesday at 03:30 with `--deadline 05:30 --reprobe-days 13 --publish` (daily at 00:30 until
+2026-12-24). A project without a match is asked again on the second Wednesday: with the default of 14 days its last
 probe is some seconds too young, and it would wait for a third week. Since 2026-11-22 (A8, `2e37855`) it
 takes the single-writer lock over `data/` for the crawl, releases it before the
 rebuild, rebuilds only when a project changed, and logs each run to

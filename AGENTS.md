@@ -166,7 +166,7 @@ Violating any of these corrupts output silently rather than raising.
   unpublished status page. It also reads, and never writes, the records of the weekly sweep
   (`data/.link_cache/sweep_runs.jsonl`, A10): a night with `publish: failed` or `rebuild_failed`
   shows as stopped, and a second banner warns when no sweep record is newer than 8 days. A third section shows the age of the link caches (`view.html` and `result.json` last-write times, a12; no banner). It reads, and never writes, `pending/runs.jsonl` too (`pending-daily-run`): the runs of the pending lane, the age of its data, and a banner when no *good* run is newer than 36 hours. The sections follow the schedule; each run table holds 60 runs and shows 10 at a time (`weekly-sweep-paged-status`).
-  **Schedule since 2026-12-24** (`docs/pipeline/etl_process.md` §1): `urtpe-cycle` daily 00:30 (2 h), `urtpe-pending` daily 03:00 (10 min), `urtpe-nightly-sweep` **Tuesday** 03:30 (to 05:30). Each starts after the limit of the one before it; do not move one start alone.
+  **Schedule since 2026-12-24** (`docs/pipeline/etl_process.md` §1): `urtpe-cycle` daily 00:30 (2 h), `urtpe-pending` daily 03:00 (10 min), `urtpe-nightly-sweep` **Wednesday** 03:30 (to 05:30). Each starts after the limit of the one before it; do not move one start alone.
   Between the refresh and the rebuild the cycle looks for cases that no project holds
   (`scripts/find_new_cases.py --apply`, rules in `urtpe/new_cases.py`, `find-new-cases`): it joins a
   case only when its own header fits exactly one project and the city shows it as live, lists the

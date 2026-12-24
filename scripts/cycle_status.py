@@ -42,7 +42,7 @@ lost in the night. The page READS `data/.link_cache/new_cases.json` and never wr
 A fifth section shows the runs of the pending lane (openspec change pending-daily-run). The page READS
 `pending/runs.jsonl` and never writes it. The cycle writes this page at 00:30 and that lane runs at 03:00, so the task of
 the lane starts this script after its run; without that, the page of the cycle would warn every evening. The task of the
-weekly sweep (Tuesday 03:30) does the same.
+weekly sweep (Wednesday 03:30) does the same.
 
 The sections follow the order of the schedule: cycle, pending lane, sweep (openspec change weekly-sweep-paged-status). The
 file holds every row, and the script shows PAGE_SIZE of them at a time, so a page without a script hides nothing.
@@ -69,7 +69,7 @@ from urtpe import cycle  # noqa: E402
 PAGE_NAME = "cycle_status.html"
 LOG_NAME = "cycle_log.jsonl"
 STALE_HOURS = 36
-SWEEP_STALE_HOURS = 8 * 24      # one run a week, on Tuesday: a missed one shows on Wednesday
+SWEEP_STALE_HOURS = 8 * 24      # one run a week, on Wednesday: a missed one shows on Thursday
 SHOW_RUNS = 60                  # of each table of runs
 PAGE_SIZE = 10
 
@@ -375,7 +375,7 @@ def _render_sweep(sweep_records: list[dict], now_iso: str) -> str:
                 esc(str(r.get("publish_exit", "")))))
     body = "\n".join(rows) if rows else '<tr class="sweep-empty"><td colspan="7">沒有任何掃描執行紀錄。</td></tr>'
     return """<h2 id="sweep">全國入口掃描</h2>
-<p class="sub">national-portal sweep 的最近執行紀錄（每週二 03:30）。資料來自 <code>data/.link_cache/sweep_runs.jsonl</code>；本頁只讀取，不寫入。</p>
+<p class="sub">national-portal sweep 的最近執行紀錄（每週三 03:30）。資料來自 <code>data/.link_cache/sweep_runs.jsonl</code>；本頁只讀取，不寫入。</p>
 <div id="stale-sweep" class="warn%(show)s">超過 %(days)d 天沒有新的掃描紀錄，每週掃描可能已停止。</div>
 <p class="newest">最新掃描紀錄：<span id="newest-sweep" data-newest="%(newest)s">%(newest_text)s</span></p>
 <div class="wrap">

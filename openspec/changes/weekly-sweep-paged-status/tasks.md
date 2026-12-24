@@ -18,4 +18,5 @@
 
 ## 4. Observed
 
-- [ ] 4.1 The first night of the new schedule (2026-12-25) and the first weekly sweep (Tuesday 2026-12-29)
+- [ ] 4.1 The first night of the new schedule (2026-12-25) and the first weekly sweep (Wednesday 2026-12-30)
+- [ ] 4.2 Review the interval and the day of the sweep after four weekly runs (U-D13; register row "Interval of the national sweep")

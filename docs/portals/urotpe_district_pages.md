@@ -496,6 +496,13 @@ records that reply as a constant.
 
 ---
 
+**State since 2026-12-24.** The text above describes the state of 2026-11-20. The page now shows the reading of 2026-12-24 07:33 (3,670 rows, 3,666 IDs), the 168 snapshot of that day (476 rows)
+and the Viewer of the gazette of 2026-12-17 (2,076 IDs; the `viewer` file did not change). It also has the schedule (its section 7), the question of the 168 list (8) and the data that no job refreshes (9), from three new datasets:
+`pending`, `jobs` and `coverage`. The numbers of `coverage` are those of U14. To update it, take the newest file of `pending/readings/` and of `p168_snapshots/`, and fill each `case_id` to eight digits:
+the pages print old IDs without the leading zero. Then upload the files and point the datasets at them. `special` is no longer drawn.
+
+---
+
 ## 9. Use in the PDF cycle (2026-12-23)
 
 `scripts/find_new_cases.py` (openspec `find-new-cases`, board step 5m) reads the 12 pages after each

@@ -650,7 +650,7 @@ change detector for cases (U7).
 **The poll can hold a gazette back.** `run_cycle.py` stops at a failed poll of either source. The list came back empty on 2026-12-04, 12-05 and 12-06, so three cycles stopped at `poll_p168`. The first of them had just archived
 the gazette of 2026-11-25, which was ingested on 2026-12-07. The 168 list decides nothing about a gazette.
 
-**The pages cover the list.** Measured offline on 2026-12-24, the snapshot of that day against the reading of 07:33: 475 of 476 ids are on the 12 pages. The last one is `11512012`, a renumbered case that the payload holds. On 2026-11-19 it
+**The pages cover the list.** Measured offline on 2026-12-24, the snapshot of that day against the reading of 07:33: 475 of 476 ids are on the 12 pages. The last one is `11512012`. The payload holds it (a parcel search found it on 2026-12-23), and no page row names it, also not under another number. The list had it on 2026-12-23, so the list was ahead of the pages by a day at least. (Corrected the same day: this line called it a renumbered case, without evidence.) `11512011` is not on the pages either, nor on the list. On 2026-11-19 it
 was 468 of 468 (`docs/portals/urotpe_district_pages.md` §3, and the dashboard "Taipei Case Sources"). *Trap:* the pages print an id without its leading zero, so fill it to eight digits before a comparison. Without that, 37 cases seem to be missing.
 
 **What only the list holds:** a `MEMO` for 147 cases (mostly a 核定公告 date) and `progress` for 197 cases (all 符合進度; nothing reads it). From 2026-11-15 to 2026-12-23 the list gained 10 cases and changed 3 names; no other field changed.
@@ -662,7 +662,7 @@ was 468 of 468 (`docs/portals/urotpe_district_pages.md` §3, and the dashboard "
 1. **A18:** a failed 168 poll is recorded in `cycle_log.jsonl` and shown on the status page, and the cycle goes on. `post_ingest_check.py` then uses the last good snapshot, as it can today. A failed poll of the gazette page still stops the cycle.
    It modifies `pdf-cycle-coordinator`.
 2. **A19:** the poll leaves the cycle. Before that, the coverage report and the second id source read the 12 district pages. They ask the city themselves, as `find_new_cases.py` does; they never read `pending/`, because the two lanes fail
-   independently (O-D4). The row recovery keeps its one live read of the list for the 核定公告 date. The old snapshots stay in the archive.
+   independently (O-D4). First count, over the four weeks, how often the list has a case before the pages (`11512012` was one). The row recovery keeps its one live read of the list for the 核定公告 date. The old snapshots stay in the archive.
 
 **Alternative rejected.** To end the poll now: the pending lane has had no scheduled run yet, and two readers still need the snapshot or the list.
 

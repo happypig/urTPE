@@ -1722,8 +1722,10 @@ def _names_an_own_parcel_in_the_own_section(own_land_core: str, city_name: str,
     The parcel test is the one the city search already trusts
     (``_case_name_carries_parcel``, own_parcels). The section test is new: the
     search gets it from its query, the gate has none. The parcel test cannot be
-    dropped either: 09608220 sits in 犁和段一小段, the same section as its
-    project, and names parcel 165, which is not the unit's.
+    dropped either: 09611231 is a case of 中南段二小段859, and the unit 861 has
+    the same section and the same count. (Until 2026-12-24 this named 09608220 as
+    foreign. It is 犁和102's own case under its former parcel 165; the test
+    refuses it because the latest 地號 cell does not list 165. Board, M7.)
     """
     parcels = [str(p) for p in (own_parcels or ()) if str(p)]
     if not parcels or not city_lc:

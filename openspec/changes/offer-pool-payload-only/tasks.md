@@ -15,7 +15,7 @@ The measurement that a POC would give is done (2026-12-24, offline, over all 733
 
 ## 3. `09608220` (texts only; no rule changes, so no test is red)
 
-- [ ] 3.1 The gate test uses the foreign case `09611231`; the comments and docstrings that called `09608220` foreign say what it is
+- [x] 3.1 The gate test uses the foreign case `09611231`; the comments and docstrings that called `09608220` foreign say what it is
 
 ## 4. Checks and close
 

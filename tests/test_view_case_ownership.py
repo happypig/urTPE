@@ -6,7 +6,8 @@ national view page's 相關連結 assertion was treated as unconditional, so cas
 ids of OTHER projects entered a project's cache as view-verified and rendered
 as nameless 孤 anchors carrying the other project's 建照 / 開工 dates —
 10202065 (中山254), 09511211 (大安557, shape B: label right, id wrong),
-09807161 (大安龍泉169), 09608220 (信義犁和102).
+09807161 (大安龍泉169), 09608220 (信義犁和102, its own case since the ledger
+merged 犁和165 into it on 2026-11-13).
 
 The rule (§8 decision 1): the city's own case name decides. The 相關連結 label
 is compared only for the reason text. A rejected id is named in view_rejected,

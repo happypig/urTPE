@@ -6,10 +6,10 @@ Keeps, beside the emitted dataset, the value that the gazette gave for each fiel
 
 ### Requirement: Record the original value of each patched field
 
-Each ingestion of a gazette document SHALL write a file `patched_values.json` beside `projects.json`, with one entry for each field of a record that a patch changed. A patch is a recovery from the city's
-APIs, a cleansing fix that is noted in `auto_fixes`, or a field correction of the correction ledger. The entry SHALL state the field under its name in the emitted node, the original value, the new value, the reason, the source and
+Each ingestion of a gazette document SHALL write a file `patched_values.json` beside `projects.json`, with one entry for each field of a record that a patch changed. A patch is a completion of a cut 地號
+cell from another archived gazette, a recovery from the city's APIs, a cleansing fix that is noted in `auto_fixes`, or a field correction of the correction ledger. The entry SHALL state the field under its name in the emitted node, the original value, the new value, the reason, the source and
 the date. The original SHALL be the value that the pipeline read from the document. When more than one patch changed a field, each entry SHALL state the value that was read from the document as the original, and the last
-entry SHALL state the emitted value as the new one. The date SHALL be the timestamp of the ledger entry for a correction, and the time of the ingestion for the other two. A merge confirmation, an accepted removal, a review flag and a patch
+entry SHALL state the emitted value as the new one. The date SHALL be the timestamp of the ledger entry for a correction, and the time of the ingestion for the other three. A merge confirmation, an accepted removal, a review flag and a patch
 that leaves the value as it was SHALL make no entry. The file SHALL name the sources that it covers.
 
 #### Scenario: A cleansing fix
@@ -22,6 +22,17 @@ that leaves the value as it was SHALL make no entry. The file SHALL name the sou
 - **WHEN** a ledger entry of 2026-11-05 sets the land count of 吉林676 (2010-03-25) to 18, and the gazette prints `676地號1筆`
 - **THEN** an entry for `land_count` holds the original 1, the new value 18, the reason and the timestamp of the ledger entry, and the source `ledger`
 - **AND** no person supplied the original
+
+#### Scenario: A cell completed from another gazette
+
+- **WHEN** a gazette cuts the 地號 cell of 虎林38 (2026-03-12) and the reader completes it from the gazette of 2026-08-11
+- **THEN** an entry for `land` holds the cut text, the completed cell and the source `completion`
+- **AND** its reason names the gazette that the list came from
+
+#### Scenario: Two sources change one row
+
+- **WHEN** a row has a cut 地號 cell that another gazette completes, and an empty 核定日期 cell that the APIs recover
+- **THEN** there is an entry for `land` with the source `completion` and one for `date` with the source `recovery`
 
 #### Scenario: A recovered parcel list
 
@@ -51,7 +62,7 @@ that leaves the value as it was SHALL make no entry. The file SHALL name the sou
 
 ### Requirement: Name the record by its land core and its emitted approval date
 
-Each entry SHALL name its record by the land core of the 案名 and the approval date, both as the emitted dataset shows them, and SHALL also hold the 案名. It SHALL hold no 編號. When the approval date itself was corrected or recovered,
+Each entry SHALL name its record by the land core of the 案名 and the approval date, both as the emitted dataset shows them, and SHALL also hold the 案名. It SHALL NOT name its record by 編號; a reason can cite a row of a named gazette. When the approval date itself was corrected or recovered,
 the key SHALL hold the new date, and the value that was read from the document SHALL be the original of the entry for the date. Each entry SHALL state how many records of the gazette have its key.
 
 #### Scenario: The approval date is corrected

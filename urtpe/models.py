@@ -17,7 +17,7 @@ class Patch:
     before: object  # what this patch replaced; an earlier patch can stand between the two
     new: object
     reason: str
-    source: str  # "recovery", "auto_fix" or "ledger"
+    source: str  # "completion", "recovery", "auto_fix" or "ledger"
     date: str = ""  # empty: the ingest that applied it
 
 
@@ -95,7 +95,8 @@ class CleanRecord:
     implementation_by_case: dict = field(default_factory=dict)
     # The per-record implementation snapshot (links.py attach); optional.
     implementation: dict = field(default_factory=dict)
-    # What the recovery, the cleanser and the ledger changed on this record, in that order.
+    # What the reader's completion, the recovery, the cleanser and the ledger changed on this
+    # record, in that order.
     # Empty on a record that was loaded with --from-js: no PDF was read.
     patches: list[Patch] = field(default_factory=list)
 

@@ -63,7 +63,7 @@ def recover_marked_rows(marked: list[dict], ashx: AshxClient | None = None,
             outcome.residuals.append(row)
         else:
             # beside the provenance and not in it: `recovery` is emitted as it is
-            recovered["patches"] = _patches(row, recovered)
+            recovered["patches"] = [*(row.get("patches") or []), *_patches(row, recovered)]
             outcome.recovered.append(recovered)
         outcome.audit.append(audit)
     return outcome

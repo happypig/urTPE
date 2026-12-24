@@ -1,17 +1,15 @@
 """What the gazette printed where the payload shows a patched value. Pure: records in, a document out.
 
-openspec change patched-value-sidecar (optimization board, O11 part 1, decision O-D7). Three steps
-change a value between the PDF and the payload: the API recovery, the cleanser's `auto_fixes` and
-the field corrections of the ledger. Each puts a `Patch` on the record, and this module names them
-for a reader of the payload. Only an ingest of a PDF can make the document (`urtpe/cli.py`).
+openspec change patched-value-sidecar (optimization board, O11 part 1, decision O-D7). Four steps
+change a value between the PDF and the payload: the reader completes a cut 地號 cell from another
+archived gazette, the city's APIs recover a cell, the cleanser notes a fix in `auto_fixes`, and the
+ledger corrects a field. Each puts a `Patch` on the record, and this module names them for a reader
+of the payload. Only an ingest of a PDF can make the document (`urtpe/cli.py`).
 
 The key is the land core of the 案名 and the approval date, **both as the emitted node shows them**,
 so that a reader makes it from a node with `identity.approval`. 德惠813-1 is printed with 2017-05-10
 and corrected to 2018-05-10: its key has the corrected day, and the printed one is an original. The
 correction ledger matches before the patch, so its own key has the printed day.
-
-Not covered: a 地號 cell that the reader completes from another archived gazette. The cut cell is
-gone before a record exists (18 cells in the payload of 2026-11-25, none since 2026-12-09).
 """
 from __future__ import annotations
 
@@ -21,7 +19,7 @@ from urtpe import identity
 from urtpe.models import CleanRecord
 
 FILENAME = "patched_values.json"
-COVERS = ("recovery", "auto_fix", "ledger")
+COVERS = ("completion", "recovery", "auto_fix", "ledger")
 
 
 def _key(record: CleanRecord) -> tuple[str, str]:

@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """The original value of each patched field (openspec change patched-value-sidecar, board O11 part 1).
 
-Three sources change a value of the gazette: the API recovery, the cleanser's `auto_fixes` and the
-field corrections of the ledger. An ingest writes what the PDF gave for each of them to
-`patched_values.json`, beside `projects.json` and never inside it.
+Four sources change a value of the gazette: the reader's completion of a cut 地號 cell from another
+gazette, the API recovery, the cleanser's `auto_fixes` and the field corrections of the ledger. An
+ingest writes what the PDF gave for each of them to `patched_values.json`, beside `projects.json`
+and never inside it.
 """
 from __future__ import annotations
 
@@ -16,6 +17,7 @@ import pytest
 from tests.gazette_fixtures import ROC_ROWS, write_gazette
 from urtpe import cli, identity, recovery_pass
 from urtpe.cleanse import cleanse
+from urtpe.extract import extract_pdf_with_meta, to_raw_records
 from urtpe.graph import build_project_graph
 from urtpe.ledger import Correction, CorrectionLedger
 from urtpe.models import Project, RawRecord
@@ -180,8 +182,6 @@ def test_an_empty_date_cell_has_a_known_empty_original():
     row = {"recno": "3", "date": "", "district": "大安區", "name": name, "land": "臺北市大安區通化段四小段336地號等26筆土地",
            "implementer": "甲", "planner": "乙", "source_fault": "truncated_date_cell", "fault_cause": "empty_date_cell"}
     outcome = recovery_pass.recover_marked_rows([row], Ashx(), object())
-    from urtpe.extract import to_raw_records
-
     clean = cleanse(to_raw_records(outcome.recovered)[0])
     [entry] = entries(clean)
     assert values(entry) == ("date", "", "2026-10-15")
@@ -223,6 +223,48 @@ def test_recovered_cells_through_the_pipeline(tmp_path, monkeypatch):
                for n in recovered)
 
 
+# ── the completion from another gazette ─────────────────────────────────────
+
+CUT = "臺北市士林區測試段一小段 501、502、503、547(部分)"
+WHOLE = "臺北市士林區測試段一小段 501、502、503、547(部分)、548、549、550、551地號等8筆土地"
+CUT_NAME = "擬訂臺北市士林區測試段一小段501地號等8筆土地都市更新事業計畫案"
+CANDIDATE = {"recno": "900", "district": "士林區", "name": CUT_NAME, "land": WHOLE, "section": "測試段一小段",
+             "parcel_count": 8, "gazette_id": "2026-08-11"}
+
+
+def read(tmp_path, *rows):
+    pdf = tmp_path / "cut.pdf"
+    write_gazette(str(pdf), rows, paginate=False)
+    return extract_pdf_with_meta(str(pdf), corpus=[dict(CANDIDATE)], retain_truncated=True)[0]
+
+
+def test_a_cell_completed_from_another_gazette_keeps_the_cut_text(tmp_path):
+    rows = read(tmp_path, (1, "115/8/27", "士林區", CUT_NAME, CUT, "甲公司", "乙顧問"), ROC_ROWS[1])
+    completed, printed = [cleanse(r) for r in to_raw_records(rows)]
+    [entry] = entries(completed, printed)
+    assert values(entry) == ("land", CUT, WHOLE) and entry["original_recorded"]
+    assert entry["source"] == "completion" and "2026-08-11" in entry["reason"]
+    assert node_of(completed)["land"] == WHOLE
+    assert "patches" not in rows[1]  # a row that the city printed whole is read as before
+
+
+def test_a_recovery_keeps_the_completion_before_it(tmp_path):
+    """One row with a cut 地號 cell and an empty date cell: two sources, two entries."""
+    [row] = read(tmp_path, (1, "", "士林區", CUT_NAME, CUT, "甲公司", "乙顧問"))
+    assert row["source_fault"] == "truncated_date_cell"
+
+    class Ashx:
+        def case_family(self, *_):
+            return [{"case_name": CUT_NAME, "api_case_id": "11501034", "case_id": "11501034"}]
+
+        def case_top(self, _):
+            return {"uro_chk_date": "2026-08-20T00:00:00"}
+
+    [recovered] = recovery_pass.recover_marked_rows([row], Ashx(), object()).recovered
+    assert [(e["source"], *values(e)) for e in entries(cleanse(to_raw_records([recovered])[0]))] == [
+        ("completion", "land", CUT, WHOLE), ("recovery", "date", "", "2026-08-20")]
+
+
 # ── the document ─────────────────────────────────────────────────────────────
 
 def test_a_key_that_two_approvals_share_says_so():
@@ -257,7 +299,7 @@ def test_the_document_names_its_dataset_and_what_it_covers():
     doc = build([cleanse(raw(*DEHUI))], META)
     assert doc["entries"] == []
     assert {k: doc[k] for k in META} == META
-    assert doc["covers"] == ["recovery", "auto_fix", "ledger"]
+    assert doc["covers"] == ["completion", "recovery", "auto_fix", "ledger"]
 
 
 # ── the CLI ──────────────────────────────────────────────────────────────────
@@ -291,6 +333,25 @@ def test_an_ingest_writes_the_file_beside_the_payload(ingest, flags):
     [entry] = doc["entries"]
     assert entry["field"] == "case_name" and entry["original"] == patched_rows()[0][3]
     assert (doc["generated_at"], doc["published_date"]) == (payload["generated_at"], payload["published_date"])
+
+
+def test_an_ingest_completes_a_cell_from_the_archive(ingest):
+    """The cut row of the second gazette is whole in the first one, as on 2026-11-25."""
+    row = (1, "115/8/27", "士林區", CUT_NAME, WHOLE, "甲公司", "乙顧問")
+
+    def node(name=CUT_NAME):
+        payload = json.loads((ingest.out / "projects.json").read_text(encoding="utf-8"))
+        return next(n for p in payload["projects"] for n in p["nodes"] if n["case_name"] == name)
+
+    assert ingest([row, *ROC_ROWS[1:]], "統計至115年8月27日") == 0
+    whole = node()["land"]  # as the first PDF gives it: a wrapped cell loses the space at the break
+    assert whole.replace(" ", "") == WHOLE.replace(" ", "")
+    assert json.loads((ingest.out / FILENAME).read_text(encoding="utf-8"))["entries"] == []
+    assert ingest([(*row[:4], CUT, *row[5:]), *ROC_ROWS[1:]], "統計至115年9月24日") == 0
+    [entry] = json.loads((ingest.out / FILENAME).read_text(encoding="utf-8"))["entries"]
+    assert (*values(entry), entry["source"]) == ("land", CUT, whole, "completion")
+    assert identity.approval(node())[1:] == (entry["land_core"], entry["iso_date"])
+    assert node()["land"] == whole and "patches" not in node()
 
 
 def test_a_rebuild_from_the_payload_keeps_the_file(ingest, tmp_path):

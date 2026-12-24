@@ -521,7 +521,7 @@ ledger records the new value and its reason, not the value that the PDF printed.
 - The mark goes on the field it changed (案名, 地號, stage, date), not on the whole node.
 
 **Where the original value lives (O-D7).** A sidecar file, keyed by land core and approval
-date (never 編號), built at emission from the three sources. It does not rewrite
+date (never 編號), built at emission from its sources. It does not rewrite
 `projects.json`. A node field is the alternative. It changes the gen-1 payload shape, so it
 needs an OpenSpec change under `history-graph`.
 
@@ -538,7 +538,7 @@ the corrected 2018-05-10, and the printed 2017-05-10 is the original of its `dat
 
 **The fourth source (measured 2026-12-24).** This item said that nobody measured whether the payload carries the cross-release completion. It does.
 The payload of 2026-11-25 had 18 地號 cells that the reader completed from the gazette of 2026-08-11. The payloads of 2026-12-09 and 2026-12-17 have none. The
-sidecar covers the three sources of the table and not this one. The register has a row for the decision.
+user decided on the same day that the sidecar covers this source too (`completion`). Part 2 needs a mark for it: it is the kind 復原, but from a gazette and not from the API.
 
 **Form.** In two parts since 2026-12-24. Part 1 (step 20) is the OpenSpec change `patched-value-sidecar`: a PDF ingest writes `data/patched_values.json`, which is
 git-ignored. Part 2 (step 20b) is the mark and the hover, after O6 and O8. It must first decide how the file reaches the page, because no publisher takes it.

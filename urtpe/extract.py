@@ -29,6 +29,8 @@ from dataclasses import dataclass
 
 import pymupdf
 
+from urtpe.models import Patch
+
 # The 7 published columns, in order.
 COLUMNS = ["recno", "date", "district", "name", "land", "implementer", "planner"]
 
@@ -639,6 +641,8 @@ def _page_records(page, faults: list[Fault],
                 and parcel_token_count(land) < declared
             )
             truncated = tail_fired or count_fired
+            # What the completion below replaced; a row that is read whole carries no such key.
+            replaced: dict = {}
             if truncated and land_cell_is_complete(land, name):
                 # Every parcel the row declares is present; the publisher only cut
                 # the closing phrase. Keep the record rather than discard good data.
@@ -651,6 +655,10 @@ def _page_records(page, faults: list[Fault],
                 done = (complete_truncated_cell(land, name, corpus)
                         if corpus else CompletionResult(False, "no corpus available"))
                 if done.completed:
+                    # patched-value-sidecar: the cut text is gone after this line, and raw.tsv
+                    # holds the completed cell, so this is the one place that can keep it.
+                    replaced["patches"] = [Patch("land", land, land, done.land,
+                                                 done.audit_entry(), "completion")]
                     land = done.land
                     truncated = False
                     if completions is not None:
@@ -717,6 +725,7 @@ def _page_records(page, faults: list[Fault],
                         "planner": _clean_cell(row[6]),
                         "source_fault": "truncated_date_cell",
                         "fault_cause": "empty_date_cell",
+                        **replaced,
                     })
                     continue
                 cell_faults.append(CellFault(
@@ -734,6 +743,7 @@ def _page_records(page, faults: list[Fault],
                 "land": land,
                 "implementer": _clean_cell(row[5]),
                 "planner": _clean_cell(row[6]),
+                **replaced,
             })
     return records
 

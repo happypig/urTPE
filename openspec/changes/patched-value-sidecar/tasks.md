@@ -30,4 +30,14 @@
 - [x] 5.3 Full suite; both `sync_*.py --check`
 - [x] 5.4 `docs/pipeline/etl_process.md` and `docs/etl_process.html` (both languages), `AGENTS.md`, the board
 - [x] 5.5 `openspec validate --strict`; rehearse the archive on a copy
-- [ ] 5.6 After the first cycle with a new gazette: `data/patched_values.json` is in the live tree, its `generated_at` is the one of the payload, and its entries are explained. Then archive
+
+## 6. The fourth source (the user's word of 2026-12-24)
+
+- [x] 6.1 Tests first: a cell completed from another gazette, a completion followed by a recovery, an ingest through the CLI, the sources that the file names; confirm that they are red
+- [x] 6.2 `urtpe/extract.py` records the cut text; `urtpe/recovery_pass.py` keeps it; `urtpe/patched_values.py` names the source
+- [x] 6.3 Ingest both gazettes again: the outputs as in 1.3; the 18 cells of 2026-11-25 compared with the cells that the PDF prints
+- [x] 6.4 The specs, the documents, the board; full suite; `openspec validate --strict`; rehearse the archive on a copy
+
+## 7. Observation
+
+- [ ] 7.1 After the first cycle with a new gazette: `data/patched_values.json` is in the live tree, its `generated_at` is the one of the payload, and its entries are explained. Then archive

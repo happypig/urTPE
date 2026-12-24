@@ -1,6 +1,6 @@
 ## Context
 
-The flow is PDF → rows → recovery → `raw.tsv` → cleanse → `clean.tsv` → ledger → merge → `projects.json`. Three steps of it change a value: the recovery, the cleanser and the ledger. The actors are the city, which prints
+The flow is PDF → rows → recovery → `raw.tsv` → cleanse → `clean.tsv` → ledger → merge → `projects.json`. Four steps of it change a value: the reader, which completes a cut 地號 cell from another archived gazette, the recovery, the cleanser and the ledger. The actors are the city, which prints
 the value, and the person who appends a correction. The event is an ingest of a PDF. A rebuild from the payload (the sweep, a repair) is another event, and it reads no PDF.
 
 **Measured 2026-12-24**
@@ -13,7 +13,7 @@ the value, and the person who appends a correction. The event is an ingest of a 
 
 ## Goals / Non-Goals
 
-**Goals:** the value that the PDF gave, for each field that one of the three sources changed; a key that a page can make from a node of the payload.
+**Goals:** the value that the PDF gave, for each field that one of the four sources changed; a key that a page can make from a node of the payload.
 
 **Non-Goals:** no mark and no hover; no change of the payload; no history of the patches over several gazettes.
 
@@ -41,10 +41,11 @@ TSV. *Alternative:* compare `raw.tsv` with the payload afterwards. It cannot say
 **D7. Only the PDF branch writes the file, together with the emission.** A refused run (exit 2, 3, 4 or 5) keeps the old file. `--from-js` does not open it. The file has the `generated_at` of the ingest, and a rebuild keeps that
 stamp in `projects.json`. So a reader sees that the two belong together: they have the same `generated_at`.
 
-**D8. The completion from another gazette is not covered, and the file says so.** `covers` names the three sources. The reader puts the complete cell in the place of the cut one before any later step sees it, and `raw.tsv` holds the
-completed text too. The 18 cells show that the payload can carry such a value. It is an open question for the user, not a part of this step.
+**D8. The completion from another gazette is the fourth source, `completion`** (the user's word of 2026-12-24). The first form of this change left it out. The reader puts the complete cell in the place of the cut one before any
+later step sees it, and `raw.tsv` holds the completed text too. So the reader itself records the cut text, and a row that is read whole carries nothing new. A row can also have an empty date cell. Then the recovery adds its entry
+and keeps the one of the reader. The reason names the gazette and its row (`2026-08-11 編號 45`). That is no key: an archived gazette does not change, so the row stays where it is.
 
-**D9. The date of an entry** is the `at` of the ledger entry. For the other two it is the time of the ingest, because each ingest makes these patches again.
+**D9. The date of an entry** is the `at` of the ledger entry. For the other three it is the time of the ingest, because each ingest makes these patches again.
 
 **D10. Field names are the keys of a payload node:** `case_name` and `date`, not `name` and `iso_date`.
 
@@ -60,4 +61,4 @@ Nothing to migrate. The first ingest after the merge writes the file. Rollback: 
 
 ## Open Questions
 
-- Must the completion from another gazette be the fourth source (D8)? The user decides.
+None.

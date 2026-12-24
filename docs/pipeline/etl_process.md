@@ -337,7 +337,7 @@ Two bounded repairs exist, both with audit entries:
   archive completes the cell, only when three checks all hold: same 段/小段,
   the truncated text is a literal prefix of the candidate's, and the
   candidate's parcel count equals the count the 案名 declares
-  (`complete_truncated_cell`, `urtpe/extract.py:279`). The candidate corpus
+  (`complete_truncated_cell`, `urtpe/extract.py:281`). The candidate corpus
   is built once per archive state and cached
   (`urtpe/corpus.py`, `.corpus_cache/` outside the output tree).
 - **API recovery (opt-in).** `--recover-truncated` keeps the truncated row,
@@ -350,7 +350,7 @@ Two bounded repairs exist, both with audit entries:
 
 An empty 核定日期 cell is the mirror defect (publisher printed no date). The
 recovery pass recovers it from the 案名 when exactly one approval date closes
-(D9f-1, `urtpe/recovery_pass.py:69`).
+(D9f-1, `urtpe/recovery_pass.py:87`).
 
 The exclusion count is reported in the run output, the tripwire report and
 `review_report.txt`. A short gazette never reads as a faithful copy.
@@ -650,9 +650,17 @@ A run against the repo's own tree refreshes `viewer/` even without `--viewer`
 `projects.data.js` (9.3 MB) and the three TSVs are tracked; stage deliberately.
 
 **`data/patched_values.json`** (`urtpe/patched_values.py`, since 2026-12-24) has
-one entry for each field that the recovery, a cleansing fix or the ledger
-changed: field, original, new value, reason, source and date. The gazette of
-2026-12-17 gives 19 entries: 13 fixes and 6 corrections.
+one entry for each field that a patch changed: field, original, new value,
+reason, source and date. The gazette of 2026-12-17 gives 19 entries: 13 fixes
+and 6 corrections. The one of 2026-11-25 gives 18 completions more.
+
+| `source` | What changed the value |
+| --- | --- |
+| `completion` | the reader completed a cut 地號 cell from another archived gazette (§3.3) |
+| `recovery` | the city's APIs gave a cut 地號 cell or an empty date cell |
+| `auto_fix` | a cleansing fix (§4.1) |
+| `ledger` | a field correction (§5) |
+
 
 - **The key** is the land core of the 案名 and the approval date, both as
   `projects.json` shows them. 德惠813-1 is printed with 2017-05-10 and corrected
@@ -663,8 +671,8 @@ changed: field, original, new value, reason, source and date. The gazette of
   belongs to the payload with the same `generated_at`.
 - **No file, or `original_recorded: false`, means "not recorded".** An empty
   original with `true` means that the city printed nothing.
-- **Not covered:** a cut 地號 cell that the reader completes from another
-  archived gazette (§3.3). The payload of 2026-11-25 had 18 of them.
+- **`raw.tsv` holds the cell after a completion or a recovery.** For these two
+  sources, only this file has the text that the PDF prints.
 
 ---
 

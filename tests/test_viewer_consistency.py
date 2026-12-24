@@ -14,10 +14,13 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 
 import pytest
 
 from urtpe import viewer as viewer_mod
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def _write(path, doc):
@@ -197,6 +200,101 @@ def test_write_stays_silent_when_every_cacheable_reference_is_versioned(tmp_path
     viewer_mod.write_projects_js(str(vdir), _doc(published="2026-09-24"))
 
     assert "cache-bust" not in capsys.readouterr().err
+
+
+# --- a changed script gets a new version (register row "Version of the viewer scripts") ---
+
+PAGES = {
+    "index.html": '<link rel="stylesheet" href="app.css?v=x">\n<script src="projects.data.js?v=x"></script>\n'
+                  '<script src="app.js?v=x"></script>\n',
+    "dashboard.html": '<link rel="stylesheet" href="dashboard.css?v=x">\n<script src="dashboard.js?v=x"></script>\n',
+}
+
+
+def _site(tmp_path, eol="\n", **changed):
+    """A viewer directory with both pages and their four assets."""
+    vdir = tmp_path / "viewer"
+    vdir.mkdir(parents=True)
+    for name, html in PAGES.items():
+        (vdir / name).write_text(html, encoding="utf-8")
+    for name in ("app.css", "app.js", "dashboard.css", "dashboard.js"):
+        body = changed.get(name.replace(".", "_"), "/* %s */\nline two\n" % name)
+        (vdir / name).write_bytes(body.replace("\n", eol).encode("utf-8"))
+    return vdir
+
+
+def _versions(vdir):
+    """{asset: version} over both pages."""
+    return dict(m for page in PAGES for m in
+                re.findall(r'(?:src|href)="([\w.]+)\?v=(\w+)"', (vdir / page).read_text(encoding="utf-8")))
+
+
+def test_a_changed_script_gets_a_new_version_and_the_payload_keeps_its_own(tmp_path):
+    """On 2026-12-23 app.js changed several times under one ?v=, because the version read the date and the two counts
+    only. The payload is 10 MB: a changed script must not make every reader load it again."""
+    before = _site(tmp_path / "a")
+    after = _site(tmp_path / "b", app_js="/* changed */\n")
+    for vdir in (before, after):
+        viewer_mod.write_projects_js(str(vdir), _doc(published="2026-09-24"))
+    old, new = _versions(before), _versions(after)
+    assert old["app.js"] != new["app.js"]
+    assert old["projects.data.js"] == new["projects.data.js"]
+
+
+def test_every_script_and_style_carries_one_version_on_both_pages(tmp_path):
+    """policy-dashboard: the dashboard's assets carry the same version that index.html carries."""
+    vdir = _site(tmp_path)
+    viewer_mod.write_projects_js(str(vdir), _doc(published="2026-09-24"))
+    v = _versions(vdir)
+    assert set(v) == {"app.css", "app.js", "projects.data.js", "dashboard.css", "dashboard.js"}
+    assert len({v[a] for a in v if a != "projects.data.js"}) == 1
+    assert all(x.startswith("20260924") for x in v.values()), "a version names the publication (pdf-tsv-extraction)"
+
+
+def test_the_version_does_not_depend_on_line_endings(tmp_path):
+    """Git gives this machine CRLF and the site LF. The commit is checked on both."""
+    for eol, name in (("\n", "lf"), ("\r\n", "crlf")):
+        viewer_mod.write_projects_js(str(_site(tmp_path / name, eol)), _doc())
+    assert _versions(tmp_path / "lf" / "viewer") == _versions(tmp_path / "crlf" / "viewer")
+
+
+def test_a_new_gazette_moves_the_version_of_the_payload(tmp_path):
+    """dashboard.js takes the version of projects.data.js out of index.html (tests/test_dashboard_rules.py), so this
+    token brings a new gazette to both pages, also when no script changed."""
+    seen = set()
+    for name, published, records in (("a", "2026-09-24", 1), ("b", "2026-10-01", 1), ("c", "2026-10-01", 2)):
+        vdir = _site(tmp_path / name)
+        viewer_mod.write_projects_js(str(vdir), _doc(published=published, records=records))
+        seen.add(_versions(vdir)["projects.data.js"])
+    assert len(seen) == 3
+
+
+def test_the_stamp_command_gives_what_an_emission_gives(tmp_path):
+    """A commit that changes a script carries the new version, without a pipeline run."""
+    vdir = _site(tmp_path)
+    viewer_mod.write_projects_js(str(vdir), _doc(published="2026-09-24"))
+    payload = _versions(vdir)["projects.data.js"]
+    (vdir / "app.js").write_text("/* changed */\n", encoding="utf-8")
+    assert viewer_mod.stamp_assets(str(vdir)) is True
+    stamped = _versions(vdir)
+    assert stamped["projects.data.js"] == payload
+    assert viewer_mod.stamp_assets(str(vdir)) is False, "a second run changes nothing"
+    viewer_mod.write_projects_js(str(vdir), _doc(published="2026-09-24"))
+    assert _versions(vdir) == stamped
+
+
+def test_the_committed_pages_name_the_committed_scripts(tmp_path):
+    """index.html and dashboard.html are owned paths of the cycle. If a rebuild changed one of them, the weekly sweep's
+    publisher would refuse (A11) and leave the tree dirty for the next gazette. So the stamp is part of the commit."""
+    vdir = tmp_path / "viewer"
+    vdir.mkdir()
+    for path in (ROOT / "viewer").iterdir():
+        if path.suffix in (".html", ".js", ".css") and path.name != "projects.data.js":
+            (vdir / path.name).write_bytes(path.read_bytes())
+    before = {page: (vdir / page).read_text(encoding="utf-8") for page in PAGES}
+    viewer_mod.stamp_assets(str(vdir))
+    changed = [page for page in PAGES if (vdir / page).read_text(encoding="utf-8") != before[page]]
+    assert not changed, "run `python -m urtpe.viewer` and commit %s with the changed script" % ", ".join(changed)
 
 
 def test_no_index_html_is_created_when_absent(tmp_path):

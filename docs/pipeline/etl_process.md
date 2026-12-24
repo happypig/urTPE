@@ -720,10 +720,18 @@ run and a `--from-js` rebuild leave it as it is, and it belongs to the payload w
 A static `file://` site. No dev server, no fetch — the page loads exactly
 four files and `<script src="projects.data.js?v=…">` bypasses file:// CORS.
 
-`write_projects_js` also rewrites the `?v=` cache-bust on both script tags
-from the dataset itself (`urtpe/viewer.py:26`): publication date + a 4-hex
-digest of date-and-counts. Identical data yields an identical version, so an
-unchanged re-run does not churn index.html. `consistency_faults` then
+`write_projects_js` also rewrites the `?v=` cache-bust in `index.html` and
+`dashboard.html` (`urtpe/viewer.py`). There are two versions since 2026-12-25:
+
+- the payload: publication date + a 4-hex digest of date-and-counts;
+- the scripts and styles: publication date + an 8-hex digest of their content,
+  one for all of them, without a difference between CRLF and LF.
+
+Identical data and scripts yield identical versions, so an unchanged re-run does
+not churn the pages. Both pages are owned paths of the cycle, so a commit that
+changes a script or style also carries the new version: run `python -m
+urtpe.viewer` before the commit (`tests/test_viewer_consistency.py` compares the
+two). `consistency_faults` then
 verifies the file on disk carries this run's `published_date` and `counts`.
 
 ### Page structure

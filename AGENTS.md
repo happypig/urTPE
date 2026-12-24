@@ -225,7 +225,9 @@ Violating any of these corrupts output silently rather than raising.
   decoupled from the emitted dataset. `cycle.py` is the coordinator's pure logic (state
   machine, step list, detection); `scripts/run_cycle.py` is its I/O adapter. Keep pure
   cleansing/merge/scoring logic separate from I/O adapters.
-- `viewer/` — a static `file://` site. No dev server. The render path is
+- `viewer/` — a static `file://` site. No dev server. After a change of a script or a style, run
+  `python -m urtpe.viewer`: it writes their new `?v=` into `index.html` and `dashboard.html`, which are owned paths of
+  the cycle. The payload has a `?v=` of its own. The render path is
   exercised by `node scriptsiewer_smoke.js` (a Node DOM-stub harness;
   runs by hand — it reaches no network and is not a pytest case, so
   nothing *automatically* checks it). It is also published to GitHub Pages at

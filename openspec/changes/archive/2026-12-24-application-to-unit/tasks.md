@@ -23,4 +23,4 @@
 - [x] 4.1 Run the module on the whole reading and compare with 1.1
 - [x] 4.2 Full suite; both `sync_*.py --check`; nothing under `data/` or `viewer/` changed
 - [x] 4.3 `docs/portals/urotpe_district_pages.md`, `AGENTS.md`, the board
-- [ ] 4.4 `openspec validate --strict`; rehearse the archive on a copy
+- [x] 4.4 `openspec validate --strict`; rehearse the archive on a copy

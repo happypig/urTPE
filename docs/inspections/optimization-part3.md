@@ -366,6 +366,9 @@ pending dataset.** Do this after O6 and O7.
 
 ### O9 — fit the pending lane into the ETL and the update cycle
 
+*Split 2026-12-24 (O-D8). Part 1 (step 14) is a daily local run: read the pages, compare, build when needed, record. It does not join the
+gazette cycle, so the row U1 below does not apply to it: the cycle gains no step. Part 2 (step 14b) is the publication (U5, U6), and it runs with O8.*
+
 **The question.** If the district tables join gen-2, what changes in the full ETL and in the
 Part I cycle?
 

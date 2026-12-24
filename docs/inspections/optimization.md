@@ -18,12 +18,13 @@ Added 2026-11-29: `U11`, `A10` and `U-D11` (Part I) — the cycle status page ca
 nightly sweep, so a failed sweep publication hides until the next gazette day.
 Added 2026-11-29: `U12`, `A11` and `U-D12` (Part I) — a productive sweep night moves the pinned
 populations of the live payload, so the next gazette's cycle stops at `tests`.
+Added 2026-12-24: `O-D8` (Part III) — O9 is split. Step 14 is part 1, the daily local run. Step 14b is part 2, the publication.
 
 | Part | Subject | Items | Priority | Origin |
 |---|---|---|---|---|
 | I | Run the PDF and city-platform update as one deterministic cycle | U1–U12, A1–A11, U-D1–U-D12 | **P1** | exploration 2026-11-19; U9, A8 and U-D6–U-D9 added 2026-11-22; A8 started and U-D6 decided that day (state of each: see the status register); U10, A9 and U-D10 added 2026-11-29; U11, A10 and U-D11 added the same day; U12, A11 and U-D12 added the same day |
 | II | Gen-1 membership: measurements that follow decisions D11 and S3/S5 | M1–M12, D11 | **P2** | moved here from `docs/inspections/inspection-batchF.md` |
-| III | Gen-2 viewer: one `project_uid` for applications and approvals | O1–O11, O-D1–O-D7 | **P3** | exploration 2026-11-19, re-measured 2026-11-20; O10 and O11 added 2026-11-21 |
+| III | Gen-2 viewer: one `project_uid` for applications and approvals | O1–O11, O-D1–O-D8 | **P3** | exploration 2026-11-19, re-measured 2026-11-20; O10 and O11 added 2026-11-21 |
 | IV | Gen-1 national-portal coverage: construction-stage projects with no twur view id | N1–N5, N-D1–N-D4 | **P2** | measured 2026-11-26; see "Part IV" |
 
 **Why this order.** Part I depends on nothing in Parts II and III. It protects the data
@@ -98,8 +99,9 @@ register's evidence column; the dated history stays in each item's own section.
 | Step | Part | Item | Priority | Form | Depends on | State |
 |---:|---|---|---|---|---|---|
 | 5m | I | **New applications** — a project with no case under review is searched too | **P2** | OpenSpec change `find-new-cases` | — | implemented (one cycle with a new gazette must be observed) |
-| 14 | III | **O9** — fit the pending lane into the ETL and the update cycle | **P3** | OpenSpec change | O6, A4, A5, O-D4–O-D6 | proposed |
-| 16 | III | **O8** — what the gen-2 Viewer shows | **P3** | design, then a read-only page | O6, O7 | proposed |
+| 14 | III | **O9 part 1** — a daily local run of the pending lane | **P3** | OpenSpec change `pending-daily-run` | O6, O7, O-D4–O-D6, O-D8 | in change |
+| 16 | III | **O8** — what the gen-2 Viewer shows | **P3** | design, then a read-only page | O6, O7, step 14 | proposed |
+| 14b | III | **O9 part 2** — publication of the pending dataset | **P3** | OpenSpec change | step 14, A5, O-D8; runs with O8 | proposed |
 | 17 | III | **O4** — reuse the Viewer UI components | **P3** | direct fix after the payload exists | O6, O8 | proposed |
 | 19 (page) | III | **O10** — reconciliation page: release-diff count to Viewer count | **P3** | design, then a read-only page | O6, O8 | proposed |
 | 20 | III | **O11** — marks on patched values, original value on hover | **P3** | OpenSpec change (sidecar, ledger field), then UI | O1, O6, O8, O-D7 | proposed |
@@ -175,6 +177,8 @@ entries, the guard mitigation and the register checker. No step waits for one of
 9. **O5, O6 and O7 in one session, and O7 before O9** (added 2026-12-24). O7 needs the rule of O5 and the dataset of O6. It needs
    no schedule, so step 15 stands before step 14. O7 does not wait for the next gazette: 萬隆519 and 萬隆623 are not in its nine
    units. O9 must fit a lane whose shape O7 has proved.
+10. **O9 in two parts** (O-D8, 2026-12-24). A daily local run needs no page and no publication, and it measures how often the pages
+   change (O-D6). A publication without a page has no reader, so step 14b runs with O8. O8 may start after step 14.
 
 **Steps 5e to 5m were added on 2026-12-23.** They follow the 3b precedent, so steps 6 to 20 keep
 their numbers. 5h, 5j and 5l are Part II items; they are here to keep the items of 2026-12-23 together. All are
@@ -271,7 +275,9 @@ disagreement in these documents would then stop a gazette ingest.
 | **U2** — acquisition, cache state, emission and publication stay separate | proposed | 2026-11-19 | U2. No A item names U2. | a fix-only commit documents the boundaries, or the user records that A4 and `docs/pipeline/etl_process.md` §11 close it | the user | decide whether it is closed |
 | **U7**, **A6** — an independent city-only cadence | parked | 2026-11-22 | U-D4 (ratified: measure the need first) | A6's OpenSpec change is archived | a measured need | measure the change rate of the city platform first; step 5m holds the first evidence, and its record (`data/.link_cache/new_cases.json`) counts the new cases of each gazette from now on |
 | **U8**, **A7** — an optional read-only diagnostic agent | parked | 2026-11-22 | U-D5 (ratified: only after logs prove a need) | A7's OpenSpec change is archived | logs that prove a triage need | none |
-| **O4**, **O8**, **O9**, **O10** (page), **O11** — Part III | proposed | 2026-11-19 to 2026-11-21 | Part III; the O-D decisions were ratified on 2026-11-22 | each item's form in the Order table is done | each item's "Depends on". Not A6 (step 8), which is parked: O-D6 gives the pending lane its own cadence | the user's word for O9 (step 14) after O6 and O7 |
+| **O9 part 1** (step 14) — a daily local run of the pending lane | in change | 2026-12-24 | the user's word of 2026-12-24 (O-D8), OpenSpec change `pending-daily-run` on branch `pending-daily-run` | the change is archived, and its first scheduled run is observed | the merge, then the user registers the task `urtpe-pending` | build and prove it on the branch |
+| **O9 part 2** (step 14b) — publication of the pending dataset | proposed | 2026-12-24 | O-D8 | an OpenSpec change is archived | step 14; it runs with O8 | decide its form with the design of the O8 page |
+| **O4**, **O8**, **O10** (page), **O11** — Part III | proposed | 2026-11-19 to 2026-11-21 | Part III; the O-D decisions were ratified on 2026-11-22 | each item's form in the Order table is done | each item's "Depends on". Not A6 (step 8), which is parked: O-D6 gives the pending lane its own cadence | the user's word for O8 (step 16), which may start after step 14 |
 | **twur links** — 25 payload projects without a `twur` link | waits for an event | 2026-12-14 | `sweep_runs.jsonl`: on 2026-12-14 at 00:30 the sweep processed 24 of 25 candidates and linked 0 (1 skipped); the no-match ledger holds 24 entries probed that night | each project is linked, or a person records it as not on twur | the next 14-day re-probe, about 2026-12-28 | read `sweep_runs.jsonl` after that night; the list and the class of each are in `docs/portals/national_links_snapshot_2026-11-29.md` |
 | **Old no-match ledger entries** | observed | 2026-12-14 | the ledger holds 26 entries last probed on 2026-08-25 (15) and 2026-10-06 (11) after the processing sweep of 2026-12-14. "Open after 2026-11-30" counted 25 and said that the next sweep clears them; that is not confirmed. | the cause is known, and the entries are cleared or explained | nothing (a read-only check) | find why the sweep of 2026-12-14 kept them |
 | **Guard mitigation** — the explained-diff guard stays closed after a refusal | parked | 2026-11-29 | U12 (option A, accepted by the user) | the user decides with the evidence of a real refusal | a refusal that happens | reconsider with that evidence |
@@ -305,6 +311,7 @@ disagreement in these documents would then stop a gazette ingest.
 | **U-D6** | decided | 2026-11-22 | Decisions table |
 | **U-D7**, **U-D8** | decided | 2026-11-23 | Decisions table |
 | **U-D10**, **U-D11**, **U-D12** | decided | 2026-11-29 | Decisions table |
+| **O-D8** | decided | 2026-12-24 | Decisions table |
 | **N-D1**, **N-D2** | decided | 2026-11-26 | Decisions table |
 | **M1–M4** | closed | 2026-11-15 | Part II |
 | **M5–M9** | closed | 2026-11-30 | Part II; M9 is corrected by M10 (2026-12-13) |
@@ -394,6 +401,7 @@ changed from `no-cases` to `has-approved` that day, under the lock, with a backu
 | O-D5 | Where does the pending lane write? | its own output tree with its own lock. It reads `data/projects.json` at one named revision and never writes `data/`. | **ratified 2026-11-22** |
 | O-D6 | Does the district crawl have its own cadence? | yes. This answers U-D4 for the pending lane. Decide the interval after the change rate is measured. | **ratified 2026-11-22** |
 | O-D7 | Where does the original value of a patched field live (O11)? | a sidecar keyed by land core and approval date, written at apply time. It does not rewrite `projects.json`. | **ratified 2026-11-22** |
+| O-D8 | Is O9 one change? | no. Part 1 (step 14) is a daily local run: read, compare, build, record. Part 2 (step 14b) is the publication, and it runs with O8. O8 may start after part 1. | **decided 2026-12-24** |
 | N-D1 | Does the sweep read every result page, and raise the probe limit of 8? | yes: read pages until one is empty, keep the limit per run, and probe the results whose list title names the parcel first (without the screen, paging fixes none of the five). The spec fixes only the default of 8. | **decided 2026-11-26** by the user's word: one OpenSpec change for N-D1 and N-D2, proceed. The change is `twur-sweep-coverage`. |
 | N-D2 | May a title with no 等N筆 match by section and parcel alone? | yes, but only when the page text outside the title also names the parcel, and only for the whole parcel (a sibling such as 51-3 never matches 51-13). The count check already skips when a side has no count. | **decided 2026-11-26**, with N-D1. |
 | N-D3 | Does a shared city case id count as identity evidence for a title that fails only on the count? | measure first (N5, after N1, N2 and N4). A shared id can come from a sibling project (§39), so never alone. | **decided 2026-12-23** by the user's word: no: N3 is not built. The state is in the status register. |
@@ -432,7 +440,7 @@ Text is unchanged; only the file changed. References such as "see Part II" or
 | header, order, status register, decisions | all | this file |
 | I — deterministic update cycle | U1–U12, A1–A11, U-D1–U-D12 | `optimization-part1.md` |
 | II — gen-1 membership | M1–M12, D11 | this file |
-| III — gen-2 viewer | O1–O11, O-D1–O-D7 | `optimization-part3.md` |
+| III — gen-2 viewer | O1–O11, O-D1–O-D8 | `optimization-part3.md` |
 | IV — national-portal coverage | N1–N5, N-D1–N-D4 | this file |
 | appendix, corrections, provenance | — | `optimization-part3.md` |
 

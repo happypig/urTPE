@@ -116,7 +116,7 @@ finds a lock held records that and waits for its next start.
 
 | Script | Stage | Source | Purpose | Lock | Writes |
 | --- | --- | --- | --- | --- | --- |
-| `run_cycle.py` | 1–8, then after 8 | Archive | Poll both sources. Ingest an archived gazette that is newer than the dataset and verifies. Refresh, look for new cases, rebuild, check, test, then publish. Never passes a bypass flag. `--dry-run` reads only; `--resume <sha256>` restarts a stopped hash at its failed stage. | none held; each command takes its own | The archive root: `cycle_log.jsonl`, `cycle_state.json`, `cycle_status.html` (the status page, local only) |
+| `run_cycle.py` | 1–8, then after 8 | Archive | Poll both sources. Ingest an archived gazette that is newer than the dataset and verifies. Refresh, look for new cases, rebuild, check, test, then publish. Never passes a bypass flag. `--dry-run` reads only; `--resume <sha256>` restarts a stopped hash at its failed stage. | its own, over the archive root; each command takes the lock of `data/` itself | The archive root: `cycle_log.jsonl`, `cycle_state.json`, `cycle_status.html` (the status page, local only) |
 | `poll_gazette.py` [1] | 1 | PDF | Check whether a new gazette exists, and report what was seen. | — | The archive: the PDF, `index.jsonl`, `poll_state.json`, `poll_log.jsonl` |
 | `poll_p168.py` [1] | 1 | 168 list | Poll the city's 168 fast-track case list and detect a change by hash. | — | The archive: `p168_snapshots/`, `p168_state.json`, `p168_log.jsonl` |
 | `publish_release_diff.py` | after 8 | Report | Only after a finished ingest: publish the four generated pages as one set when the report or the payload counts changed. It reads the counts and never writes the payload. | — | `docs/release-diff.html`, `docs/coverage-report.html`, `docs/domain-model.html`, `docs/etl_process.html` (commit and push) |
@@ -173,8 +173,8 @@ no cache. **no** means a cache writer that takes no lock.
 2. The sweep takes the lock for the crawl and releases it before the rebuild. It
    starts the rebuild only after a run that updated a project. It writes one
    line per run to `sweep_runs.jsonl`. Exit 1: the rebuild failed, or the
-   `--publish` publication failed. Exit 5: the lock is held. It is the only
-   unattended step that can rewrite the viewer payload. It never commits or
+   `--publish` publication failed. Exit 5: the lock is held. Apart from
+   the cycle, it is the only unattended step that can rewrite the viewer payload. It never commits or
    pushes by itself. With `--publish`, it runs the emission publisher once, after
    the rebuild and with no lock held (section 11).
 3. `--dry-run` and a run with no candidate (or no slice left) take no lock.

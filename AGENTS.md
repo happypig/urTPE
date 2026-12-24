@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 2918 collected, ~4-7min, fully offline
+python -m pytest                      # 2996 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -19,8 +19,8 @@ python scripts/sync_domain_model.py --check
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2918 collected**;
-  the full run reports **2915 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2996 collected**;
+  the full run reports **2993 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -83,7 +83,9 @@ help text for a reason.
   `no_match_ledger.json` (14-day TTL). A project's `parcel_search.json` records which of its
   other parcels the city answered and when (`refresh-searches-every-parcel`); it is not in
   `result.json` because that file's mtime means "when the cases were last read". Losing it
-  costs searches, never a case. `foreign_cases` in `result.json` names the cases that left a
+  costs searches, never a case. Its `last_answered.json` says when each source last answered every request for it
+  (`urtpe/answers.py`, `last-asked-record`). A new job that asks a portal for a whole project must write it, inside
+  `links.listening(...)`; `tests/test_last_answered.py` names every asker. Never read a file time as that proof. `foreign_cases` in `result.json` names the cases that left a
   project because another project owns them (`remove-foreign-cases`); without it the parcel search
   of 大龍265-7 adds six neighbour cases again. `new_cases.json` there holds the runs, the review list
   and the search order of `find_new_cases.py`; losing it costs an order and the first-seen days.
@@ -175,7 +177,7 @@ Violating any of these corrupts output silently rather than raising.
   and `cycle_state.json` live in the archive root; `cycle_status.html` there is a local,
   unpublished status page. It also reads, and never writes, the records of the weekly sweep
   (`data/.link_cache/sweep_runs.jsonl`, A10): a night with `publish: failed` or `rebuild_failed`
-  shows as stopped, and so does a run that reached nothing (it asked nobody, or every search was an error); a second banner warns when no *good* sweep is newer than 8 days. A third section shows the age of the link caches (`view.html` and `result.json` last-write times, a12; no banner). It reads, and never writes, `pending/runs.jsonl` too (`pending-daily-run`): the runs of the pending lane, the age of its data, and a banner when no *good* run is newer than 36 hours. The sections follow the schedule; each run table holds 60 runs and shows 10 at a time (`weekly-sweep-paged-status`).
+  shows as stopped, and so does a run that reached nothing (it asked nobody, or every search was an error); a second banner warns when no *good* sweep is newer than 8 days. A third section shows when each portal last answered, from each project's `last_answered.json` and never from a file time (a12, `last-asked-record`; no banner). It reads, and never writes, `pending/runs.jsonl` too (`pending-daily-run`): the runs of the pending lane, the age of its data, and a banner when no *good* run is newer than 36 hours. The sections follow the schedule; each run table holds 60 runs and shows 10 at a time (`weekly-sweep-paged-status`).
   **Schedule since 2026-12-24** (`docs/pipeline/etl_process.md` §1): `urtpe-cycle` daily 00:30 (2 h), `urtpe-pending` daily 03:00 (10 min), `urtpe-nightly-sweep` **Wednesday** 03:30 (up to 90 min of waiting, then 2 h of crawling; Windows limit 4 h). Each starts after the limit of the one before it; do not move one start alone. After a late computer start Windows runs them together, and the
   cycle goes first (`sweep-waits-for-its-turn`): with `--wait-minutes` the sweep waits for the lock of `data/` **and** for the lock that the cycle holds over the archive root, because the cycle leaves `data/` free between
   two steps. It only looks at the second one (`SingleWriterLock.holder()`); never take it from another job. `--max-minutes` limits the crawl from the moment it holds the lock: a `--deadline` that is already past means tomorrow.

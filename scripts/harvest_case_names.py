@@ -26,8 +26,9 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from urtpe import answers
 from urtpe.cli import _load_projects_from_js
-from urtpe.links import search_taipei_cases_api
+from urtpe.links import Heard, listening, search_taipei_cases_api
 from urtpe.lock import run_exclusive
 
 CACHE = Path("data/.link_cache")
@@ -64,9 +65,11 @@ def _harvest(args) -> None:
             continue
 
         anchor = next(m for m in project.members if m.recno == project.anchor_recno)
+        since, heard = answers.now_iso(), Heard()
         try:
-            entries = search_taipei_cases_api(anchor.section, anchor.first_parcel,
-                                          anchor_name=anchor.name)
+            with listening(heard):
+                entries = search_taipei_cases_api(anchor.section, anchor.first_parcel,
+                                                  anchor_name=anchor.name)
         except Exception as e:
             print(f"  FAIL {project.project_id}: {e}", flush=True)
             failed += 1
@@ -77,6 +80,7 @@ def _harvest(args) -> None:
                  for e in entries if e.get("case_id")}
         data["candidate_names"] = names
         rf.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        answers.note(rf.parent, ["search"] if heard.complete else [], since)
         done += 1
         if i % 50 == 0 or args.pid:
             print(f"[{i}/{len(projects)}] {project.project_id}: {len(names)} names", flush=True)

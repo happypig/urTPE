@@ -151,7 +151,7 @@ keeps a late start away from the cycle of 00:30. The pending lane does not wait.
 | `python -m urtpe.cli <pdf> … --links --recover-truncated` | 1–8 | PDF | Full ingest: run all eight stages from an archived PDF (§11). | yes | `data/*`, `viewer/projects.data.js`, the archive index |
 | `refresh_awaiting_caches.py` [3] | 6 | Taipei platform | Refresh the caches whose cases were awaiting approval when last written. | yes | `data/.link_cache/` |
 | `find_new_cases.py` [10] | 6 | District case pages, Taipei platform | Look for cases that no project holds. Join the clear ones, list the others. The cycle runs it after the refresh of a new gazette. | yes, with `--apply` | `data/.link_cache/` (also `new_cases.json`), a dated backup |
-| `refresh_whole_corpus.py` [3] | 6 | Taipei platform | Whole-corpus refresh, in resumable slices. | per slice | `data/.link_cache/`, a checkpoint |
+| `refresh_whole_corpus.py` [3] | 6 | Taipei platform, with `--national` also the national portal | Whole-corpus refresh, in resumable slices. | per slice | `data/.link_cache/`, a checkpoint |
 | `python -m urtpe.cli --from-js viewer/projects.data.js … --links` | 6–8 | Payload | Rebuild: reload the payload and re-emit links, graph and viewer. | yes | `data/*`, `viewer/projects.data.js` |
 | `post_ingest_check.py` [4] | after 8 | Checks | Verify an emission, apply bounded existing repairs, then update the reports. | — | The documentation pages and reports |
 | `check_deploy.py` | after 8 | Served site | Compare the published site against the build this repository holds. | — | nothing |
@@ -198,7 +198,15 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
 3. `--dry-run` and a run with no candidate (or no slice left) take no lock.
    `refresh_whole_corpus.py` gives the lock back between slices and writes its
    checkpoint inside each slice. On exit 5 the checkpoint keeps the finished
-   slices, and a re-run resumes.
+   slices, and a re-run resumes. To start a new pass, give `--reset` once: it keeps
+   the old checkpoint under a dated name. A re-run of an interrupted pass goes
+   without it. `--delay` is the pause between any two requests (1 s). `--national`
+   asks for each linked national page again; a reply that is no such page changes
+   nothing. A project that failed is named, is not finished, and gives exit 1. Each
+   slice runs under the coverage guard: a loss stops the run with exit 1 and the
+   slice gets no checkpoint. A replay without a network made 7,822 requests for a
+   full pass and 8,452 with `--national` (2026-12-24). Run it by day, not between
+   00:30 and 06:00. It and `refresh_awaiting_caches.py` read the 168 list once in a run.
 4. `post_ingest_check.py` takes no lock of its own; its repairs call the CLI.
    `--check-only` is read-only. After a clean recheck it runs
    `sync_etl_process.py`, `sync_domain_model.py`, `release_diff_report.py` and
@@ -244,6 +252,20 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
    longest ago. More than 20 joins in one run: none is written. Without `--apply` it
    asks the city and writes nothing. After a run by hand, rebuild and commit in the
    same sitting.
+11. Every job that asks a portal for a whole project records the answer in `last_answered.json`, beside the
+   project's `result.json` (`urtpe/answers.py`): the parcel search, the review dates, the headers, the permit
+   data, the national page and the national search each have their own time. A time means that the portal
+   answered **every** request of that source for that project. A stored page, a block page and a failed
+   request write no time. The writers are the refresh (six scripts), first discovery,
+   `find_new_cases.py --apply`, the sweep, `harvest_case_names.py` and `repair_wiped_caches.py`. A script that
+   reads single cases writes none. The file is no field of `result.json`, because the last-write time of that
+   file means "when the cases were last read". Losing one costs an earlier question, never a case.
+12. A refresh reads the 開工 and 使照 data of a case again while the case can still change: it is approved and
+   not closed, it has no 使照 date, and its status is not 已完工 or 完成成果備查. A failed second reading, an
+   empty reply and a block page keep what the cache holds and never fail the project; the output names them.
+   After 3 failures or 5 minutes, `refresh_awaiting_caches.py` reads no more of them in that run. On a gazette
+   night this is 178 more requests (counted offline on 2026-12-24). That script asks only for the projects with a
+   case that waits for an approval, so it reaches 51 of the 334 cases under construction with no 使照 date.
 
 ---
 
@@ -508,7 +530,7 @@ Per project, keyed on the anchor's land core:
 
 1. **Cache check** — `data/.link_cache/<project_id>/result.json` hit means
    zero HTTP calls for that project. The cache is the durable middle layer,
-   not scratch: ~727 project dirs, plus `view.html` per project,
+   not scratch: ~727 project dirs, plus `view.html` and `last_answered.json` per project,
    `portal_index.json` (bulk index of ~110 newest national entries — the
    crawl is WAF-capped), and `no_match_ledger.json` (sweep negatives, 14-day
    TTL). Cache dirs migrate across project_id churn through
@@ -967,11 +989,12 @@ After the runs, the page shows the newest search for new cases and its review li
 night with a new gazette: a listed case waits for a person. To add one, use
 `admit_unit_cases.py --project <id> --case <case_id> --apply`, then rebuild and commit.
 
-A third section shows how old the link caches are (a12): per portal, the oldest and the median
-age in days and how many are 30 days or more, for the projects in the payload. The national
-age is the time of the last write of `view.html`, and the Taipei age is that of `result.json`.
-An age is a last write, not proof that the portal was asked. A cache directory whose project is
-not in the payload is counted apart. The section has no banner and changes no file.
+A third section shows when the portals last answered (a12, `last-asked-record`): for each source, the
+number of projects that it applies to, those with a record and those without one, the oldest and the
+median age in days, and how many are 30 days or more. The ages come from `last_answered.json` of each
+project (note 11 of the script list) and never from the time of a file. A project without a record is counted as such.
+A cache directory whose project is not in the payload is counted apart. The section has no banner and
+changes no file.
 
 The sections follow the schedule: the cycle with its search for new cases, the pending lane and the age of its data (§11.6), the
 sweep, then the caches. Each run table holds the newest 60 runs, and every table of records shows 10 at a time.

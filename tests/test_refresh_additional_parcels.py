@@ -334,7 +334,7 @@ def test_each_slice_of_the_whole_corpus_refresh_gets_its_own_budget(tmp_path, mo
     cache.mkdir(parents=True)
     seen = []
 
-    def fake_refresh(cache_dir, pid, search_key=None, parcel_budget=None, held=None):
+    def fake_refresh(cache_dir, pid, search_key=None, parcel_budget=None, held=None, **kw):
         seen.append((pid, search_key, parcel_budget, held))
         return {"error": ""}
     monkeypatch.setattr(rwc, "refresh_project", fake_refresh)

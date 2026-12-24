@@ -237,8 +237,8 @@ The page loads `applications.stamp.js?t=<hour>` first, and then `applications.da
 | 3 | 16 | list, filter groups, graph and table for both types, in `viewer/app.js` | 2 |
 | 4 | 14b | the snapshot, the payload fields, the answers of the 審議平台, the daily file and its publisher | 3, and step 23 |
 | 5 | 22 (O13) | UIDs for the 472 units under review (§5) | 4 |
-| after 23 | no step | the draft of the UIDs for the 664 projects, and the user's append (§5) | step 23 |
-| after 14b | no step yet | the pending chain below. The gazette chain (step 19) is a section of `docs/release-diff.html` since 2026-12-25 and needs nothing from here | 4 |
+| after 23 and after the next ingest | no step | the draft of the UIDs for the 664 projects, and the user's append (§5) | step 23, and the ingest that joins 萬隆519 and 萬隆623 |
+| after 14b | 19b | the pending chain below. The gazette chain (step 19) is a section of `docs/release-diff.html` since 2026-12-25 and needs nothing from here | 4 |
 
 - **Steps 16 and 17 are no longer parallel.** Both change `viewer/app.js`.
 - **Step 16 can go to `main` before step 14b only with one more rule.** Without `applications_observed_at` and without a daily file, the viewer must draw no application column, filter, mark or banner, and it must keep the count 「(+2)」 of today.
@@ -257,6 +257,9 @@ The page loads `applications.stamp.js?t=<hour>` first, and then `applications.da
 | Members of the live identity ledger in the old form | 38. All names give a district, and the 38 new keys are different |
 
 **Why it comes before the UIDs of the projects.** The scratch draft holds 2,001 applications in the old form, and the ledger is append-only. An append before the change would leave 2,001 old members that the new code must translate for ever.
+
+**The append also waits for the next ingest of a gazette.** The payload of 2026-12-17 holds 萬隆519 and 萬隆623 as two projects, and they are one unit. The scratch draft gave them two UIDs. The user's correction entry of 2026-12-23 joins them at the next ingest.
+Step 23 does not wait for it, because the ingest does not read the identity ledger.
 
 The change of step 23 must answer these points. They are proposals:
 
@@ -314,7 +317,7 @@ The filters, the search, the keyboard, the links and the four states were checke
 | 3 | The first view | **As in the mock** (projects and units under review, the 608 others one click away), **in the order of the date**: 申請計畫日期 for a unit, the latest approval date for a project, with or without a newer application |
 | 4 | Names of private persons | **Print them as the city does.** No list of exceptions |
 
-- For decision 1, the draft was tested in memory together with the 23 live entries: 663 projects complete, 10 in part, 8 without a UID. No project had two UIDs, and no UID was on two projects. Make the draft again on the day of the append, because a gazette can come before it.
+- For decision 1, the draft was tested in memory together with the 23 live entries: 663 projects complete, 10 in part, 8 without a UID. No project had two UIDs, and no UID was on two projects. Make the draft again on the day of the append, after step 23 and after the next ingest (§7).
 - Decision 3 needs the answers of the 審議平台 (§6). The user gave the word for the read of 2026-12-25. The regular read is a part of step 14b.
 
 **Added on 2026-12-25**

@@ -526,7 +526,7 @@ of the publication. This chain counts applications, and it adds up (reading of 2
 621 under review  =  22 with a gazette approval of that case  +  599 without one
 ```
 
-The third line needs step 14b, so the pending chain comes after it. It has no step yet. The gazette chain does not wait: since 2026-12-25 it is step 19, a section of `docs/release-diff.html`.
+The third line needs step 14b, so the pending chain comes after it, as step 19b. The gazette chain does not wait: since 2026-12-25 it is step 19, a section of `docs/release-diff.html`.
 
 **How the page mitigates the gap.**
 
@@ -642,7 +642,7 @@ still opens after the approval, inside the project.
 **Proposed form.** Extend `draft` to pending units. The ledger format allows it already. Checked in memory: a later approval can join the same UID, and after a `merge` entry the application has the UID of the project.
 A merge retires a UID, so the published file must also give the retired ones. The user appends (O-D1). New units come with each reading, so this is a regular act and not one time.
 
-**Limits.** The 598 other pending units get none. The UIDs of the 664 approved projects are another item with no step (see the status register): the existing rule drafts them, after step 23 (O14).
+**Limits.** The 598 other pending units get none. The UIDs of the 664 approved projects are another item with no step (see the status register): the existing rule drafts them, after step 23 (O14) and after the next ingest of a gazette, which joins 萬隆519 and 萬隆623.
 
 ### O14 — the key of an application: case number and 行政區
 
@@ -662,7 +662,7 @@ A merge retires a UID, so the published file must also give the retired ones. Th
 | Application members in the live ledger | 38. All names give a district, and the 38 new keys are different |
 | Application members in the scratch draft for the 664 projects | 2,001 |
 
-**Not measured:** how often the city corrects a name. A second reading does not exist yet; `pending/changes.jsonl` will show it.
+**Not measured:** how often the city corrects a name. The daily read of 2026-12-25 03:00 found no change in 3,670 rows, and one day is too short. `pending/changes.jsonl` will show the corrections.
 
 **Decided.** The key is the case number and the 行政區 of the page that prints the row.
 
@@ -677,7 +677,7 @@ A merge retires a UID, so the published file must also give the retired ones. Th
 
 **Limits.** The key still changes when the city corrects a number. This occurs: the 松山 cases of O2 have a second number.
 
-**When.** Before the append of the 664 project UIDs and before step 14b. It changes no file under `viewer/`.
+**When.** Before the append of the 664 project UIDs and before step 14b. It does not wait for an ingest: the ingest does not read the identity ledger, and no entry there names 萬隆519 or 萬隆623. The append waits for both. It changes no file under `viewer/`.
 
 
 ---

@@ -76,12 +76,29 @@ The cause: page 79 of the national portal names this one case, the 地號 cell o
 takes it from the payload again. So clearing the record needs a rule by which the gate knows the parcels of the unit's earlier approvals (M6 fix 2). That is a membership rule and needs the user's word. The daily refresh does not
 select this project, so the first job that would write the record back is a full refresh (step 8c).
 
+### D6 — Two projects fit: the report says it, and no cache changes (the user, 2026-12-25)
+
+The live requirement said two things: no cache is modified, and `view_rejected` records "ambiguous owner". The code did the first, and the run said nothing. The spec now says what happens, and the report names every project that fits. A
+reason in `view_rejected` was rejected for the cause in D3. In 3,672 case numbers of the caches and the 12 district pages, 4 cases fit two projects, all of them 萬隆519 and 萬隆623. One of them, `09611281`, would come up in the next run.
+The nearest other pair is 南港531 and 南港531-4: the case `10907302` scores 0.95 and 0.64, below the limit of 0.7. So the list is probably empty after the ingest that joins the two.
+
+### D7 — A folder outside the payload is no source (the user, 2026-12-25)
+
+The script now selects only caches of payload projects, as the daily refresh does. Two offline runs on scratch copies, every answer from the caches:
+
+| | with the folders outside | without |
+|---|---:|---:|
+| folders read | 588 | 564 |
+| requests | 4,964 | 4,772 |
+| offers | 5 | 1 |
+| cases that a project gains or loses through these folders | 0 | 0 |
+| projects with a wrong record in `adopted_from_view` | 2 | 0 |
+
+The two are 文山區-萬慶段一小段-95 and 大安區-懷生段三小段-249. They would say that they took their own three cases over from a folder of the same unit with a wrong district (中山區, 中正區), and the payload shows that field. The 24 folders
+hold 70 cases, and a payload project holds each of them. If that changes, the next load still joins the cases of a former identity (`_merge_aliased_cache`); a case that only an unknown folder holds stays there, unread by this script.
+The selection needs the payload, so it moved behind the lock, and `--dry-run` needs a readable payload too.
+
 ## Risks / Trade-offs
 
 - [A wrong pair in `project_aliases.json` blocks a right offer] → the case stays with its source and nothing is lost; the file refuses ambiguous pairs.
 - [Two old ids of one project] → `load_alias_table` keeps one of them. The other one counts as unknown and is only named.
-
-## Open points (found, not changed)
-
-- The live requirement says that an ambiguous id records the reason "ambiguous owner", and also that no cache is modified. The code writes no reason. The text is kept as it is.
-- 24 of the 52 folders outside the payload hold view-verified ids, so the script refreshes them and offers their rejections too. Measured on 2026-12-25, offline, on two scratch copies (every answer from the caches): with them the script asks 4,964 times and without them 4,772 times. They make 4 of the 5 offers, and no offer of theirs gives a project a case: the receivers hold all of them. What stays is a record in two projects: 文山區-萬慶段一小段-95 and 大安區-懷生段三小段-249 would say that they took their own three cases over from a folder of the same unit with a wrong district (中山區, 中正區). The payload shows that record. The 24 folders hold 70 cases, and a payload project holds each of them.

@@ -124,6 +124,19 @@ def test_two_payload_projects_are_still_no_guess(cache):
     assert moves == [] and outside == {} and files(root) == before
 
 
+@pytest.mark.parametrize("payload, fitting", [
+    ([WANLONG461, WANLONG519_56, WANLONG623], [WANLONG519_56, WANLONG623]),     # one of them by its former identity
+    ([WANLONG461, WANLONG519_56, WANLONG519_23], [WANLONG519_23, WANLONG519_56]),
+    ([WANLONG461, WANLONG519_56], None),                                        # one owner: the case is offered
+])
+def test_the_caller_gets_the_projects_that_fit_an_ambiguous_case(cache, payload, fitting):
+    root = cache(WANLONG461, WANLONG519_56, WANLONG623, WANLONG519_23)
+    before, ambiguous = files(root), {}
+    moves = L.offer_rejected_ids(root, {WANLONG461: {"9": name_of(WANLONG519_23)}}, payload, ambiguous_out=ambiguous)
+    assert ambiguous == ({(WANLONG461, "9"): fitting} if fitting else {})
+    assert bool(moves) == (fitting is None) and (files(root) == before) == bool(fitting)
+
+
 def test_a_project_under_its_former_folder_receives_the_case_there(cache):
     """After a gazette renamed the unit, its cache still stands in the old folder."""
     root = cache(YUCHENG560, YUCHENG545_OLD)
@@ -154,12 +167,12 @@ def run(tmp_path, monkeypatch):
     asked: list[str] = []
     monkeypatch.setattr(script, "refresh_project", lambda cache_dir, pid: asked.append(pid) or {})
 
-    def main(root, payload):
+    def main(root, payload, *flags):
         path = tmp_path / "projects.json"
         if payload is not None:
             path.write_text(payload if isinstance(payload, str) else json.dumps(
                 {"projects": [{"project_id": p} for p in payload]}, ensure_ascii=False), encoding="utf-8")
-        return script.main(["--cache", str(root), "--payload", str(path), "--delay", "0"]), asked
+        return script.main(["--cache", str(root), "--payload", str(path), "--delay", "0", *flags]), asked
     return main
 
 
@@ -184,6 +197,46 @@ def test_the_script_offers_to_the_payload_project(cache, run, capsys):
     code, _ = run(root, [DALONG23, DALONG15])
     assert code == 0 and f"OFFERED 9: {DALONG23} -> {DALONG15}" in capsys.readouterr().out
     assert saved(root, DALONG15)["adopted_from_view"] == {"9": DALONG23}
+
+
+def test_the_script_names_a_case_that_two_projects_fit(cache, run, capsys):
+    """09611281 on 2026-12-25: 萬隆623 rejects it, 萬隆519 and the former text of 623 fit it, and the run said nothing."""
+    root = _rejecting(cache, WANLONG461, name_of(WANLONG519_23), WANLONG519_56, WANLONG623, WANLONG519_23)
+    before = files(root)
+    code, _ = run(root, [WANLONG461, WANLONG519_56, WANLONG623])
+    out = capsys.readouterr().out
+    assert code == 0 and files(root) == before
+    line = next(x for x in out.splitlines() if "NOT OFFERED 9" in x)
+    assert all(pid in line for pid in (WANLONG461, WANLONG519_56, WANLONG623))
+    assert "0 offer(s)" in out and "1 not offered" in out
+
+
+def test_the_script_does_not_read_a_folder_outside_the_payload(cache, run, capsys):
+    """24 such folders were asked again on 2026-12-24. One of the same unit then became the "source" of the unit's own case."""
+    root = _rejecting(cache, DALONG15_OLD, name_of(DALONG15), DALONG15)
+    cache(DALONG23, view_verified_case_ids=["1"])
+    before = files(root)
+    code, asked = run(root, [DALONG23, DALONG15])
+    out = capsys.readouterr().out
+    assert code == 0 and asked == [DALONG23] and files(root) == before
+    assert "OFFERED" not in out and "1 folder(s) outside the payload skipped" in out
+
+
+def test_the_script_reads_a_project_under_its_former_folder(cache, run, capsys):
+    root = cache(YUCHENG545_OLD, view_verified_case_ids=["1"])
+    code, asked = run(root, [YUCHENG545])
+    assert code == 0 and asked == [YUCHENG545_OLD]
+    assert "0 folder(s) outside the payload skipped" in capsys.readouterr().out
+
+
+def test_a_dry_run_lists_the_same_projects_and_asks_nobody(cache, run, capsys):
+    root = cache(DALONG23, DALONG15_OLD, view_verified_case_ids=["1"])
+    before = files(root)
+    code, asked = run(root, [DALONG23], "--dry-run")
+    out = capsys.readouterr().out
+    assert code == 0 and asked == [] and files(root) == before
+    assert DALONG23 in out and DALONG15_OLD not in out
+    assert run(root, "not json", "--dry-run")[0] == 1
 
 
 @pytest.mark.parametrize("payload", [None, "", "not json", "[]", '{"projects": []}', '{"projects": [{}]}'])

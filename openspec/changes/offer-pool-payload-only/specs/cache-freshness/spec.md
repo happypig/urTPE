@@ -2,7 +2,7 @@
 
 ### Requirement: The refresh verifies view-verified ids by the city's own case name
 
-The refresh SHALL verify every id in the cache's `view_verified_case_ids` against the city's own case name for that id (get_project168_top `CASE_NAME`, persisted per case), deciding by the land core at `LINK_THRESHOLD = 0.7` against the unit's land core (the core that the project id spells when the id is a unit id, otherwise the cache's own land core): match → keep; no match → remove the id from `view_verified_case_ids` and record it in `view_rejected` with its reason (shape A / shape B); the 相關連結 label is compared only for the reason text, and a label mismatch with a matching city name SHALL NOT reject. A missing city name SHALL NOT reject. The verification SHALL run on every cache holding `view_verified_case_ids`, whether or not its cases await an approval, because the defect does not depend on the awaiting state.
+The refresh SHALL verify every id in the cache's `view_verified_case_ids` against the city's own case name for that id (get_project168_top `CASE_NAME`, persisted per case), deciding by the land core at `LINK_THRESHOLD = 0.7` against the unit's land core (the core that the project id spells when the id is a unit id, otherwise the cache's own land core): match → keep; no match → remove the id from `view_verified_case_ids` and record it in `view_rejected` with its reason (shape A / shape B); the 相關連結 label is compared only for the reason text, and a label mismatch with a matching city name SHALL NOT reject. A missing city name SHALL NOT reject. The verification SHALL run on the cache of every payload project that holds `view_verified_case_ids`, whether or not its cases await an approval, because the defect does not depend on the awaiting state. The pass over the caches SHALL skip a folder that belongs to no project of the payload, and its run report SHALL give the number of the folders that it skipped.
 
 A city name whose land core does not match SHALL still be kept when it declares the **same district and section** as the unit's land core, one of the unit's **own parcels** (the parcels of the unit's 地號 cell and the former parcels that its latest 案名 names, see `taipei-case-discovery`), **and** a declared parcel count that passes the count rule below. The gazette prints two parcel lists for one unit and they can start with different parcels, so the land core, which keys on the first parcel, can differ while the case belongs to the unit. A name in the same section that declares none of the unit's own parcels is another unit and SHALL still be rejected. When the refresh has no list of the unit's own parcels, the land-core rule alone decides, as before.
 
@@ -10,8 +10,15 @@ The **count rule**: a name passes when its declared count (`等N筆`), or one of
 
 #### Scenario: A fully-approved cache is still verified
 
-- **WHEN** a cache holds `view_verified_case_ids` but no case awaits an approval (the awaiting-approval selector would skip it)
+- **WHEN** the cache of a payload project holds `view_verified_case_ids` but no case awaits an approval (the awaiting-approval selector would skip it)
 - **THEN** the view-verified verification still runs on it
+
+#### Scenario: A folder outside the payload is not verified
+
+- **WHEN** the folder 中山區-萬慶段一小段-95地號等15筆, which is no project of the payload, holds the view-verified id 11010082, and the payload project 文山區-萬慶段一小段-95地號等15筆 holds the same case
+- **THEN** the pass sends no request for that folder, changes no file in it and offers none of its cases
+- **AND** the project's cache does not record the folder in `adopted_from_view`
+- **AND** the run report gives the number of skipped folders
 
 #### Scenario: Shape B rejection is recorded
 
@@ -80,7 +87,7 @@ The **count rule**: a name passes when its declared count (`等N筆`), or one of
 
 ### Requirement: A rejected view-verified id is offered to its own project
 
-After the verification pass, for each rejected id whose city-name land core matches the cache land core of exactly one other project of the emitted payload at `LINK_THRESHOLD = 0.7`, the system SHALL add the id to that project's `city_case_ids` (appended, never re-ordered — the positional fallback binds by index), fetch its milestones when the target cache does not hold them, and record the move as `adopted_from_view[cid] = source_project_id` on the target cache, with the source recording the rejection. When no other project of the payload matches, the id stays only in `view_rejected`. When more than one project matches, the system SHALL NOT guess: the id stays only in `view_rejected` with reason "ambiguous owner" — the same rule `data/project_aliases.json` applies to ambiguous pairs. The move SHALL happen under the same single-writer lock and in the same run that writes the source cache. Matching SHALL use the land core, never 編號 or `project_id` (both churn).
+After the verification pass, for each rejected id whose city-name land core matches the cache land core of exactly one other project of the emitted payload at `LINK_THRESHOLD = 0.7`, the system SHALL add the id to that project's `city_case_ids` (appended, never re-ordered — the positional fallback binds by index), fetch its milestones when the target cache does not hold them, and record the move as `adopted_from_view[cid] = source_project_id` on the target cache, with the source recording the rejection. When no other project of the payload matches, the id stays only in `view_rejected`. When more than one project matches, the system SHALL NOT guess — the same rule `data/project_aliases.json` applies to ambiguous pairs: no cache is modified, the id stays only in `view_rejected` with the reason that the verification wrote, and the run report SHALL name the id, the source project and each project that fits. The move SHALL happen under the same single-writer lock and in the same run that writes the source cache. Matching SHALL use the land core, never 編號 or `project_id` (both churn).
 
 The candidates SHALL be the projects of the payload, each read through the cache folder that its id resolves to, so a project whose cache stands in the folder of its former identity is a candidate too. A cache folder that belongs to no project of the payload SHALL never receive an id. Such a folder counts in one way only: when `data/project_aliases.json` names it as the former identity of a payload project, a match with it counts as a match with that project when the system decides whether the owner is ambiguous. It SHALL NOT make that project the target by itself.
 
@@ -103,7 +110,8 @@ When only folders outside the payload match, no cache is modified. The run repor
 
 - **WHEN** a rejected id's city-name land core matches two or more other projects of the payload
 - **THEN** no cache is modified
-- **AND** `view_rejected` records reason "ambiguous owner"
+- **AND** the id stays in the source's `view_rejected` with the reason that the verification wrote
+- **AND** the run report names the id, the source and each project that fits
 
 #### Scenario: No matching project
 

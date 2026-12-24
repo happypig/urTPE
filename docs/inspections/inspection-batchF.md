@@ -708,7 +708,7 @@ set changes (finding 2).
 | 4 | **F7** — the count condition | **P2** | openspec change (a delta on the shipped requirement) | decided (single count rule); **needs D8 and D5 first** | **Done 2026-11-15** (`unit-count-rule`): 22 pass, 62 refused, 7 admitted; S5 still refuses the 7 (flag, no node) |
 | 5 | **F1 phase 1** — one predicate, behaviour-preserving, golden table | **P2** | refactor + tests, no spec change | F3 | **Done 2026-11-15**: `membership_verdict`, 5 policies, golden table, F2 tier 1 (4 strict xfails) |
 | 6 | **F1 phase 2** — each unification, one decision at a time | **P3** | one openspec change per unification | F1 phase 1, the user | Each moves up to 86 pairs and needs its own measurement |
-| 7 | **F2** tier 2 — the live pinned-list test | **P3** | pytest | F1 phase 2 | Lands with the list as the honest record |
+| 7 | **F2** tier 2 — the live pinned-list test | **P3** | pytest | F1 phase 2 | **Closed 2026-12-25** without a test (the user): U-D12 forbids a live pin, and the golden table covers the code |
 | 8 | **F9** — the badge parser reads 基地 and 甲/乙區段 tokens | **P3** | direct `fix:` (viewer) + harness case | the user's decision (D10) | **Done 2026-11-15**: `nodeAreaLabel`; 2 projects; no pipeline change |
 | 9 | **F8** option B — mark list entries that have no node | **P3** | direct `fix:` (viewer) | the user's decision (D9) | **Done 2026-11-15**: 28 entries marked `圖中無節點`; C waits for F1 |
 | — | **F6** — re-run the unrecorded-id scan after each sweep | — | a command | E13's sweep | No change |

@@ -13,6 +13,8 @@ A reader who trusts the example removes a right case.
 - A folder outside the payload never receives a case. When only such a folder fits, nothing is written, and the run report names the case, the folder, and the project whose former identity the folder is.
 - A folder that is the former identity of a payload project still counts when the step decides whether two projects fit. Without that, the step would choose between two
   projects without saying so.
+- When two projects of the payload fit, nothing is written, as before, and the run report now names them. The spec loses the reason "ambiguous owner", which the code never wrote.
+- The script reads only caches of payload projects, and it prints how many other folders it skipped.
 - Without a readable payload the script stops before its first request.
 - The example of a foreign case in the spec, the comment of the gate and the test becomes `09611231`: a case of 中南段二小段859 against the project 861. The rule of the gate does not change.
 
@@ -24,7 +26,7 @@ None.
 
 ### Modified Capabilities
 
-- `cache-freshness`: "A rejected view-verified id is offered to its own project" (the candidates); "The refresh verifies view-verified ids by the city's own case name" (the example of one scenario, no rule).
+- `cache-freshness`: "A rejected view-verified id is offered to its own project" (the candidates); "The refresh verifies view-verified ids by the city's own case name" (which caches the pass reads, and the example of one scenario; the rule of the gate does not change).
 
 ## Impact
 
@@ -37,5 +39,3 @@ None.
 
 - **The live record `view_rejected["09608220"]`.** It stays. `design.md` D5 says what clearing it needs.
 - The membership rules S1 to S7, also the `offer` policy (S3-1, 2026-12-23).
-- The reason "ambiguous owner" that the live requirement promises and the code never writes (`design.md`, open points).
-- Folders outside the payload as the *source* of an offer.

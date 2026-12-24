@@ -2003,7 +2003,8 @@ def verify_view_verified_ids(own_land_core: str, ids: list[str],
 
 
 def offer_rejected_ids(cache_dir: Path, rejected: dict[str, dict[str, str]], project_ids, *,
-                       outside_out: Optional[dict] = None) -> list[tuple[str, str, str]]:
+                       outside_out: Optional[dict] = None,
+                       ambiguous_out: Optional[dict] = None) -> list[tuple[str, str, str]]:
     """§8 decision 2 (docs/viewer/viewer-UX.md §8): offer a rejected id to its own project.
 
     ``rejected`` maps {source_project_id: {case_id: city_case_name}}. For each
@@ -2016,7 +2017,8 @@ def offer_rejected_ids(cache_dir: Path, rejected: dict[str, dict[str, str]], pro
       fetch its milestones when absent, and report the move;
     - zero matches → no move (the id stays only in ``view_rejected``);
     - more than one → no guess, the same rule data/project_aliases.json
-      applies to ambiguous pairs.
+      applies to ambiguous pairs. Nothing is written: ``view_rejected`` is in the
+      payload, so ``ambiguous_out`` gets {(source, case_id): [the projects that fit]}.
 
     offer-pool-payload-only: a folder of no payload project (52 of 733 on
     2026-12-24) never receives an id. As the former identity of a payload project
@@ -2061,8 +2063,10 @@ def offer_rejected_ids(cache_dir: Path, rejected: dict[str, dict[str, str]], pro
                     outside_out[(src_pid, cid)] = {f: renamed_to.get(f, "") for f in hits}
                 continue
             fitting = {owner_of.get(f) or renamed_to.get(f) for f in hits} - {None}
-            if len(fitting) != 1:
-                continue  # ambiguous: never guess
+            if len(fitting) != 1:  # ambiguous: never guess
+                if ambiguous_out is not None:
+                    ambiguous_out[(src_pid, cid)] = sorted(fitting)
+                continue
             target_pid = fitting.pop()
             target = load_project_cache(cache_dir, target_pid)
             if target is None:

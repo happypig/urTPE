@@ -1,7 +1,9 @@
 # The first entries of the identity ledger: nine units (O7)
 
 Made on 2026-12-24 from the payload of commit `290d2aa` (gazette 2026-12-17) and the reading of the 12 district pages of
-2026-12-24 07:33. OpenSpec change `draft-named-units`. **Nothing here is in the live ledger.** Only the user appends.
+2026-12-24 07:33. OpenSpec change `draft-named-units`. **All 23 entries are in the live ledger since 2026-12-24**, signed `happypig`:
+`1-rule.jsonl` as it is, and the five cases of `2-person.jsonl`, each with the reason that this page proposes. The user accepted all five recommendations.
+Do not append these files again; the tool refuses an entry that is there already. `2-person.jsonl` stays as it was drafted, without the reasons. The ledger has them.
 
 | File | What it holds | Who decided |
 |---|---|---|
@@ -10,7 +12,7 @@ Made on 2026-12-24 from the payload of commit `290d2aa` (gazette 2026-12-17) and
 
 The second file uses the uids of the first, so the order matters. A new draft makes other uids. Append these files, not a new draft.
 
-## Append
+## Append (done 2026-12-24; kept as the record of the procedure)
 
 Run from the root of the repository (the worktree `D:\project\urTPE-pending`, or `main` after the merge).
 
@@ -62,6 +64,11 @@ that number. If the city corrects a number later, the pending dataset reports th
 - Against: the page prints the exact name **also** under `11510009`, with a full 區位 and the clean applicant, and with the same status. The unit holds `11510009` and not `11505026`. So the two numbers can be one filing, and
   `11505026` can be the older row of it. The page does not say which.
 - **Recommendation: assign it.** The unit is the same in both readings. The entry does not say that the two numbers are two filings. Reason to write: `the land core fits 仁愛一92; 11510009 has the same name and can be the same filing`
+
+## Result on the live ledger (2026-12-24)
+
+`identity_ledger.py status`: 9 projects with one uid, no project with two uids, no uid on two projects, no lost approval. The pending dataset, built again with the
+ledger, takes all 38 applications of the nine units from it. The other cases that are printed under the four conflicting numbers have no uid.
 
 ## Proof on a temporary ledger (2026-12-24)
 

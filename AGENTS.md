@@ -231,9 +231,9 @@ Violating any of these corrupts output silently rather than raising.
   changed text between two gazettes, and no land core did. `status` and `draft` are read-only; only a person runs
   `append`, and no scheduled task calls the script. A line that cannot be read stops the reader (a skipped one would
   make a known unit look new). Two uids in one project, or one uid on two, is reported and never resolved. **The live
-  file does not exist until a person makes the first append** (board item O7). `draft --only <project_id>` (repeatable) limits a
-  draft to named units, and `--reading <file>` adds their applications in entries of their own (`draft-named-units`). The files
-  that wait for the first append are in `docs/inspections/identity-draft-2026-12-24/`: append those, because a new draft makes other uids.
+  file holds its first 23 entries since 2026-12-24** (nine units, board item O7). `draft --only <project_id>` (repeatable) limits a
+  draft to named units, and `--reading <file>` adds their applications in entries of their own (`draft-named-units`). The
+  drafts of these entries and the evidence are in `docs/inspections/identity-draft-2026-12-24/`: they are appended, so do not append them again.
 - `urtpe/applications.py` — one application of the district pages (`application-identity`, board item O2). **Never
   group by `case_id`**: four printed ids name two cases each. Never group by name either: 316 names stand under two or
   more ids. `application_id` comes from both, a conflict is flagged on both sides and never repaired (O-D3), and the

@@ -1,0 +1,171 @@
+## ADDED Requirements
+
+### Requirement: Do one day of the pending lane with one command
+
+The system SHALL provide one command that reads the 12 district pages, compares them with the last kept reading, builds the dataset when it is needed, and records the run. The dataset SHALL be built when there is none,
+or when the reading, the emitted payload or the identity ledger differs from the one that the dataset names. When none differs, the command SHALL NOT write the dataset. A build that failed SHALL be tried
+again by the next run, also when the pages did not change in between.
+
+#### Scenario: Nothing changed
+
+- **WHEN** the pages, the payload and the identity ledger are those of the dataset
+- **THEN** the dataset and the readings are byte-identical after the run
+- **AND** the run is recorded as unchanged with exit code 0
+
+#### Scenario: A new payload and the same pages
+
+- **WHEN** the emitted payload changed and the pages did not
+- **THEN** no reading is kept, and the dataset is built again from the last kept reading
+- **AND** the record names the payload as the reason
+
+#### Scenario: A build fails after the reading was kept
+
+- **WHEN** a run keeps a reading and the identity ledger cannot be read
+- **THEN** the old dataset stays and the run is recorded as refused
+- **AND** the next run with a readable ledger builds the dataset, although the pages did not change again
+
+### Requirement: Keep a reading only when an application differs
+
+The system SHALL keep a new reading only when at least one application is new, gone or printed differently from the last kept reading. The order of the rows SHALL NOT count as a difference. The first reading of a
+tree SHALL be kept as the start of the comparison and SHALL NOT be reported as new applications.
+
+#### Scenario: The city prints the rows in another order
+
+- **WHEN** a page holds the same rows in another order
+- **THEN** no reading is kept
+
+#### Scenario: The first reading
+
+- **WHEN** the tree holds no reading
+- **THEN** the reading is kept, and the change log gets no line
+
+### Requirement: Log what changed between two kept readings
+
+For each kept reading that has a predecessor, the system SHALL append one line to a change log that names both readings and their times, and lists the applications that are new, the ones that are gone, and the ones with a
+changed status, applicant, place, district or name, with the old and the new value. An application SHALL be named by its `application_id`. A `case_id` whose name changed SHALL be one change that names both `application_id`s.
+Because one `case_id` can name two cases, the system SHALL pair a gone and a new application only within one `case_id`, and only when the pair is the only one. When the exact name of a gone application is new under
+another `case_id`, the system SHALL report one application gone and one new, each with the other number, and SHALL NOT join them. Lines SHALL only be appended. A line that a stopped run did not write SHALL be written by the next run.
+
+#### Scenario: A status moves on
+
+- **WHEN** an application is printed with another status
+- **THEN** the log has one changed application with the old and the new status
+
+#### Scenario: A renamed case
+
+- **WHEN** the name under a `case_id` changed
+- **THEN** the log has one changed application with both names and both `application_id`s, and no gone or new one
+
+#### Scenario: One of two cases under a conflicting number changes
+
+- **WHEN** `11510016` names a case in 大安區 and one in 信義區, and only the 信義區 case has another status
+- **THEN** the log has one changed application, and it is the 信義區 one
+
+#### Scenario: The city corrects a conflicting number
+
+- **WHEN** the 松山區 case of `11509011` is printed as `11510011` with the same name
+- **THEN** the log has the application of `11509011` as gone and the one of `11510011` as new, and each names the other number
+- **AND** the 大同區 case of `11509011` is not in the log
+
+#### Scenario: A run stopped between the reading and the log
+
+- **WHEN** the newest kept reading has a predecessor and no line in the log
+- **THEN** the next run appends that line once, before it reads the pages
+
+### Requirement: Record every run of the daily command
+
+The system SHALL append one record for each run of the daily command: the times of its start and end, the result, the exit code, the cause when it was refused, failed or locked, the numbers of new, gone and changed applications, whether a reading was kept
+and the dataset was built, and the age of the data. The age SHALL be measured from the last time when the pages were read and agreed with the reading of the dataset; the record SHALL also state when that reading was first
+observed. A run that was refused, that failed for any reason, or that found the lock held SHALL be recorded and SHALL NOT be recorded as a day without a change.
+
+#### Scenario: The city does not answer
+
+- **WHEN** a request fails or breaks off
+- **THEN** the run is recorded as failed with exit code 1 and the cause
+- **AND** the readings, the change log and the dataset are unchanged, and the age of the data grows
+
+#### Scenario: Many days without a change
+
+- **WHEN** the pages are read well and did not change for ten days
+- **THEN** the record states that the reading was observed ten days ago and that the data was confirmed by this run
+
+#### Scenario: Another run is active
+
+- **WHEN** the daily command finds the lock of the pending tree held
+- **THEN** the run is recorded as locked with exit code 5, and nothing else is written
+
+## MODIFIED Requirements
+
+### Requirement: Use a reading of the district pages whole or not at all
+
+The system SHALL keep a reading of the 12 district pages only when each page is complete, holds the six known columns, and holds case rows of its own district only, and when
+the pages list at least nine of ten of the cases that the emitted projects hold in each district. A reading SHALL also be refused when more than 5 applications of one district in the last kept reading are gone; a renamed case is not
+gone. A person MAY accept a real drop for one run by naming the district and the number of applications, and the system SHALL record the acceptance; it SHALL waive no other check. A kept reading SHALL state its observation time and the number of rows
+of each district, and SHALL be checked again before it is used. When a check fails, the system SHALL name the district and the reason, SHALL write no reading, no change and no dataset, and SHALL
+keep the files that exist.
+
+#### Scenario: A page is cut
+
+- **WHEN** one of the 12 pages ends before its end tag
+- **THEN** no reading is written, and the district is named
+
+#### Scenario: A row of an unknown form
+
+- **WHEN** a page holds a table row that is not a case row
+- **THEN** the reading is refused and the row is shown
+
+#### Scenario: A kept reading was changed
+
+- **WHEN** a kept reading has fewer rows of a district than it states
+- **THEN** no dataset is built, and the earlier dataset is unchanged
+
+#### Scenario: A page lost many rows and is still whole
+
+- **WHEN** a page is complete, lists the held cases, and 8 applications of its district are gone
+- **THEN** the reading is refused with the district and the number, and the old files stay
+
+#### Scenario: New rows hide the loss
+
+- **WHEN** 8 applications of a district are gone and 8 new ones are printed
+- **THEN** the reading is refused
+
+#### Scenario: A person accepts a real drop
+
+- **WHEN** a person starts the run with that district and the number 8
+- **THEN** the reading is kept, and the change log and the run record state the acceptance
+- **AND** the next run has the limit again
+
+#### Scenario: More rows are gone than the person accepted
+
+- **WHEN** a person accepted 8 and 20 applications of the district are gone
+- **THEN** the reading is refused
+
+### Requirement: Name the inputs of the dataset
+
+The dataset SHALL state the observation time of the reading, the reading, the commit and the digest of the payload, its gazette date, the digest of the identity ledger, and the number of ledger entries that were read. The commit SHALL be empty when
+the payload differs from the committed one.
+
+#### Scenario: The payload has an uncommitted change
+
+- **WHEN** the dataset is built from a payload that differs from its commit
+- **THEN** the commit is empty and the digest is stated
+
+#### Scenario: The ledger gets an entry
+
+- **WHEN** an entry is appended to the identity ledger after a build
+- **THEN** the digest in the dataset differs from that of the ledger, and the next daily run builds again
+
+### Requirement: Write only in a tree of its own
+
+The system SHALL write the readings, the change log, the run log and the dataset only under the pending tree, under a lock of that tree. A person or the daily task of the pending lane starts a command; the gazette cycle and the nightly sweep SHALL NOT start one. It SHALL NOT write under `data/` or `viewer/` or to
+a ledger. A second run at the same time SHALL be refused. The record of a refused second run is the only line that is written without the lock. A failure of the pending lane SHALL NOT stop or change the gazette cycle.
+
+#### Scenario: Another run is active
+
+- **WHEN** a build starts while another run holds the lock of the pending tree
+- **THEN** it ends with exit code 5 and writes nothing
+
+#### Scenario: The pending lane fails
+
+- **WHEN** a daily run fails
+- **THEN** no file outside the pending tree is written, and the next gazette cycle runs as before

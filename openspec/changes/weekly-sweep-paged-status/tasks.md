@@ -13,8 +13,8 @@
 
 - [x] 3.1 The page over the live records in a browser, written to a temporary folder
 - [x] 3.2 `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html`, the board
-- [ ] 3.3 Full suite; both `sync_*.py --check`; `openspec validate --strict`
-- [ ] 3.4 The three Windows tasks, with a backup of their XML
+- [x] 3.3 Full suite; both `sync_*.py --check`; `openspec validate --strict` *(2026-12-24, in a temporary clone: 2,676 passed, 1 skipped, 2 xfailed; every check passed)*
+- [x] 3.4 The three Windows tasks, with a backup of their XML *(2026-12-24; the backup is in `urtpe-gazettes/scheduler_backup_20261224/`)*
 
 ## 4. Observed
 

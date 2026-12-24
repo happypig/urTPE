@@ -30,12 +30,17 @@ the exception the adapter recorded, or "empty list, no exception" when the endpo
 answered but returned nothing usable (the 12-03~05 2026 empty-list failures left three
 stopped cycles that could not be diagnosed from the log alone). A dry run writes no row.
 A failing log write never hides the failure. Exit code: 1 for a failed check, 0 otherwise.
+
+The snapshot and the state are replaced in one step (openspec poll-168-not-fatal). The cycle goes on
+after a failed poll, and `post_ingest_check.py` then reads the last good ones in the same run. A
+file that a kill or a full disk cut in the middle would stop that check, and with it the gazette.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -66,6 +71,20 @@ def _canonical(rows: list[dict]) -> str:
     """
     return json.dumps(sorted(rows, key=lambda r: str(r.get("case_id") or "")),
                       ensure_ascii=False, sort_keys=True)
+
+
+def _replace(path: Path, text: str) -> None:
+    """Write beside the file, then replace it. A write that breaks off keeps the old file."""
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        tmp.write_text(text, encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        raise
 
 
 def _fail(args, log_path: Path, error: str, text: str | None = None,
@@ -157,10 +176,8 @@ def main(argv=None) -> int:
             snap_dir.mkdir(parents=True, exist_ok=True)
             snap = snap_dir / f"p168-{digest[:16]}.json"
             if not snap.is_file():
-                snap.write_text(json.dumps(rows, ensure_ascii=False, indent=1),
-                                encoding="utf-8")
-            state_path.write_text(json.dumps(out, ensure_ascii=False, indent=2),
-                                  encoding="utf-8")
+                _replace(snap, json.dumps(rows, ensure_ascii=False, indent=1))
+            _replace(state_path, json.dumps(out, ensure_ascii=False, indent=2))
             with log_path.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(out, ensure_ascii=False) + "\n")
         except OSError as exc:

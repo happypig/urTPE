@@ -463,11 +463,87 @@ def test_a_malformed_poll_result_is_a_failed_step(h, rc):
     assert rec["outcome"] != "nothing_new"
 
 
-def test_a_poll_that_times_out_is_a_failed_step(h, rc):
-    h.results["poll_p168"] = rc.RunResult(124, timed_out=True)
+def test_a_gazette_poll_that_times_out_is_a_failed_step(h, rc):
+    h.results["poll_gazette"] = rc.RunResult(124, timed_out=True)
     assert h.run() == 1
-    assert h.names() == ["poll_gazette", "poll_p168"]
-    assert h.records()[0]["failed_stage"] == "poll_p168"
+    assert h.names() == ["poll_gazette"]
+    (rec,) = h.records()
+    assert rec["failed_stage"] == "poll_gazette" and rec["outcome"] == "stopped"
+    assert h.state()["hashes"] == {}
+
+
+# --- a failed poll of the 168 list never stops a cycle (openspec poll-168-not-fatal) -----------------
+#
+# The gazette of 2026-11-25 was archived by the run of 2026-12-04 and ingested on 2026-12-07: the
+# 168 list came back empty in three runs, and each of them stopped at `poll_p168`.
+
+AFTER_THE_POLLS = ["ingest", "refresh", "find_new_cases", "rebuild", "post_ingest_check", "tests",
+                   "viewer_smoke", "publish_emission", "publish_report"]
+
+
+def _cannot_start(argv):
+    raise OSError("the poller could not start")
+
+
+def _bad_168(rc, kind):
+    """(what the runner does, the word of the record, a part of the cause)."""
+    return {
+        "failed": (rc.RunResult(1, stdout=json.dumps({"status": "failed", "error": "came back empty",
+                                                      "cause": "URLError: reset"})), "failed", "URLError: reset"),
+        "timeout": (rc.RunResult(124, timed_out=True), "timeout", "300 s"),
+        "unreadable": (rc.RunResult(1, stdout="", stderr="Traceback\nImportError: no links\n"),
+                       "malformed", "ImportError: no links"),
+        "cannot start": (_cannot_start, "failed", "OSError: the poller could not start"),
+    }[kind]
+
+
+BAD_168 = ["failed", "timeout", "unreadable", "cannot start"]
+
+
+@pytest.mark.parametrize("kind", BAD_168)
+def test_a_gazette_archived_in_the_run_of_a_failed_168_poll_is_ingested(h, rc, kind):
+    """The night of 2026-12-04, with the end that it should have had."""
+    def archives_it(argv):
+        h.archived.append(NEW)
+        return rc.RunResult(0, stdout=json.dumps({"status": "new_gazette"}))
+    h.archived = []
+    h.results["poll_gazette"] = archives_it
+    h.results["poll_p168"], word, cause = _bad_168(rc, kind)
+    assert h.run() == 0
+    assert h.names() == ["poll_gazette", "poll_p168", *AFTER_THE_POLLS]
+    assert NEW.path in dict(h.calls)["ingest"]
+    (rec,) = h.records()
+    assert (rec["outcome"], rec["exit_code"], rec["failed_stage"]) == ("ingested", 0, "")
+    assert rec["polls"] == {"gazette": "new_gazette", "p168": word}
+    assert list(rec["poll_causes"]) == ["p168"] and cause in rec["poll_causes"]["p168"]
+    assert h.state()["hashes"][NEW.sha256]["status"] == "finished"
+
+
+@pytest.mark.parametrize("kind", BAD_168)
+def test_a_quiet_day_with_a_failed_168_poll_is_a_quiet_day(h, rc, kind):
+    h.dataset = NEW.gazette_id
+    h.results["poll_p168"], word, cause = _bad_168(rc, kind)
+    assert h.run() == 0
+    (rec,) = h.records()
+    assert (rec["outcome"], rec["failed_stage"], rec["reason"]) == ("nothing_new", "", "")
+    assert rec["polls"]["p168"] == word and cause in rec["poll_causes"]["p168"]
+    assert h.state()["hashes"] == {}
+
+
+def test_a_good_168_poll_leaves_no_cause(h):
+    assert h.run() == 0
+    assert h.records()[0]["poll_causes"] == {}
+
+
+@pytest.mark.parametrize("kind", ["failed", "timeout", "unreadable"])
+def test_a_failed_gazette_poll_still_stops_the_cycle_and_the_168_list_is_not_asked(h, rc, kind):
+    h.results["poll_gazette"], word, _ = _bad_168(rc, kind)
+    assert h.run() == 1
+    assert h.names() == ["poll_gazette"]
+    (rec,) = h.records()
+    assert (rec["outcome"], rec["failed_stage"]) == ("stopped", "poll_gazette")
+    assert rec["polls"] == {"gazette": word}
+    assert h.state()["hashes"] == {}
 
 
 # --- the status page is best effort ----------------------------------------------------------------------
@@ -713,3 +789,111 @@ def test_an_untracked_file_is_not_dirty(tmp_path, monkeypatch):
 def test_a_clean_tree_is_not_dirty(tmp_path, monkeypatch):
     mod, repo = _real_dirty(tmp_path, monkeypatch)
     assert mod._real_git_dirty(_WATCHED) == []
+
+
+# --- the cause of a failed 168 poll in every other outcome (openspec poll-168-not-fatal) --------------
+
+@pytest.mark.parametrize("name,outcome", [
+    ("nothing_new", "nothing_new"), ("already_done", "already_done"), ("refused", "refused"),
+    ("stopped", "stopped"), ("locked_at_start", "locked"), ("locked_mid_cycle", "locked"),
+    ("dirty_tree", "dirty_tree"), ("awaiting_diagnosis", "awaiting_diagnosis"),
+    ("unverified", "refused"), ("publish_failed", "publish_failed"), ("internal", "stopped"),
+    ("internal_after_the_ingest", "publish_failed")])
+def test_the_cause_of_the_168_poll_survives_every_outcome(h, rc, name, outcome):
+    """The outcome, the failed stage and the reason stay those of the event that ended the run."""
+    def boom(argv):
+        raise RuntimeError("the runner fell over")
+    h.results["poll_p168"] = rc.RunResult(1, stdout=json.dumps({"status": "failed", "cause": "URLError: reset"}))
+    if name == "unverified":
+        h.verify = (False, "digest")
+        h.run()
+    elif name == "publish_failed":
+        h.results["publish_emission"] = rc.RunResult(1)
+        h.run()
+    elif name.startswith("internal"):
+        h.results["publish_report" if name.endswith("ingest") else "ingest"] = boom
+        h.run()
+    else:
+        _scenario(h, rc, name)
+    rec = h.records()[-1]
+    assert rec["outcome"] == outcome
+    assert rec["polls"]["p168"] == "failed" and rec["poll_causes"] == {"p168": "URLError: reset"}
+    assert "poll_p168" not in rec["reason"] and rec["failed_stage"] != "poll_p168"
+    assert all(e.get("stage") != "poll_p168" for e in h.state()["hashes"].values())
+
+
+def test_a_cause_that_the_console_cannot_print_does_not_stop_the_cycle(h, rc, monkeypatch):
+    """Under the Windows task stdout has the code page of the machine, and `print` raises on a
+    character that it does not hold. That exception must not become the stop we are removing."""
+    import io
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(io.BytesIO(), encoding="cp950", errors="strict"))
+    h.results["poll_p168"] = rc.RunResult(1, stdout=json.dumps({"status": "failed", "cause": "\ufffd reset \U0001f600"}))
+    assert h.run() == 0
+    (rec,) = h.records()
+    assert rec["outcome"] == "ingested" and "\ufffd" in rec["poll_causes"]["p168"]
+
+
+@pytest.mark.parametrize("kind", BAD_168)
+def test_a_dry_run_with_a_failed_168_poll_names_it_and_still_plans(h, rc, capsys, kind):
+    h.results["poll_p168"], word, cause = _bad_168(rc, kind)
+    assert h.run(dry_run=True) == 0
+    out, err = capsys.readouterr()
+    assert "poll_p168 -> %s" % word in out and "would ingest gazette" in out
+    assert cause in out + err
+    assert h.records() == [] and h.state()["hashes"] == {}
+
+
+def test_a_dry_run_with_a_failed_gazette_poll_still_exits_1(h, rc):
+    h.results["poll_gazette"] = rc.RunResult(1, stdout=json.dumps({"status": "failed"}))
+    assert h.run(dry_run=True) == 1
+
+
+# --- acceptance: the real poller, a list that is down, and the page a person reads --------------------
+
+def test_the_night_of_2026_12_04_ends_with_an_ingest_and_a_page_that_names_the_failure(h, rc, monkeypatch):
+    """The coordinator, `poll_p168.py`, the reader of `post_ingest_check.py` and the status page,
+    over one temporary archive. Only the city and the steps that write `data/` are doubles."""
+    import contextlib
+    import io
+
+    def load(name):
+        spec = importlib.util.spec_from_file_location(name + "_acceptance", ROOT / "scripts" / (name + ".py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+    poller, page = load("poll_p168"), load("cycle_status")
+    from scripts.post_ingest_check import latest_p168_snapshot
+    city = {"rows": [{"case_id": "10101011", "T_name": "a"}]}
+    monkeypatch.setattr(poller, "fetch_taipei_168_list_api", lambda *a, **k: city["rows"])
+    monkeypatch.setattr(poller.links, "LAST_TAIPEI_API_ERROR", "")
+
+    def real_poll(argv):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = poller.main(["--json", "--archive-root", str(h.archive)])
+        return rc.RunResult(code, stdout=out.getvalue())
+    seen = {}
+
+    def check(argv):
+        seen["rows"] = latest_p168_snapshot(h.archive)["rows"]
+        return rc.RunResult(0)
+    h.results["poll_p168"] = real_poll
+    h.results["post_ingest_check"] = check
+    h.archived = []
+    assert h.run() == 0                                          # a quiet night, and a good poll
+    good = json.loads((h.archive / "p168_state.json").read_text(encoding="utf-8"))["checked_at"]
+
+    city["rows"] = []                                            # the city answers with nothing
+    h.archived = [NEW]
+    deps = h.deps()
+    deps.clock = lambda: datetime.now(TZ) + timedelta(hours=1)
+    assert rc.run(rc.Options(python="py"), deps) == 0
+    rec = h.records()[-1]
+    assert rec["outcome"] == "ingested" and rec["polls"]["p168"] == "failed"
+    assert "empty list" in rec["poll_causes"]["p168"]
+    assert seen["rows"] == [{"case_id": "10101011", "T_name": "a"}]
+    html = page.write_page(h.archive).read_text(encoding="utf-8")
+    since = datetime.fromisoformat(good).astimezone().isoformat(timespec="seconds")
+    assert re.search(r'id="p168-stale" class="warn show">[^<]*%s' % re.escape(since), html)
+    row = re.search(r'<tr class="run finished" data-outcome="ingested">.*?</tr>', html, re.S).group(0)
+    assert "empty list" in row

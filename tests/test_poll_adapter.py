@@ -370,3 +370,38 @@ def test_p168_empty_list_without_an_exception_names_the_endpoint(p168, capsys):
     assert rc == 1
     assert "endpoint" in out["error"]
     assert out.get("cause") == "empty list, no exception (an error body or a changed schema)"
+
+
+# --- a poll that breaks off cannot damage the last good one (openspec poll-168-not-fatal) -------------
+
+def _breaks_off(monkeypatch, needle):
+    """A full disk, or a kill, in the middle of the write of the file whose name holds `needle`."""
+    real = Path.write_text
+
+    def write_text(self, data, *a, **k):
+        if needle in self.name:
+            real(self, data[: len(data) // 2], *a, **k)
+            raise OSError("No space left on device")
+        return real(self, data, *a, **k)
+    monkeypatch.setattr(Path, "write_text", write_text)
+
+
+@pytest.mark.parametrize("needle", ["p168_state", "p168-"], ids=["state", "snapshot"])
+def test_p168_a_write_that_breaks_off_keeps_the_last_good_poll(p168, monkeypatch, capsys, needle):
+    """The cycle goes on after a failed 168 poll, so `post_ingest_check` reads this state in the
+    same run. A cut file there would mark the hash as stopped."""
+    from scripts.post_ingest_check import latest_p168_snapshot
+    assert p168("--json") == 0
+    good = json.loads(capsys.readouterr().out)
+    p168.state["rows"] = ROWS + [{"case_id": "10101013", "T_name": "丙"}]
+    with monkeypatch.context() as m:
+        _breaks_off(m, needle)
+        assert p168("--json") == 1
+    assert json.loads(capsys.readouterr().out)["status"] == "failed"
+    held = latest_p168_snapshot(p168.root)
+    assert held["sha256"] == good["sha256"] and held["rows"] == ROWS
+    # the next good poll is complete: no half snapshot was left under its final name
+    assert p168("--json") == 0
+    assert json.loads(capsys.readouterr().out)["status"] == "changed"
+    assert len(latest_p168_snapshot(p168.root)["rows"]) == 3
+    assert not [p.name for p in p168.root.rglob("*") if p.name.endswith(".tmp")]

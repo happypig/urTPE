@@ -692,7 +692,7 @@ in the status register of `optimization.md` (added 2026-12-14).
 | A15 | U14 — one full city refresh by a person | **P2** | measurement, then data entry | A14 | step 8c; it is the measurement that A6 waits for |
 | A16 | U14 — the sweep reads linked national pages again | **P3** | **OpenSpec change** | A13, A14, A6 | step 8d; it needs the publication mode of A6 |
 | A17 | `docs/etl_process.html` describes every scheduled job, as `docs/pipeline/etl_process.md` does | **P3** | **fix only** | — | step 8e; the ETL document rule in `optimization.md` keeps the two level after it |
-| A18 | U15 — a failed 168 poll is recorded and does not stop the cycle | **P1** | **OpenSpec change** | — | step 8f |
+| A18 | U15 — a failed 168 poll is recorded and does not stop the cycle | **P1** | **OpenSpec change** `poll-168-not-fatal` | — | step 8f |
 | A19 | U15 — the daily 168 poll ends; the coverage report and the second id source read the district pages | **P3** | **OpenSpec change** | A18, A14, four weeks of good runs of `pending-daily-run` | step 8g |
 
 A1–A3 can land independently without opening a periodic ingest change. They do not authorize

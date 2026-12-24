@@ -16,6 +16,7 @@ verified, and not already finished or stopped.
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -451,3 +452,53 @@ def test_a_cycle_on_a_chosen_archive_root_never_publishes_for_real():
     assert "--dry-run" in chosen["publish_report"].argv
     default = {s.name: s for s in cycle.build_steps(python="py")}
     assert "--dry-run" not in default["publish_report"].argv
+
+
+# --- the poll of the 168 list (openspec poll-168-not-fatal) ------------------------------------------
+
+@pytest.mark.parametrize("word", ["first_seen", "changed", "unchanged"])
+def test_a_good_168_poll_has_its_word_and_no_cause(word):
+    assert cycle.read_p168_poll(0, '{"status": "%s"}' % word) == (word, "")
+
+
+@pytest.mark.parametrize("kw,word,parts", [
+    (dict(exit_code=1, stdout='{"status": "failed", "error": "came back empty", "cause": "URLError: reset"}'),
+     "failed", ["URLError: reset"]),
+    (dict(exit_code=1, stdout='{"status": "failed", "error": "archive write failed: disk full"}'),
+     "failed", ["archive write failed: disk full"]),
+    (dict(exit_code=1, stdout='{"status": "failed"}'), "failed", ["exit 1"]),
+    (dict(exit_code=0, stdout='{"status": "failed", "cause": "x"}'), "failed", ["x"]),
+    (dict(exit_code=124, stdout="", timed_out=True, limit=300), "timeout", ["300"]),
+    (dict(exit_code=124, stdout='{"status": "unchanged"}', timed_out=True, limit=300), "timeout", ["300"]),
+    (dict(exit_code=1, stdout="", stderr="Traceback\n  line\nImportError: no links\n\n"),
+     "malformed", ["exit 1", "ImportError: no links"]),
+    (dict(exit_code=0, stdout="not json"), "malformed", ["exit 0"]),
+    (dict(exit_code=0, stdout='["unchanged"]'), "malformed", ["exit 0"]),
+    (dict(exit_code=0, stdout='{"rows": 476}'), "malformed", ["exit 0"]),
+    (dict(exit_code=0, stdout='{"status": "all fine"}'), "malformed", ["all fine"]),
+    (dict(exit_code=0, stdout='{"status": null}'), "malformed", ["exit 0"]),
+    (dict(exit_code=1, stdout='{"status": "unchanged"}'), "failed", ["exit 1", "unchanged"]),
+], ids=["cause", "error only", "neither", "failed with exit 0", "timeout", "timeout with an answer",
+        "traceback", "no json", "a list", "no word", "unknown word", "null word", "good word, exit 1"])
+def test_a_failed_168_poll_has_a_word_of_its_own_and_always_a_cause(kw, word, parts):
+    got, cause = cycle.read_p168_poll(**kw)
+    assert got == word
+    assert got not in cycle.P168_GOOD
+    for part in parts:
+        assert part in cause
+
+
+def test_a_cause_is_one_short_line_that_utf8_can_hold():
+    raw = json.dumps({"status": "failed", "cause": "a\r\n  b\t" + "x" * 900 + "\ud800"})
+    _, cause = cycle.read_p168_poll(1, raw)
+    assert cause.startswith("a b xxx") and len(cause) <= cycle.CAUSE_LIMIT
+    assert cycle.one_line("\ud800").encode("utf-8")
+
+
+def test_the_record_keeps_the_causes_apart_from_the_words_and_the_reason():
+    rec = cycle.make_record(NOW, {"gazette": "unchanged", "p168": "failed"}, "nothing_new",
+                            poll_causes={"p168": "URLError: reset"})
+    assert rec["polls"] == {"gazette": "unchanged", "p168": "failed"}
+    assert rec["poll_causes"] == {"p168": "URLError: reset"}
+    assert rec["reason"] == "" and rec["failed_stage"] == "" and rec["exit_code"] == 0
+    assert cycle.make_record(NOW, {}, "nothing_new")["poll_causes"] == {}

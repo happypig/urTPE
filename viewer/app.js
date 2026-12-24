@@ -78,16 +78,6 @@ function trackPosition(track) {
   if (TRACK_COL1.includes(t)) return 0;
   return 2; // 權利變換, 其他
 }
-const DISTRICT_COLORS = [
-  "#3b82f6", "#ef4444", "#22c55e", "#f59e0b", "#8b5cf6", "#06b6d4",
-  "#ec4899", "#84cc16", "#f97316", "#14b8a6", "#6366f1", "#a16207",
-];
-
-function districtColor(d) {
-  let h = 0;
-  for (const ch of d) h = (h * 31 + ch.codePointAt(0)) >>> 0;
-  return DISTRICT_COLORS[h % DISTRICT_COLORS.length];
-}
 
 // 基地面積 color/style helper: returns {color, fontWeight} or null
 function getBaseAreaStyle(areaStr) {
@@ -838,83 +828,7 @@ function init() {
     { key: "stage", label: "計畫與執行", options: ["建照", "開工", "使照", "已失效", "自行撤回", "已駁回", "事業概要", "事業計畫", "事業計畫、權利變換", "權利變換"] },
   ];
 
-  const dropdowns = [];
-  DIMS.forEach(dim => {
-    const wrap = document.createElement("div");
-    wrap.className = "dd";
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "dd-btn";
-    const panel = document.createElement("div");
-    panel.className = "dd-panel";
-    panel.hidden = true;
-
-    function refreshBtn() {
-      const n = sel[dim.key].size;
-      btn.textContent = dim.label + (n ? `（${n}）` : "") + " ▾";
-    }
-    function buildOptions() {
-      panel.innerHTML = "";
-      const actions = document.createElement("div");
-      actions.className = "dd-actions";
-      const all = document.createElement("button");
-      all.type = "button";
-      all.textContent = "全選";
-      const clear = document.createElement("button");
-      clear.type = "button";
-      clear.textContent = "清除";
-      actions.append(all, clear);
-      all.onclick = e => {
-        e.stopPropagation();
-        sel[dim.key] = new Set(dim.options);
-        panel.querySelectorAll("input[type=checkbox]").forEach(cb => cb.checked = true);
-        refreshBtn();
-        renderList();
-      };
-      clear.onclick = e => {
-        e.stopPropagation();
-        sel[dim.key].clear();
-        panel.querySelectorAll("input[type=checkbox]").forEach(cb => cb.checked = false);
-        refreshBtn();
-        renderList();
-      };
-      panel.appendChild(actions);
-      dim.options.forEach(opt => {
-        const lab = document.createElement("label");
-        lab.className = "dd-opt";
-        const cb = document.createElement("input");
-        cb.type = "checkbox";
-        cb.value = opt;
-        cb.checked = sel[dim.key].has(opt);
-        cb.onchange = () => {
-          if (cb.checked) sel[dim.key].add(opt);
-          else sel[dim.key].delete(opt);
-          refreshBtn();
-          renderList();
-        };
-        const span = document.createElement("span");
-        span.textContent = opt;
-        lab.append(cb, span);
-        panel.appendChild(lab);
-      });
-    }
-    btn.onclick = e => {
-      e.stopPropagation();
-      const wasHidden = panel.hidden;
-      dropdowns.forEach(d => d.close());
-      if (wasHidden) {
-        buildOptions();
-        panel.hidden = false;
-      }
-      refreshBtn();
-    };
-    wrap.append(btn, panel);
-    filters.appendChild(wrap);
-    dropdowns.push({ close: () => { panel.hidden = true; } });
-    refreshBtn();
-  });
-
-  document.addEventListener("click", () => dropdowns.forEach(d => d.close()));
+  filters.append(...filterDropdowns(DIMS, sel, () => renderList()));
 
   let activePid = null;
 
@@ -989,7 +903,7 @@ function init() {
       return el;
     };
     const ROW_H = 64; // app.css .item padding + 2 rows; the harness's offsetHeight stub agrees
-    renderWindowedList(list, shown, makeItem, ROW_H);
+    renderWindowedList(list, shown, makeItem, ROW_H, "沒有符合條件的專案");
   }
 
   // viewer-url-writeback-keyboard: one select path for click, Enter and
@@ -1796,53 +1710,6 @@ function attachGraphViewport(vp) {
     apply();
   }, { passive: false });
   vp.addEventListener("dblclick", () => { scale = 1; apply(); });
-}
-
-// windowed-list: render only the rows near the viewport. Written once for
-// both lists (the viewer's project list and the dashboard's future drill-
-// down), per the board's E3: the helper takes the container, the row data,
-// a row factory, and the row height; it renders [first - buffer, last +
-// buffer] and spacers top and bottom so the scrollbar never jumps. The
-// container re-renders when the reader scrolls past a row height. The
-// offset comes from the container's scrollTop (the browser's; the harness's
-// stub agrees).
-const WINDOW_BUFFER_ROWS = 8;
-
-function renderWindowedList(container, rows, makeItem, rowHeight) {
-  const viewH = (container.clientHeight && container.clientHeight > 0)
-    ? container.clientHeight : 920;
-  const scrollTop = container.scrollTop || 0;
-  const firstVisible = Math.floor(scrollTop / rowHeight);
-  const viewportRows = Math.ceil(viewH / rowHeight);
-  const start = Math.max(0, firstVisible - WINDOW_BUFFER_ROWS);
-  const end = Math.min(rows.length, firstVisible + viewportRows + WINDOW_BUFFER_ROWS);
-  container.innerHTML = "";
-  if (!rows.length) {
-    const empty = document.createElement("div");
-    empty.className = "empty-item";
-    empty.textContent = "沒有符合條件的專案";
-    container.appendChild(empty);
-    return;
-  }
-  const padTop = document.createElement("div");
-  padTop.className = "window-spacer";
-  padTop.style.height = (start * rowHeight) + "px";
-  container.appendChild(padTop);
-  for (let i = start; i < end; i++) {
-    const el = makeItem(rows[i]);
-    el.dataset.windowIndex = String(i);
-    container.appendChild(el);
-  }
-  const padBottom = document.createElement("div");
-  padBottom.className = "window-spacer";
-  padBottom.style.height = ((rows.length - end) * rowHeight) + "px";
-  container.appendChild(padBottom);
-}
-
-function escapeHtml(t) {
-  return String(t).replace(/[&<>"']/g, c => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  }[c]));
 }
 
 document.addEventListener("DOMContentLoaded", init);

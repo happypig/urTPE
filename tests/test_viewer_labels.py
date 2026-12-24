@@ -948,7 +948,7 @@ def _run_label_js(body: str) -> str:
     node = shutil.which("node")
     if not node:
         pytest.skip("node not available")
-    jsn = _js().replace("\r\n", "\n")
+    jsn = (APP_JS.with_name("ui.js").read_text(encoding="utf-8") + _js()).replace("\r\n", "\n")
     parts = []
     for pat, what in (
         (r"function escapeHtml[\s\S]*?\n\}\n", "escapeHtml"),

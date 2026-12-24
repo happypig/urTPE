@@ -4,7 +4,7 @@ The viewer is a static HTML/JS page; a data file is generated into its
 directory so it can be opened directly without a local web server (script
 tags with relative paths bypass file:// CORS restrictions).
 
-The page loads exactly four files — index.html, app.css, app.js and
+The page loads exactly five files — index.html, app.css, ui.js, app.js and
 projects.data.js — and only this module writes the last one. Two things then
 have to hold for the page to show the truth: the data file must be rewritten
 whenever the dataset changes, and index.html's asset version must name the
@@ -36,14 +36,14 @@ _ASSET_VERSION_RE = re.compile(r"(projects\.data\.js)?\?v=([0-9a-zA-Z]+)")
 # cache happened to be empty. The version-rewriting regex cannot see this shape,
 # so it is matched separately and reported.
 _UNVERSIONED_ASSET_RE = re.compile(
-    r'(?:src|href)="(app\.css|app\.js|projects\.data\.js|dashboard\.css|dashboard\.js)"')
+    r'(?:src|href)="(app\.css|ui\.js|app\.js|projects\.data\.js|dashboard\.css|dashboard\.js)"')
 # The pages that carry their own asset references. The viewer has one; the
 # policy dashboard (dashboard.html) is a second, and it loads dashboard.css
 # and dashboard.js. Both are rewritten, so both get the same cache-bust and
 # neither can pair a fresh script with a stale stylesheet.
 _INDEX_PAGES = ("index.html", "dashboard.html")
 # The scripts and styles of both pages. Their content gives one version for all of them.
-_SITE_ASSETS = ("app.css", "app.js", "dashboard.css", "dashboard.js")
+_SITE_ASSETS = ("app.css", "ui.js", "app.js", "dashboard.css", "dashboard.js")
 
 
 def _asset_version(doc: dict) -> str:

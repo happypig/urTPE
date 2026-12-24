@@ -717,8 +717,12 @@ run and a `--from-js` rebuild leave it as it is, and it belongs to the payload w
 
 ## 10. The viewer (stage 8) — `viewer/index.html` + `viewer/app.js`
 
+`viewer/ui.js` holds the parts that know nothing about the data: escape a text, colour a
+district, a long list, the drop-down filters. `index.html` loads it before `app.js`, in
+one scope, so no name may stand in both (since 2026-12-25, board item O4).
+
 A static `file://` site. No dev server, no fetch — the page loads exactly
-four files and `<script src="projects.data.js?v=…">` bypasses file:// CORS.
+five files and `<script src="projects.data.js?v=…">` bypasses file:// CORS.
 
 `write_projects_js` also rewrites the `?v=` cache-bust in `index.html` and
 `dashboard.html` (`urtpe/viewer.py`). There are two versions since 2026-12-25:
@@ -823,7 +827,8 @@ against the served bytes.
 
 Render-path regression check (manual, not in pytest):
 `node scripts/viewer_smoke.js` runs the real `init() → renderList() →
-renderDetail()` path against the payload in a stub DOM. The cycle runs it too, after
+renderDetail()` path against the payload in a stub DOM. It runs the scripts that
+`index.html` names, so a script without a tag fails. The cycle runs it too, after
 the tests, and a failure stops the publication (§11). So it holds only what a fault of
 the code can break. Since 2026-12-25 it also checks that each change box has a line to
 its record and that `viewer/app.css` gives this line a stroke: for months the line was

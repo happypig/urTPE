@@ -14,7 +14,10 @@ const path = require("path");
 const vm = require("vm");
 
 const ROOT = path.resolve(__dirname, "..");
-const APP = path.join(ROOT, "viewer", "app.js");
+// the scripts that index.html names, in its order: a script without a tag is missing here too
+const VIEWER = path.join(ROOT, "viewer");
+const SCRIPTS = [...fs.readFileSync(path.join(VIEWER, "index.html"), "utf8").matchAll(/<script src="([\w.-]+\.js)\?v=/g)]
+  .map((m) => m[1]).filter((name) => name !== "projects.data.js");
 // an alternate dataset may be passed so the render path can be exercised against a
 // fixture whose records carry no portal data at all
 const DATA = process.argv[2] ? path.resolve(process.argv[2])
@@ -122,7 +125,9 @@ context.globalThis = context;
 context.window.document = document;
 vm.createContext(context);
 
-vm.runInContext(fs.readFileSync(APP, "utf8"), context, { filename: "app.js" });
+for (const name of SCRIPTS) {
+  vm.runInContext(fs.readFileSync(path.join(VIEWER, name), "utf8"), context, { filename: name });
+}
 
 setTimeout(() => {
   console.log("");

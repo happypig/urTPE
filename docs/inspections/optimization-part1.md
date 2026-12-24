@@ -586,7 +586,7 @@ start: when the computer was off, Windows starts the missed jobs together, as on
 | b | the lock over `data/` is free between two steps of the cycle | the sweep can enter there, and the next step of the cycle exits 5 | a job also waits for the lock that the cycle holds over the archive root for its whole run (`run_cycle.py`, `cycle_lock`) |
 | c | the sweep warning counts any record (`cycle_status._sweep_age_hours`) | a run that did nothing because of a lock clears the warning | count from the newest good run, as the pending lane does |
 | d | `--deadline` names a clock time (`resolve_deadline`) | after a late start 05:30 means the next day, and Windows ends the run after 2 h 30 with no record | a limit by duration. `scripts/run_sweep_until.py` (open item) wants the same |
-| e | four hand-run scripts write the cache and take no lock: `harvest_case_names.py`, `resolve_fallback_nodes.py`, `curated_resolve.py`, `repair_wiped_caches.py` | a hand run beside a scheduled job is the shape of 2026-08-24 | take `SingleWriterLock`, as A1 did for the refresh |
+| e | five hand-run scripts write the cache and take no lock: `harvest_case_names.py`, `resolve_fallback_nodes.py`, `curated_resolve.py`, `repair_wiped_caches.py`, `rebuild_cache_union.py` (the last one found while the change was written; `twur_sweep.py` is a stub that writes nothing) | a hand run beside a scheduled job is the shape of 2026-08-24 | take `SingleWriterLock`, as A1 did for the refresh |
 
 **Form: OpenSpec change (A13)**, because it modifies `cycle-status-page` and the behaviour of the sweep. Row e alone would be a fix only.
 
@@ -687,7 +687,7 @@ in the status register of `optimization.md` (added 2026-12-14).
 | A6 | U7 — independent city-only cadence | **P2** | **OpenSpec change** | A4; separate cadence decision | not triggered by a 168 hash alone |
 | A7 | U8 — optional read-only diagnostic agent | **P3** | **OpenSpec change** | A4–A6 and measured triage need | never in the normal ingest or publication path |
 | A8 | U9 — the nightly sweep takes the lock, releases it before its rebuild, skips a rebuild with no update, reports a failed rebuild | **P1** | **fix only** | — | **started at the user's word 2026-11-22; written, tests green, committed as `2e37855` and pushed to `main`.** It landed before the 2026-11-28 limit. It does not widen A1. See "A8 result" in U9. |
-| A13 | U13 — a scheduled job waits for a held lock; honest sweep warning; limit by duration; the four scripts without a lock | **P1** | **OpenSpec change** | U-D13 | step 8a |
+| A13 | U13 — a scheduled job waits for a held lock; honest sweep warning; limit by duration; the five scripts without a lock | **P1** | **OpenSpec change** `sweep-waits-for-its-turn` | U-D13 | step 8a |
 | A14 | U14 — the last-asked record, the repair of `refresh_whole_corpus.py`, and the second reading of held permits | **P2** | **OpenSpec change** | A13 | step 8b |
 | A15 | U14 — one full city refresh by a person | **P2** | measurement, then data entry | A14 | step 8c; it is the measurement that A6 waits for |
 | A16 | U14 — the sweep reads linked national pages again | **P3** | **OpenSpec change** | A13, A14, A6 | step 8d; it needs the publication mode of A6 |

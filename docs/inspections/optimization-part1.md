@@ -1,4 +1,4 @@
-# Optimization board — Part I: the deterministic update cycle (U1–U14, A1–A17)
+# Optimization board — Part I: the deterministic update cycle (U1–U15, A1–A19)
 
 > Part of the optimization board. The order table, the decisions table, Part II and
 > Part IV are in `optimization.md`. Item ids (U, A, M, D, O, N) are unchanged.
@@ -637,7 +637,36 @@ stop the next gazette with `dirty_tree`. So the job must rebuild, check and publ
 **Alternatives rejected.** (a) A scheduled whole-corpus run: thousands of requests in one night, and one stall loses the round. (b) A branch of the cycle: U-D4 keeps the city cadence apart from the PDF ingestion. (c) A trigger on the 168 hash: it is no
 change detector for cases (U7).
 
-### Automation items A1–A17
+### U15 — the 168 poll can stop the cycle, and the pending lane covers what it reports (added 2026-12-24)
+
+"168" names three things. Only the third is the subject here.
+
+| What | Used for | Still needed |
+|---|---|---|
+| the case services of the city (`Get_project168_second`, `_third`, `_fourth`, `get_project168_top`) | dates, permits, rewards and status of every case | yes; only the name says 168 |
+| the 168 list, read live (`Get_project168.ashx`) | the second source of case ids in `refresh_project`, and the 核定公告 date as a second check in the row recovery | the ids: the district pages hold them. The date: only here |
+| the daily poll (`poll_p168.py`, `p168_snapshots/`) | a change signal, and the 168 figures of `docs/coverage-report.html` | not when A19 is done |
+
+**The poll can hold a gazette back.** `run_cycle.py` stops at a failed poll of either source. The list came back empty on 2026-12-04, 12-05 and 12-06, so three cycles stopped at `poll_p168`. The first of them had just archived
+the gazette of 2026-11-25, which was ingested on 2026-12-07. The 168 list decides nothing about a gazette.
+
+**The pages cover the list.** Measured offline on 2026-12-24, the snapshot of that day against the reading of 07:33: 475 of 476 ids are on the 12 pages. The last one is `11512012`, a renumbered case that the payload holds. On 2026-11-19 it
+was 468 of 468 (`docs/portals/urotpe_district_pages.md` §3, and the dashboard "Taipei Case Sources"). *Trap:* the pages print an id without its leading zero, so fill it to eight digits before a comparison. Without that, 37 cases seem to be missing.
+
+**What only the list holds:** a `MEMO` for 147 cases (mostly a 核定公告 date) and `progress` for 197 cases (all 符合進度; nothing reads it). From 2026-11-15 to 2026-12-23 the list gained 10 cases and changed 3 names; no other field changed.
+
+**A cost that U14 did not count.** `refresh_project` downloads the whole list once for each project (checked with stubs: 5 projects, 5 downloads). A full pass makes 681 more requests than U14 says. A14 reads the list once in a run.
+
+**Proposed:**
+
+1. **A18:** a failed 168 poll is recorded in `cycle_log.jsonl` and shown on the status page, and the cycle goes on. `post_ingest_check.py` then uses the last good snapshot, as it can today. A failed poll of the gazette page still stops the cycle.
+   It modifies `pdf-cycle-coordinator`.
+2. **A19:** the poll leaves the cycle. Before that, the coverage report and the second id source read the 12 district pages. They ask the city themselves, as `find_new_cases.py` does; they never read `pending/`, because the two lanes fail
+   independently (O-D4). The row recovery keeps its one live read of the list for the 核定公告 date. The old snapshots stay in the archive.
+
+**Alternative rejected.** To end the poll now: the pending lane has had no scheduled run yet, and two readers still need the snapshot or the list.
+
+### Automation items A1–A19
 
 The Status and Notes cells of the two tables below are dated history. The state of each item is
 in the status register of `optimization.md` (added 2026-12-14).
@@ -663,6 +692,8 @@ in the status register of `optimization.md` (added 2026-12-14).
 | A15 | U14 — one full city refresh by a person | **P2** | measurement, then data entry | A14 | step 8c; it is the measurement that A6 waits for |
 | A16 | U14 — the sweep reads linked national pages again | **P3** | **OpenSpec change** | A13, A14, A6 | step 8d; it needs the publication mode of A6 |
 | A17 | `docs/etl_process.html` describes every scheduled job, as `docs/pipeline/etl_process.md` does | **P3** | **fix only** | — | step 8e; the ETL document rule in `optimization.md` keeps the two level after it |
+| A18 | U15 — a failed 168 poll is recorded and does not stop the cycle | **P1** | **OpenSpec change** | — | step 8f |
+| A19 | U15 — the daily 168 poll ends; the coverage report and the second id source read the district pages | **P3** | **OpenSpec change** | A18, A14, four weeks of good runs of `pending-daily-run` | step 8g |
 
 A1–A3 can land independently without opening a periodic ingest change. They do not authorize
 A4. A4 without A5 can generate and verify but cannot publish. A5 decides who may commit and

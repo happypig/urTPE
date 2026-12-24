@@ -398,6 +398,16 @@ class PayloadGap:
     rows: list[tuple[str, int]] = field(default_factory=list)
     #: the projects that hold such a row and no row of the read
     created: list[str] = field(default_factory=list)
+    #: groups of records that only one side has, when the rows above are put aside
+    only_in_read: int = 0
+    only_in_payload: int = 0
+
+    @property
+    def holds(self) -> bool:
+        """Whether the read plus the recovered rows gives the payload, project by project.
+
+        Totals are not enough: one project too many and one too few leave them equal (gazette-count-chain)."""
+        return not self.only_in_read and not self.only_in_payload
 
     @property
     def joined_rows(self) -> int:
@@ -424,6 +434,7 @@ def payload_gap(read: list[ReleaseFamily], projects: list[dict]) -> PayloadGap:
     """
     left = sum((f.member_keys() for f in read), Counter())
     in_read: set[str] = set()
+    groups: dict[str, Counter] = {}
     nodes = [(p["project_id"], n) for p in projects for n in p.get("nodes", [])]
     gap = PayloadGap(projects=len(projects) - len(read), records=len(nodes) - left.total())
     for pid, node in sorted(nodes, key=lambda x: bool(x[1].get("recovery"))):
@@ -435,7 +446,12 @@ def payload_gap(read: list[ReleaseFamily], projects: list[dict]) -> PayloadGap:
             in_read.add(pid)
         elif node.get("recovery"):
             gap.rows.append((pid, node["recno"]))
+            continue
+        groups.setdefault(pid, Counter())[key] += 1
     gap.created = [pid for pid in dict.fromkeys(pid for pid, _ in gap.rows) if pid not in in_read]
+    ours = Counter(frozenset(f.member_keys().items()) for f in read)
+    theirs = Counter(frozenset(g.items()) for g in groups.values())
+    gap.only_in_read, gap.only_in_payload = (ours - theirs).total(), (theirs - ours).total()
     return gap
 
 

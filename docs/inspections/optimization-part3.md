@@ -15,6 +15,8 @@ O11 were added on 2026-11-21 at the user's request. They are proposals, and each
 what was measured. Priority P3: it adds a source and an identity layer, and it waits for
 Part II. Everything below was measured offline unless it says it made requests. The
 2026-11-20 re-measurements read three live case headers (3 requests, read-only).
+*Added 2026-12-25:* O12, O13 and O14, so there are fourteen items. The design of O8 is
+[`docs/viewer/applications-page-design.md`](../viewer/applications-page-design.md), and it changed O4, O9 (part 2) and O10. "The design" below is that document.
 
 ### O1 — one `project_uid` for applications and approval records
 
@@ -83,6 +85,8 @@ several `case_id` values. Do not group pending applications by `case_id` alone.
 **Built 2026-12-23** as the OpenSpec change `application-identity` (state: see the status register). The four conflicts
 are the same on that day's 3,670 rows. A name alone is no key either: 316 names stand under two or more ids.
 
+*Decided 2026-12-25, not built:* the key becomes the case number and the 行政區 (O-D14, see O14). The code still uses the case number and the case name.
+
 ### O3 — meeting-label records cannot join projects
 
 **The question.** Do the three `審議會` rows count as pending cases?
@@ -129,6 +133,11 @@ differs:
 
 **Recommendation: gen-2 needs its own payload and its own field handling.** Reuse the UI
 components, not the schema. This step comes after O6 and O8.
+
+*Corrected 2026-12-25 (the design, §1 and §7).* This step (17) comes before O8 (step 16) and after O12 (step 21), and not after O8. Two points above are
+too strong. The unchanged `viewer/app.js` already drew 1,066 of the 1,070 pending units: it draws an application without `recno` as a dashed "orphan" node.
+So gen-2 needs no viewer of its own. What stays of O4 is a small step: `escapeHtml`, `districtColor`, the windowed list and the dropdown move out of `init()` into
+`viewer/ui.js`, so that step 16 and other pages use one copy.
 
 ### O5 — attach amendments to units by land core, through `membership_verdict`
 
@@ -364,6 +373,21 @@ Several applications can run in one unit at the same time (O5: A基地 and B基�
 **Recommendation: design the page from the status mix, then build a read-only page on the
 pending dataset.** Do this after O6 and O7.
 
+**Designed 2026-12-24 and 2026-12-25, and decided by the user (O-D9, O-D12, O-D13).** *This replaces the proposed form and the recommendation above where they differ.*
+Gen-2 is **the existing viewer and no page of its own**. The first design proposed a page of its own, and the user did not accept it.
+
+- **One list, two looks.** 681 projects and 1,081 units without a project (reading of 2026-12-24). An application has a dashed dot and a dashed violet bar, in the list and in the table below the graph.
+- **First view:** the projects and the 473 rows under review (472 pending units and one case for a person), the newest date first. The 608 other units are one click away.
+- **One graph and one table for both.** The case number alone is no key, because four numbers name eight cases. The key is the case number and the 行政區 (O14).
+- **Filters** in groups: 顯示, 共用, 核定, 申請, 排序. One application must pass all filters of 申請.
+- **The newest case under review is open below the table**, with its dates, plan data and rewards from the 審議平台. The cards of the approved case stay.
+- **Two observations, each with its source and its time:** 「目前辦理情形（更新處列表）」 and 「目前辦理情形（審議平台）」. They differ for 105 of the 574 newest cases under review.
+- **The kind in the case name selects the application date** (O-D12). All 2,051 held cases have the date that the rule asks for.
+
+*Decided 2026-12-25 (O-D13):* in 7 cases the 審議平台 says 自行撤回 or 駁回, and the list still says 審議中. They stay under 審議中, with a warning in the row and in the detail.
+
+**Form.** An OpenSpec change on `viewer/app.js` (step 16), after O12 and O4.
+
 ### O9 — fit the pending lane into the ETL and the update cycle
 
 *Split 2026-12-24 (O-D8). Part 1 (step 14) is a daily local run: read the pages, compare, build when needed, record. It does not join the
@@ -396,7 +420,7 @@ graph, `projects.json` and the four PDF-derived layers do not change.
 | U2 | Three new layers: the district snapshot (owner: the crawler), the pending dataset (owner: the join step) and the identity ledger (owner: a person appends). |
 | U3 | The processed-state record names both hashes and the payload revision the join step read. The crawl needs a completeness gate: all 12 districts fetched, no rejected rows, and a row-count check against the last snapshot. On failure it writes nothing. |
 | U4 | A Lane B failure stops Lane B. Lane A may still publish. The old pending file stays and is marked stale (O-D4). |
-| U5 | The pending dataset joins the commit's owned paths. The commit records which payload revision the join step read. |
+| U5 | *Replaced 2026-12-25; before, this row said that the pending dataset joins the commit's owned paths.* There are two ways of publication, each with its own commit. See "Part 2 designed" below. The files of the pending lane must **not** be in `cycle.OWNED_PATHS`, because a failed publication would then stop the gazette cycle (exit 6). |
 | U6 | New proofs: an unchanged district hash causes no rebuild; Lane B writes nothing under `data/`; the pending file names its payload revision. |
 | U7 | The district hash is a better trigger for a city-only cycle than the 168 hash, which covers 12.8% of district ids. Option B then means a district-hash cycle that runs Lane B and the join only, with no PDF layers. |
 | U8 | No change. An ambiguous match goes to a person through the ledger. |
@@ -419,6 +443,27 @@ takes. O-D6 waits for the first.
 
 **Recommendation: build the pending lane as its own lane, with its own tree and lock.**
 Open it as one OpenSpec change after O6, because it extends `gazette-cadence`.
+
+**Part 2 designed 2026-12-24 and 2026-12-25 (step 14b; O-D10; the design, §6).** The user decided the two ways. The snapshot, the rules of the publisher and the regular read of the
+審議平台 are proposals, and the OpenSpec change settles them.
+
+| | Applications without an approval | Applications of a project with approvals |
+|---|---|---|
+| File | `viewer/applications.data.js` and `viewer/applications.stamp.js` | `viewer/projects.data.js` and `data/projects.json` (`links.applications`, `project_uid`) |
+| Who commits | the pending lane, each day after its run | the gazette cycle, with the emission |
+| Age | less than a day; a banner after 36 hours | up to the next gazette (7 to 12 days between the last emissions); the page prints the time |
+| Applications on 2026-12-24 | 1,601 | 2,066 |
+
+- **The line between the two:** an application is in the daily file, unless its `application_id` stands in the published payload. The question is not "is it approved?" and not "does the payload know the number?".
+- **The snapshot.** The cycle and the sweep rebuild the payload with `--from-js`, and the loader keeps none of the new fields. The sweep's publisher refuses every change that is not a national link (A11).
+  So the ingest copies the newest good reading, with the UIDs of that moment, to a git-ignored `data/applications_snapshot.json`, and each rebuild reads only that file. The pending lane itself still writes nothing under `data/` (O-D5).
+  Without a good reading, the ingest keeps the old snapshot with its time, and the cycle goes on (O-D4).
+- **The answers of the 審議平台.** The order needs the application date, and the open case needs its details. The district pages have neither. The cache holds 98 of the 101 newest cases of the projects, but only 6 of the 473 units.
+  A read of 470 cases on 2026-12-25 (1,880 requests, 35 minutes, no failure) gave the date for 470 of the 473 units. For the regular run: a first read that a person starts, then about 70 cases each day.
+  The case name decides if an answer belongs to the case: `11510016` opens the other case of that number.
+- **"The approved graph, `projects.json` and the four PDF-derived layers do not change" (above) is no longer true for `projects.json`:** its projects get two new fields. The TSV files do not change.
+
+**Before step 14b: the key of an application (step 23, O14).** The links, the snapshot and the identity ledger hold it. The user decided it on 2026-12-25 (O-D14), and it is not built.
 
 ### O10 — a reconciliation page: from the release-diff count to the Viewer count
 
@@ -447,6 +492,10 @@ there. The note now reads "653 個家族是復原列自行成立的" (page read 
 *Read again on 2026-12-16: the page of the 2026-12-09 gazette shows no gap note, because that
 payload has no recovered rows. The defect stays in the code, now at
 `scripts/release_diff_report.py:670-683`, and shows again with the next recovered row.*
+*Read again on 2026-12-25: "the ledger entries do not move either count" holds only when the ledger did not change after the
+ingest. The report applies the ledger of today, and the payload holds the ledger of its ingest: 680 against 681 on
+2026-12-24. The chain is now the first section of `docs/release-diff.html` (change `gazette-count-chain`, the user's choice
+instead of a page in the Viewer).*
 
 *Fixed 2026-12-23 (`gap-note-one-key`): see the status register.*
 
@@ -466,6 +515,18 @@ payload and the archive. It holds no copy of the numbers.
 It extends to the pending lane (O9) with a second chain: district rows (3,655) → distinct
 `case_id` (3,651) → active-review rows → rows outside the 168 list → pending units. The
 page shows each step with the same layout.
+
+*Replaced 2026-12-25: the pending chain above.* It counts `case_id`, which is no key: four numbers name two cases each (O2), so the chain loses four applications. The rows outside the 168 list are not a step
+of the publication. This chain counts applications, and it adds up (reading of 2026-12-24 07:33):
+
+```text
+3,670 rows of the 12 pages  −  3 meeting labels (O3)  =  3,667 applications
+3,667  =  2,101 in a project  +  20 for a person  +  1,546 without a project (1,070 units)
+3,667  =  2,066 in the payload  +  1,601 in the daily file
+621 under review  =  22 with a gazette approval of that case  +  599 without one
+```
+
+The third line needs step 14b, so the pending chain comes after it, as step 19b. The gazette chain does not wait: since 2026-12-25 it is step 19, a section of `docs/release-diff.html`.
 
 **How the page mitigates the gap.**
 
@@ -546,6 +607,78 @@ git-ignored. Part 2 (step 20b) is the mark and the hover, after O6 and O8. It mu
 **Recommendation: record the original value at apply time, in a sidecar keyed by land core
 and date. Then draw the marks from it.**
 
+### O12 — the change boxes of the history graph
+
+*Added 2026-12-25 (step 21), from two points of the user on 2026-12-24.*
+
+**The question.** Does a reader see which node a change box (異動摘要) belongs to, and can the reader compare the sections of one node (A／B 基地)?
+
+**Measured 2026-12-24** on the 681 projects of the payload of 2026-12-17, in a window of 1,500 pixels. "New" is the mock of the design.
+
+| | Today | New |
+|---|---:|---:|
+| Lines from a box to its node that a reader can see | 0 of 964 | 964 of 964 |
+| Lines that end at their node | 539 of 964 | 964 of 964 |
+| Projects with a label or a box that is cut off | 92 | 0 |
+| Nodes with two or more sections, drawn side by side | 0 of 44 | 44 of 44 (19 projects) |
+
+**The cause.** `viewer/app.js:1547` draws the line with the class `callout-leader`, and no style sheet has a rule for that class. The spec `viewer-graph-layout` already asks for a line to the
+node's own circle, so this is a defect. The smoke check compares coordinates only, so it could not find it.
+
+**Form.** An OpenSpec change on `history-graph` and `viewer-graph-layout`: a dashed line to the circle, one column for each section, and a canvas that cuts off nothing. It needs no new data. A new check must show that the line is **visible**.
+
+**Limit.** The text gets smaller in 8 of the 681 projects, by 17% at most. It gets larger in 642.
+
+### O13 — a UID for each unit under review
+
+*Added 2026-12-25 (step 22), from a decision of the user on 2026-12-24 (O-D11).*
+
+**The question.** Does a link to a unit still work after its approval, and after the city corrects a case name?
+
+**Measured 2026-12-24.** 472 of the 1,070 pending units are under review. None has a UID, because `identity_ledger.py draft` makes no entry for a unit without a project. A link uses the `application_id` of the newest application. It
+still opens after the approval, inside the project.
+*Corrected 2026-12-25:* with the key of O14 the link also opens after the city corrects a name. A UID still adds two things: it stays the same when the city corrects the **number**, and it names the whole unit and not one application.
+
+**Proposed form.** Extend `draft` to pending units. The ledger format allows it already. Checked in memory: a later approval can join the same UID, and after a `merge` entry the application has the UID of the project.
+A merge retires a UID, so the published file must also give the retired ones. The user appends (O-D1). New units come with each reading, so this is a regular act and not one time.
+
+**Limits.** The 598 other pending units get none. The UIDs of the 664 approved projects are another item with no step (see the status register): the existing rule drafts them, after step 23 (O14) and after the next ingest of a gazette, which joins 萬隆519 and 萬隆623.
+
+### O14 — the key of an application: case number and 行政區
+
+*Added 2026-12-25 (step 23), from an idea of the user of 2026-12-24 (O-D14).*
+
+**The question.** What names one application, so that a corrected case name does not make a new one?
+
+**Measured 2026-12-25** on the reading of 2026-12-24 07:33 (3,667 applications without the 3 meeting labels) and on the live identity ledger:
+
+| | Result |
+|---|---|
+| Different case numbers | 3,663 |
+| Different keys of number and 行政區 | 3,667, so the key is unique in this reading |
+| Case names without a district | 3 (`08911041`, `09910151`, `08902251`) |
+| Names whose district is not the one of the page | 0 |
+| Applications in a project of another district | 0 of 2,101 |
+| Application members in the live ledger | 38. All names give a district, and the 38 new keys are different |
+| Application members in the scratch draft for the 664 projects | 2,001 |
+
+**Not measured:** how often the city corrects a name. The daily read of 2026-12-25 03:00 found no change in 3,670 rows, and one day is too short. `pending/changes.jsonl` will show the corrections.
+
+**Decided.** The key is the case number and the 行政區 of the page that prints the row.
+
+**Proposed form.** An OpenSpec change on `renewal-unit-identity` and `pending-dataset`. It must answer these points:
+
+- New ledger entries hold the 行政區 in a field of its own. The 38 old members stay, because the ledger is append-only, and the reader translates them.
+- Two different names under one number and one 行政區 are two applications today. With the new key they would become one without a word. The code must refuse or flag them.
+- When the name under one key changes to other land, a person must look at it. If not, a number that the city uses again would move a UID to another case.
+- The case name stays in each entry as evidence.
+- `pending_daily.compare` pairs a renamed case today. With the new key only a corrected number needs a pair.
+- After the change, a person runs `build` by hand, because the daily run compares the source files and not the code.
+
+**Limits.** The key still changes when the city corrects a number. This occurs: the 松山 cases of O2 have a second number.
+
+**When.** Before the append of the 664 project UIDs and before step 14b. It does not wait for an ingest: the ingest does not read the identity ledger, and no entry there names 萬隆519 or 萬隆623. The append waits for both. It changes no file under `viewer/`.
+
 
 ---
 
@@ -578,6 +711,9 @@ and date. Then draw the marks from it.**
   parse of it. The four `recovery` nodes were compared with the cells of the PDF, because `raw.tsv` is written after the recovery. The 18 completed
   cells: read the PDF of 2026-11-25 with and without the corpus of the older gazettes, and compared both with the payload `8a547f9`. Ad hoc, not kept. The two
   runs on 2026-11-25 asked `gis.uro.taipei` for its four cut rows, as an ingest does.
+- **O8, O12 and O13 (2026-12-24 and 2026-12-25):** a mock was built from copies of `viewer/app.js` and `viewer/app.css`, the payload `290d2aa`, the reading of 2026-12-24 07:33 and the link cache. All 1,762 rows were
+  drawn in headless Chrome and with a Node layout check. The mock (`docs/temp.o8-gen2-mock.html`) and the answers of the 審議平台 (`docs/temp.o8-platform-answers.jsonl`) are git-ignored files in the worktree `urTPE-o8`. The
+  scripts are not kept. Requests: 1,880 to `gis.uro.taipei` on 2026-12-25 from 01:16 to 01:52, and 27 more for tests and single cases. Read-only; no write to `data/`, `pending/` or a ledger.
 - **Part I:** read the scripts and specs it names. It cites `scripts/refresh_awaiting_caches.py:39`,
   `urtpe/links.py:618` and `:2354`, `openspec/specs/gazette-cadence/spec.md` and
   `docs/pipeline/etl_process.md` §11. The 2026-11-19 refresh figures (101 and 94 projects,

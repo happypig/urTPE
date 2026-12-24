@@ -41,6 +41,7 @@ document's status: **current**, **generated**, **historical** or **temporary**.
 | `viewer/viewer_sort_rules.md` | Decision record for sort order and cross-row filters. | Decision record; append only. |
 | `viewer/sorting_connecting_rules.md` | Sorting and graph-connection rules. | Decision record. |
 | `viewer/DashboardNUXUI.md` | Dashboard NUX/UI investigation with three open items. | Investigation record. |
+| `viewer/applications-page-design.md` | Design of the gen-2 viewer (board O8, 2026-12-25): applications and approvals in the existing viewer, the two ways of publication, the user's decisions. Nothing of it is built yet. | Section numbers are cited by the board; append. |
 | `viewer/graph-tabs-decision.html` | Tab-design decision page. | Static page. |
 
 ---
@@ -56,7 +57,7 @@ document's status: **current**, **generated**, **historical** or **temporary**.
 | `inspections/inspection-batchF.md` | Batch F collected 2026-11-15 (membership predicate refactor, cross-route test, dependency, sibling walk, land cores, rejected-id limit, change findings, badge gaps, section labels). | Fixed collection. |
 | `inspections/optimization.md` | Optimization board, main file (split into three files on 2026-11-29 because one file was too large to read). Holds the order, the dependencies, all decisions, a "Where each Part lives" table, Part II gen-1 membership measurements (M1–M4) and Part IV gen-1 national-portal coverage (N1–N5). | Recommendations; no change open. Item ids stay fixed. |
 | `inspections/optimization-part1.md` | Optimization board, Part I: the deterministic PDF and city-platform update cycle (U1–U12, A1–A11). Includes U10/A9, the payload a productive sweep leaves uncommitted, and U11/A10, the status page that cannot show the sweep and U12/A11, the pinned populations that a sweep night moves (all added 2026-11-29). | Recommendations; A10 implemented 2026-11-29 (`a10-cycle-status-sweep-record`), first unattended night not yet observed. |
-| `inspections/optimization-part3.md` | Optimization board, Part III: the gen-2 viewer with one `project_uid` (O1–O11), plus the appendix, the corrections table and the provenance note. | Recommendations; no change open. |
+| `inspections/optimization-part3.md` | Optimization board, Part III: the gen-2 viewer with one `project_uid` (O1–O14), plus the appendix, the corrections table and the provenance note. | Recommendations; no change open. |
 | `inspections/unjoined-projects-2026-11-26.md` | Frozen table of the 56 projects with a live city case and no twur view id. Part IV of `optimization.md` cites it. | Fixed snapshot. Re-run `scripts/temp_unjoined_projects.py` for a current table. |
 
 ---

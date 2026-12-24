@@ -473,6 +473,12 @@ The ledger has no field for the old value and needs none. It is applied on
 every PDF ingest to a record that was just read, so the replaced value is in
 hand each time. `data/patched_values.json` keeps it (§9).
 
+**An entry can stop to match.** The key is the text of the 地號 cell, and the city can print
+that cell in another way. The ingest then goes on, and the correction is not in the payload:
+the confirmed merge of 萬隆519 and 萬隆623 was lost from 2026-12-16 on, and nobody saw it for
+a week. So each PDF ingest writes what the ledger did to `data/ledger_outcome.json` (§9), and
+the status page names each entry that was not applied (§11.5).
+
 The ledger runs **before** the tripwire report and the census gate, because
 both must speak about the partition that is actually emitted (`urtpe/cli.py:388`).
 
@@ -665,6 +671,7 @@ Artifacts written across a full run:
 | `data/merged.tsv` | `io.merged_to_tsv` | clean + project_id + is_current |
 | `data/projects.json` | `io.write_json` | the full graph document |
 | `data/patched_values.json` | `patched_values.build` | what the gazette gave for each patched value; git-ignored; PDF ingest only |
+| `data/ledger_outcome.json` | `ledger.outcome_document` | what the correction ledger did, and each entry that was not applied; git-ignored; PDF ingest only |
 | `data/review_report.txt` | `report.review_report` | tripwire, reconcile, ledger, fixes, flags, families, borderline pairs |
 | `data/crawl_log.tsv` | `links.write_crawl_log` | per-project discovery status |
 | `viewer/projects.data.js` | `viewer.write_projects_js` | `window.PROJECTS = {…};` — the viewer's only data input |
@@ -697,6 +704,14 @@ and 6 corrections. The one of 2026-11-25 gives 18 completions more.
   original with `true` means that the city printed nothing.
 - **`raw.tsv` holds the cell after a completion or a recovery.** For these two
   sources, only this file has the text that the PDF prints.
+
+**`data/ledger_outcome.json`** (`urtpe/ledger.py`, `unmatched-ledger-warning`) says whether the
+ledger was applied, how many entries were applied, and lists each entry that was not: a key of
+it matched no row, or a key of a merge confirmation matched more than one. Each key stands
+there with its number of rows, so a lost confirmation shows which of its two cells changed.
+It follows the same rule as `patched_values.json`: only an ingest of a PDF writes it, a refused
+run and a `--from-js` rebuild leave it as it is, and it belongs to the payload with the same
+`generated_at`. An ingest with `--ledger ""` writes `ledger_applied: false`.
 
 ---
 
@@ -975,6 +990,14 @@ and the site works in a browser, the known cases changed: replace them.
 The hash can still stop when the host fails after that question, or when the 168 list hangs: the
 ingest and the refresh both read it live and can pass their time limits. Such a hash waits for a
 person. When the host answers again, use `--resume` (step 3 below).
+
+**A correction that was not applied** is named above the table of the cycle, in a warning of its own
+(`unmatched-ledger-warning`, read from `data/ledger_outcome.json`): what the entry does, each of its keys
+with the number of rows that it matched, and its reason. It is no stop, so the cycle finishes. Compare the
+地號 cell of the entry with the row in the new gazette. When the city prints the cell in another way, append an
+entry with the new text that supersedes the old one. The warning ends at the next ingest of a gazette, because
+the payload has no correction before that either. The page also warns when the last ingest ran without the
+ledger. "No record" means that no ingest has written the file yet, and never that every entry matched.
 
 The page also shows the newest runs of the sweep, read from
 `data/.link_cache/sweep_runs.jsonl` (A10). It never writes that file. A night with

@@ -47,6 +47,10 @@ A failed poll of the city's 168 list does not stop a cycle (openspec change poll
 show it: a quiet run stays quiet. The page marks the row, and it warns with the time of the last good poll. That time comes
 from `p168_state.json` in the archive root, which every good poll writes, also one by hand. The page only reads that file.
 
+A correction of the ledger that matched no row at the last PDF ingest is named in the part of the cycle (openspec change
+unmatched-ledger-warning). The ingest prints it, and nobody reads the output of a night that ended well. The page only reads
+`data/ledger_outcome.json`, which every PDF ingest writes and no rebuild touches. No file is "no record", never "all matched".
+
 The sections follow the order of the schedule: cycle, pending lane, sweep (openspec change weekly-sweep-paged-status). The
 file holds every row, and the script shows PAGE_SIZE of them at a time, so a page without a script hides nothing.
 
@@ -67,7 +71,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from urtpe import answers, cycle  # noqa: E402
+from urtpe import answers, cycle, ledger  # noqa: E402
 
 PAGE_NAME = "cycle_status.html"
 LOG_NAME = "cycle_log.jsonl"
@@ -82,6 +86,7 @@ PAGE_SIZE = 10
 SWEEP_LOG_REL = Path("data/.link_cache/sweep_runs.jsonl")
 SWEEP_LOG = ROOT / SWEEP_LOG_REL
 NEW_CASES = ROOT / "data" / ".link_cache" / "new_cases.json"
+LEDGER_RECORD = ROOT / "data" / ledger.OUTCOME_FILENAME
 
 #: The run record of the pending lane and its good results. Copies of `RUNS` in `scripts/pending_applications.py` and of
 #: `GOOD` in `urtpe/pending_daily.py`, which load the network adapters; `tests/test_cycle_status.py` pins them.
@@ -223,6 +228,49 @@ def _p168_mark(r: dict) -> str:
     cause = str((r.get("poll_causes") or {}).get("p168") or "")
     return '<span class="p168-failed">168 輪詢失敗 <code>%s</code>%s</span>' % (
         _html.escape(str(r["polls"]["p168"])), "：" + _html.escape(cause) if cause else "")
+
+
+def read_ledger_record(path: Path | str) -> dict | None:
+    """What the ledger did at the last PDF ingest, or None when no such record can be read. READ ONLY."""
+    try:
+        record = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if isinstance(record, dict) and isinstance(record.get("ledger_applied"), bool) and isinstance(record.get("unmatched"), list):
+        return record
+    return None
+
+
+def _ledger_entry(entry) -> str:
+    """One correction that was not applied. A damaged entry is shown too: without it the list would be short."""
+    esc = _html.escape
+    entry = entry if isinstance(entry, dict) else {}
+    keys = [k for k in entry["keys"] if isinstance(k, dict)] if isinstance(entry.get("keys"), list) else []
+    what = "確認合併" if entry.get("kind") == "confirm_merge" else "更正 <code>%s</code> 為 <code>%s</code>" % (
+        esc(str(entry.get("field", ""))), esc(str(entry.get("to", ""))))
+    rows = "；".join('<code class="land">%s</code>（核定日 %s，對應 %s 列）' % tuple(
+        esc(str(k.get(f, "?"))) for f in ("land", "iso_date", "rows")) for k in keys)
+    return '<li class="ledger-entry">%s：%s。原因：%s</li>' % (what, rows or "無法讀取", esc(str(entry.get("why", ""))))
+
+
+def _render_ledger(record: dict | None) -> str:
+    """The corrections that matched no row at the last PDF ingest. Its time stands in the text, because a corrected
+    entry changes nothing in the payload, and so nothing here, before the next ingest."""
+    esc = _html.escape
+    warns, more = False, ""
+    if record is None:
+        text = "人工修正帳本：沒有匯入紀錄。下一次匯入公報後才會有。"
+    else:
+        ingest = "%s 公報的匯入（%s）" % (esc(str(record.get("gazette_id", ""))), esc(str(record.get("generated_at", ""))))
+        lost = record["unmatched"]
+        if not record["ledger_applied"]:
+            warns, text = True, "%s沒有套用人工修正帳本，資料集不含任何人工修正。" % ingest
+        elif lost:
+            warns, text = True, "人工修正帳本有 %d 筆在%s沒有生效，因為地號與核定日沒有對應到唯一一列：" % (len(lost), ingest)
+            more = "<ul>%s</ul>之後才附加的修正，要到下一次匯入公報才會生效，本段也到那時才更新。" % "".join(map(_ledger_entry, lost))
+        else:
+            text = "人工修正帳本：%s套用了全部 %s 筆。" % (ingest, esc(str(record.get("applied", ""))))
+    return '<div id="ledger" class="%s">%s%s</div>' % ("warn show" if warns else "newest", text, more)
 
 
 def _parse_time(text: str) -> datetime:
@@ -597,7 +645,7 @@ def _render_freshness(freshness: dict | None) -> str:
 
 def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None = None,
            freshness: dict | None = None, new_cases: dict | None = None, pending: list[dict] | None = None,
-           p168_state: dict | None = None) -> str:
+           p168_state: dict | None = None, ledger_record: dict | None = None) -> str:
     """The page as one HTML string. Pure: records, the sweep's records, the cache ages and a clock
     in, text out. Without `sweep_records` the sweep table is empty and its warning is on. Without
     `freshness` the cache section says no reading is available."""
@@ -636,6 +684,7 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
 <div id="stale" class="warn%(show)s">超過 %(hours)d 小時沒有新的執行紀錄，排程可能已停止。</div>
 <p class="newest">最新紀錄：<span id="newest" data-newest="%(newest)s">%(newest_text)s</span></p>
 %(p168)s
+%(ledger)s
 <div class="wrap">
 <table class="run-table paged">
 <thead><tr><th>時間</th><th>結果</th><th>最後階段</th><th>失敗階段</th><th>結束碼</th><th>公報</th><th>說明</th></tr></thead>
@@ -650,7 +699,7 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
 </html>
 """ % {"css": _CSS, "show": " show" if stale_now else "", "hours": STALE_HOURS,
        "newest": esc(newest), "newest_text": newest_text, "rows": body_rows, "script": _SCRIPT,
-       "p168": _render_p168(records, p168_state),
+       "p168": _render_p168(records, p168_state), "ledger": _render_ledger(ledger_record),
        "sweep": _render_sweep(sweep_records or [], now_iso), "fresh": _render_freshness(freshness),
        "new": _render_new_cases(new_cases), "pending": _render_pending(pending or [], now_iso)}
 
@@ -658,9 +707,10 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
 def write_page(archive_root: Path | str, now_iso: str | None = None,
                out: Path | str | None = None, sweep_log: Path | str | None = None,
                cache_dir: Path | str | None = None, payload: Path | str | None = None,
-               new_cases: Path | str | None = None, pending_log: Path | str | None = None) -> Path:
-    """Read the records, write the page. The only file written is the page itself: the cycle
-    record, the sweep record, the pending record, the link caches and the payload are read, never written."""
+               new_cases: Path | str | None = None, pending_log: Path | str | None = None,
+               ledger_record: Path | str | None = None) -> Path:
+    """Read the records, write the page. The only file written is the page itself: the cycle record, the
+    sweep record, the pending record, the ledger record, the link caches and the payload are read, never written."""
     root = Path(archive_root)
     target = Path(out) if out else default_output_path(root)
     assert_outside_repo(target)
@@ -670,7 +720,8 @@ def write_page(archive_root: Path | str, now_iso: str | None = None,
                   cache_freshness(cache_dir or CACHE_DIR, payload or PAYLOAD, now_iso),
                   read_new_cases(new_cases or NEW_CASES),
                   _read_pending_records(pending_log or PENDING_LOG),
-                  _read_p168_state(root))
+                  _read_p168_state(root),
+                  read_ledger_record(ledger_record or LEDGER_RECORD))
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name(target.name + ".tmp")
     tmp.write_text(page, encoding="utf-8")

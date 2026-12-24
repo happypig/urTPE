@@ -1,0 +1,334 @@
+# One viewer for approvals and applications (gen-2): design
+
+Board step 16 (O8), 2026-12-24, second version. This is a design only. It opens no change, and it publishes nothing.
+It also gives the form of step 14b (O9 part 2) and the frame for step 17 (O4) and for the pending chain of O10. The board holds the state of each step (`docs/inspections/optimization.md`).
+
+The first version of today proposed a separate page. The user decided against it: applications go into the existing viewer, in one list. This version replaces the first one. The user answered the four questions of §9 on the same day and added four points on 2026-12-25. This text holds all of them.
+
+- **Mock:** `docs/temp.o8-gen2-mock.html` in this worktree. Git ignores it. It is a patched copy of `viewer/app.js` and `viewer/app.css` with all real data, not a sample.
+  Its black strip on top holds the states and the difficult examples. (`docs/temp.o8-viewer-mock.html` is the mock of the first version. Do not use it.)
+- **Data:** the copy of `pending/projects.pending.json` with the reading of 2026-12-24 07:33, the payload of the gazette of 2026-12-17 (`290d2aa`), and this worktree's
+  copy of `data/.link_cache/` for the answers of the 審議平台. A new reading changes the counts.
+- **Live answers:** on 2026-12-25, 01:16 to 01:52, the 審議平台 was asked for the newest case under review of each row that the cache does not hold. The answers are in `docs/temp.o8-platform-answers.jsonl` (git ignores it).
+  Use this file for tests. Nobody has to ask the city again for the mock.
+
+## 1. The user's points and the result
+
+| # | Point | Result |
+|---|---|---|
+| 1 | The UID comes into the existing viewer | Works. But only 9 of 681 projects have a UID today, and no unit without a project has one (§5) |
+| 2 | One list, two looks | Works. An approval looks as today. An application unit has a hollow dashed dot, a dashed violet edge and a light violet ground |
+| 3 | The graph is shared | Works. **The unchanged code already drew 1,066 of the 1,070 units.** The other 4 each missed one node, because the case name has no known stage or type |
+| 4 | The detail is shared, by case number | Works, with one limit: the number alone is no key, because 4 numbers name 8 cases. The key is the number and the 行政區 (§7) |
+| 5 | The filter is extended, in better groups | Works. With "approvals only", four test selections of the approval filters give the same numbers as today |
+| 6 | Applications without an approval: option A. With an approval: into the project, option B | Works, and needs a snapshot file (§6). **My number for option B was wrong:** the data is not 21 hours old, but 7 to 12 days |
+| 7 | A dashed line from the change box to its node | Done in the mock. Today the line is in the page, but it has no style, so nobody can see it (§4) |
+| 8 | The sections of one node (A／B 基地) side by side | Done in the mock (§4) |
+
+The first version said that one time axis is not possible, because 498 of the 621 applications under review have no date. That was too strong. The graph needs an order, and the case number gives one.
+
+## 2. The list and the filters
+
+**The list** holds 1,762 rows: 681 projects and 1,081 units without a project.
+
+| Type (a button, on or off) | Rows | At the start |
+|---|---:|---|
+| 公報核定專案 | 681 | on |
+| 審議中的申請單元 (472 pending units, and one case that a person must place) | 473 | on |
+| 其他申請單元 (withdrawn, rejected, expired, and 核定／核准 that the gazette does not show) | 608 | off |
+
+- **The order is 「最新日期」, the newest first (decided by the user).** 「最新案件編號」 and 「公報編號」 are the other two orders.
+  - A project stands at the date of its latest approval, also when it has a newer application.
+  - A unit stands at the application date of its newest application under review. A closed unit uses its newest application.
+  - Each row prints its date with the name of the field: 「最近核定 2026-11-12」 or 「申請計畫日期 2023-05-10」.
+- **The kind in the case name selects the date (the user's rule).** It was tested on the 2,051 held cases with a name and dates. **All 2,051 have the date that the rule asks for.**
+
+| Kind in the case name | Date |
+|---|---|
+| 事業計畫 | 申請計畫日期 |
+| 事業計畫及權利變換計畫 (併送) | 申請計畫日期. It is equal to 申請權變日期 in 687 of the 700 cases. In 9 cases it differs, and 4 have no 申請權變日期 |
+| 權利變換計畫 | 申請權變日期 |
+| 事業概要 | 申請概要日期 |
+
+- **470 of the 473 units under review now have this date**, and all 101 projects with a newer application under review. The list pages do not print it. The cache had 6 of the 473, and the 審議平台 gave the rest.
+  The other 3 say 「編號 …，申請計畫日期未記錄」: `11409034` and `11303011` are not on the platform (asked twice), and `11510016` opens the other case of that number there.
+- A unit without a date stands at the year and month of its case number, **for the order only**. This month is not the application date: in 52 of the 470 units, the date is more than 3 months older. The page never shows it as a date.
+- The 608 closed units have no date yet. They are off at the start. Their dates need 608 more requests.
+- A row of a project says 「核定 3 筆，另有申請 2 件」. A row of a unit says 「申請 2 件」. The mark 「審議中」 is always dashed.
+
+| Filter group | Filters | Asked of |
+|---|---|---|
+| 共用 | 地區 · 事業種類 | both. For a project, 事業種類 reads the gazette rows only, as today |
+| 核定 | 核定年度 · 計畫與執行 | projects only. The page says so when one is in use |
+| 申請 | 目前辦理情形 (8 groups) · 審議進度 (11 phrases) · 標記 (9) | **one** application must pass all of them |
+
+- A status that only the closed units have switches these units on. When a hidden type has a match, the page says 「另有 … 個符合，但類型未勾選」, and one click shows it.
+- The search also reads the case numbers, the names of all applications, the applicant, the place and the UID.
+- 審議中 gives 621 applications in 591 rows. In 22 of them, the gazette already has the approval of that case. They have the mark 「列表仍列審議中」.
+
+## 3. The graph and the detail
+
+**A pending application never reads as an approval**
+
+- A solid circle is a gazette row. A dashed circle is an application. The legend says 「申請（不在核定公報中）」.
+- The label of a dashed circle is the city's own phrase. When it contains 核定, 核准 or 執行階段, it is 「列表記載「業經本府核准」」.
+- 「(未核定)」 stays only on 4 drawn cases without a row of the city's page in that project: 3 that the page does not print, and the second drawing of `09611281`.
+
+**Order.** A row with a date stands at its date. A row without one stands at the place of its case number, after the last dated row with a lower number. No date is calculated from the number.
+Today such a row stands above every approval, also above older ones. The rule moves cases in 9 existing projects. In the other 627 projects with nothing added, no node moves.
+
+**Fifty applications that the graph does not draw today** (in 45 projects) get a node:
+
+- 6 are in the payload, but the graph has no node for them.
+- 17 are missing in the payload.
+- 27 have exactly the name of a case that the project already draws under another number, and the city's page prints both numbers. Example: 仁愛段一小段 92 has `11505026` and `11510009`, so its mark says 「審議中 2」.
+  The page keeps both nodes and says 「同名案件在本專案另有編號 …，未合併」. Nobody has checked whether the two numbers are one application.
+
+**The table** has one row for each node, in the order of the graph. New columns: 案件編號 (first), 申請日期 and the two columns of 目前辦理情形. An application has 「—」 in the gazette columns.
+**A row without an approval has the dashed violet bar of its row in the list** (the user's point, 2026-12-25). A row with an approval has no bar.
+
+**The names of the two sources.** The mock first said 「案件頁狀態」 and 「個案標頭」. Both were bad names. 「標頭」 is a translation of our code word "case header", and 「案件頁」 can mean both sources. The city calls the field 「目前辦理情形」 in both places, so only the source differs:
+
+| Source | Address | Name on the page | Age |
+|---|---|---|---|
+| The table 更新審議辦理情形 of the 都市更新處, one page for each district | `uro.gov.taipei` | 目前辦理情形（更新處列表） | read each day |
+| The case page of the 都市更新審議服務平台 (基本資料) | `gis.uro.taipei` | 目前辦理情形（審議平台） | read case by case, with its own time |
+
+One line above the table gives the time of each source. The page never picks one of them as "the" status.
+
+**The newest case under review is open below the table** (the user's point, 2026-12-25). The block has the dashed bar, the case number, 「審議中，尚無公報核定」 and the time of the read. It shows three cards of the 審議平台: 階段辦理過程, 計畫數據（申請中）, 獎勵資料（申請中）.
+
+- For a project, the block is an addition. The cards of the approved case stay as they are below it (board step 5k).
+- The city's name for the second card is 「執行階段」. The block does not use it, because the case is not in that stage.
+- 「還沒有這個案件的…」 (the city has nothing) and 「未讀取」 (nobody asked) are two different texts.
+- Other cases of the same row that are also under review stand as links in the block.
+
+| Situation | What the reader sees |
+|---|---|
+| The two sources say different things (133 applications; 105 of them are the newest case under review of a row) | both phrases, and the mark 「與列表不同」. The platform is often one step further. In 7 cases it says 自行撤回 or 駁回, and the list still says 審議中 |
+| The platform has a 核定日期 for a case that the list shows as under review (`11310201`, `11310203`, `10405281`) | a warning with the date, and the approval that the gazette has in this project a few days before, under a new number. The mark is 「列表仍列審議中」 and not 「審議中」. Nothing is joined |
+| The platform does not know the number, or opens another case (3) | 「審議平台查無這個編號」, or 「審議平台的這個編號是另一件案件」 |
+| The page says 核定／核准, and no gazette row was found (222) | the mark 「公報沒有找到」 |
+| A number is printed for two cases (8 cases) | the mark 「編號重複」, and the name of the other case |
+| Two numbers may be one case, but the names are not equal (`11509014` and `11510014`, 寶清 353-2) | two nodes, and 「可能就是本圖的 …，未自動合併」 |
+| The page prints a wrong number (2: `11509015` is `11510015`, `11509011` is `11510011`) | one node, 「更新處列表印為 …」 |
+| A person must place the case (20) | the mark 「待人工確認」 with the possible projects. 9 stand in the project that draws them today. 11 are rows of their own |
+| The case is drawn in two projects (`09611281`, 萬隆 519 and 623) | a link to the other project |
+| Nobody asked the platform, or nobody recorded when | 「未讀取」, or 「讀取時間未記錄」 |
+| No application date, applicant or place | 「—」. Never calculated |
+
+**Links.** `#uid=` when the unit has a UID. If not, `#project=` for a project and `#application=<application_id>` for a unit. A unit gets no link of its own, because it has no durable id.
+An application link still opens after the approval, inside the project. With the key of §7 it also opens after the city corrects a name. When the city corrects the **number**, the link finds nothing and says so. It must never open another case.
+
+## 4. The change boxes
+
+Measured on the 681 projects of today:
+
+| | Today | New |
+|---|---:|---:|
+| Connectors that a reader can see | 0 of 964 | 964 of 964 |
+| Connectors that end at their node | 539 of 964 | 964 of 964 |
+| Projects with a label or a box that is cut off | 92 | 0 |
+| Nodes with two or more sections, drawn side by side | 0 of 44 | 44 of 44 (19 projects) |
+
+- **Why nobody sees the line:** `viewer/app.js:1547` draws it, and no style sheet has a rule for `.callout-leader`. The spec `viewer-graph-layout` already asks for a line to the node's own circle, so this is a defect.
+  The smoke check compares coordinates only, so it could not find it.
+- **Side by side:** the labels (實施方式, 基地面積, 原戶數, 使用分區) stand once on the left, and each section has one column. A red value still compares with the same section of an earlier node.
+- **Width:** a box with five sections is up to 317 px wider. The new canvas uses the free space on both sides. For the same 681 projects and a window of 1500 pixels, the text is
+  larger in 642, smaller in 8 (by 17% at most; 6 of the 8 have boxes with sections), and equal in the rest. The median goes from 9.2 px to 10.5 px.
+
+**This part needs no new data.** It can be the first small change, before everything else.
+
+## 5. The UID
+
+`project_uid` is an optional field in both files. The viewer shows it beside the title, finds it in the search and uses it in links. It is the only key that can hold an application and its later approval together.
+
+| | Today | After the drafts of the existing rule |
+|---|---:|---|
+| Projects with a UID | 9 of 681 | 673. The rule drafts 664 more. A person must look at 28 approvals and 84 applications |
+| Units without a project | 0 of 1,070 | 0. The draft tool does not make a UID for them |
+
+- Only a person appends to the ledger (O-D1). The draft was made on a scratch file. Nothing was appended.
+- The ledger format already allows a UID for a unit that has applications only. Checked in memory: the later approval can join the same UID, and after a `merge` entry the application has the UID of the project.
+- A merge retires a UID. So the payload must also give the retired ones, or an old `#uid=` link finds nothing.
+- The viewer does not wait for this. Without a UID, a project uses `project_id`, and a unit uses the id of its newest application.
+
+## 6. Step 14b: two ways of publication
+
+| | Applications without an approval | Applications of a project with approvals |
+|---|---|---|
+| File | `viewer/applications.data.js` (1.5 MB, 220 KB compressed, with the details; 1.0 MB without) and `viewer/applications.stamp.js` | `viewer/projects.data.js` and `data/projects.json` (+1.3 MB) |
+| Applications today | 1,601 | 2,066 |
+| Who commits | the pending lane, after 03:00 (option A) | the gazette cycle, with the emission (option B) |
+| Age of the status | less than a day. After 36 hours a banner shows | up to the next gazette: 7 to 12 days between the last emissions. The time stands above the table. No banner |
+
+**The exact rule.** An application is in the daily file, unless its `application_id` stands in `links.applications` of the published payload. The question is not "is it approved?" and not "does the payload know the case number?".
+
+- An application that fits a project but came after the last snapshot is in the daily file, with its `project_id`. The viewer puts it into that project. In the mock these are 44.
+- Directly after 14b, no payload has `links.applications` yet. By the exact rule, all 3,667 applications are then in the daily file. By the number, 2,066 would be in neither file.
+- So the viewer itself must find the node of an application when it loads (number and 行政區, the key of §7; the mock still uses the number and the name, also `printed_as`). Without this, a case that the payload draws would stand twice. In the mock, Python does this (`on`).
+
+- When both files hold an application, the payload wins. This happens after each gazette, until the lane runs again.
+- When the daily file names a project that the payload does not have, the application is a row of its own. Nothing is dropped.
+- The consequence: one filter, 審議中, reads statuses of two ages. The headline and the detail print the time of each.
+- When the city corrects the number of a case between two gazettes, the id changes. (With the key of today, a corrected name does the same.) The old version then stands in the payload and the new one in the daily file, until the next emission.
+  14b must find such a pair (same project, same number, other name) and show the newer one only.
+
+**The snapshot (new).** The gazette cycle rebuilds the payload from itself after the ingest (`--from-js`), and the weekly sweep does the same. The loader keeps none of the new fields. This was tested.
+The sweep's publisher also refuses each change that is not a national-portal link (A11). So:
+
+1. The ingest copies the newest good reading to `data/applications_snapshot.json`. Git ignores this file, like `data/patched_values.json`.
+2. Each rebuild reads this snapshot and never `pending/`. Two rebuilds then give the same payload.
+3. The snapshot also holds the UID of each project and application at that moment. If a rebuild read the live ledger, new UIDs would change many projects, and the sweep's publisher would refuse. New UIDs appear with the next gazette.
+4. The rule of `urtpe/pending.py` places the reading again on the **new** projects, because `project_id` can change with a gazette.
+5. Without a good reading, the ingest keeps the old snapshot with its time. A failure of the lane never stops the cycle (O-D4).
+6. A test must show that a sweep rebuild leaves the new fields as they are.
+
+**The answers of the 審議平台 (new).** The order needs the date, and the block of the newest case under review needs the details. Four requests with the case number give them (`gis.uro.taipei/ashx/`):
+
+| Request | Gives | Of 473 units |
+|---|---|---:|
+| `get_project168_top.ashx` | case name, 目前辦理情形, the application dates | 470 |
+| `Get_project168_second.ashx` | 階段辦理過程 | 470 |
+| `Get_project168_third.ashx` | plan data | 448 |
+| `Get_project168_fourth.ashx` | rewards | 447 |
+
+Measured on 470 numbers: 1,880 requests with a pause of 1 second took 35 minutes, with no failure. **One request is enough for the date:** the first two gave the same date in all 468 cases that the platform knows.
+
+1. **Look in the cache first.** It holds 98 of the 101 newest cases of the projects, but only 6 of the 473 units.
+2. **Compare the case name before you use an answer.** The section and the first parcel (also as 原 parcel) must agree. The exact name is too strict: 8 names have a corrected word or a new number of parcels. The mock then prints both names. The rule refused `11510016` correctly.
+3. **A person starts the first read.** It takes 35 minutes, and the daily task must stop after ten.
+4. **Then read a case again when its row in the list changes, when it becomes the newest one, or after seven days.** The list alone is not enough, because the platform is often further than the list.
+   Send the first request for about 70 cases each day, and the other three only when that answer changed. This is about two minutes.
+5. Keep the time of each read. A failure here never makes the daily reading bad, and the old answer stays with its time.
+6. **Do not use `applied_on`** (`urtpe/new_cases.py`) for this date. `application_date` of the pending dataset uses it today, and it gives the earliest of three dates. In 530 of 1,560 held cases this is another date than 申請計畫日期.
+
+A case of 2024 that has a number of 2026 then stands at 2024. This is what the city records.
+
+**The publisher of the daily file** (`scripts/publish_applications.py`) runs in the task `urtpe-pending`, after `daily`. It builds under `pending/` and copies into `viewer/` after all checks.
+It makes one path-limited commit of the two files, with the push rules of `publish_emission.py`. It refuses, and commits nothing, when one of these is true:
+
+1. The last run of the lane was not good.
+2. The dataset was built from a payload that is not the committed one.
+3. The cycle or a writer of `data/` holds its lock.
+4. A commit ahead of `origin/main` touches another path. A push sends all of them.
+5. The checkout is not on `main`, or the code of the lane has an uncommitted change.
+
+The two files must **not** be in `cycle.OWNED_PATHS`. If they were, a failed publication would stop the gazette cycle (exit 6).
+
+**A failed day.** A failed run writes nothing. The browser compares the time in the stamp file with its own clock. The stamp file changes after each good run, also on a day with no change.
+The page loads `applications.stamp.js?t=<hour>` first, and then `applications.data.js?v=<digest from the stamp>`. A new time then never stands over old data.
+
+| State | What the reader sees |
+|---|---|
+| The lane failed for 36 hours | 「申請單元的資料可能已過時：更新處列表最後一次確認是 …，距今 … 小時。公報核定專案不受影響。」 |
+| The stamp file is missing | 「無法確認申請資料的時間 …」 |
+| The data file is missing | 「未載入申請資料 …」 and the 681 projects as usual |
+
+**Also in 14b:** the texts of `viewer/about.html` that say that the site holds approved cases only (`tests/test_about_page.py`), the new files in `viewer/deploy.json`, and the publication result in `pending/runs.jsonl`.
+
+## 7. The order of the work
+
+| Order | Step | Content | Needs |
+|---:|---|---|---|
+| before the UIDs and before 14b | 23 (O14) | the key of an application (below). It changes no file under `viewer/`, so it can run beside 21, 17 and 16 | nothing |
+| 1 | 21 (O12) | the change boxes and the canvas (§4). Changes the specs `history-graph` and `viewer-graph-layout` | nothing |
+| 2 | 17 | the shared parts out of `init()` into `viewer/ui.js`: `escapeHtml`, `districtColor`, the windowed list, the dropdown | 1 |
+| 3 | 16 | list, filter groups, graph and table for both types, in `viewer/app.js` | 2 |
+| 4 | 14b | the snapshot, the payload fields, the answers of the 審議平台, the daily file and its publisher | 3, and step 23 |
+| 5 | 22 (O13) | UIDs for the 472 units under review (§5) | 4 |
+| after 23 and after the next ingest | no step | the draft of the UIDs for the 664 projects, and the user's append (§5) | step 23, and the ingest that joins 萬隆519 and 萬隆623 |
+| after 14b | 19b | the pending chain below. The gazette chain (step 19) is a section of `docs/release-diff.html` since 2026-12-25 and needs nothing from here | 4 |
+
+- **Steps 16 and 17 are no longer parallel.** Both change `viewer/app.js`.
+- **Step 16 can go to `main` before step 14b only with one more rule.** Without `applications_observed_at` and without a daily file, the viewer must draw no application column, filter, mark or banner, and it must keep the count 「(+2)」 of today.
+  The mock does not have this rule. With the payload of today its code does not fail, but it would print 「更新處列表未刊載」 for about 2,000 cases, and that is false. If the rule is not built, 16 and 14b must go to `main` together.
+- `scripts/viewer_smoke.js` passes on the new code except for one check: the text of the header changed on purpose. 16 test files name `app.js`.
+
+**The key of an application: the case number and the 行政區 (decided 2026-12-25, not built).** The code still makes `application_id` from the case number and the case name, so the id changes when the city corrects a name.
+
+| Measured on the reading of 2026-12-24 | Result |
+|---|---|
+| Applications, and different keys of number and 行政區 | 3,667 and 3,667 |
+| The four numbers that name two cases each | the two cases stand in two districts each |
+| Case names without a district | 3. So the 行政區 is the one of the page that prints the row, and not a part of the name |
+| Names whose district is not the one of the page | 0 |
+| Applications in a project of another district | 0 of 2,101 |
+| Members of the live identity ledger in the old form | 38. All names give a district, and the 38 new keys are different |
+
+**Why it comes before the UIDs of the projects.** The scratch draft holds 2,001 applications in the old form, and the ledger is append-only. An append before the change would leave 2,001 old members that the new code must translate for ever.
+
+**The append also waits for the next ingest of a gazette.** The payload of 2026-12-17 holds 萬隆519 and 萬隆623 as two projects, and they are one unit. The scratch draft gave them two UIDs. The user's correction entry of 2026-12-23 joins them at the next ingest.
+Step 23 does not wait for it, because the ingest does not read the identity ledger.
+
+The change of step 23 must answer these points. They are proposals:
+
+- New ledger entries hold the 行政區 in a field of its own. The 38 old members stay as they are, and the reader translates them.
+- One reading proves the key only for that day. Two different names under one number **and** one 行政區 are two applications today. With the new key they would become one without a word, so the code must refuse or flag them.
+- When the name under one key changes to other land, a person must look at it. If not, a number that the city uses again would move a UID to another case.
+- The case name stays in each entry as evidence. The check of the platform answers (§6) stays too: `11510016` still opens the other case.
+- `pending_daily.compare` pairs a renamed case today. With the new key only a corrected number needs a pair.
+
+No link breaks, because no `application_id` is published yet. The mock keeps the old ids.
+
+**The data shape (14b gives it; 16 and the pending chain read it).** Until 14b exists, take the data blocks of the mock.
+
+```text
+application = {id, case_id, case_name, district, place, applicant, applied, status, group, step, stage, track,
+               header: {state: phrase|word_only|none|not_held, text?, at?, differs?}, on?: node|orphan, late?, printed_as?, conflict?, maybe?, why?, fits?, held_by?, project_id?, known_as?,
+               detail?: {at?, dates: {label: date}, plan: {}|null, rewards: {}|null}, platform_name?, platform_note?: unknown|other_case,
+               platform_approval?: {label: date}, gazette_near?: {date, cases}}      -- applied: the date by the kind of the case; null: nobody asked
+window.PROJECTS            + applications_observed_at;  each project + project_uid?, links.applications: [application]
+window.APPLICATIONS        = {schema_version, observed_at, payload, counts, steps, units: [{name, district, members, project_uid?, applicant_changes?, possible_same?}], applications}
+window.APPLICATIONS_STAMP  = {schema_version, confirmed_at, observed_at, data_sha256}
+```
+
+**The pending chain (O10).** The first form of this chain counted `case_id`, which is no key. This chain adds up (reading of 2026-12-24 07:33):
+
+```text
+3,670 rows of the 12 pages  −  3 meeting labels  =  3,667 applications
+3,667  =  2,101 in a project  +  20 for a person  +  1,546 without a project (1,070 units)
+3,667  =  2,066 in the payload  +  1,601 in the daily file
+621 under review  =  22 with a gazette approval of that case  +  599 without one
+```
+
+## 8. Checks and limits
+
+**Checked on all 1,762 rows:** each of the 3,667 applications stands exactly once. Each graph has all its nodes, and each node has one table row. No box, label or connector covers another one. No unit without a project has a solid circle.
+The filters, the search, the keyboard, the links and the four states were checked in Chrome at 1500 pixels, and the page width also at 390 pixels.
+
+**Limits**
+
+- Both files of the mock come from one reading. So nobody has seen two ages side by side, or a name that the city corrected.
+- The page repeats what the city prints. 成功段三小段 3 got its approval on 2026-12-15 under `11505036` to `11505038`. The city's page still has `11310201` to `11310203` as 申請報府核定中, for what look like the same three parts.
+  The page shows both and joins nothing.
+- 243 of the 1,557 applications without a project have no applicant in the list.
+- Only the newest case under review of each row was read. Older cases of the same row say 「未讀取」. In 18 projects the cache has the dates of the newest case and no plan data.
+- The cached answers have no read time. Since step 8b the refresh writes `last_answered.json` for each project. 14b can read it from there. Never use the time of a file.
+- `擬定` in two case names is not read as 擬訂. The mock shows 「階段未辨識」. A small change of `derive_stage_from_case_name` corrects it.
+- Nobody else has tried the mock. No screen reader and no other browser was used. The full test suite was not run, because no code of the repository changed.
+
+## 9. The user's decisions (2026-12-24 and 2026-12-25)
+
+| # | Question | Decision |
+|---:|---|---|
+| 1 | UIDs for the approved projects | **All that the rule can draft: 664.** A session drafts, the user checks and appends. The 28 approvals and 84 applications for a person wait |
+| 2 | UIDs for units without an approval | **Yes, the 472 under review, in a later step** after 14b. The draft tool needs a small extension |
+| 3 | The first view | **As in the mock** (projects and units under review, the 608 others one click away), **in the order of the date**: 申請計畫日期 for a unit, the latest approval date for a project, with or without a newer application |
+| 4 | Names of private persons | **Print them as the city does.** No list of exceptions |
+
+- For decision 1, the draft was tested in memory together with the 23 live entries: 663 projects complete, 10 in part, 8 without a UID. No project had two UIDs, and no UID was on two projects. Make the draft again on the day of the append, after step 23 and after the next ingest (§7).
+- Decision 3 needs the answers of the 審議平台 (§6). The user gave the word for the read of 2026-12-25. The regular read is a part of step 14b.
+
+**Added on 2026-12-25**
+
+| # | Point | Result |
+|---:|---|---|
+| 5 | Take the date from the cache, and if it is not there, from the 審議平台. The kind in the case name selects the field | Done in the mock (§2, §6) |
+| 6 | Below the graph, mark each case without an approval with the bar of the list | Done in the mock (§3) |
+| 7 | Show the details of the newest case under review | Done in the mock (§3) |
+| 8 | Is 「個案標頭」 a good label? | No. Both columns are now 「目前辦理情形」 with the name of the source (§3) |
+| 9 | The 7 cases that the 審議平台 shows as 自行撤回 or 駁回, while the 更新處列表 still says 審議中 | **They stay under 審議中, with a warning.** The list is the source of this group. The mock shows 「⚠ 平台記載…」 in the row, and the detail names both sources |
+| 10 | The key of an application | **The case number and the 行政區** (§7). It is not built. The user decided it before a second reading could show how often the city corrects a name |
+
+No question of this design is open. The board holds these decisions as `O-D9` to `O-D14`, and the new steps as 21 (`O12`), 22 (`O13`) and 23 (`O14`).

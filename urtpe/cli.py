@@ -678,6 +678,9 @@ def _run_locked(pdf: str, outdir: str, no_tsv: bool, viewer_dir: str | None = No
     # (the sweep) leaves the file of the last ingest alone. Built before the first write, so a
     # fault here leaves the old dataset whole.
     patched = None if from_js else patched_mod.build(clean, meta)
+    # unmatched-ledger-warning: the same rule. The status page reads it, so a run that applied no
+    # ledger must not leave the record of an earlier one (`outcome_document(None)` says so).
+    ledger_record = None if from_js else ledger_mod.outcome_document(ledger_outcome, meta)
 
     # --- emission-fault check (wire-standing-checks) ------------------------
     # Called on every emission path, after link data would have been attached
@@ -704,6 +707,8 @@ def _run_locked(pdf: str, outdir: str, no_tsv: bool, viewer_dir: str | None = No
     if patched is not None:
         io_mod.write_json(f"{outdir}/{patched_mod.FILENAME}", patched)
         print(f"{patched_mod.FILENAME}: {len(patched['entries'])} patched values")
+    if ledger_record is not None:
+        io_mod.write_json(f"{outdir}/{ledger_mod.OUTCOME_FILENAME}", ledger_record)
 
     if not no_tsv and not from_js:
         io_mod.write_text(f"{outdir}/raw.tsv", io_mod.raw_to_tsv(raw_recs))

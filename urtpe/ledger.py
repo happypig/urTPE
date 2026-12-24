@@ -41,6 +41,9 @@ CORRECTABLE_FIELDS = (
     "iso_date",
 )
 
+# What an ingest keeps of the ledger beside `projects.json` (unmatched-ledger-warning).
+OUTCOME_FILENAME = "ledger_outcome.json"
+
 # The emitted node has two of them under another name (patched-value-sidecar).
 NODE_FIELD = {"name": "case_name", "iso_date": "date"}
 
@@ -120,6 +123,8 @@ class LedgerOutcome:
 
     applied: list[str] = field(default_factory=list)
     unmatched: list[str] = field(default_factory=list)
+    # The same entries as data, for the status page: `unmatched` is the text of the run report.
+    unmatched_entries: list[dict] = field(default_factory=list)
     superseded: list[str] = field(default_factory=list)
     # Recno pairs a confirmed merge resolved to (both keys matched exactly one
     # record each); merge() unions these before scoring (D5, ledger-confirm-merge).
@@ -138,6 +143,28 @@ class LedgerOutcome:
         for s in self.superseded:
             lines.append(f"  - superseded: {s}")
         return "\n".join(lines)
+
+
+def outcome_document(outcome: LedgerOutcome | None, meta: dict) -> dict:
+    """What the ledger did at one ingest of a PDF; None when the ledger was switched off.
+
+    The ingest prints the same, but nobody reads the output of a night that ended well: 萬隆519 was
+    two projects from 2026-12-16 to 2026-12-23. `generated_at` is the one of the payload. Only
+    `urtpe/cli.py` writes this: the release-diff report applies the ledger to every old gazette,
+    where an entry without a row is no fault.
+    """
+    applied = outcome is not None
+    outcome = outcome or LedgerOutcome()
+    return {
+        "schema_version": 1,
+        "generated_at": meta.get("generated_at", ""),
+        "gazette_id": meta.get("gazette_id", ""),
+        "published_date": meta.get("published_date", ""),
+        "ledger_applied": applied,
+        "applied": len(outcome.applied),
+        "superseded": len(outcome.superseded),
+        "unmatched": outcome.unmatched_entries,
+    }
 
 
 def normalize_land(land: str) -> str:
@@ -227,6 +254,14 @@ class CorrectionLedger:
         for rec in records:
             recs_by_key.setdefault(key_of(rec), []).append(rec)
 
+        def not_applied(entry: Correction, text: str) -> None:
+            outcome.unmatched.append(text)
+            outcome.unmatched_entries.append({
+                "kind": "confirm_merge" if entry.confirm_merge else "correction",
+                "field": entry.field, "to": entry.to, "why": entry.why, "at": entry.at,
+                "keys": [{"land": land, "iso_date": iso, "rows": len(recs_by_key.get(_norm_key((land, iso)), []))}
+                         for land, iso in ([entry.key, entry.with_key] if entry.confirm_merge else [entry.key])]})
+
         matched_keys: set[tuple[str, str]] = set()
         for rec in records:
             key = key_of(rec)
@@ -268,13 +303,13 @@ class CorrectionLedger:
                 why = ("ambiguous: matches %d and %d records" % (len(first), len(second))
                        if (len(first) > 1 or len(second) > 1)
                        else "a named record matches no record in this gazette")
-                outcome.unmatched.append(f"{entry.describe()} [{why}]")
+                not_applied(entry, f"{entry.describe()} [{why}]")
 
         for entry in entries:
             if entry.accept_removal or entry.confirm_merge:
                 continue
             if _norm_key(entry.key) not in matched_keys:
-                outcome.unmatched.append(entry.describe())
+                not_applied(entry, entry.describe())
 
         # Report the history: every entry a later one superseded (they are in
         # the file, but effective() dropped them — they applied nothing here).

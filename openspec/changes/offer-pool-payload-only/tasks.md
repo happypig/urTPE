@@ -20,4 +20,4 @@ The measurement that a POC would give is done (2026-12-24, offline, over all 733
 ## 4. Checks and close
 
 - [x] 4.1 `openspec validate --strict`; rehearse the archive on a copy and compare the two requirements with the delta *(2 modified, no other spec changes)*
-- [ ] 4.2 Full suite, before and after the merge of `main` into the branch
+- [x] 4.2 Full suite with the current `main` in the branch *(2026-12-24, `main` at `87ad7af`, which is the base of the branch, so the merge changed nothing: 3,011 passed, 1 skipped, 2 xfailed)*

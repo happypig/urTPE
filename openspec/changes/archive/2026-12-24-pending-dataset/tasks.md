@@ -24,4 +24,4 @@
 - [x] 5.1 Build the dataset from the saved pages of 2026-12-24, with no request, and compare with O5
 - [x] 5.2 Full suite; both `sync_*.py --check`; nothing under `data/` or `viewer/` changed
 - [x] 5.3 `docs/portals/urotpe_district_pages.md`, `AGENTS.md`, the board
-- [ ] 5.4 `openspec validate --strict`; rehearse the archive on a copy
+- [x] 5.4 `openspec validate --strict`; rehearse the archive on a copy

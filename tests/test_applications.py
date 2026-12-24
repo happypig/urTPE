@@ -123,8 +123,9 @@ def test_a_changed_name_is_a_lost_application():
     assert A.lost(A.applications(ROWS), state) == []
     changed = [r._replace(case_name=r.case_name.replace("事業計畫案", "事業計畫及權利變換計畫案"))
                if r.case_id == "11409051" else r for r in ROWS]
-    ((member, uid, names),) = A.lost(A.applications(changed), state)
-    assert (member, uid) == (app.member, U) and names == (of("11409051", "411", changed).case_name,)
+    ((member, uid, names, now_under),) = A.lost(A.applications(changed), state)
+    # the same case was filed a second time, and that filing is still printed
+    assert (member, uid, now_under) == (app.member, U, (("11501031", ""),)) and names == (of("11409051", "411", changed).case_name,)
     assert state.uid_of(of("11409051", "411", changed).member) is None
 
 

@@ -277,6 +277,9 @@ O5 rule, and a group number is not an identity. The dataset keeps all applicatio
 review, because O8 must show the ended ones too. The district table gives no application date: the field stays empty
 with a flag, and O6 makes no header request.*
 
+**Built 2026-12-24** as the OpenSpec change `pending-dataset` (state: see the status register): `pending/projects.pending.json`, made by
+`scripts/pending_applications.py`. It holds 3,667 applications in one list, 1,070 pending units and 24 pairs. The known limit of O2 is settled: a corrected number is reported with its new one.
+
 ### O7 — gen-2 proof population: the nine matched units
 
 **The question.** Which units prove the UID design without guessing?

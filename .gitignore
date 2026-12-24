@@ -16,6 +16,8 @@ __pycache__/
 # want can be named back.
 data/*
 data_test/*
+# The pending lane's own tree (pending-dataset, O-D5): readings of the district pages and the dataset built from them.
+/pending/
 
 # ...except the alias table, which is configuration rather than derived data:
 # links.load_project_cache reads it at runtime to map a moved identity onto its

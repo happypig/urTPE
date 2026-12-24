@@ -125,12 +125,25 @@ def part(apps) -> Parts:
     return Parts(*map(tuple, groups))
 
 
-def lost(apps, state: identity.State) -> list[tuple[identity.Member, str, tuple[str, ...]]]:
-    """The applications of the ledger that no row prints: (member, uid, the names now printed under
-    its case id). The city can correct a name; whether it did is for a person to say."""
+class Lost(NamedTuple):
+    """An application of the ledger that no row prints. `names` stand under its case id now, and `now_under`
+    are the case ids that its exact name stands under now, each with its uid or ""."""
+
+    member: identity.Member
+    uid: str
+    names: tuple[str, ...]
+    now_under: tuple[tuple[str, str], ...]
+
+
+def lost(apps, state: identity.State) -> list[Lost]:
+    """The city can correct a name, or the id of a conflict; whether it did is for a person to say.
+
+    Both sides are needed: after a corrected conflict the old id names the OTHER case, and alone that
+    reads as if 敦化449-12 had become 大同393 (pending-dataset, O6)."""
     printed = {a.member for a in apps}
-    names = defaultdict(list)
+    names, ids = defaultdict(list), defaultdict(list)
     for a in apps:
         names[a.case_id].append(a.case_name)
-    return [(m, state.uid_of(m), tuple(names[m[1]])) for m in state.assigned
-            if m[0] == "application" and m not in printed]
+        ids[a.member[2]].append((a.case_id, state.uid_of(a.member) or ""))
+    return [Lost(m, state.uid_of(m), tuple(names[m[1]]), tuple(sorted(ids[m[2]])))
+            for m in state.assigned if m[0] == "application" and m not in printed]

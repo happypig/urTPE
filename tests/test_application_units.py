@@ -208,6 +208,19 @@ def test_what_is_not_reported_as_possibly_the_same(rows):
     assert pairs(*rows) == []
 
 
+def test_the_other_spelling_of_the_city_is_the_same_land():
+    """仁愛段四小段114: three cases of 1997 print 台北市 (2026-12-24)."""
+    rows = [row("08610011", "x")._replace(case_name=n, case_id=c) for c, n in (
+        ("08610011", "台北市大安區仁愛段四小段114地號等6筆土地都市更新事業計畫"),
+        ("08610012", "變更台北市大安區仁愛段四小段114地號等6筆土地都市更新事業計畫案"),
+        ("08610013", "變更(第二次)臺北市大安區仁愛段四小段114地號等2筆土地都市更新事業計畫案"))]
+    (u,) = units(*rows)
+    assert u.name == "大安區仁愛段四小段114地號等2筆" and u.members[0].case_name.startswith("台北市")
+    other = of("11511010").rows[0]
+    (a,) = A.applications([other._replace(case_name=other.case_name.replace("臺北市", "台北市"))])
+    assert P.Places(PROJECTS).place(a).project_id == W232
+
+
 def test_the_real_pairs_and_the_three_units_of_one_applicant():
     places = P.Places(PROJECTS)
     found = P.pending_units([a for a in APPS if places.place(a).action == "pending"])

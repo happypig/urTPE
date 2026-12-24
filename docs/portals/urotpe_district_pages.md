@@ -327,6 +327,12 @@ and three labels left out (OpenSpec change `meeting-label-rows`).
 | For a person: no land core | 9 | 0 |
 | Pending, in 1,071 units by land core | 1,546 | 487 |
 
+*Corrected the same day:* 1,070 units. Three cases of 仁愛段四小段114 print 台北市 and not 臺北市, so they were in two units.
+
+**The pending dataset** (OpenSpec change `pending-dataset`). `python scripts/pending_applications.py read` takes about a minute for the 12 pages, and `build` makes
+`pending/projects.pending.json` offline. Each page of 2026-12-24 held one header row and then case rows of its own district only, so any other row refuses the reading. The payload
+holds an application date for 2,046 of the 3,667 applications, and for 123 of the 621 under review. The others are flagged; no header is asked.
+
 472 pending units have a case under review. None has two applicants under review at once. 24 pairs of units are reported as possibly the same.
 Of the placed applications with an applicant, 268 of 2,038 name another applicant than the implementer of the latest approval.
 

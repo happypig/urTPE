@@ -19,6 +19,21 @@ from urtpe import identity, links
 from urtpe.applications import Application
 
 
+def _land_name(app: Application) -> str:
+    """The case name for a comparison of land. Three cases of 仁愛段四小段114 print 台北市, and then the district is
+    not found (2026-12-24). The printed name stays in the record."""
+    return app.case_name.replace("台北市", "臺北市")
+
+
+def _land_core(app: Application) -> str:
+    return links.extract_landcore_from_case_name(_land_name(app))
+
+
+def _stems(text: str) -> set[str]:
+    """Every number of a text, up to a hyphen: 232-4 gives 232 and 4."""
+    return set(re.findall(r"\d+", unicodedata.normalize("NFKC", text)))
+
+
 # ── the applicant: evidence, never a decision ────────────────────────────────
 
 def _applicant_key(text: str) -> str:
@@ -56,14 +71,15 @@ class Places:
 
     def __init__(self, projects):
         self._units: dict[str, links.Unit] = {}
-        self._by_district = defaultdict(list)
+        self._near = defaultdict(list)          # (district, number before a hyphen) -> projects
         self._implementer: dict[str, str] = {}
         self._held = defaultdict(list)          # case_id -> [(project, the name it holds)]
         self._numbers = defaultdict(set)        # name -> {(case_id, project)}
         for p in projects:
             pid = p["project_id"]
             self._units[pid] = unit = identity.unit_of(p)
-            self._by_district[unit.land_core[:3]].append(pid)
+            for stem in {p.partition("-")[0] for p in unit.own_parcels} | _stems(unit.land_core.partition("地號")[0]):
+                self._near[unit.land_core[:3], stem].append(pid)
             latest = max(p["nodes"], key=lambda n: n.get("date") or "")
             self._implementer[pid] = latest.get("implementer") or ""
             for cid, name in ((p.get("links") or {}).get("candidate_names") or {}).items():
@@ -76,22 +92,24 @@ class Places:
     def holders(self, app: Application) -> tuple[str, ...]:
         """The projects that hold this case. The number alone is not the case: 仁愛五480 holds 11510016, which is
         printed for a 信義區 case too."""
-        core = links.extract_landcore_from_case_name(app.case_name)
+        core = _land_core(app)
         return tuple(pid for pid, name in self._held[app.case_id]
                      if identity.normal_name(name) == app.member[2]
                      or (core and links.extract_landcore_from_case_name(name) == core))
 
     def _verdicts(self, case_name: str, district: str) -> dict[str, str]:
+        """Only projects that share a number with the name are asked: each rule of the policy needs one."""
+        near = dict.fromkeys(pid for stem in sorted(_stems(case_name)) for pid in self._near[district, stem])
         return {pid: links.membership_verdict(case_name, self._units[pid], "application").reason
-                for pid in self._by_district[district]}
+                for pid in self._units if pid in near}
 
     def place(self, app: Application) -> Placement:
         if app.meeting_label:
             raise ValueError(f"{app.case_name} is a meeting and not a case")
-        core = links.extract_landcore_from_case_name(app.case_name)
+        core = _land_core(app)
         if not core:
             return Placement("person", "the case name has no land core", fits=self.holders(app))
-        verdicts = self._verdicts(app.case_name, core[:3])
+        verdicts = self._verdicts(_land_name(app), core[:3])
         fits = tuple(pid for pid, reason in verdicts.items() if reason in ("land_core", "full_parcel"))
         if len(fits) == 1:
             (pid,) = fits
@@ -121,7 +139,7 @@ class PendingUnit:
 
     @property
     def land_core(self) -> str:
-        return links.extract_landcore_from_case_name(self.members[-1].case_name)
+        return _land_core(self.members[-1])
 
     name = land_core
 
@@ -142,9 +160,9 @@ def pending_units(apps) -> list[PendingUnit]:
     groups: list[list[Application]] = []
     near = defaultdict(list)                    # a land core can only fit one with the same first parcel
     for a in sorted(apps, key=lambda a: (a.case_id, a.member[2])):
-        core = links.extract_landcore_from_case_name(a.case_name)
+        core = _land_core(a)
         for unit, group in near[core[:3], links._parse_landcore_at_last_segment(core)[2]]:
-            if links.membership_verdict(a.case_name, unit, "application").accept:
+            if links.membership_verdict(_land_name(a), unit, "application").accept:
                 group.append(a)
                 break
         else:

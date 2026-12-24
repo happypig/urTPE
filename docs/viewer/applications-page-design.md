@@ -19,7 +19,7 @@ The first version of today proposed a separate page. The user decided against it
 | 1 | The UID comes into the existing viewer | Works. But only 9 of 681 projects have a UID today, and no unit without a project has one (§5) |
 | 2 | One list, two looks | Works. An approval looks as today. An application unit has a hollow dashed dot, a dashed violet edge and a light violet ground |
 | 3 | The graph is shared | Works. **The unchanged code already drew 1,066 of the 1,070 units.** The other 4 each missed one node, because the case name has no known stage or type |
-| 4 | The detail is shared, by case number | Works, with one limit: the key is the number **and** the name, because 4 numbers name 8 cases |
+| 4 | The detail is shared, by case number | Works, with one limit: the number alone is no key, because 4 numbers name 8 cases. The key is the number and the 行政區 (§7) |
 | 5 | The filter is extended, in better groups | Works. With "approvals only", four test selections of the approval filters give the same numbers as today |
 | 6 | Applications without an approval: option A. With an approval: into the project, option B | Works, and needs a snapshot file (§6). **My number for option B was wrong:** the data is not 21 hours old, but 7 to 12 days |
 | 7 | A dashed line from the change box to its node | Done in the mock. Today the line is in the page, but it has no style, so nobody can see it (§4) |
@@ -118,7 +118,7 @@ One line above the table gives the time of each source. The page never picks one
 | No application date, applicant or place | 「—」. Never calculated |
 
 **Links.** `#uid=` when the unit has a UID. If not, `#project=` for a project and `#application=<application_id>` for a unit. A unit gets no link of its own, because it has no durable id.
-An application link still opens after the approval, inside the project. When the city corrects a name, the link finds nothing and says so. It never opens another case.
+An application link still opens after the approval, inside the project. With the key of §7 it also opens after the city corrects a name. When the city corrects the **number**, the link finds nothing and says so. It must never open another case.
 
 ## 4. The change boxes
 
@@ -166,12 +166,12 @@ Measured on the 681 projects of today:
 
 - An application that fits a project but came after the last snapshot is in the daily file, with its `project_id`. The viewer puts it into that project. In the mock these are 44.
 - Directly after 14b, no payload has `links.applications` yet. By the exact rule, all 3,667 applications are then in the daily file. By the number, 2,066 would be in neither file.
-- So the viewer itself must find the node of an application when it loads (number and name, also `printed_as`). Without this, a case that the payload draws would stand twice. In the mock, Python does this (`on`).
+- So the viewer itself must find the node of an application when it loads (number and 行政區, the key of §7; the mock still uses the number and the name, also `printed_as`). Without this, a case that the payload draws would stand twice. In the mock, Python does this (`on`).
 
 - When both files hold an application, the payload wins. This happens after each gazette, until the lane runs again.
 - When the daily file names a project that the payload does not have, the application is a row of its own. Nothing is dropped.
 - The consequence: one filter, 審議中, reads statuses of two ages. The headline and the detail print the time of each.
-- When the city corrects a name between two gazettes, the id changes. The old version then stands in the payload and the new one in the daily file, until the next emission.
+- When the city corrects the number of a case between two gazettes, the id changes. (With the key of today, a corrected name does the same.) The old version then stands in the payload and the new one in the daily file, until the next emission.
   14b must find such a pair (same project, same number, other name) and show the newer one only.
 
 **The snapshot (new).** The gazette cycle rebuilds the payload from itself after the ingest (`--from-js`), and the weekly sweep does the same. The loader keeps none of the new fields. This was tested.
@@ -231,12 +231,13 @@ The page loads `applications.stamp.js?t=<hour>` first, and then `applications.da
 
 | Order | Step | Content | Needs |
 |---:|---|---|---|
+| before the UIDs and before 14b | 23 (O14) | the key of an application (below). It changes no file under `viewer/`, so it can run beside 21, 17 and 16 | nothing |
 | 1 | 21 (O12) | the change boxes and the canvas (§4). Changes the specs `history-graph` and `viewer-graph-layout` | nothing |
 | 2 | 17 | the shared parts out of `init()` into `viewer/ui.js`: `escapeHtml`, `districtColor`, the windowed list, the dropdown | 1 |
 | 3 | 16 | list, filter groups, graph and table for both types, in `viewer/app.js` | 2 |
-| 4 | 14b | the snapshot, the payload fields, the answers of the 審議平台, the daily file and its publisher | 3 |
+| 4 | 14b | the snapshot, the payload fields, the answers of the 審議平台, the daily file and its publisher | 3, and step 23 |
 | 5 | 22 (O13) | UIDs for the 472 units under review (§5) | 4 |
-| any time | no step | the draft of the UIDs for the 664 projects, and the user's append (§5) | nothing |
+| after 23 | no step | the draft of the UIDs for the 664 projects, and the user's append (§5) | step 23 |
 | after 14b | no step yet | the pending chain below. The gazette chain (step 19) is a section of `docs/release-diff.html` since 2026-12-25 and needs nothing from here | 4 |
 
 - **Steps 16 and 17 are no longer parallel.** Both change `viewer/app.js`.
@@ -244,9 +245,28 @@ The page loads `applications.stamp.js?t=<hour>` first, and then `applications.da
   The mock does not have this rule. With the payload of today its code does not fail, but it would print 「更新處列表未刊載」 for about 2,000 cases, and that is false. If the rule is not built, 16 and 14b must go to `main` together.
 - `scripts/viewer_smoke.js` passes on the new code except for one check: the text of the header changed on purpose. 16 test files name `app.js`.
 
-**Decide the key of an application before step 14b.** Today `application_id` comes from the case number and the case name, so it changes when the city corrects a name. The user's idea of 2026-12-24 is the case number and the 行政區.
-In the reading of that day this is unique too: the four numbers that are printed for two cases stand in two districts each. The links, the snapshot, the daily file and the identity ledger hold the id, so a later change costs more.
-With the new key, the pair of an old and a new name (§6) does not occur.
+**The key of an application: the case number and the 行政區 (decided 2026-12-25, not built).** The code still makes `application_id` from the case number and the case name, so the id changes when the city corrects a name.
+
+| Measured on the reading of 2026-12-24 | Result |
+|---|---|
+| Applications, and different keys of number and 行政區 | 3,667 and 3,667 |
+| The four numbers that name two cases each | the two cases stand in two districts each |
+| Case names without a district | 3. So the 行政區 is the one of the page that prints the row, and not a part of the name |
+| Names whose district is not the one of the page | 0 |
+| Applications in a project of another district | 0 of 2,101 |
+| Members of the live identity ledger in the old form | 38. All names give a district, and the 38 new keys are different |
+
+**Why it comes before the UIDs of the projects.** The scratch draft holds 2,001 applications in the old form, and the ledger is append-only. An append before the change would leave 2,001 old members that the new code must translate for ever.
+
+The change of step 23 must answer these points. They are proposals:
+
+- New ledger entries hold the 行政區 in a field of its own. The 38 old members stay as they are, and the reader translates them.
+- One reading proves the key only for that day. Two different names under one number **and** one 行政區 are two applications today. With the new key they would become one without a word, so the code must refuse or flag them.
+- When the name under one key changes to other land, a person must look at it. If not, a number that the city uses again would move a UID to another case.
+- The case name stays in each entry as evidence. The check of the platform answers (§6) stays too: `11510016` still opens the other case.
+- `pending_daily.compare` pairs a renamed case today. With the new key only a corrected number needs a pair.
+
+No link breaks, because no `application_id` is published yet. The mock keeps the old ids.
 
 **The data shape (14b gives it; 16 and the pending chain read it).** Until 14b exists, take the data blocks of the mock.
 
@@ -305,10 +325,7 @@ The filters, the search, the keyboard, the links and the four states were checke
 | 6 | Below the graph, mark each case without an approval with the bar of the list | Done in the mock (§3) |
 | 7 | Show the details of the newest case under review | Done in the mock (§3) |
 | 8 | Is 「個案標頭」 a good label? | No. Both columns are now 「目前辦理情形」 with the name of the source (§3) |
+| 9 | The 7 cases that the 審議平台 shows as 自行撤回 or 駁回, while the 更新處列表 still says 審議中 | **They stay under 審議中, with a warning.** The list is the source of this group. The mock shows 「⚠ 平台記載…」 in the row, and the detail names both sources |
+| 10 | The key of an application | **The case number and the 行政區** (§7). It is not built. The user decided it before a second reading could show how often the city corrects a name |
 
-**Open**
-
-- In 7 cases the 審議平台 says 自行撤回 or 駁回, and the 更新處列表 still says 審議中. Recommended: they stay under 審議中 with the warning, because the list is the source of this group. The other way is to move them to 「其他申請單元」, but then one filter follows two sources.
-- The key of an application (§7), before step 14b.
-
-The board holds these decisions as `O-D9` to `O-D12`, and the new steps as 21 (`O12`) and 22 (`O13`).
+No question of this design is open. The board holds these decisions as `O-D9` to `O-D14`, and the new steps as 21 (`O12`), 22 (`O13`) and 23 (`O14`).

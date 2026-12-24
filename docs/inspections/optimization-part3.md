@@ -15,7 +15,7 @@ O11 were added on 2026-11-21 at the user's request. They are proposals, and each
 what was measured. Priority P3: it adds a source and an identity layer, and it waits for
 Part II. Everything below was measured offline unless it says it made requests. The
 2026-11-20 re-measurements read three live case headers (3 requests, read-only).
-*Added 2026-12-25:* O12 and O13, so there are thirteen items. The design of O8 is
+*Added 2026-12-25:* O12, O13 and O14, so there are fourteen items. The design of O8 is
 [`docs/viewer/applications-page-design.md`](../viewer/applications-page-design.md), and it changed O4, O9 (part 2) and O10. "The design" below is that document.
 
 ### O1 — one `project_uid` for applications and approval records
@@ -84,6 +84,8 @@ several `case_id` values. Do not group pending applications by `case_id` alone.
 
 **Built 2026-12-23** as the OpenSpec change `application-identity` (state: see the status register). The four conflicts
 are the same on that day's 3,670 rows. A name alone is no key either: 316 names stand under two or more ids.
+
+*Decided 2026-12-25, not built:* the key becomes the case number and the 行政區 (O-D14, see O14). The code still uses the case number and the case name.
 
 ### O3 — meeting-label records cannot join projects
 
@@ -371,18 +373,18 @@ Several applications can run in one unit at the same time (O5: A基地 and B基�
 **Recommendation: design the page from the status mix, then build a read-only page on the
 pending dataset.** Do this after O6 and O7.
 
-**Designed 2026-12-24 and 2026-12-25, and decided by the user (O-D9, O-D12).** *This replaces the proposed form and the recommendation above where they differ.*
+**Designed 2026-12-24 and 2026-12-25, and decided by the user (O-D9, O-D12, O-D13).** *This replaces the proposed form and the recommendation above where they differ.*
 Gen-2 is **the existing viewer and no page of its own**. The first design proposed a page of its own, and the user did not accept it.
 
 - **One list, two looks.** 681 projects and 1,081 units without a project (reading of 2026-12-24). An application has a dashed dot and a dashed violet bar, in the list and in the table below the graph.
 - **First view:** the projects and the 473 rows under review (472 pending units and one case for a person), the newest date first. The 608 other units are one click away.
-- **One graph and one table for both.** The key of a row is the case number **and** the case name, because four numbers name eight cases.
+- **One graph and one table for both.** The case number alone is no key, because four numbers name eight cases. The key is the case number and the 行政區 (O14).
 - **Filters** in groups: 顯示, 共用, 核定, 申請, 排序. One application must pass all filters of 申請.
 - **The newest case under review is open below the table**, with its dates, plan data and rewards from the 審議平台. The cards of the approved case stay.
 - **Two observations, each with its source and its time:** 「目前辦理情形（更新處列表）」 and 「目前辦理情形（審議平台）」. They differ for 105 of the 574 newest cases under review.
 - **The kind in the case name selects the application date** (O-D12). All 2,051 held cases have the date that the rule asks for.
 
-*Open:* in 7 cases the 審議平台 says 自行撤回 or 駁回, and the list still says 審議中. The design recommends that they stay under 審議中 with a warning. The user has not decided it.
+*Decided 2026-12-25 (O-D13):* in 7 cases the 審議平台 says 自行撤回 or 駁回, and the list still says 審議中. They stay under 審議中, with a warning in the row and in the detail.
 
 **Form.** An OpenSpec change on `viewer/app.js` (step 16), after O12 and O4.
 
@@ -461,8 +463,7 @@ Open it as one OpenSpec change after O6, because it extends `gazette-cadence`.
   The case name decides if an answer belongs to the case: `11510016` opens the other case of that number.
 - **"The approved graph, `projects.json` and the four PDF-derived layers do not change" (above) is no longer true for `projects.json`:** its projects get two new fields. The TSV files do not change.
 
-**Open before step 14b: the key of an application.** `application_id` comes from the case number and the case name (O2), so it changes when the city corrects a name. The user's idea of 2026-12-24 is the case number and the
-行政區. In the reading of that day this is unique too. Decide it before the first publication, because the links, the snapshot and the identity ledger hold the id.
+**Before step 14b: the key of an application (step 23, O14).** The links, the snapshot and the identity ledger hold it. The user decided it on 2026-12-25 (O-D14), and it is not built.
 
 ### O10 — a reconciliation page: from the release-diff count to the Viewer count
 
@@ -631,12 +632,48 @@ node's own circle, so this is a defect. The smoke check compares coordinates onl
 **The question.** Does a link to a unit still work after its approval, and after the city corrects a case name?
 
 **Measured 2026-12-24.** 472 of the 1,070 pending units are under review. None has a UID, because `identity_ledger.py draft` makes no entry for a unit without a project. A link uses the `application_id` of the newest application. It
-still opens after the approval, inside the project, but it finds nothing when the city corrects the name.
+still opens after the approval, inside the project.
+*Corrected 2026-12-25:* with the key of O14 the link also opens after the city corrects a name. A UID still adds two things: it stays the same when the city corrects the **number**, and it names the whole unit and not one application.
 
 **Proposed form.** Extend `draft` to pending units. The ledger format allows it already. Checked in memory: a later approval can join the same UID, and after a `merge` entry the application has the UID of the project.
 A merge retires a UID, so the published file must also give the retired ones. The user appends (O-D1). New units come with each reading, so this is a regular act and not one time.
 
-**Limits.** The 598 other pending units get none. The UIDs of the 664 approved projects are another item with no step (see the status register): the existing rule drafts them today.
+**Limits.** The 598 other pending units get none. The UIDs of the 664 approved projects are another item with no step (see the status register): the existing rule drafts them, after step 23 (O14).
+
+### O14 — the key of an application: case number and 行政區
+
+*Added 2026-12-25 (step 23), from an idea of the user of 2026-12-24 (O-D14).*
+
+**The question.** What names one application, so that a corrected case name does not make a new one?
+
+**Measured 2026-12-25** on the reading of 2026-12-24 07:33 (3,667 applications without the 3 meeting labels) and on the live identity ledger:
+
+| | Result |
+|---|---|
+| Different case numbers | 3,663 |
+| Different keys of number and 行政區 | 3,667, so the key is unique in this reading |
+| Case names without a district | 3 (`08911041`, `09910151`, `08902251`) |
+| Names whose district is not the one of the page | 0 |
+| Applications in a project of another district | 0 of 2,101 |
+| Application members in the live ledger | 38. All names give a district, and the 38 new keys are different |
+| Application members in the scratch draft for the 664 projects | 2,001 |
+
+**Not measured:** how often the city corrects a name. A second reading does not exist yet; `pending/changes.jsonl` will show it.
+
+**Decided.** The key is the case number and the 行政區 of the page that prints the row.
+
+**Proposed form.** An OpenSpec change on `renewal-unit-identity` and `pending-dataset`. It must answer these points:
+
+- New ledger entries hold the 行政區 in a field of its own. The 38 old members stay, because the ledger is append-only, and the reader translates them.
+- Two different names under one number and one 行政區 are two applications today. With the new key they would become one without a word. The code must refuse or flag them.
+- When the name under one key changes to other land, a person must look at it. If not, a number that the city uses again would move a UID to another case.
+- The case name stays in each entry as evidence.
+- `pending_daily.compare` pairs a renamed case today. With the new key only a corrected number needs a pair.
+- After the change, a person runs `build` by hand, because the daily run compares the source files and not the code.
+
+**Limits.** The key still changes when the city corrects a number. This occurs: the 松山 cases of O2 have a second number.
+
+**When.** Before the append of the 664 project UIDs and before step 14b. It changes no file under `viewer/`.
 
 
 ---

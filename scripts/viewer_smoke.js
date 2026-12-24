@@ -139,8 +139,11 @@ setTimeout(() => {
   const detailEl = document.getElementById("detail");
   const metaEl = byId["meta"];
 
+  // A payload with applications (applications-in-the-viewer) has a header that names both sources.
+  const withApplications = !!doc.applications_observed_at;
   check("header shows the dataset counts",
-    /\d+ 個專案 \/ \d+ 筆記錄/.test(metaEl.textContent || ""),
+    withApplications ? (metaEl.textContent || "").includes(`${doc.counts.projects} 個專案、${doc.counts.records} 筆核定`)
+      : /\d+ 個專案 \/ \d+ 筆記錄/.test(metaEl.textContent || ""),
     JSON.stringify(metaEl.textContent));
 
   check("left pane rendered items", (listEl.children || []).length > 0,
@@ -526,6 +529,8 @@ check("the deep link read path is registered",
     const anchored = new Set();
     for (const n of (pp.nodes || [])) for (const c of ((n.links || {}).taipei || [])) anchored.add(c);
     for (const g of (L.orphan_nodes || [])) if (g.case_name && g.stage && g.track) anchored.add(g.case_id);
+    // with applications, a held case that no node draws gets a circle from its application
+    if (withApplications) for (const a of (L.applications || [])) if (a.district === pp.district) anchored.add(a.case_id);
     const sup = L.superseded_by || {};
     const expect = L.taipei.filter((c) => !anchored.has(c) && !sup[c]).length;
     renderDetailApp(pp);

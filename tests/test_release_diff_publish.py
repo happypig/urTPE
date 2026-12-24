@@ -120,7 +120,8 @@ def test_the_report_is_listed_as_a_deploy_artifact():
     build, and it can serve superseded content while every check passes."""
     data = json.loads(DEPLOY.read_text(encoding="utf-8"))
     expected = ["viewer/index.html", "viewer/about.html",
-                "viewer/ui.js", "viewer/app.js", "viewer/app.css",
+                "viewer/ui.js", "viewer/applications.js",
+                "viewer/app.js", "viewer/app.css",
                 "viewer/projects.data.js", "viewer/dashboard.html",
                 "viewer/dashboard.js", "viewer/dashboard.css",
                 "docs/release-diff.html", "docs/coverage-report.html",

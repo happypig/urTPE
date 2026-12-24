@@ -3,7 +3,7 @@
 label that is cut off (openspec `connect-change-boxes`, board item O12).
 
 From the first box to 2026-12-25 no style sheet had a rule for `.callout-leader`, so no line was
-ever visible, and 425 of 964 ended beside their record. The smoke check compared coordinates and
+ever visible, and 424 of 964 ended beside their record. The smoke check compared coordinates and
 said nothing. The sizes are checked here, on three projects of the payload of 2026-12-17 that do
 not change; `viewer_smoke.js` runs in the gazette cycle and only checks that the line has a stroke.
 """

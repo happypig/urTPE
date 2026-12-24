@@ -1,0 +1,206 @@
+## ADDED Requirements
+
+### Requirement: The page without application data
+
+The viewer holds application data when the payload states `applications_observed_at`, or when the page has loaded an
+application file. Without both, the viewer SHALL show exactly what it showed before this capability: no application
+column, filter, mark, note, legend entry or warning, the list in the order of the 編號 of the current approval, and the
+count `N(+M) 筆`.
+
+With application data, this capability holds in place of an older rule at these points only: the label of an application
+in the graph (`virtual-milestone-nodes`: the tag 未核定, and the chain between two parts of one unit), the place of a row
+without any date (`viewer-graph-layout`), the marks and the count of a list row (`history-graph`), and the header, the
+order and the total of the list (`viewer-filtering`). Every other rule stays.
+
+#### Scenario: The payload of today
+
+- **WHEN** the payload has no `applications_observed_at` and no application file is loaded
+- **THEN** header, filters, list and detail are equal to those of the viewer before this capability
+- **AND** no text says that the city's page does not print a case
+
+#### Scenario: Only the payload has applications
+
+- **WHEN** the payload states `applications_observed_at` and the application file is missing
+- **THEN** the applications of the approved projects show, a line says that the units without an approval are missing, and
+  the header does not call the number a total of the city
+
+### Requirement: A pending application never reads as an approval
+
+A solid circle SHALL be a gazette approval, and every application without one SHALL be a dashed circle. The label of a
+dashed circle SHALL be the kind of the application and the last part of the status that the city's page prints. When that
+part speaks of an approval or of the execution, the label SHALL say that the list states it: `列表記載「…」`. An application
+SHALL have `—` in every gazette column of the table and SHALL NOT show a 核定日期 as its own date. `(未核定)` SHALL stay
+only on a drawn case for which the row holds no application.
+
+A project without a new approval keeps its approval as its state: the mark 審議中 of a list row is always dashed and never
+replaces a mark of the approval.
+
+#### Scenario: A case under review
+
+- **WHEN** a unit has one application with the status 事業計畫階段─業經審議會審議通過
+- **THEN** its graph has one dashed circle with the label `擬訂 · 業經審議會審議通過` and no solid circle
+- **AND** its row in the table has the dashed bar and `—` as 核定日期
+
+#### Scenario: The list states an approval that the gazette does not show
+
+- **WHEN** an application has the status 事業計畫階段─業經本府核定, and no gazette row holds the case
+- **THEN** its circle is dashed and its label is `擬訂 · 列表記載「業經本府核定」`
+- **AND** the table marks it 公報沒有找到
+
+#### Scenario: The gazette has the approval and the list still says under review
+
+- **WHEN** a gazette row holds the case and the city's page still prints it as under review
+- **THEN** the circle is solid, the list row has the mark 列表仍列審議中 and not the mark 審議中
+
+### Requirement: An application is known by its case number and its district
+
+The viewer SHALL put an application on the circle that draws its case when the case number is equal and the application is
+of the district of the project. It SHALL NOT match by the number alone or by a name. When the payload and the application
+file hold the same number and district, the payload SHALL win, and the application SHALL show once. An application that no
+circle draws SHALL get one of its own.
+
+#### Scenario: One number for two cases
+
+- **WHEN** the number 11510011 stands in 松山區 and in 大同區, and a project of 松山區 draws it
+- **THEN** only the application of 松山區 is on that circle, and both say that the number is printed for another case too
+
+#### Scenario: The city corrects a name
+
+- **WHEN** both files hold 11202222 of 南港區 under two names
+- **THEN** the application shows once, with the content of the payload
+
+#### Scenario: A project gets an application from the application file
+
+- **WHEN** the application file names a project of the payload for an application that the payload does not hold
+- **THEN** the graph and the table of that project hold it, and the line of the sources gives both times
+
+### Requirement: One list for projects and units
+
+The list SHALL hold every project and every unit without a project. Buttons SHALL show or hide three kinds: 公報核定專案,
+審議中的申請單元 and 其他申請單元; the last one is off at the start. The first order SHALL be the newest date: the latest
+approval of a project, also when it has a newer application, and the application date of the newest case under review of a
+unit. The kind of the case selects that date: 申請計畫日期 for 事業計畫 and for 事業計畫、權利變換, 申請權變日期 for 權利變換,
+申請概要日期 for 事業概要. Each row SHALL print its date with the name of the field. A unit without a date SHALL say so; the
+month of its case number SHALL decide its place only and SHALL NOT show as a date. The reader can also order by the case
+number and by the 編號.
+
+A unit SHALL have a dashed bar and a hollow district mark. A project row SHALL give the number of its approvals and the
+number of its other applications. In a narrow list the name of a row SHALL give way, and no mark SHALL be cut off, because a
+mark can be a warning.
+
+#### Scenario: The first view
+
+- **WHEN** the page opens with a project approved on 2026-12-08, a unit with the 申請計畫日期 2024-12-12 and a withdrawn unit
+- **THEN** the project stands first and says 最近核定 2026-12-08, the unit follows and says 申請計畫日期 2024-12-12, and the
+  withdrawn unit is hidden
+
+#### Scenario: A unit without an application date
+
+- **WHEN** the newest case under review of a unit is 11409034 and nobody recorded its date
+- **THEN** the row says 編號 11409034，申請計畫日期未記錄, and no date of September 2025 is on the page
+
+#### Scenario: A narrow list
+
+- **WHEN** the list is too narrow for the name and the marks of a row
+- **THEN** the name ends with an ellipsis, and every mark is visible
+
+### Requirement: Filters in groups, and one application must pass all of them
+
+The filters SHALL stand in three groups. 共用 (地區, 事業種類) SHALL ask both kinds of row; for a project 事業種類 reads the
+gazette rows. 核定 (核定年度, 計畫與執行) SHALL ask projects only, and the page SHALL say so while one is in use. 申請
+(目前辦理情形, 審議進度, 標記) SHALL ask the applications, and one application must pass all filters of the group. A status that
+only hidden units have SHALL show them. When hidden kinds hold a match, the page SHALL give their number, and one click
+SHALL show them. The search SHALL also read the case numbers, the names, the applicants and the places of the
+applications.
+
+#### Scenario: Two filters of one group
+
+- **WHEN** a unit has one application under review and another one whose number is printed twice, and the reader selects 審議中
+  and 案件編號重複
+- **THEN** the unit shows only if one application is both
+
+#### Scenario: A match that is hidden
+
+- **WHEN** the reader searches a case number of a withdrawn unit while 其他申請單元 is off
+- **THEN** the page says 另有 1 個符合，但類型未勾選, and one click shows the unit
+
+### Requirement: The place of an application in the graph
+
+A circle with a date SHALL stand at its date. A circle without any date SHALL stand after the last dated row with a lower
+case number, and above all rows when there is none. No date SHALL be derived from a number. Two parts of one unit that run
+side by side SHALL have no line of succession between them.
+
+#### Scenario: An application without a date
+
+- **WHEN** a project has approvals of the cases 10209291 and 10209292, and an application 11510011 without a date
+- **THEN** the application stands below both approvals
+
+### Requirement: The table and the newest case under review
+
+The table SHALL have one row for each circle, in the order of the graph. The case number with its link SHALL be the first
+column. The application date with the name of its field, and the 目前辦理情形 of the 更新處列表 and of the 審議平台, SHALL be
+columns of their own beside the gazette columns. A row without an approval SHALL have the dashed bar of a unit in the list. A line above the table SHALL give the
+time of each source, and `讀取時間未記錄` when nobody recorded it.
+
+When the row holds a case under review without an approval, the newest one SHALL be open below the table with the dates, the
+plan data and the rewards that the 審議平台 holds. `還沒有這個案件的…` (the city has nothing) and `未讀取` (nobody asked) are two
+different texts. The cards of the approved case SHALL stay as they are.
+
+#### Scenario: The two sources differ
+
+- **WHEN** the list says 事業計畫階段─業已提出申請審查 and the platform says 事業計畫階段─實施者自行撤回
+- **THEN** both texts show with their source, the application stays under 審議中, and the list row has the warning
+  ⚠ 平台記載撤回
+
+#### Scenario: The platform opens another case
+
+- **WHEN** the platform holds another case under the number of the application
+- **THEN** the page says so and shows no data of that case
+
+### Requirement: The page names what is not certain
+
+The viewer SHALL show a mark or a note for each of these, and SHALL NOT join, move or correct anything: a number that is
+printed for two cases, a number that the city printed wrongly, the same name under two numbers, two applications that may be
+one, two units that may be one, a changed applicant, a case that a person must place (with the possible projects), and an
+approval date of the platform for a case that the list shows as under review. An applicant, a place, a date or a status that
+the city does not print SHALL show as `—` or as not recorded.
+
+A drawn case that belongs to another row SHALL link to that row. A drawn case that the city's page does not print SHALL say
+so, in the column of that page only. When one of the two files is missing, the page cannot know this, and SHALL say 未載入.
+
+#### Scenario: A case for a person
+
+- **WHEN** a case fits two projects
+- **THEN** its row says 待人工確認 and links both projects, and each project says at its circle that the place is not decided
+
+#### Scenario: A case that two projects draw
+
+- **WHEN** 萬隆段二小段 519 and 623 both draw 09611281, and the application stands in the row of 519
+- **THEN** the table of 623 links to the row of 519
+
+### Requirement: A link opens the same application or nothing
+
+Selecting a unit SHALL write `#application=<application_id>` of its newest application, and a project keeps `#project=`. An
+application link SHALL open the row that holds the application, also when it has moved into a project. A link that names
+nothing on the page SHALL say so, and SHALL NOT open another case. A link to a hidden kind SHALL show that kind.
+
+#### Scenario: The unit was approved since
+
+- **WHEN** a link names an application that a project of the payload now holds
+- **THEN** the page opens that project
+
+#### Scenario: The application is not on the page
+
+- **WHEN** a link names an application that neither file holds
+- **THEN** the detail says that it was not found, and no row is selected
+
+### Requirement: The page says how old each reading is
+
+The header SHALL name the date of the gazette data and, separately, the time of each reading of the city's pages. A warning
+line SHALL show when the application file is missing, when the time of its last confirmation is unknown, and when that time is
+36 hours ago or more. The warning SHALL say that the approved projects are not affected.
+
+#### Scenario: The daily file is old
+
+- **WHEN** the last confirmation of the application file is 40 hours ago
+- **THEN** a line gives that time and its age, and the list stays usable

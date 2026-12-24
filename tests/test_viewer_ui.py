@@ -30,14 +30,15 @@ def _names(js: str) -> list[str]:
 
 def test_the_page_loads_the_shared_parts_before_the_viewer_with_one_version():
     scripts = re.findall(r'<script src="([\w.-]+)\?v=(\w+)"></script>', _read("index.html"))
-    assert [n for n, _ in scripts] == ["projects.data.js", "ui.js", "app.js"]
-    assert scripts[1][1] == scripts[2][1]
+    assert [n for n, _ in scripts] == ["projects.data.js", "ui.js", "applications.js", "app.js"]
+    assert len({version for _, version in scripts[1:]}) == 1
 
 
 def test_each_part_is_declared_once():
-    ui, app = _names(_read("ui.js")), _names(_read("app.js"))
+    ui, applications, app = (_names(_read(n)) for n in ("ui.js", "applications.js", "app.js"))
     assert set(PARTS) <= set(ui)
-    assert not set(ui) & set(app), "a name in both scripts stops the second one"
+    every = [*ui, *applications, *app]
+    assert sorted(set(every)) == sorted(every), "a name in two scripts stops the second one"
 
 
 def test_the_shared_parts_know_no_data():
@@ -45,11 +46,12 @@ def test_the_shared_parts_know_no_data():
     assert not re.search(r"PROJECTS|APPLICATIONS|project|recno|case_id|links|專案", code)
 
 
-def test_the_shared_script_is_versioned_and_deployed():
+@pytest.mark.parametrize("name", ["ui.js", "applications.js"])
+def test_the_scripts_beside_app_js_are_versioned_and_deployed(name):
     from urtpe import viewer
-    assert "ui.js" in viewer._SITE_ASSETS
-    assert viewer._UNVERSIONED_ASSET_RE.search('<script src="ui.js">')
-    assert "viewer/ui.js" in json.loads(_read("deploy.json"))["artifacts"]
+    assert name in viewer._SITE_ASSETS
+    assert viewer._UNVERSIONED_ASSET_RE.search(f'<script src="{name}">')
+    assert f"viewer/{name}" in json.loads(_read("deploy.json"))["artifacts"]
 
 
 def test_the_smoke_check_runs_the_scripts_of_the_page(tmp_path):

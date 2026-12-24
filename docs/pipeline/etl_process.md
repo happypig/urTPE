@@ -721,8 +721,15 @@ run and a `--from-js` rebuild leave it as it is, and it belongs to the payload w
 district, a long list, the drop-down filters. `index.html` loads it before `app.js`, in
 one scope, so no name may stand in both (since 2026-12-25, board item O4).
 
+`viewer/applications.js` shows the applications of the district pages beside the approvals (since
+2026-12-25, `applications-in-the-viewer`, board item O8). It does so only when the payload has
+`applications_observed_at` or when an application file is loaded. Neither exists before step 14b,
+so until then the page is the same as before. The text below describes the page without them;
+`docs/viewer/applications-page-design.md` describes the page with them. An application is known by
+its case number and its 行政區, and a circle without a gazette row is always dashed.
+
 A static `file://` site. No dev server, no fetch — the page loads exactly
-five files and `<script src="projects.data.js?v=…">` bypasses file:// CORS.
+six files and `<script src="projects.data.js?v=…">` bypasses file:// CORS.
 
 `write_projects_js` also rewrites the `?v=` cache-bust in `index.html` and
 `dashboard.html` (`urtpe/viewer.py`). There are two versions since 2026-12-25:

@@ -884,9 +884,9 @@
 <!-- ============================================================= -->
 <section>
   <h2><span class="n">8</span><span class="en">The viewer — one static page over one payload</span><span class="zh">檢視器 — 一份靜態頁面對一份 payload</span></h2>
-  <p class="lead"><span class="en">A <code>file://</code> site: no server, no fetch — five files, and the
+  <p class="lead"><span class="en">A <code>file://</code> site: no server, no fetch — six files, and the
     data arrives as a script tag. Layout sketch (not a screenshot): the left list, the
-    right detail with the SVG timeline, and the milestone cards.</span><span class="zh">一個 <code>file://</code> 站：無伺服器、無 fetch — 五個檔案，
+    right detail with the SVG timeline, and the milestone cards.</span><span class="zh">一個 <code>file://</code> 站：無伺服器、無 fetch — 六個檔案，
     資料以 script 標籤送達。版面示意（非截圖）：左側清單、
     右側帶 SVG 時間軸的詳情，與里程碑卡片。</span></p>
 
@@ -1020,8 +1020,9 @@
     <code>viewer/</code> leaves the live site stale until pushed
     (<code>python scripts/check_deploy.py</code> reports fresh / stale / missing).
     Render-path regression check: <code>node scripts/viewer_smoke.js</code> (not in pytest; run it by hand, and the cycle
-    runs it after the tests). It runs the scripts that <code>index.html</code> names: <code>ui.js</code> (the shared parts)
-    and <code>app.js</code>. It also checks that each change box has a line to its record and that the style sheet gives
+    runs it after the tests). It runs the scripts that <code>index.html</code> names: <code>ui.js</code> (the shared parts),
+    <code>applications.js</code> (the applications of the district pages; without their data, which step 14b will publish, it
+    shows nothing) and <code>app.js</code>. It accepts the header of both forms. It also checks that each change box has a line to its record and that the style sheet gives
     the line a stroke. Sizes and fit are checked on a frozen fixture (<code>tests/test_change_boxes.py</code>), so new data
     cannot stop a gazette for a layout question.</span><span class="zh"><code>write_projects_js</code> 重寫 <code>index.html</code> 與 <code>dashboard.html</code> 的 <code>?v=</code>。
     payload 有自己的版本（發布日期 + 日期與計數的 4 位十六進位摘要）；程式檔與樣式檔共用一個版本
@@ -1032,7 +1033,8 @@
     <code>viewer/</code> 的 commit 在推送前會讓線上站停留在舊版
     （<code>python scripts/check_deploy.py</code> 分別回報 fresh / stale / missing）。
     渲染路徑的迴歸檢查：<code>node scripts/viewer_smoke.js</code>（不進 pytest；可手動執行，週期也會在測試之後執行）。
-    它執行 <code>index.html</code> 所列的程式檔：<code>ui.js</code>（共用元件）與 <code>app.js</code>。
+    它執行 <code>index.html</code> 所列的程式檔：<code>ui.js</code>（共用元件）、<code>applications.js</code>（更新處列表的申請案；
+    資料由步驟 14b 發布，在那之前不顯示任何內容）與 <code>app.js</code>。兩種頁首都接受。
     它也檢查每個異動摘要框都有連到其紀錄的線，且樣式檔給了這條線筆劃。尺寸與是否放得下則以固定的測試資料檢查
     （<code>tests/test_change_boxes.py</code>），因此新資料不會因為版面問題而擋下公報。</span>
   </div>

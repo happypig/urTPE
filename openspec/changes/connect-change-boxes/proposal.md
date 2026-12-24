@@ -1,7 +1,7 @@
 ## Why
 
 The history graph shows a yellow box beside a record when its plan data (實施方式, 基地面積, 原戶數, 使用分區) are new or changed. A line should say which record the box belongs to. `viewer/app.js` draws that line, and no style sheet gives it a
-stroke, so nobody ever saw one. 425 of the 964 lines also end beside their record and not at it. In a node with several sections the sections stand below each other, so a reader cannot compare A區 with B區. And in projects with a permit
+stroke, so nobody ever saw one. 424 of the 964 lines also end beside their record and not at it. In a node with several sections the sections stand below each other, so a reader cannot compare A區 with B區. And in projects with a permit
 number the right end of a label is cut off. The user asked for the line and for the sections side by side on 2026-12-24, and gave the word for this change on 2026-12-25 (board item O12, step 21).
 
 ## What Changes

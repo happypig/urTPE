@@ -60,9 +60,9 @@ function renderWindowedList(container, rows, makeItem, rowHeight, emptyText) {
   container.appendChild(padBottom);
 }
 
-// One drop-down of check boxes for each dimension {key, label, options}. chosen[key] is the Set of the
-// checked options; it is changed in place, and `changed` is called after each change. Returns the
-// elements in the order of the dimensions. One drop-down is open at a time, and a click elsewhere closes it.
+// One drop-down of check boxes for each dimension {key, label, options, text?, count?}: text(option) is what the
+// reader sees, count(option) a number behind it. chosen[key] is the Set of the checked options; it is changed in
+// place, and `changed(key)` is called after each change. Returns the elements in the order of the dimensions. One drop-down is open at a time, and a click elsewhere closes it.
 function filterDropdowns(dims, chosen, changed) {
   const panels = [];
   const close = () => panels.forEach(panel => { panel.hidden = true; });
@@ -81,6 +81,7 @@ function filterDropdowns(dims, chosen, changed) {
 
     function refreshBtn() {
       btn.textContent = dim.label + (picked.size ? `（${picked.size}）` : "") + " ▾";
+      btn.className = picked.size ? "dd-btn on" : "dd-btn";
     }
     // 全選 or 清除: every option of this drop-down at once
     function actionButton(text, on) {
@@ -93,7 +94,7 @@ function filterDropdowns(dims, chosen, changed) {
         if (on) dim.options.forEach(opt => picked.add(opt));
         panel.querySelectorAll("input[type=checkbox]").forEach(cb => cb.checked = on);
         refreshBtn();
-        changed();
+        changed(dim.key);
       };
       return b;
     }
@@ -114,11 +115,17 @@ function filterDropdowns(dims, chosen, changed) {
           if (cb.checked) picked.add(opt);
           else picked.delete(opt);
           refreshBtn();
-          changed();
+          changed(dim.key);
         };
         const span = document.createElement("span");
-        span.textContent = opt;
+        span.textContent = dim.text ? dim.text(opt) : opt;
         lab.append(cb, span);
+        if (dim.count) {
+          const n = document.createElement("span");
+          n.className = "n";
+          n.textContent = dim.count(opt).toLocaleString("en");
+          lab.append(n);
+        }
         panel.appendChild(lab);
       });
     }

@@ -18,7 +18,7 @@
 - [x] 3.1 Measure all projects in Chrome, before and after: lines that can be seen and end at their node, boxes with sections side by side, cut-off labels, size of the text *(2026-12-25, 681 projects, with and without the web font: visible lines 0 → 964 of 964; at their node 540 → 964; boxes with sections side by side 0 → 38 of 38; projects with a cut-off label 92 → 0; text larger in 653, smaller in 4 by 10% at most)*
 - [x] 3.2 Compare everything else that the viewer shows with `main`: header, filters, list, table and cards of every project are equal *(2026-12-25: 681 projects and 36 states of the list equal; inside the graph every label, value and red mark too)*
 - [x] 3.3 The board
-- [ ] 3.4 Full suite; `openspec validate --all --strict`; rehearse the archive on a copy
+- [x] 3.4 Full suite; `openspec validate --all --strict`; rehearse the archive on a copy *(2026-12-25, `c674dc2`: 3,104 passed, 1 skipped, 2 xfailed; 45 items valid; the rehearsal applied + 1, ~ 2, - 0)*
 
 ## 4. Observation
 

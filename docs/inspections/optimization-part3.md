@@ -388,6 +388,8 @@ Gen-2 is **the existing viewer and no page of its own**. The first design propos
 
 **Form.** An OpenSpec change on `viewer/app.js` (step 16), after O12 and O4.
 
+**Built 2026-12-25** (`applications-in-the-viewer`). Without application data the page is the same as before, so the change can go to `main` before step 14b. The design, §10, lists what differs from the mock.
+
 ### O9 — fit the pending lane into the ETL and the update cycle
 
 *Split 2026-12-24 (O-D8). Part 1 (step 14) is a daily local run: read the pages, compare, build when needed, record. It does not join the

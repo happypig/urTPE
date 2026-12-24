@@ -240,6 +240,9 @@ Violating any of these corrupts output silently rather than raising.
   `python scripts\check_deploy.py` fetches each artifact and compares it byte-for-byte
   against the `HEAD` blob, reporting **fresh / stale / missing** separately. It reaches the
   network, so it is a command and not a pytest case.
+- `viewer/applications.js` — applications beside approvals (`applications-in-the-viewer`, board item O8). **One gate, `hasApplications()`:** without `applications_observed_at` in the payload and without
+  `window.APPLICATIONS`, the page is the same as before, pixel by pixel; step 14b brings the data. A new style for an old part goes behind `.with-applications`. A solid circle is a gazette row and nothing else;
+  a word of approval from the city's page stands in 列表記載「…」. **Match an application by case number and 行政區**, never by the number or the name alone. `ui.js`, `applications.js` and `app.js` share one scope, so no name stands twice.
 - `docs/release-diff.html` — why the project count differs between PDF releases. Generated
   by `scripts/release_diff_report.py` (pure logic in `scripts/release_diff.py`), published
   from `main`, and reached from the viewer through the 關於 page (`viewer/about.html`),

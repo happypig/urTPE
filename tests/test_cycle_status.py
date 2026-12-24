@@ -78,11 +78,17 @@ def test_a_stopped_run_looks_different_from_a_finished_one_and_a_quiet_one(cs):
     ("ingested", "finished"), ("nothing_new", "quiet"), ("already_done", "quiet"),
     ("refused", "stopped"), ("stopped", "stopped"), ("awaiting_diagnosis", "stopped"),
     ("locked", "waiting"), ("dirty_tree", "waiting"), ("another_cycle", "waiting"),
-    ("publish_failed", "stopped"),
+    ("publish_failed", "stopped"), ("city_unavailable", "waiting"),
 ])
 def test_every_outcome_has_a_style(cs, outcome, klass):
     html = cs.render([_rec(T3, outcome)], NOW_FRESH)
     assert 'class="run %s" data-outcome="%s"' % (klass, outcome) in html
+
+
+def test_a_night_that_waited_for_the_city_says_what_did_not_answer(cs):
+    html = cs.render([_rec(T3, "city_unavailable", exit_code=7, reason="parcel search: URLError")], NOW_FRESH)
+    row = re.search(r'<tr class="run waiting" data-outcome="city_unavailable".*?</tr>', html, re.S).group(0)
+    assert "市府主機沒有回應" in row and "parcel search: URLError" in row
 
 
 def test_a_quiet_day_is_not_shown_as_a_failure(cs):
@@ -832,3 +838,114 @@ def test_the_tables_of_records_have_pages_and_the_file_holds_every_row(cs):
     assert not re.search(r"<tr[^>]* hidden", html)                          # without a script every row is visible
     script = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
     assert "table.paged" in script and "size = 10" in script
+
+
+# =============================================================================================
+# poll-168-not-fatal: a failed poll of the 168 list on its row, and since when there is no good one
+# =============================================================================================
+
+_P168_GOOD_AT = "2026-11-21T22:00:03+00:00"           # UTC, as the poller writes it
+
+
+def _bad(time, outcome="nothing_new", word="failed", cause="URLError: reset", **kw):
+    rec = _rec(time, outcome, polls={"gazette": "unchanged", "p168": word}, **kw)
+    rec["poll_causes"] = {"p168": cause} if cause else {}
+    return rec
+
+
+def _local(iso):
+    return datetime.fromisoformat(iso).astimezone().isoformat(timespec="seconds")
+
+
+def _run_row(html, time):
+    return next(r for r in re.findall(r'<tr class="run .*?</tr>', html, re.S) if time in r)
+
+
+def _p168_line(html):
+    return re.search(r'<p id="p168-good"[^>]*>(.*?)</p>', html, re.S).group(1)
+
+
+@pytest.mark.parametrize("outcome,klass", [("nothing_new", "quiet"), ("ingested", "finished"),
+                                           ("dirty_tree", "waiting"), ("refused", "stopped")])
+def test_a_failed_168_poll_is_on_its_row_and_the_row_keeps_its_style(cs, outcome, klass):
+    html = cs.render([_bad(T3, outcome, reason="a reason of its own")], NOW_FRESH)
+    row = _run_row(html, T3)
+    assert row.startswith('<tr class="run %s" data-outcome="%s">' % (klass, outcome))
+    mark = re.search(r'<span class="p168-failed">(.*?)</span>', row, re.S).group(1)
+    assert "168" in mark and "failed" in mark and "URLError: reset" in mark
+    assert "a reason of its own" in row
+
+
+@pytest.mark.parametrize("word", ["timeout", "malformed", "something_new"])
+def test_any_word_that_is_not_a_good_poll_is_marked(cs, word):
+    assert word in re.search(r'<span class="p168-failed">.*?</span>',
+                             cs.render([_bad(T3, word=word)], NOW_FRESH), re.S).group(0)
+
+
+def test_a_record_from_before_the_causes_is_marked_without_one(cs):
+    rec = _bad(T3, "stopped", cause="", failed_stage="poll_p168", exit_code=1, reason="poll_p168: failed")
+    del rec["poll_causes"]
+    row = _run_row(cs.render([rec], NOW_FRESH), T3)
+    assert 'class="p168-failed"' in row and "poll_p168: failed" in row
+
+
+def test_a_good_poll_and_a_run_that_did_not_ask_are_not_marked(cs):
+    records = [_rec(T1, "nothing_new"), _rec(T2, "stopped", polls={"gazette": "failed"}, failed_stage="poll_gazette"),
+               _rec(T3, "ingested", polls={})]
+    html = cs.render(records, NOW_FRESH, p168_state={"checked_at": _P168_GOOD_AT})
+    assert 'class="p168-failed"' not in html and not _shown(html, "p168-stale")
+
+
+def test_the_page_says_since_when_there_is_no_good_168_poll(cs):
+    """T1 is older than the good poll of the state; the two runs after it failed."""
+    records = [_bad(T1), _bad("2026-11-22T06:30:00+08:00"), _bad(T3)]
+    html = cs.render(records, NOW_FRESH, p168_state={"checked_at": _P168_GOOD_AT})
+    warning = re.search(r'<div id="p168-stale" class="warn show">(.*?)</div>', html, re.S).group(1)
+    assert _local(_P168_GOOD_AT) in warning and " 2 " in warning
+    assert _local(_P168_GOOD_AT) in _p168_line(html)
+    assert not _shown(html, "stale")
+
+
+def test_a_later_good_poll_by_hand_ends_the_warning_and_the_rows_keep_their_mark(cs):
+    html = cs.render([_bad(T1), _bad(T2), _bad(T3)], NOW_FRESH,
+                     p168_state={"checked_at": "2026-11-22T23:00:00+00:00"})       # T3 is 22:00 UTC
+    assert not _shown(html, "p168-stale") and html.count('class="p168-failed"') == 3
+
+
+@pytest.mark.parametrize("state", [None, {}, {"checked_at": "not a time"}, {"checked_at": 5}, ["x"]])
+def test_without_a_state_the_newest_good_run_counts(cs, state):
+    html = cs.render([_rec(T1, "nothing_new"), _rec(T2, "nothing_new"), _bad(T3)], NOW_FRESH, p168_state=state)
+    assert _shown(html, "p168-stale") and _local(T2) in _p168_line(html)
+
+
+def test_no_good_168_poll_at_all_says_so(cs):
+    html = cs.render([_bad(T3)], NOW_FRESH)
+    assert _shown(html, "p168-stale") and "沒有" in _p168_line(html)
+    html = cs.render([], NOW_FRESH)
+    assert not _shown(html, "p168-stale") and "沒有" in _p168_line(html)
+
+
+def test_markup_in_a_cause_is_escaped(cs):
+    html = cs.render([_bad(T3, cause="<script>alert(1)</script>")], NOW_FRESH)
+    assert "<script>alert" not in html and "&lt;script&gt;alert" in html
+
+
+@pytest.mark.parametrize("raw", [None, "", '{"cut', "[1]", '{"checked_at": "%s"}' % _P168_GOOD_AT])
+def test_the_page_reads_the_state_of_the_poller_and_never_writes_it(cs, tmp_path, raw):
+    root = tmp_path / "gazettes"
+    root.mkdir()
+    (root / "cycle_log.jsonl").write_text(json.dumps(_rec(T2, "nothing_new")) + "\n" + json.dumps(_bad(T3)) + "\n",
+                                          encoding="utf-8")
+    state = root / "p168_state.json"
+    if raw is not None:
+        state.write_text(raw, encoding="utf-8")
+    before = {p.name: p.read_bytes() for p in root.iterdir()}
+    html = cs.write_page(root, now_iso=NOW_FRESH).read_text(encoding="utf-8")
+    assert _shown(html, "p168-stale") and 'id="freshness"' in html
+    assert _local(_P168_GOOD_AT if raw and _P168_GOOD_AT in raw else T2) in _p168_line(html)
+    assert {p.name: p.read_bytes() for p in root.iterdir() if p.name != "cycle_status.html"} == before
+
+
+def test_the_168_state_file_is_the_one_of_the_poller(cs):
+    text = (ROOT / "scripts" / "poll_p168.py").read_text(encoding="utf-8")
+    assert 'STATE_NAME = "%s"' % cs.P168_STATE_NAME in text

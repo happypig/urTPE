@@ -16,10 +16,23 @@ it. So the gazette to ingest is chosen from the archive: the newest one that is 
 emitted dataset, whose file matches its archive entry, and that the record shows neither
 finished nor stopped.
 
+**The 168 list never stops a cycle** (openspec poll-168-not-fatal). It decides nothing about a
+gazette, and the snapshot of the poll serves only the coverage report, which can use the last good
+one. The gazette of 2026-11-25 waited three days because the list came back empty, so a failed poll
+is recorded with its cause and the cycle goes on. A failed poll of the gazette page still stops the
+cycle, and so does a later step whose own requests to the city fail.
+
+**A gazette waits for the city host, before the ingest** (the same change). The refresh after the
+ingest searches about a hundred parcels on `gis.uro.taipei`, and one failed search stops the hash for
+a person, with a dataset that no reader sees yet. So the cycle asks that host about a case that it
+certainly holds before it starts an ingest. No answer is `city_unavailable`: nothing is written, the
+hash is not marked, and the next run asks again. It never asks for the 168 list: a list that is down
+alone must not hold a gazette.
+
 **A refusal waits for a person; a busy moment does not.** A non-zero exit is a refusal, not a
 flake (AGENTS.md), so a hash that stopped at one is never retried by a later scheduled run. A
-held lock (exit 5), a dirty tree and another running cycle are transient: the data was not
-refused, only the moment.
+held lock (exit 5), a dirty tree, another running cycle and a city host that does not answer before
+the ingest are transient: the data was not refused, only the moment.
 
 **The emission and the report are published last, after the hash is finished** (design D13, and
 openspec a5-cycle-emission-publication). The coordinator's own git use is read-only, but after a
@@ -40,6 +53,7 @@ The record never keys on 編號, `recno` or `project_id`.
 from __future__ import annotations
 
 import datetime as dt
+import json
 import re
 from dataclasses import dataclass
 from typing import Callable, NamedTuple
@@ -61,15 +75,17 @@ EXIT_FAILED = 1
 EXIT_USAGE = 2
 EXIT_LOCKED = 5      # the code urtpe.cli returns for LockHeld
 EXIT_DIRTY = 6
+EXIT_CITY = 7        # the city host gave no answer before the ingest
 
 OUTCOMES = ("nothing_new", "ingested", "already_done", "refused", "stopped",
-            "awaiting_diagnosis", "locked", "another_cycle", "dirty_tree", "publish_failed")
+            "awaiting_diagnosis", "locked", "another_cycle", "dirty_tree", "publish_failed",
+            "city_unavailable")
 
 _EXIT_FOR_OUTCOME = {
     "nothing_new": EXIT_OK, "ingested": EXIT_OK, "already_done": EXIT_OK,
     "refused": EXIT_FAILED, "stopped": EXIT_FAILED, "awaiting_diagnosis": EXIT_FAILED,
     "locked": EXIT_LOCKED, "another_cycle": EXIT_LOCKED,
-    "dirty_tree": EXIT_DIRTY,
+    "dirty_tree": EXIT_DIRTY, "city_unavailable": EXIT_CITY,
     "publish_failed": EXIT_FAILED,
 }
 
@@ -237,6 +253,40 @@ def exit_code_for(outcome: str) -> int:
     return _EXIT_FOR_OUTCOME[outcome]
 
 
+# --- the poll of the 168 list, the one step whose failure does not stop the cycle -----------------
+
+#: The words of a good 168 poll. Every other word is a failure, on the status page too.
+P168_GOOD = ("first_seen", "changed", "unchanged")
+CAUSE_LIMIT = 300
+
+
+def one_line(text: str) -> str:
+    """A cause as the record and the page hold it: one line, not long, and valid UTF-8 (a lone
+    surrogate in an answer would make the append of the record raise)."""
+    flat = " ".join(str(text).split())[:CAUSE_LIMIT]
+    return flat.encode("utf-8", "replace").decode("utf-8")
+
+
+def read_p168_poll(exit_code: int, stdout: str, stderr: str = "", timed_out: bool = False,
+                   limit: int = 0) -> tuple[str, str]:
+    """(the word for the record, the cause). A good poll has no cause, a failed one always has.
+
+    A good word with another exit code is `failed`: recorded as it stands, it would read as good."""
+    if timed_out:
+        return "timeout", "no answer within %d s" % limit
+    try:
+        body = json.loads(stdout)
+        word = body["status"]
+    except (ValueError, KeyError, TypeError):
+        last = next((ln for ln in reversed((stderr or "").splitlines()) if ln.strip()), "")
+        return "malformed", one_line("unreadable answer, exit %s%s" % (exit_code, ": " + last if last else ""))
+    if word in P168_GOOD:
+        return (word, "") if exit_code == 0 else ("failed", "exit %s with the word %s" % (exit_code, word))
+    if word != "failed":
+        return "malformed", one_line("unknown status word %r, exit %s" % (word, exit_code))
+    return "failed", one_line(body.get("cause") or body.get("error") or "no cause given, exit %s" % exit_code)
+
+
 # --- the record of hashes -------------------------------------------------------------------------
 
 def empty_state() -> dict:
@@ -274,13 +324,18 @@ def resume_plan(state: dict, sha256: str) -> tuple[str, str]:
 
 def make_record(now_iso: str, polls: dict, outcome: str, *, sha256: str = "",
                 gazette_id: str = "", last_stage: str = "", failed_stage: str = "",
-                exit_code: int | None = None, reason: str = "") -> dict:
-    """One line of `cycle_log.jsonl`. Every run writes one, including the quiet ones."""
+                exit_code: int | None = None, reason: str = "",
+                poll_causes: dict | None = None) -> dict:
+    """One line of `cycle_log.jsonl`. Every run writes one, including the quiet ones.
+
+    `poll_causes` says why a poll in `polls` failed, for a poll that did not stop the run: `reason`
+    belongs to the outcome, and a run with a failed 168 poll can end for a reason of its own."""
     if outcome not in OUTCOMES:
         raise ValueError("unknown outcome: %r" % outcome)
     return {
         "time": now_iso,
         "polls": dict(polls),
+        "poll_causes": dict(poll_causes or {}),
         "sha256": sha256,
         "gazette_id": gazette_id,
         "last_stage": last_stage,

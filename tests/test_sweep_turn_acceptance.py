@@ -58,7 +58,7 @@ deps = rc.Deps(runner=step, git_dirty=lambda paths: [], store=rc.CycleStore(TREE
                clock=lambda: datetime.now().astimezone(),
                list_archived=lambda: [cycle.Archived("2026-11-19", "b" * 64, "new.pdf")],
                verify=lambda a: (True, ""), dataset_date=lambda: "2026-11-12",
-               data_dir=TREE / "data", archive_dir=TREE / "gazettes")
+               data_dir=TREE / "data", archive_dir=TREE / "gazettes", city_answers=lambda: (True, ""))
 ready("cycle", 0.5)
 sys.exit(rc.run(rc.Options(python="py"), deps))
 """

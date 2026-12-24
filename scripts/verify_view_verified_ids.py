@@ -16,18 +16,20 @@ stages:
    CASE_NAME into ``case_case_names``), then the in-refresh gate decides every
    view-verified id by the §8 decision-1 table.
 2. ``offer_rejected_ids`` over the run's rejections: a rejected id whose
-   city-name land core matches exactly one other cache joins that cache
-   (append-only), ``adopted_from_view`` recorded on the target, the rejection
-   backfilled on the source. Zero or multiple matches: no move (never guess).
+   city-name land core matches exactly one other project of the payload joins
+   that cache (append-only), ``adopted_from_view`` recorded on the target, the
+   rejection backfilled on the source. Zero or multiple matches: no move (never
+   guess). A cache folder outside the payload never receives an id.
 
-The run report names every rejected id, every offer, and every label error —
-a rejection that vanished silently would read as a complete dataset.
+The run report names every rejected id, every offer, every id that only a folder
+outside the payload fits, and every label error — a rejection that vanished
+silently would read as a complete dataset.
 
 Single-writer rule (AGENTS.md): do not run this while an ingestion or another
 sweep owns the cache. Back up the cache dir first:
 ``cp -r data/.link_cache data/.link_cache_backup_<stamp>_viewgate``.
 
-    python scripts/verify_view_verified_ids.py [--dry-run]
+    python scripts/verify_view_verified_ids.py [--payload data/projects.json] [--dry-run]
 """
 from __future__ import annotations
 
@@ -79,9 +81,20 @@ def collect_rejections(cache_dir: Path, pids: list[str]) -> dict[str, dict[str, 
     return out
 
 
+def payload_project_ids(payload: Path) -> list[str]:
+    """The payload's project ids. Raises when it cannot be read or names none: every
+    rejection would then read as a case without an owner (offer-pool-payload-only D4)."""
+    ids = [p["project_id"] for p in json.loads(payload.read_text(encoding="utf-8"))["projects"]]
+    if not ids:
+        raise ValueError("it holds no project")
+    return ids
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--cache", default=str(ROOT / "data" / ".link_cache"))
+    ap.add_argument("--payload", default=str(ROOT / "data" / "projects.json"),
+                    help="the emitted payload; only its projects can receive a rejected case")
     ap.add_argument("--delay", type=float, default=1.0,
                     help="seconds between projects (the WAF cap)")
     ap.add_argument("--dry-run", action="store_true",
@@ -107,6 +120,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"LOCKED: {exc}", file=sys.stderr)
         return 5
     try:
+        try:
+            project_ids = payload_project_ids(Path(args.payload))
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            print(f"cannot read the projects of the payload {args.payload}: "
+                  f"{type(exc).__name__}: {exc}", file=sys.stderr)
+            return 1
         failures = 0
         rejected_ids: list[str] = []
         label_errors: list[str] = []
@@ -138,12 +157,20 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  {pid}: NOT CONFIRMED {cid} — no city case name; the id stays")
 
         # ── the offer step: move each rejection to its owning project ──────
-        moves = offer_rejected_ids(cache_dir, collect_rejections(cache_dir, candidates))
+        outside: dict[tuple[str, str], dict[str, str]] = {}
+        moves = offer_rejected_ids(cache_dir, collect_rejections(cache_dir, candidates),
+                                   project_ids, outside_out=outside)
         for src, target, cid in moves:
             print(f"  OFFERED {cid}: {src} -> {target} (adopted_from_view recorded)")
+        for (src, cid), folders in outside.items():
+            named = "; ".join(f"{folder} (a former identity of {now})" if now else folder
+                              for folder, now in folders.items())
+            print(f"  NOT OFFERED {cid}: rejected by {src}; only a cache folder outside "
+                  f"the payload fits: {named}")
 
         print(f"\n{len(candidates)} project(s) verified; {len(rejected_ids)} rejection(s); "
-              f"{len(moves)} offer(s); {len(label_errors)} label error(s) accepted; "
+              f"{len(moves)} offer(s); {len(outside)} not offered (only a folder outside the "
+              f"payload fits); {len(label_errors)} label error(s) accepted; "
               f"{len(not_confirmed)} not confirmed; {failures} failure(s)")
         return 1 if failures else 0
     finally:

@@ -1,0 +1,23 @@
+The measurement that a POC would give is done (2026-12-24, offline, over all 733 folders): the table in `design.md`.
+
+## 1. Tests first (offline; red before any implementation)
+
+- [x] 1.1 `tests/test_offer_pool.py`, the offer step: only an outside folder fits; an outside folder beside the owner; the former identity of the same project and of another one; two payload projects; a project under its former folder; the source's own folder
+- [x] 1.2 The script: the report names a case that was not offered; no payload, an unreadable one and an empty one stop it before the first request
+- [x] 1.3 Confirm that 1.1 and 1.2 are red for the right reason *(over the old pool with the new argument: 6 fail on the wrong target or the missing offer, 3 pass and guard what must stay)*
+
+## 2. The offer pool (board: S3 offer pool)
+
+- [x] 2.1 `urtpe/links.py`: `offer_rejected_ids` takes the payload's project ids
+- [x] 2.2 `scripts/verify_view_verified_ids.py`: `--payload`, the refusal, the report line
+- [x] 2.3 The callers in the old tests
+- [x] 2.4 Measure again with the new code: the last column of the table *(10 real and 455 stress offers, none outside the payload)*
+
+## 3. `09608220` (texts only; no rule changes, so no test is red)
+
+- [ ] 3.1 The gate test uses the foreign case `09611231`; the comments and docstrings that called `09608220` foreign say what it is
+
+## 4. Checks and close
+
+- [ ] 4.1 `openspec validate --strict`; rehearse the archive on a copy and compare the two requirements with the delta
+- [ ] 4.2 Full suite, before and after the merge of `main` into the branch

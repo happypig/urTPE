@@ -185,6 +185,7 @@ class TestOfferToOwningProject:
         moves = offer_rejected_ids(
             tmp_path,
             rejected={self.SRC: {"09511211": CITY_NAME_OTHER}},
+            project_ids=[self.SRC, self.TARGET],
         )
         assert moves == [(self.SRC, self.TARGET, "09511211")]
         target = _saved(tmp_path, self.TARGET)
@@ -199,6 +200,7 @@ class TestOfferToOwningProject:
         moves = offer_rejected_ids(
             tmp_path,
             rejected={self.SRC: {"09511211": CITY_NAME_OTHER}},
+            project_ids=[self.SRC, self.TARGET],
         )
         assert moves == [(self.SRC, self.TARGET, "09511211")]
         target = _saved(tmp_path, self.TARGET)
@@ -215,6 +217,7 @@ class TestOfferToOwningProject:
         moves = offer_rejected_ids(
             tmp_path,
             rejected={self.SRC: {"09511211": "擬訂臺北市中正區城中段一小段5地號等1筆土地都市更新事業計畫案"}},
+            project_ids=[self.SRC, self.TARGET],
         )
         assert moves == []
         assert "adopted_from_view" not in _saved(tmp_path, self.TARGET)
@@ -228,6 +231,7 @@ class TestOfferToOwningProject:
         moves = offer_rejected_ids(
             tmp_path,
             rejected={self.SRC: {"09511211": CITY_NAME_OTHER}},
+            project_ids=[self.SRC, self.TARGET, "大安區-大安段一小段-557地號等16筆-2"],
         )
         assert moves == []
         for pid in (self.TARGET, "大安區-大安段一小段-557地號等16筆-2"):

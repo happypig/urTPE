@@ -4,6 +4,23 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 
+@dataclass(frozen=True)
+class Patch:
+    """One application of a patch to one field of a record (patched-value-sidecar, board O11).
+
+    Recorded where it happens, because only there are the printed value, the new one and the reason
+    in one place. No emitter names the list, so it reaches neither the payload nor a TSV.
+    """
+
+    field: str  # as the emitted node names it: `case_name` and `date`, not `name` and `iso_date`
+    original: object  # what the PDF gave for the field
+    before: object  # what this patch replaced; an earlier patch can stand between the two
+    new: object
+    reason: str
+    source: str  # "recovery", "auto_fix" or "ledger"
+    date: str = ""  # empty: the ingest that applied it
+
+
 @dataclass
 class RawRecord:
     """One row as re-joined from the PDF, verbatim (no normalization)."""
@@ -23,6 +40,7 @@ class RawRecord:
     source_fault: str = ""
     # Provenance from a resolved recovery, threaded to the emitted node verbatim.
     recovery: dict = field(default_factory=dict)
+    patches: list[Patch] = field(default_factory=list)
 
 
 @dataclass
@@ -77,6 +95,9 @@ class CleanRecord:
     implementation_by_case: dict = field(default_factory=dict)
     # The per-record implementation snapshot (links.py attach); optional.
     implementation: dict = field(default_factory=dict)
+    # What the recovery, the cleanser and the ledger changed on this record, in that order.
+    # Empty on a record that was loaded with --from-js: no PDF was read.
+    patches: list[Patch] = field(default_factory=list)
 
     def parcel_set(self) -> set[str]:
         s = set(self.parcels)

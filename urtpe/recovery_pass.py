@@ -18,6 +18,7 @@ import re
 from dataclasses import dataclass, field
 
 from urtpe import recovery as R
+from urtpe.models import Patch
 from urtpe.recovery_sources import AshxClient, GeoServerClient, SourceUnavailable
 
 _GEO_ENDPOINT = "zonegeo.udd.gov.taipei/geoserver (WFS)"
@@ -61,9 +62,26 @@ def recover_marked_rows(marked: list[dict], ashx: AshxClient | None = None,
         if recovered is None:
             outcome.residuals.append(row)
         else:
+            # beside the provenance and not in it: `recovery` is emitted as it is
+            recovered["patches"] = _patches(row, recovered)
             outcome.recovered.append(recovered)
         outcome.audit.append(audit)
     return outcome
+
+
+def _patches(row: dict, recovered: dict) -> list[Patch]:
+    """What the recovery put in the place of the printed cells. A row that keeps its fragment has
+    the same value on both sides, and that is no change."""
+    prov = recovered["recovery"]
+    reason = (f"{prov['list_source']}; cases {', '.join(prov['cases']) or '?'}; {prov['endpoint']}")
+    if prov["flags"]["normalized"]:
+        reason += "; normalized " + "、".join(prov["flags"]["normalized"])
+
+    def values(cells: dict) -> dict:
+        return {"land": cells.get("land") or "", "date": _to_iso(cells.get("date") or "")[0] or ""}
+
+    printed, new = values(row), values(recovered)
+    return [Patch(name, printed[name], printed[name], new[name], reason, "recovery") for name in printed]
 
 
 def _recover_date(row: dict, ashx: AshxClient,

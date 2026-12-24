@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 2769 collected, ~4-7min, fully offline
+python -m pytest                      # 2794 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -19,8 +19,8 @@ python scripts/sync_domain_model.py --check
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2769 collected**;
-  the full run reports **2766 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2794 collected**;
+  the full run reports **2791 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -97,6 +97,11 @@ help text for a reason.
   since 2026-11-05 (`confirm_merge` + `land_count` for 吉林676, D5). An
   ingest without the flag still applies it; an explicit empty string opts
   out. `--from-js` keeps families as emitted and never re-merges.
+- **`data/patched_values.json` holds the value that the gazette gave for each patched field** (`urtpe/patched_values.py`, `patched-value-sidecar`, board
+  item O11 part 1): the API recovery, an `auto_fixes` note, a field correction of the ledger. The key is the land core of the 案名 and the approval date **as the
+  payload shows them** (`identity.approval`), so 德惠813-1 stands under the corrected 2018-05-10 and not under the printed 2017-05-10 of its ledger entry. It is git-ignored, and only a PDF
+  ingest writes it: `--from-js` reads no PDF and must never write or empty it. It belongs to the payload with the same `generated_at`. No file means "not recorded", and never "nothing was patched". A new
+  cleansing rule records its change with `patched(...)` beside its note in `auto_fixes`. A cut 地號 cell that the *reader* completes from another gazette is a patch too, and the file does not cover it (18 cells in the payload of 2026-11-25, none since 2026-12-09).
 - **`data/project_aliases.json` is tracked configuration, not derived data.** It migrates
   `.link_cache` directories across `project_id` churn and refuses ambiguous pairs;
   regenerate with `scripts/build_project_aliases.py`.

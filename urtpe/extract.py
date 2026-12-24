@@ -907,6 +907,7 @@ def to_raw_records(recs: list[dict[str, str]]) -> list:
                 gazette_id=rec.get("gazette_id", ""),
                 source_fault=source_fault,
                 recovery=rec.get("recovery") or {},
+                patches=rec.get("patches") or [],
             )
         )
     return out

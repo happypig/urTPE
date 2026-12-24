@@ -19,6 +19,8 @@ import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from urtpe.models import Patch
+
 # Kept beside the gazette archive, outside the git working tree, for the same
 # reason: it is operational history that must outlive any single checkout.
 # Overridable by URTPE_LEDGER so a test run cannot append to the live ledger.
@@ -38,6 +40,9 @@ CORRECTABLE_FIELDS = (
     # city dates 2018/05/10.
     "iso_date",
 )
+
+# The emitted node has two of them under another name (patched-value-sidecar).
+NODE_FIELD = {"name": "case_name", "iso_date": "date"}
 
 _ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -230,7 +235,15 @@ class CorrectionLedger:
                     continue  # set no field; resolved below from recs_by_key
                 if not hasattr(rec, entry.field):
                     continue
+                before = getattr(rec, entry.field)
                 setattr(rec, entry.field, entry.to)
+                if hasattr(rec, "patches"):
+                    # The record was just read from the PDF, so the replaced value is in hand on
+                    # every ingest, also for an entry written long ago: a person never supplies it.
+                    # The cleanser normalises a 案名 without a note; `name_raw` has the printed one.
+                    original = rec.name_raw if entry.field == "name" else before
+                    rec.patches.append(Patch(NODE_FIELD.get(entry.field, entry.field), original, before,
+                                             entry.to, entry.why, "ledger", entry.at))
                 if entry.field == "iso_date" and hasattr(rec, "ymd"):
                     # merge picks the anchor and graph orders members on ymd
                     # (urtpe/merge.py:185, urtpe/graph.py:12), so the tuple

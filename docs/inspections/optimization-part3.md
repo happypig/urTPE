@@ -502,6 +502,10 @@ see what the city printed?
 | Manual correction (`corrections.jsonl`) | outside the repository | 14 entries | no. An entry holds `to` and `why`, not the old value. |
 | Review flag (`review_flags`) | node field | 322 nodes | not a patch. A flag names a doubt and changes no value. |
 
+*Corrected 2026-12-24 (step 20):* the four `recovery` nodes kept their printed fragment, so the recovery changed no value on them. The cells of the PDF and the nodes of
+the payload are equal in all four, at `6b97a83` (gazette 2026-11-12) and at `8a547f9` (2026-11-25). The payload of 2026-12-17 has no such node, because the city
+printed the cells in full.
+
 So a hover with the original value needs data that the payload does not carry. `auto_fixes`
 holds a reason only, as text (for example "案名補事業(都市更新計畫案簡寫)", 10 nodes). The
 ledger records the new value and its reason, not the value that the PDF printed.
@@ -521,14 +525,23 @@ date (never 編號), built at emission from the three sources. It does not rewri
 `projects.json`. A node field is the alternative. It changes the gen-1 payload shape, so it
 needs an OpenSpec change under `history-graph`.
 
-**Limits.** The ledger has no "old value" field, so an entry written before this change has
-no original on record. The emitter can read the PDF value at apply time for new entries. For
-the 14 old entries, a person must supply it, or the hover says "not recorded". It must not
-infer it. A patch that the cross-release completion makes in the release-diff report is not
-a payload patch. Whether the payload carries the same completion was not measured.
+**Limits (corrected 2026-12-24).** This item said that a person must supply the originals of the 14 old ledger
+entries. That was wrong. The ledger is applied again on every PDF ingest, to records that were just read, so the value
+that it replaces is in hand each time, for an old entry too. The ledger has 15 lines: 6 field corrections and 9 merge confirmations (one of
+them superseded), and a confirmation changes no value. All six originals are read from the gazette of 2026-12-17. They are the values that
+the pipeline *read* from the print: `stage`, `stage_index` and `land_count` are parsed from the 案名, and the date is in ISO form. So the ledger
+needs no new field. An original that is not known is still "not recorded", and never inferred.
 
-**Form.** An OpenSpec change for the sidecar and for the ledger's new field. The mark and
-the hover are a UI step after O6 and O8.
+**The key (2026-12-24).** The land core of the 案名 and the approval date, both as the payload shows them, as in the identity ledger (O1). For 德惠813-1 this is
+the corrected 2018-05-10, and the printed 2017-05-10 is the original of its `date` entry. Two keys of the 2026-12-17 gazette name two records each (逸仙294-4 and
+民生134-6). The entry says so, and the 案名 decides.
+
+**The fourth source (measured 2026-12-24).** This item said that nobody measured whether the payload carries the cross-release completion. It does.
+The payload of 2026-11-25 had 18 地號 cells that the reader completed from the gazette of 2026-08-11. The payloads of 2026-12-09 and 2026-12-17 have none. The
+sidecar covers the three sources of the table and not this one. The register has a row for the decision.
+
+**Form.** In two parts since 2026-12-24. Part 1 (step 20) is the OpenSpec change `patched-value-sidecar`: a PDF ingest writes `data/patched_values.json`, which is
+git-ignored. Part 2 (step 20b) is the mark and the hover, after O6 and O8. It must first decide how the file reaches the page, because no publisher takes it.
 
 **Recommendation: record the original value at apply time, in a sidecar keyed by land core
 and date. Then draw the marks from it.**
@@ -560,6 +573,11 @@ and date. Then draw the marks from it.**
   `name_raw != case_name` over the 1,448 nodes of `viewer/projects.data.js`; counted projects
   made only of `recovery` nodes; read the 14 entries of `corrections.jsonl`. Ad hoc, not kept.
   No request, no ingest.
+- **O11 part 1 (2026-12-24):** ingested the archived PDFs of 2026-11-25 and 2026-12-17 in a scratch tree, on copies of the archive and
+  the ledger, with the code of `b8b35d0` and with the new code. Compared the outputs byte by byte. Of the 19 originals, 12 are the text of `raw.tsv` and 7 are a fresh
+  parse of it. The four `recovery` nodes were compared with the cells of the PDF, because `raw.tsv` is written after the recovery. The 18 completed
+  cells: read the PDF of 2026-11-25 with and without the corpus of the older gazettes, and compared both with the payload `8a547f9`. Ad hoc, not kept. The two
+  runs on 2026-11-25 asked `gis.uro.taipei` for its four cut rows, as an ingest does.
 - **Part I:** read the scripts and specs it names. It cites `scripts/refresh_awaiting_caches.py:39`,
   `urtpe/links.py:618` and `:2354`, `openspec/specs/gazette-cadence/spec.md` and
   `docs/pipeline/etl_process.md` §11. The 2026-11-19 refresh figures (101 and 94 projects,

@@ -383,8 +383,8 @@ Pure logic, no I/O. `RawRecord → CleanRecord` with three kinds of annotation:
 | 地號 cell glued into 案名 | recovered from the 案名 tail | 地號自案名尾端復原(地號欄黏入案名) |
 | single-parcel cell contradicting a count-1 案名 | trust the 案名 | 地號欄單筆地號與案名矛盾→依案名 |
 
-A single record may carry several fixes. Every application is named, so a
-fix is reversible after the fact.
+A single record may carry several fixes. Every application is named, and
+`data/patched_values.json` keeps the printed value of each one (§9).
 
 ### 4.2 Derived fields
 
@@ -444,6 +444,10 @@ unmatched and superseded entries are all named in the run report. Measured
 2026-11-13: 14 effective entries — eight confirmed merges (吉林676, 萬隆519,
 河堤399 and the five families of 2026-11-13) and six field corrections
 (`land_count`, `stage` twice, `stage_index` twice, `iso_date`).
+
+The ledger has no field for the old value and needs none. It is applied on
+every PDF ingest to a record that was just read, so the replaced value is in
+hand each time. `data/patched_values.json` keeps it (§9).
 
 The ledger runs **before** the tripwire report and the census gate, because
 both must speak about the partition that is actually emitted (`urtpe/cli.py:388`).
@@ -636,6 +640,7 @@ Artifacts written across a full run:
 | `data/clean.tsv` | `io.clean_to_tsv` | 24 columns, all derived fields |
 | `data/merged.tsv` | `io.merged_to_tsv` | clean + project_id + is_current |
 | `data/projects.json` | `io.write_json` | the full graph document |
+| `data/patched_values.json` | `patched_values.build` | what the gazette gave for each patched value; git-ignored; PDF ingest only |
 | `data/review_report.txt` | `report.review_report` | tripwire, reconcile, ledger, fixes, flags, families, borderline pairs |
 | `data/crawl_log.tsv` | `links.write_crawl_log` | per-project discovery status |
 | `viewer/projects.data.js` | `viewer.write_projects_js` | `window.PROJECTS = {…};` — the viewer's only data input |
@@ -643,6 +648,23 @@ Artifacts written across a full run:
 A run against the repo's own tree refreshes `viewer/` even without `--viewer`
 (`urtpe/cli.py:706`). Note the ~24 MB diff: `projects.json` (12.8 MB),
 `projects.data.js` (9.3 MB) and the three TSVs are tracked; stage deliberately.
+
+**`data/patched_values.json`** (`urtpe/patched_values.py`, since 2026-12-24) has
+one entry for each field that the recovery, a cleansing fix or the ledger
+changed: field, original, new value, reason, source and date. The gazette of
+2026-12-17 gives 19 entries: 13 fixes and 6 corrections.
+
+- **The key** is the land core of the 案名 and the approval date, both as
+  `projects.json` shows them. 德惠813-1 is printed with 2017-05-10 and corrected
+  to 2018-05-10, so its key has 2018-05-10. Two approvals can share a key;
+  `key_records` says so, and then the 案名 decides.
+- **Only an ingest of a PDF writes it**, together with the emission. A refused
+  run and a `--from-js` rebuild (the sweep, a repair) leave it as it is. It
+  belongs to the payload with the same `generated_at`.
+- **No file, or `original_recorded: false`, means "not recorded".** An empty
+  original with `true` means that the city printed nothing.
+- **Not covered:** a cut 地號 cell that the reader completes from another
+  archived gazette (§3.3). The payload of 2026-11-25 had 18 of them.
 
 ---
 

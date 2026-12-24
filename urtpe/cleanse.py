@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from urtpe.models import CleanRecord, RawRecord
+from urtpe.models import CleanRecord, Patch, RawRecord
 
 CN_NUM = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
 CN_TENS = {"十": 10}
@@ -311,10 +311,16 @@ def cleanse(rec: RawRecord, districts: tuple[str, ...] | None = None) -> CleanRe
     """
     fixes: list[str] = []
     flags: list[str] = []
+    patches = list(rec.patches)
+
+    def patched(field: str, original, before, new) -> None:
+        """Record what the fix just noted in `fixes` changed."""
+        patches.append(Patch(field, original, before, new, fixes[-1], "auto_fix"))
 
     district = rec.district.strip()
     if district in DISTRICT_FIXES:
         fixes.append("行政區錯字→松山區")
+        patched("district", rec.district, district, DISTRICT_FIXES[district])
         district = DISTRICT_FIXES[district]
 
     iso, ymd = to_iso(rec.date)
@@ -339,20 +345,24 @@ def cleanse(rec: RawRecord, districts: tuple[str, ...] | None = None) -> CleanRe
                     pl_tail["land_count"] = tail.count("、") + 1
                 recovered_land = tail
                 fixes.append("地號自案名尾端復原(地號欄黏入案名)")
+                patched("land", rec.land, rec.land, tail)
+                patched("case_name", rec.name, normalize_name(name_raw), normalize_name(name_raw[:idx]))
                 name_raw = name_raw[:idx]
     name = normalize_name(name_raw)
     # 事業換計畫 is a scrambled 事業計畫 (recno 621 大業段三小段184-1): the
     # 換/計 transposition otherwise drops the record into track 其他.
     if "事業換計畫" in name:
         fixes.append("案名錯字→事業計畫")
-        name = name.replace("事業換計畫", "事業計畫")
+        before, name = name, name.replace("事業換計畫", "事業計畫")
+        patched("case_name", rec.name, before, name)
     # 土地都市更新計畫案 is a PDF-era abbreviation of 土地都市更新事業計畫案 —
     # the platform's own CASE_NAME always writes 事業 (cross-ref 18/18,
     # operations log §6.14). Recover the dropped 事業 so the track derives
     # 事業計畫 instead of the synthetic 都市更新計畫 fallback.
     if "都市更新計畫" in name and "事業計畫" not in name:
         fixes.append("案名補事業(都市更新計畫案簡寫)")
-        name = name.replace("土地都市更新計畫", "土地都市更新事業計畫")
+        before, name = name, name.replace("土地都市更新計畫", "土地都市更新事業計畫")
+        patched("case_name", rec.name, before, name)
 
     land_clean = re.sub(r"\s+", "", recovered_land or rec.land)
     land_district = _land_district(land_clean, districts)
@@ -407,6 +417,7 @@ def cleanse(rec: RawRecord, districts: tuple[str, ...] | None = None) -> CleanRe
             and not pl["more_sections"]):
         flags.append(f"地號欄單筆地號與案名矛盾(地號欄印{parcels[0]}，案名為{np})")
         fixes.append("地號欄單筆地號與案名矛盾→依案名")
+        patched("parcels", parcels, parcels, [np])
         parcels = [np]
     if ns and pl["section"] and ns != pl["section"]:
         flags.append(f"案名與地號段小段不一致(地號為{pl['section']})")
@@ -470,6 +481,7 @@ def cleanse(rec: RawRecord, districts: tuple[str, ...] | None = None) -> CleanRe
         auto_fixes=fixes,
         review_flags=flags,
         recovery=rec.recovery,
+        patches=patches,
     )
 
 

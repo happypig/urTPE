@@ -22,6 +22,7 @@ from urtpe import lock as lock_mod
 from urtpe import merge as merge_mod
 from urtpe import reconcile as reconcile_mod
 from urtpe import ordering as ordering_mod
+from urtpe import patched_values as patched_mod
 from urtpe import report as report_mod
 from urtpe import tripwire as tripwire_mod
 from urtpe import viewer as viewer_mod
@@ -673,6 +674,11 @@ def _run_locked(pdf: str, outdir: str, no_tsv: bool, viewer_dir: str | None = No
     doc = graph_mod.build_graph_document(projects, meta, link_results,
                                          permit_index=(permit_index if links else None))
 
+    # patched-value-sidecar: only a run that read a PDF knows the originals. A --from-js rebuild
+    # (the sweep) leaves the file of the last ingest alone. Built before the first write, so a
+    # fault here leaves the old dataset whole.
+    patched = None if from_js else patched_mod.build(clean, meta)
+
     # --- emission-fault check (wire-standing-checks) ------------------------
     # Called on every emission path, after link data would have been attached
     # and before anything is written. Wholesale absence of link data is a
@@ -695,6 +701,9 @@ def _run_locked(pdf: str, outdir: str, no_tsv: bool, viewer_dir: str | None = No
     io_mod.write_text(f"{outdir}/review_report.txt", report)
 
     io_mod.write_json(f"{outdir}/projects.json", doc)
+    if patched is not None:
+        io_mod.write_json(f"{outdir}/{patched_mod.FILENAME}", patched)
+        print(f"{patched_mod.FILENAME}: {len(patched['entries'])} patched values")
 
     if not no_tsv and not from_js:
         io_mod.write_text(f"{outdir}/raw.tsv", io_mod.raw_to_tsv(raw_recs))

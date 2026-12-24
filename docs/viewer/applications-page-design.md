@@ -245,13 +245,13 @@ The page loads `applications.stamp.js?t=<hour>` first, and then `applications.da
   The mock does not have this rule. With the payload of today its code does not fail, but it would print 「更新處列表未刊載」 for about 2,000 cases, and that is false. If the rule is not built, 16 and 14b must go to `main` together.
 - `scripts/viewer_smoke.js` passes on the new code except for one check: the text of the header changed on purpose. 16 test files name `app.js`.
 
-**The key of an application: the case number and the 行政區 (decided 2026-12-25, not built).** The code still makes `application_id` from the case number and the case name, so the id changes when the city corrects a name.
+**The key of an application: the case number and the 行政區 (decided and built 2026-12-25, change `application-key`).** Before it, the code made `application_id` from the case number and the case name, so the id changed when the city corrected a name.
 
 | Measured on the reading of 2026-12-24 | Result |
 |---|---|
 | Applications, and different keys of number and 行政區 | 3,667 and 3,667 |
 | The four numbers that name two cases each | the two cases stand in two districts each |
-| Case names without a district | 3. So the 行政區 is the one of the page that prints the row, and not a part of the name |
+| Case names without a district | 2 (`08911041`, `08902251`; corrected 2026-12-25, this table said 3). So the 行政區 is the one of the page that prints the row, and not a part of the name |
 | Names whose district is not the one of the page | 0 |
 | Applications in a project of another district | 0 of 2,101 |
 | Members of the live identity ledger in the old form | 38. All names give a district, and the 38 new keys are different |
@@ -329,6 +329,6 @@ The filters, the search, the keyboard, the links and the four states were checke
 | 7 | Show the details of the newest case under review | Done in the mock (§3) |
 | 8 | Is 「個案標頭」 a good label? | No. Both columns are now 「目前辦理情形」 with the name of the source (§3) |
 | 9 | The 7 cases that the 審議平台 shows as 自行撤回 or 駁回, while the 更新處列表 still says 審議中 | **They stay under 審議中, with a warning.** The list is the source of this group. The mock shows 「⚠ 平台記載…」 in the row, and the detail names both sources |
-| 10 | The key of an application | **The case number and the 行政區** (§7). It is not built. The user decided it before a second reading could show how often the city corrects a name |
+| 10 | The key of an application | **The case number and the 行政區** (§7). Built on 2026-12-25. The user decided it before a second reading could show how often the city corrects a name |
 
 No question of this design is open. The board holds these decisions as `O-D9` to `O-D14`, and the new steps as 21 (`O12`), 22 (`O13`) and 23 (`O14`).

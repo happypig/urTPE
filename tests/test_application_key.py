@@ -268,6 +268,16 @@ def test_other_land_is_listed_for_a_person_and_confirmed_by_hand():
     assert entry(dataset(entries), "11511010", "內湖區")["project_uid"] == ""
 
 
+def test_other_land_is_listed_also_when_its_unit_is_on_no_project():
+    """A unit of applications only is on no project, and the new land can fit none: the draft must still say it."""
+    apps = A.applications(rows(REUSED), PROJECTS)
+    state = I.replay([I.Entry("assign", U, (app("11511010", "內湖區").member,), new_unit=True, evidence="manual", why="w", by="b")])
+    (r,) = [r for r in P.draft_applications(apps, PROJECTS, state, I.Draft()).review if r.case_id == "11511010"]
+    assert (r.project_id, r.implementer, r.applicant_agrees) == ("", "", "unknown") and U in r.reason
+    # a draft of named projects is about these only
+    assert "11511010" not in [r.case_id for r in P.draft_applications(apps, PROJECTS, state, I.Draft(), only=(WENDE,)).review]
+
+
 def test_other_land_of_another_unit_is_not_confirmed_by_hand():
     apps = A.applications(rows(REUSED), PROJECTS)
     state = I.replay([unit(WENDE, app("11511010", "內湖區").member), unit(DUNHUA, uid=V)])

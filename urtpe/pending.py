@@ -248,7 +248,8 @@ def draft_applications(apps, projects, state: identity.State, made: identity.Dra
         if held and not other:
             continue
         place = places.place(a)
-        for pid in dict.fromkeys([*([on[held]] if held in on else ()), *place.fits]):
+        pids = dict.fromkeys([*([on[held]] if held in on else ()), *place.fits])
+        for pid in pids or ([""] if other else ()):         # "": the unit is on no single project, and the land fits none
             if only is not None and pid not in only:
                 continue
             why = _why_a_person(place) or ("" if pid in uids else "the unit has no single uid")
@@ -257,7 +258,7 @@ def draft_applications(apps, projects, state: identity.State, made: identity.Dra
             if not why:
                 sure[pid].append(a.member)
                 continue
-            who, builder = a.rows[-1].implementer, places.implementer(pid)
+            who, builder = a.rows[-1].implementer, places.implementer(pid) if pid else ""
             known = place.known_as
             out.review.append(ApplicationReview(pid, a.case_id, a.case_name, a.status, why, known, who, builder,
                                                 compare_applicants(who, builder)))

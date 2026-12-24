@@ -85,7 +85,7 @@ def make_draft(args, doc, ledger) -> None:
     for r in review:
         print(f"  - {r.project_id} 編號 {r.recno}: {r.reason} ({r.case_name})", file=sys.stderr)
     for r in more.review:
-        print(f"  - {r.project_id} application {r.case_id}: {r.reason}\n      {r.case_name} | {r.status}\n"
+        print(f"  - {r.project_id or '(no project)'} application {r.case_id}: {r.reason}\n      {r.case_name} | {r.status}\n"
               f"      applicant {r.applicant or '(blank)'}; latest approval {r.implementer or '(blank)'}: "
               f"{r.applicant_agrees}" + (f"; also printed as {'、'.join(r.known_as)}" if r.known_as else ""),
               file=sys.stderr)

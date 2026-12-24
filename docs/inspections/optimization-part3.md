@@ -463,7 +463,7 @@ Open it as one OpenSpec change after O6, because it extends `gazette-cadence`.
   The case name decides if an answer belongs to the case: `11510016` opens the other case of that number.
 - **"The approved graph, `projects.json` and the four PDF-derived layers do not change" (above) is no longer true for `projects.json`:** its projects get two new fields. The TSV files do not change.
 
-**Before step 14b: the key of an application (step 23, O14).** The links, the snapshot and the identity ledger hold it. The user decided it on 2026-12-25 (O-D14), and it is not built.
+**Before step 14b: the key of an application (step 23, O14).** The links, the snapshot and the identity ledger hold it. The user decided it on 2026-12-25 (O-D14). *Built the same day:* the change `application-key` (see O14).
 
 ### O10 — a reconciliation page: from the release-diff count to the Viewer count
 
@@ -656,7 +656,7 @@ A merge retires a UID, so the published file must also give the retired ones. Th
 |---|---|
 | Different case numbers | 3,663 |
 | Different keys of number and 行政區 | 3,667, so the key is unique in this reading |
-| Case names without a district | 3 (`08911041`, `09910151`, `08902251`) |
+| Case names without a district | 3 (`08911041`, `09910151`, `08902251`); corrected below: 2 |
 | Names whose district is not the one of the page | 0 |
 | Applications in a project of another district | 0 of 2,101 |
 | Application members in the live ledger | 38. All names give a district, and the 38 new keys are different |

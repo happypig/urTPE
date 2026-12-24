@@ -655,11 +655,15 @@
     the identity fields, and routes ambiguity into <code>review_flags</code> — <span data-doc-field="flagged-nodes-en">320</span> flagged
     nodes on the current corpus. The ledger applies manual corrections keyed on
     land core + approval date, never 編號. <code>data/patched_values.json</code> keeps what the
-    gazette gave for each value that a fix, the ledger, the API recovery or a completion from another gazette changed.</span><span class="zh">淨化把已知錯誤正規化並記入 <code>auto_fixes</code>，衍生
+    gazette gave for each value that a fix, the ledger, the API recovery or a completion from another gazette changed.
+    An entry whose 地號 cell the city now prints in another way matches no row and is not applied. The ingest goes on, keeps the
+    entry in <code>data/ledger_outcome.json</code>, and the status page names it.</span><span class="zh">淨化把已知錯誤正規化並記入 <code>auto_fixes</code>，衍生
     身分欄位，並把歧義送進 <code>review_flags</code> — 現行語料有 <span data-doc-field="flagged-nodes-zh">320</span> 個
     帶旗標的節點。帳本以地號核心 + 核定日期為鍵套用人工更正，
     絕不用 編號。凡經自動修正、帳本、API 復原或依他期公報補全而變更的值，
-    <code>data/patched_values.json</code> 都保留公報原本的值。</span></p>
+    <code>data/patched_values.json</code> 都保留公報原本的值。
+    若市府改變了某個地號欄的印法，對應的帳本條目就對不到任何列，因而不會套用。匯入照常完成，
+    並把該條目記在 <code>data/ledger_outcome.json</code>，由狀態頁逐筆指名。</span></p>
 
   <div class="regimes">
     <div class="regime">
@@ -868,6 +872,7 @@
       <div class="file"><span><code>data/merged.tsv</code> — clean + project_id + is_current</span><span class="sz">1.0 MB</span></div>
       <div class="file"><span><code>data/projects.json</code> — the full graph document</span><span class="sz">13 MB</span></div>
       <div class="file"><span><code>data/patched_values.json</code> — <span class="en">the original of each patched value; not tracked, written by a PDF ingest only, kept by a <code>--from-js</code> rebuild</span><span class="zh">每個被變更值的原始值；不納入 git，僅由 PDF 匯入寫出，<code>--from-js</code> 重建時保留不動</span></span><span class="sz">14 KB</span></div>
+      <div class="file"><span><code>data/ledger_outcome.json</code> — <span class="en">what the correction ledger did, and each entry that was not applied; not tracked, written by a PDF ingest only, kept by a <code>--from-js</code> rebuild</span><span class="zh">人工更正帳本的套用結果與每一筆未生效的條目；不納入 git，僅由 PDF 匯入寫出，<code>--from-js</code> 重建時保留不動</span></span><span class="sz">small</span></div>
       <div class="file"><span><code>data/review_report.txt</code> — tripwire, reconcile, ledger, flags</span><span class="sz">small</span></div>
       <div class="file"><span><code>data/crawl_log.tsv</code> — per-project discovery status</span><span class="sz">714 KB</span></div>
       <div class="file"><span><code>viewer/projects.data.js</code> — <code>window.PROJECTS</code></span><span class="sz">9.3 MB</span></div>

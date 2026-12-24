@@ -98,7 +98,15 @@ help text for a reason.
   `urtpe/ledger.py`, the `correction-ledger` spec) holds its first entries
   since 2026-11-05 (`confirm_merge` + `land_count` for 吉林676, D5). An
   ingest without the flag still applies it; an explicit empty string opts
-  out. `--from-js` keeps families as emitted and never re-merges.
+  out. `--from-js` keeps families as emitted and never re-merges. An entry
+  matches by the text of the 地號 cell, so it is lost when the city prints that
+  cell in another way (萬隆519 with 萬隆623, 2026-12-16 to 2026-12-23), and the
+  ingest still ends with 0. Each PDF ingest writes the outcome to the git-ignored
+  `data/ledger_outcome.json` (`ledger.outcome_document`, `unmatched-ledger-warning`),
+  and the status page names each entry that was not applied. A run without a PDF
+  must never write or empty it, and `CorrectionLedger.apply` must not write it
+  either: the release-diff report applies the ledger to every old gazette. No file
+  means "no record", and never "every entry matched".
 - **`data/patched_values.json` holds the value that the gazette gave for each patched field** (`urtpe/patched_values.py`, `patched-value-sidecar`, board
   item O11 part 1): a cut 地號 cell that the reader completes from another gazette, the API recovery, an `auto_fixes` note, a field correction of the ledger. The key is the land core of the 案名 and the approval date **as the
   payload shows them** (`identity.approval`), so 德惠813-1 stands under the corrected 2018-05-10 and not under the printed 2017-05-10 of its ledger entry. It is git-ignored, and only a PDF

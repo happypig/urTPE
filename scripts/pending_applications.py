@@ -203,12 +203,16 @@ def do_build(args) -> str:
              f"units, {c['pending_units_under_review']} of them under review",
              f"possibly the same unit: {len(data['possible_same_unit'])} pairs"]
     for e in data["applications"]:
+        if held := e["placement"].get("ledger"):
+            printed = "、".join(r["case_name"] for r in e.get("printed", [e]))
+            lines.append(f"  ! {e['case_id']} in {e['district']}: the ledger holds {held['case_name']} ({held['project_uid']}), "
+                         f"and the page prints {printed}")
         if e["placement"].get("rule_disagrees") is not None:
             lines.append(f"  ! {e['case_id']} {e['case_name']}: the ledger says {e['project_uid']}, "
                          f"and the name fits {e['placement']['rule_disagrees']}")
     for x in data["not_printed_any_more"]:
-        lines.append(f"  - {x['case_id']} {x['case_name']} ({x['project_uid']}) is not printed any more")
-        lines += [f"    the exact name now stands under {n['case_id']}"
+        lines.append(f"  - {x['case_id']} in {x['district']} {x['case_name']} ({x['project_uid']}) is not printed any more")
+        lines += [f"    the exact name now stands under {n['case_id']} in {n['district']}"
                   + (f" ({n['project_uid']})" if n["project_uid"] else ", which has no uid")
                   for n in x["ids_now_with_this_name"]]
         lines += [f"    {x['case_id']} now names {name}" for name in x["names_now_under_this_id"]]

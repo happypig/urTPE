@@ -221,7 +221,7 @@ repair an id by inference. Do not group records by `case_id` alone.
 **Measured again 2026-12-23** (12 requests, 3,670 distinct rows, 3,666 ids). The same four ids conflict, and no fifth one.
 `case_id` with the case name is one value for each row. The case name is not: 316 names stand under two or more ids.
 The cause was not measured. The payload holds the 大安區 case of `11510016` under its printed id. The rule is in
-`urtpe/applications.py` (OpenSpec change `application-identity`): both sides of a conflict are flagged, and no id is corrected.
+`urtpe/applications.py` (OpenSpec change `application-identity`): both sides of a conflict are flagged, and no id is corrected. The key of an application is the number and the 行政區 of the page (`application-key`, 2026-12-25).
 
 ---
 

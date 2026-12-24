@@ -23,14 +23,18 @@ from dataclasses import dataclass, field, replace
 
 from urtpe import links
 from urtpe.ledger import normalize_land
+from urtpe.new_cases import DISTRICTS
 
 UID = re.compile(r"u-[0-9a-f]{10}")
 ACTIONS = ("assign", "merge", "split", "withdraw")
 _DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 #: The keys of a member in the file, by its kind.
-MEMBER_FIELDS = {"approval": ("land_core", "iso_date"), "application": ("case_id", "case_name")}
+MEMBER_FIELDS = {"approval": ("land_core", "iso_date"), "application": ("case_id", "district", "case_name")}
+#: An application in the 23 entries of 2026-12-24. They stay as they are, and `from_json` adds the district.
+OLD_APPLICATION = {"kind", "case_id", "case_name"}
 
-#: ("approval", land core, YYYY-MM-DD) or ("application", eight-digit case id, normalized case name)
+#: ("approval", land core, YYYY-MM-DD) or ("application", eight-digit case id, district, normalized case name).
+#: The first three are the key. The name of an application is evidence, and the city corrects it (application-key, O14).
 Member = tuple
 
 
@@ -45,6 +49,20 @@ def new_uid() -> str:
 
 def _now() -> str:
     return dt.datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def key(member: Member) -> Member:
+    """What two members are compared by."""
+    return member[:3]
+
+
+def _district_in(case_name) -> str:
+    """The district of a member that was written without one. A person cannot see a guess in an append-only file, so
+    a name with no district (公館地區都市更新案) or with two is no member."""
+    found = [d for d in DISTRICTS if d in str(case_name or "")]
+    if len(found) != 1:
+        raise IdentityError(f"an application without a district, and its case name states {len(found)}: {case_name!r}")
+    return found[0]
 
 
 @dataclass(frozen=True)
@@ -84,6 +102,8 @@ class Entry:
                 raise IdentityError(f"no {name}")
         members = []
         for m in data.pop("members", ()):
+            if isinstance(m, dict) and m.get("kind") == "application" and set(m) == OLD_APPLICATION:
+                m = {**m, "district": _district_in(m["case_name"])}
             names = MEMBER_FIELDS.get(m.get("kind")) if isinstance(m, dict) else None
             if not names or set(m) != {"kind", *names}:
                 raise IdentityError(f"not a member: {m!r}")
@@ -103,9 +123,11 @@ def with_author(entry: Entry, by: str) -> Entry:
 
 @dataclass
 class State:
-    """What the standing entries say: each member's uid, and the units that were merged away."""
+    """What the standing entries say: each member's uid by its key, the latest case name of each application, and the
+    units that were merged away."""
 
     assigned: dict[Member, str] = field(default_factory=dict)
+    names: dict[Member, str] = field(default_factory=dict)
     merged: dict[str, str] = field(default_factory=dict)
     units: set[str] = field(default_factory=set)
 
@@ -115,7 +137,7 @@ class State:
         return uid
 
     def uid_of(self, member: Member) -> str | None:
-        uid = self.assigned.get(member)
+        uid = self.assigned.get(key(member))
         return self.surviving(uid) if uid else None
 
 
@@ -138,11 +160,11 @@ def _problem(e: Entry) -> str:
             return f"not a member: {m!r}"
         if m[0] == "approval" and not _DAY.fullmatch(str(m[2])):
             return f"not a date as YYYY-MM-DD: {m[2]!r}"
-        if m[0] == "application" and not (re.fullmatch(r"\d{8}", str(m[1])) and m[2]
-                                          and m == application(m[1], m[2])):
-            return f"not an eight-digit case id and a case name without spaces: {m[1:]!r}"
-        if m[0] == "application" and is_meeting_label(m[2]):
-            return f"{m[2]} is a meeting and not a case"
+        if m[0] == "application" and not (re.fullmatch(r"\d{8}", str(m[1])) and m[2] in DISTRICTS and m[3]
+                                          and m == application(*m[1:])):
+            return f"not an eight-digit case id, a district and a case name without spaces: {m[1:]!r}"
+        if m[0] == "application" and is_meeting_label(m[3]):
+            return f"{m[3]} is a meeting and not a case"
     return ""
 
 
@@ -214,7 +236,7 @@ def _apply(state: State, e: Entry) -> str:
         for m in e.members:
             if state.uid_of(m) != e.from_uid:
                 return f"{e.from_uid} does not hold {m[1:]}"
-        if set(e.members) == {m for m in state.assigned if state.uid_of(m) == e.from_uid}:
+        if set(map(key, e.members)) == {m for m in state.assigned if state.uid_of(m) == e.from_uid}:
             return f"it takes every approval and application of {e.from_uid}"
     else:
         for m in e.members:
@@ -222,7 +244,8 @@ def _apply(state: State, e: Entry) -> str:
             if held and held != e.project_uid:
                 return f"{m[1:]} already has {held}"
     state.units.add(e.project_uid)
-    state.assigned.update((m, e.project_uid) for m in e.members)
+    state.assigned.update((key(m), e.project_uid) for m in e.members)
+    state.names.update((key(m), m[3]) for m in e.members if m[0] == "application")
     return ""
 
 
@@ -234,10 +257,10 @@ def normal_name(name: str) -> str:
     return re.sub(r"\s+", "", unicodedata.normalize("NFKC", name or ""))
 
 
-def application(case_id: str, case_name: str) -> Member:
-    """The name of an application in the ledger (application-identity, O2). Neither part is a key
-    alone: four ids are printed for two cases each, and 316 names are filed under two or more ids."""
-    return ("application", str(case_id).zfill(8), normal_name(case_name))
+def application(case_id: str, district: str, case_name: str) -> Member:
+    """An application in the ledger: its number, the district of the page that prints it, and its name as evidence
+    (application-key, O14). The number alone is no key: four are printed for two cases each, in two districts."""
+    return ("application", str(case_id).zfill(8), district, normal_name(case_name))
 
 
 def is_meeting_label(case_name: str) -> bool:

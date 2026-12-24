@@ -16,17 +16,11 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 
 from urtpe import identity, links
-from urtpe.applications import Application
-
-
-def _land_name(app: Application) -> str:
-    """The case name for a comparison of land. Three cases of 仁愛段四小段114 print 台北市, and then the district is
-    not found (2026-12-24). The printed name stays in the record."""
-    return app.case_name.replace("台北市", "臺北市")
+from urtpe.applications import Application, land_name, other_case
 
 
 def _land_core(app: Application) -> str:
-    return links.extract_landcore_from_case_name(_land_name(app))
+    return links.extract_landcore_from_case_name(land_name(app.case_name))
 
 
 def _stems(text: str) -> set[str]:
@@ -92,9 +86,9 @@ class Places:
     def holders(self, app: Application) -> tuple[str, ...]:
         """The projects that hold this case. The number alone is not the case: 仁愛五480 holds 11510016, which is
         printed for a 信義區 case too."""
-        core = _land_core(app)
+        core, own = _land_core(app), identity.normal_name(app.case_name)
         return tuple(pid for pid, name in self._held[app.case_id]
-                     if identity.normal_name(name) == app.member[2]
+                     if identity.normal_name(name) == own
                      or (core and links.extract_landcore_from_case_name(name) == core))
 
     def _verdicts(self, case_name: str, district: str) -> dict[str, str]:
@@ -106,14 +100,20 @@ class Places:
     def place(self, app: Application) -> Placement:
         if app.meeting_label:
             raise ValueError(f"{app.case_name} is a meeting and not a case")
+        if len(app.names) > 1:
+            fits = [pid for name in app.names for pid, reason in self._verdicts(
+                land_name(name), links.extract_landcore_from_case_name(land_name(name))[:3]).items()
+                if reason in ("land_core", "full_parcel")]
+            return Placement("person", f"{app.case_id} is printed with two case names in {app.district}",
+                             fits=tuple(dict.fromkeys([*fits, *self.holders(app)])))
         core = _land_core(app)
         if not core:
             return Placement("person", "the case name has no land core", fits=self.holders(app))
-        verdicts = self._verdicts(_land_name(app), core[:3])
+        verdicts = self._verdicts(land_name(app.case_name), core[:3])
         fits = tuple(pid for pid, reason in verdicts.items() if reason in ("land_core", "full_parcel"))
         if len(fits) == 1:
             (pid,) = fits
-            known = tuple(sorted(cid for cid, holder in self._numbers[app.member[2]]
+            known = tuple(sorted(cid for cid, holder in self._numbers[identity.normal_name(app.case_name)]
                                  if holder == pid and cid != app.case_id)) if pid not in self.holders(app) else ()
             applicant = compare_applicants(app.rows[-1].implementer, self._implementer[pid])
             if app.conflict:
@@ -159,10 +159,10 @@ def pending_units(apps) -> list[PendingUnit]:
     """The units of the applications that fit no project, joined by the land-core rule only: the unit has no parcels."""
     groups: list[list[Application]] = []
     near = defaultdict(list)                    # a land core can only fit one with the same first parcel
-    for a in sorted(apps, key=lambda a: (a.case_id, a.member[2])):
+    for a in sorted(apps, key=lambda a: (a.case_id, a.district)):
         core = _land_core(a)
         for unit, group in near[core[:3], links._parse_landcore_at_last_segment(core)[2]]:
-            if links.membership_verdict(_land_name(a), unit, "application").accept:
+            if links.membership_verdict(land_name(a.case_name), unit, "application").accept:
                 group.append(a)
                 break
         else:
@@ -239,17 +239,21 @@ def _why_a_person(place: Placement) -> str:
 def draft_applications(apps, projects, state: identity.State, made: identity.Draft, only=None,
                        gazette_date: str = "") -> ApplicationDraft:
     """One entry per unit for the applications that the land core places in it. Append it after the entries of `made`,
-    which can make the unit. An application with a uid is passed over, and a pending one belongs to no unit."""
+    which can make the unit. An application with a uid is passed over while it names the same land, and a pending one
+    belongs to no unit."""
     out, places, uids = ApplicationDraft(), Places(projects), _single_uids(projects, state, made)
-    sure = defaultdict(list)
-    for a in sorted((a for a in apps if not a.meeting_label), key=lambda a: (a.case_id, a.member[2])):
-        if state.uid_of(a.member):
+    on, sure = {uid: pid for pid, uid in uids.items()}, defaultdict(list)
+    for a in sorted((a for a in apps if not a.meeting_label), key=lambda a: (a.case_id, a.district)):
+        held, other = state.uid_of(a.member), other_case(a, state)
+        if held and not other:
             continue
         place = places.place(a)
-        for pid in place.fits:
+        for pid in dict.fromkeys([*([on[held]] if held in on else ()), *place.fits]):
             if only is not None and pid not in only:
                 continue
             why = _why_a_person(place) or ("" if pid in uids else "the unit has no single uid")
+            if other:
+                why = f"the ledger holds this number in {held} as {other}" + (f"; {why}" if len(a.names) > 1 else "")
             if not why:
                 sure[pid].append(a.member)
                 continue
@@ -265,17 +269,22 @@ def draft_applications(apps, projects, state: identity.State, made: identity.Dra
 
 def draft_application_by_hand(apps, projects, state: identity.State, project_id: str, case_id: str,
                               gazette_date: str = "") -> identity.Entry:
-    """One application that a person decided for a unit. The reason is empty, and an append refuses it so."""
+    """One application that a person decided for a unit, or the new name of one that the unit has already. The reason is
+    empty, and an append refuses it so."""
     if project_id not in {p["project_id"] for p in projects}:
         raise identity.IdentityError(f"no project {project_id}")
     uid = _single_uids(projects, state).get(project_id)
     if not uid:
         raise identity.IdentityError(f"{project_id} has no uid of its own: append its approvals first")
     places = Places(projects)
-    found = [a for a in apps if a.case_id == case_id and not a.meeting_label and project_id in places.place(a).fits]
+    renamed = {a.application_id for a in apps if a.case_id == case_id and state.uid_of(a.member) == uid and other_case(a, state)}
+    found = [a for a in apps if a.case_id == case_id and not a.meeting_label
+             and (a.application_id in renamed or project_id in places.place(a).fits)]
     if len(found) != 1:
         raise identity.IdentityError(f"no application {case_id} fits {project_id}" if not found
                                      else f"{case_id} names {len(found)} cases that fit {project_id}")
-    if known := state.uid_of(found[0].member):
+    if len(found[0].names) > 1:
+        raise identity.IdentityError(f"{case_id} is printed with two case names in {found[0].district}: " + "、".join(found[0].names))
+    if (known := state.uid_of(found[0].member)) and found[0].application_id not in renamed:
         raise identity.IdentityError(f"{case_id} has the uid {known}")
     return identity.Entry("assign", uid, (found[0].member,), evidence="manual", gazette_date=gazette_date)

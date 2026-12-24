@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""One application of the district pages (openspec change application-identity, board item O2)."""
+"""One application of the district pages (openspec change application-identity, board item O2; the key since application-key, O14)."""
 from __future__ import annotations
 
 import json
@@ -49,8 +49,7 @@ def test_one_case_filed_twice_is_two_applications():
 
 def test_the_two_parts_of_one_unit_are_two_applications():
     a, b = of("11509014", "A基地"), of("11509015", "B基地")
-    twin = b.rows[0]._replace(case_id="11509014")
-    assert len({x.application_id for x in A.applications([a.rows[0], twin])}) == 2
+    assert a.district == b.district and a.application_id != b.application_id
 
 
 def test_white_space_width_and_status_make_no_new_application():
@@ -110,23 +109,27 @@ def test_the_other_side_of_a_conflict_has_no_uid():
     assert I.replay([assign(U, of("11509011", "敦化段")), assign(V, of("11509011", "大同段"))])
 
 
-@pytest.mark.parametrize("member", [("application", "9210152", "擬訂甲案"), ("application", "11509011", "擬訂 甲案"),
-                                    ("application", "11509011", "")])
+@pytest.mark.parametrize("member", [("application", "9210152", "大安區", "擬訂甲案"), ("application", "11509011", "大安區", "擬訂 甲案"),
+                                    ("application", "11509011", "大安區", "")])
 def test_a_member_that_is_not_in_its_normal_form_is_refused(member):
     with pytest.raises(I.IdentityError):
         I.replay([I.Entry("assign", U, (member,), new_unit=True, evidence="manual", why="w", by="b")])
 
 
-def test_a_changed_name_is_a_lost_application():
+def test_a_changed_name_keeps_the_uid():
     app = of("11409051", "411")
     state = I.replay([assign(U, app)])
-    assert A.lost(A.applications(ROWS), state) == []
     changed = [r._replace(case_name=r.case_name.replace("事業計畫案", "事業計畫及權利變換計畫案"))
                if r.case_id == "11409051" else r for r in ROWS]
-    ((member, uid, names, now_under),) = A.lost(A.applications(changed), state)
+    assert A.lost(A.applications(ROWS), state) == A.lost(A.applications(changed), state) == []
+    assert state.uid_of(of("11409051", "411", changed).member) == U
+
+
+def test_an_application_that_is_gone_is_lost():
+    app = of("11409051", "411")
+    ((member, uid, names, now_under),) = A.lost(A.applications([r for r in ROWS if r.case_id != "11409051"]), I.replay([assign(U, app)]))
     # the same case was filed a second time, and that filing is still printed
-    assert (member, uid, now_under) == (app.member, U, (("11501031", ""),)) and names == (of("11409051", "411", changed).case_name,)
-    assert state.uid_of(of("11409051", "411", changed).member) is None
+    assert (member, uid, names, now_under) == (app.member, U, (), (("11501031", "北投區", ""),))
 
 
 def test_the_approval_report_ignores_applications():

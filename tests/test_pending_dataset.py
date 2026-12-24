@@ -79,7 +79,7 @@ def unit_with(pid, *apps):
 
 def member(case_id, district):
     (r,) = [r for r in PAGES[district] if r[1] == case_id]
-    return I.application(r[1], r[2])
+    return I.application(r[1], district, r[2])
 
 
 # ── the lost application (the known limit of O2) ─────────────────────────────
@@ -91,17 +91,17 @@ def test_a_corrected_number_is_reported_with_the_number_that_the_name_has_now():
     assert A.lost(A.applications(rows), state) == []
     fixed = [r._replace(case_id="11510011") if r.case_id == "11509011" and r.district == "松山區" else r for r in rows]
     (x,) = A.lost(A.applications(fixed), state)
-    assert (x.member, x.uid, x.now_under) == (old, U, (("11510011", ""),))
+    assert (x.member, x.uid, x.now_under) == (old, U, (("11510011", "松山區", ""),))
     assert len(x.names) == 1 and "大同段一小段393" in x.names[0]
 
 
 def test_a_new_number_that_has_a_uid_already_says_so():
     old = member("11509011", "松山區")
-    state = I.replay([unit_with(DUNHUA, old, I.application("11510011", old[2]))])
+    state = I.replay([unit_with(DUNHUA, old, I.application("11510011", *old[2:]))])
     rows = [A.DistrictRow(*r) for rows in PAGES.values() for r in rows]
     fixed = [r._replace(case_id="11510011") if r.case_id == "11509011" and r.district == "松山區" else r for r in rows]
     (x,) = A.lost(A.applications(fixed), state)
-    assert x.now_under == (("11510011", U),)
+    assert x.now_under == (("11510011", "松山區", U),)
 
 
 # ── the page and the reading ─────────────────────────────────────────────────
@@ -327,7 +327,7 @@ def test_the_build_names_a_corrected_number(run):
     run("read", fetch=City(pages))
     code, out = run("build")
     assert code == 0, out.err
-    assert "the exact name now stands under 11510011, which has no uid" in out.out and "大同段一小段393" in out.out
+    assert "the exact name now stands under 11510011 in 松山區, which has no uid" in out.out and "大同段一小段393" in out.out
     assert run.ledger.read_bytes() == before
 
 

@@ -4,15 +4,15 @@ openspec change pending-daily-run (optimization board, O9 part 1). `scripts/pend
 pages and calls this module.
 
 An application is named by its `application_id`, never by its `case_id` alone: four printed numbers name two cases each.
-The id is made from the number and the name, so a renamed case has a new one. `compare` pairs the two inside one
-number, and only when no other pair is possible.
+The id is made from the number and the district (application-key, O14), so a renamed case is one changed application. A
+corrected number is one application gone and one new; `compare` names the other number at both and joins nothing.
 """
 from __future__ import annotations
 
 from collections import Counter, defaultdict
 from datetime import datetime
 
-from urtpe import applications
+from urtpe import applications, identity
 
 #: More applications than this gone from one page: the page is not used. No page lost a row in net between 2026-11-19 and
 #: 2026-12-24, and the city can correct the three conflicting numbers of 松山區 at once. The smallest page has 210 rows.
@@ -40,50 +40,44 @@ def _entry(kind: str, app, **more) -> dict:
             "district": app.rows[-1].district, **({"meeting_label": True} if app.meeting_label else {}), **more}
 
 
+def _names(app) -> set[str]:
+    return set(map(identity.normal_name, app.names))
+
+
+def _other_land(old, new) -> bool:
+    """Does the number name other land now? The city can use a number again, so a person must look. Most applications
+    are not in the identity ledger, and then this line is the only place that shows it."""
+    return _names(old) != _names(new) and not (
+        len(old.names) == len(new.names) == 1 and applications.same_land(old.case_name, new.case_name))
+
+
 def _changed(old, new) -> dict:
     fields = {name: {"from": _value(old, attribute), "to": _value(new, attribute)} for name, attribute in _FIELDS
               if _value(old, attribute) != _value(new, attribute)}
-    renamed = {"previous_application_id": old.application_id} if old.application_id != new.application_id else {}
-    return _entry("changed", new, **renamed, fields=fields)
+    return _entry("changed", new, **({"other_land": True} if _other_land(old, new) else {}), fields=fields)
 
 
-def _pairs(gone, came, key) -> list[tuple]:
-    """The pairs that are the only ones under their key."""
-    groups = defaultdict(lambda: ([], []))
-    for side, apps in enumerate((gone, came)):
-        for a in apps:
-            groups[key(a)][side].append(a)
-    return [(g[0], c[0]) for k, (g, c) in groups.items() if k is not None and len(g) == len(c) == 1]
+def _elsewhere(app, names, others) -> dict:
+    """Where a case can have come from or gone to: the numbers with its exact name, the districts with its number."""
+    found = {"same_name_under": {o.case_id for o, has in others if o.case_id != app.case_id and has & names},
+             "same_number_in": {o.district for o, _ in others if o.case_id == app.case_id and o.district != app.district}}
+    return {k: sorted(v) for k, v in found.items() if v}
 
 
 def compare(before, after) -> list[dict]:
     """The applications that are new, gone or printed differently, from the rows of two readings."""
     old, new = ({a.application_id: a for a in applications.applications(rows)} for rows in (before, after))
-    out = [_changed(old[i], a) for i, a in new.items() if i in old and _printed(old[i]) != _printed(a)]
     gone, came = [a for i, a in old.items() if i not in new], [a for i, a in new.items() if i not in old]
-    # the same name under another number: that case moved, and its old number may name another case now
-    moved = {a.member[2] for a in gone} & {a.member[2] for a in came}
-    cases = [Counter(a.case_id for a in apps.values()) for apps in (old, new)]
-
-    def in_district(a):
-        return None if a.member[2] in moved else (a.case_id, a.rows[-1].district)
-
-    def alone(a):
-        return a.case_id if a.member[2] not in moved and all(c[a.case_id] == 1 for c in cases) else None
-
-    for key in (in_district, alone):
-        for g, c in _pairs(gone, came, key):
-            out.append(_changed(g, c))
-            gone.remove(g)
-            came.remove(c)
-    for kind, apps, others in (("gone", gone, came), ("new", came, gone)):
+    arrived = [(a, _names(a)) for a in came]
+    # the names that their number does not print any more: of a gone case, or of a number that names another one now
+    left = [(a, _names(a)) for a in gone]
+    left += [(a, lost) for i, a in old.items() if i in new and (lost := _names(a) - _names(new[i]))]
+    out = [{**_changed(old[i], a), **_elsewhere(a, _names(old[i]) - _names(a), [x for x in arrived if x[0].case_id != a.case_id])}
+           for i, a in new.items() if i in old and _printed(old[i]) != _printed(a)]
+    for kind, apps, others in (("gone", gone, arrived), ("new", came, left)):
         for a in apps:
-            more = {"place": _value(a, "place"), "applicant": _value(a, "implementer"), "status": _value(a, "status")}
-            if same := sorted({o.case_id for o in others if o.member[2] == a.member[2]}):
-                more["same_name_under"] = same
-            elif any(o.case_id == a.case_id for o in others):
-                more["name_change_unclear"] = True
-            out.append(_entry(kind, a, **more))
+            out.append(_entry(kind, a, place=_value(a, "place"), applicant=_value(a, "implementer"),
+                              status=_value(a, "status"), **_elsewhere(a, _names(a), others)))
     return out
 
 

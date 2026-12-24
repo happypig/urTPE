@@ -51,7 +51,7 @@ def changes(edit):
 
 def aid(district, case_id, pages=BASE):
     r = row(pages, district, case_id)
-    return A.application_id(A.identity.application(r[1], r[2]))
+    return A.application_id(A.identity.application(r[1], district, r[2]))
 
 
 # ── the comparison ───────────────────────────────────────────────────────────
@@ -61,7 +61,7 @@ def test_a_changed_field_names_the_old_and_the_new_value(column, field):
     old = row(BASE, "內湖區", "11511010")[column]
     (c,) = changes(put("內湖區", "11511010", column, "新的"))
     assert (c["kind"], c["application_id"], c["case_id"]) == ("changed", aid("內湖區", "11511010"), "11511010")
-    assert c["fields"] == {field: {"from": old, "to": "新的"}} and "previous_application_id" not in c
+    assert c["fields"] == {field: {"from": old, "to": "新的"}} and "other_land" not in c
 
 
 def test_new_and_gone():
@@ -72,7 +72,7 @@ def test_new_and_gone():
 
 
 def test_a_renamed_case_is_one_change():
-    name = "變更臺北市大安區乙段1地號等3筆土地都市更新事業計畫案"
+    name = "變更臺北市大安區乙段1地號等3筆土地都市更新事業計畫案"            # the same land: other stage, other count
 
     def edit(p):
         row(p, LOST, "10900001")[2] = name
@@ -80,7 +80,7 @@ def test_a_renamed_case_is_one_change():
     (c,) = changes(edit)
     assert c["kind"] == "changed" and c["fields"]["case_name"] == {"from": EXTRA[0][2], "to": name}
     assert c["fields"]["status"]["to"] == "業經本府核定"
-    assert c["previous_application_id"] == aid(LOST, "10900001") != c["application_id"]
+    assert c["application_id"] == aid(LOST, "10900001") and "other_land" not in c
 
 
 def test_a_name_that_differs_in_spaces_keeps_its_id():
@@ -93,7 +93,7 @@ def test_a_conflicting_number_changes_for_the_right_case(district, other):
     (c,) = changes(put(district, "11510016", 5, "新的"))
     assert (c["kind"], c["district"], c["application_id"]) == ("changed", district, aid(district, "11510016"))
     (c,) = changes(put(district, "11510016", 2, "擬訂臺北市某案"))
-    assert (c["kind"], c["district"], c["previous_application_id"]) == ("changed", district, aid(district, "11510016"))
+    assert (c["kind"], c["district"], c["application_id"], c["other_land"]) == ("changed", district, aid(district, "11510016"), True)
     (c,) = changes(lambda p: p[district].remove(row(p, district, "11510016")))
     assert (c["kind"], c["application_id"]) == ("gone", aid(district, "11510016")) and c["application_id"] != aid(other, "11510016")
 
@@ -105,16 +105,18 @@ def test_a_corrected_number_is_gone_and_new_with_the_other_number():
     assert (found["new"]["case_id"], found["new"]["same_name_under"]) == ("11510011", ["11509011"])
 
 
-def test_a_case_that_moved_is_not_a_rename_of_its_old_number():
+def test_a_number_that_is_used_again_is_marked_and_names_the_new_number():
     """The city gives 10900001 to another case, and its old case gets a new number."""
     def edit(p):
         row(p, LOST, "10900001")[2] = "擬訂臺北市大安區丁段9地號等2筆土地都市更新事業計畫案"
         p[LOST].append([LOST, "11512001", *EXTRA[0][2:]])
-    found = changes(edit)
-    assert sorted((c["kind"], c["case_id"]) for c in found) == [("gone", "10900001"), ("new", "10900001"), ("new", "11512001")]
+    found = {c["case_id"]: c for c in changes(edit)}
+    assert {i: c["kind"] for i, c in found.items()} == {"10900001": "changed", "11512001": "new"}
+    assert found["10900001"]["other_land"] is True and found["10900001"]["same_name_under"] == ["11512001"]
+    assert found["11512001"]["same_name_under"] == ["10900001"]
 
 
-def test_two_names_that_change_under_one_number_are_not_paired():
+def test_two_names_that_change_under_one_number_are_one_marked_change():
     def two(p):
         p[LOST].append([LOST, "10900001", "擬訂臺北市大安區戊段1地號等2筆土地都市更新事業計畫案", "", "", "無"])
     before = edited(two)
@@ -122,17 +124,19 @@ def test_two_names_that_change_under_one_number_are_not_paired():
     def edit(p):
         for i, r in enumerate(r for r in p[LOST] if r[1] == "10900001"):
             r[2] = f"擬訂臺北市大安區己段{i + 1}地號等2筆土地都市更新事業計畫案"
-    found = P.compare(rows(before), rows(edited(edit, before)))
-    assert sorted(c["kind"] for c in found) == ["gone", "gone", "new", "new"]
-    assert all(c["name_change_unclear"] for c in found)
+    (c,) = P.compare(rows(before), rows(edited(edit, before)))
+    assert (c["kind"], c["application_id"], c["other_land"]) == ("changed", aid(LOST, "10900001"), True)
+    assert "己段1地號" in c["fields"]["case_name"]["to"] and "己段2地號" in c["fields"]["case_name"]["to"]
 
 
-def test_a_case_that_changes_its_name_and_its_district_is_one_change():
+def test_a_case_that_changes_its_district_is_gone_and_new_and_names_the_other():
     def edit(p):
         p[LOST].remove(EXTRA[0])
         p["信義區"].append(["信義區", "10900001", "擬訂臺北市信義區乙段1地號等2筆土地都市更新事業計畫案", *EXTRA[0][3:]])
-    (c,) = changes(edit)
-    assert c["kind"] == "changed" and c["fields"]["district"] == {"from": LOST, "to": "信義區"}
+    found = {c["kind"]: c for c in changes(edit)}
+    assert set(found) == {"gone", "new"} and found["gone"]["case_id"] == found["new"]["case_id"] == "10900001"
+    assert (found["gone"]["district"], found["gone"]["same_number_in"]) == (LOST, ["信義區"])
+    assert (found["new"]["district"], found["new"]["same_number_in"]) == ("信義區", [LOST])
 
 
 def _reversed(p):

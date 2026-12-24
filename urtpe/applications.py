@@ -1,13 +1,14 @@
 """One application of the city's district pages, before it is approved. Pure decisions, no I/O.
 
-openspec change application-identity (optimization board, O2). `case_id` is the city's lookup number
-for a case and no key: the pages print four of them for two cases each, in two districts. The case
-name is no key either: 316 names stand under two or more ids (why was not measured). Together
-they are one value for each of the 3,670 rows of 2026-12-23
-(`docs/portals/urotpe_district_pages.md` §4).
+openspec changes application-identity (optimization board, O2) and application-key (O14). `case_id` is the
+city's lookup number for a case and no key: the pages print four of them for two cases each, in two
+districts. The case name is no key either: 316 names stand under two or more ids (why was not
+measured), and the city corrects names. The number and the district of the page that prints it are one
+value for each of the 3,670 rows of 2026-12-24 (`docs/portals/urotpe_district_pages.md` §4).
 
-A conflict is flagged and never repaired: the city corrects its own id (O-D3). Which renewal unit an
-application belongs to is a decision of the identity ledger (`urtpe/identity.py`).
+A conflict is flagged and never repaired: the city corrects its own id (O-D3). Two names under one number
+AND one district would be one key for two cases, so they are flagged too, and only a person reads them.
+Which renewal unit an application belongs to is a decision of the identity ledger (`urtpe/identity.py`).
 """
 from __future__ import annotations
 
@@ -40,11 +41,12 @@ class DistrictRow(NamedTuple):
 
 @dataclass(frozen=True)
 class Application:
-    """`conflict` holds the other case names that are printed under this `case_id`. `held_as` holds
+    """`conflict` holds the case names that are printed under this `case_id` in another district. `held_as` holds
     the other ids under which a project has this exact name; it is evidence, for a conflict only."""
 
     application_id: str
     case_id: str
+    district: str
     case_name: str
     rows: tuple[DistrictRow, ...]
     conflict: tuple[str, ...] = ()
@@ -53,7 +55,15 @@ class Application:
     @property
     def member(self) -> identity.Member:
         """Its name in the identity ledger."""
-        return identity.application(self.case_id, self.case_name)
+        return identity.application(self.case_id, self.district, self.case_name)
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        """The different case names of its rows, as printed. With more than one it is unknown which case it is."""
+        first: dict[str, str] = {}
+        for r in self.rows:
+            first.setdefault(identity.normal_name(r.case_name), r.case_name)
+        return tuple(first.values())
 
     @property
     def status(self) -> str:
@@ -61,20 +71,21 @@ class Application:
 
     @property
     def under_review(self) -> bool:
-        return not self.meeting_label and any(s in self.status for s in UNDER_REVIEW)
+        """One row is enough: with two case names under one key, the other row must not hide a case under review."""
+        return not self.meeting_label and any(s in r.status for r in self.rows for s in UNDER_REVIEW)
 
     @property
     def ended(self) -> bool:
-        return any(s in self.status for s in ENDED)
+        return all(any(s in r.status for s in ENDED) for r in self.rows)
 
     @property
     def meeting_label(self) -> bool:
-        return identity.is_meeting_label(self.case_name)
+        return all(map(identity.is_meeting_label, self.names))
 
 
 def application_id(member: identity.Member) -> str:
     """Computed, not stored: a row is read again each time, and only the unit's uid must last."""
-    return "a-" + hashlib.sha256("\n".join(member[1:]).encode("utf-8")).hexdigest()[:10]
+    return "a-" + hashlib.sha256("\n".join(identity.key(member)[1:]).encode("utf-8")).hexdigest()[:10]
 
 
 def _held_ids(projects) -> dict[str, set[str]]:
@@ -89,19 +100,42 @@ def applications(rows, projects=()) -> list[Application]:
     """The applications of one reading, in the order of the pages. `projects` are the emitted ones."""
     grouped: dict[identity.Member, list[DistrictRow]] = {}
     for row in rows:
-        grouped.setdefault(identity.application(row.case_id, row.case_name), []).append(row)
-    names = defaultdict(list)
-    for member, found in grouped.items():
-        names[member[1]].append(found[0].case_name)
+        grouped.setdefault(identity.key(identity.application(row.case_id, row.district, row.case_name)), []).append(row)
+    names = defaultdict(dict)           # case_id -> {district: the names there}
+    for (_kind, case_id, district), found in grouped.items():
+        names[case_id][district] = tuple(dict.fromkeys(r.case_name for r in found))
     held, out, ids = _held_ids(projects), [], {}
-    for member, found in grouped.items():
-        aid, name = application_id(member), found[0].case_name
-        if ids.setdefault(aid, member) != member:
-            raise ValueError(f"{aid} names both {ids[aid][1:]} and {member[1:]}")
-        others = tuple(n for n in names[member[1]] if n != name)
-        out.append(Application(aid, member[1], name, tuple(found), others,
-                               tuple(sorted(held[member[2]] - {member[1]})) if others else ()))
+    for key, found in grouped.items():
+        _kind, case_id, district = key
+        aid, name = application_id(key), found[0].case_name
+        if ids.setdefault(aid, key) != key:
+            raise ValueError(f"{aid} names both {ids[aid][1:]} and {key[1:]}")
+        others = tuple(n for d, there in names[case_id].items() if d != district for n in there)
+        out.append(Application(aid, case_id, district, name, tuple(found), others,
+                               tuple(sorted(held[identity.normal_name(name)] - {case_id})) if others else ()))
     return out
+
+
+def land_name(case_name: str) -> str:
+    """A case name for a comparison of land. Three cases of 仁愛段四小段114 print 台北市, and then the district is
+    not found (2026-12-24). The printed name stays in the record."""
+    return case_name.replace("台北市", "臺北市")
+
+
+def same_land(a: str, b: str) -> bool:
+    """Do two names of one application state the same land? By the land core, as the pending units are joined: a new
+    stage or another count is the same land, 232 and 232-4 are not. Without a land core only an equal name is."""
+    if identity.normal_name(a) == identity.normal_name(b):
+        return True
+    core = links.extract_landcore_from_case_name(land_name(a))
+    return bool(core) and links.membership_verdict(land_name(b), links.Unit(core), "application").accept
+
+
+def other_case(app: Application, state: identity.State) -> str:
+    """The case name of the ledger when the pages do not show that its entry still means this application, or "". The
+    city can use a number again, and the uid must not move to the new case without a person (application-key, O14)."""
+    held = state.names.get(identity.key(app.member), "")
+    return held if held and not (len(app.names) == 1 and same_land(held, app.case_name)) else ""
 
 
 @dataclass(frozen=True)
@@ -127,23 +161,24 @@ def part(apps) -> Parts:
 
 class Lost(NamedTuple):
     """An application of the ledger that no row prints. `names` stand under its case id now, and `now_under`
-    are the case ids that its exact name stands under now, each with its uid or ""."""
+    are the applications that have its exact name now: (case id, district, uid or "")."""
 
     member: identity.Member
     uid: str
     names: tuple[str, ...]
-    now_under: tuple[tuple[str, str], ...]
+    now_under: tuple[tuple[str, str, str], ...]
 
 
 def lost(apps, state: identity.State) -> list[Lost]:
-    """The city can correct a name, or the id of a conflict; whether it did is for a person to say.
+    """The city can correct the id of a conflict, or the district of a case; whether it did is for a person to say.
 
     Both sides are needed: after a corrected conflict the old id names the OTHER case, and alone that
     reads as if 敦化449-12 had become 大同393 (pending-dataset, O6)."""
-    printed = {a.member for a in apps}
+    printed = {identity.key(a.member) for a in apps}
     names, ids = defaultdict(list), defaultdict(list)
     for a in apps:
-        names[a.case_id].append(a.case_name)
-        ids[a.member[2]].append((a.case_id, state.uid_of(a.member) or ""))
-    return [Lost(m, state.uid_of(m), tuple(names[m[1]]), tuple(sorted(ids[m[2]])))
+        names[a.case_id] += a.names
+        for name in a.names:
+            ids[identity.normal_name(name)].append((a.case_id, a.district, state.uid_of(a.member) or ""))
+    return [Lost((*m, state.names[m]), state.uid_of(m), tuple(names[m[1]]), tuple(sorted(ids[state.names[m]])))
             for m in state.assigned if m[0] == "application" and m not in printed]

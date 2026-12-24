@@ -262,10 +262,13 @@ Violating any of these corrupts output silently rather than raising.
   file holds its first 23 entries since 2026-12-24** (nine units, board item O7). `draft --only <project_id>` (repeatable) limits a
   draft to named units, and `--reading <file>` adds their applications in entries of their own (`draft-named-units`). The
   drafts of these entries and the evidence are in `docs/inspections/identity-draft-2026-12-24/`: they are appended, so do not append them again.
-- `urtpe/applications.py` — one application of the district pages (`application-identity`, board item O2). **Never
-  group by `case_id`**: four printed ids name two cases each. Never group by name either: 316 names stand under two or
-  more ids. `application_id` comes from both, a conflict is flagged on both sides and never repaired (O-D3), and the
-  identity ledger takes an application as a member beside approvals. A row whose whole name is a council meeting
+- `urtpe/applications.py` — one application of the district pages (`application-identity`, board item O2; the key since `application-key`, O14). **The key is
+  the case number and the 行政區 of the page that prints the row**, and `application_id` comes from these two. Never group by `case_id` alone: four printed ids name
+  two cases each. Never group by name either: 316 names stand under two or more ids, and the city corrects names. A conflict is flagged on both sides and never repaired
+  (O-D3). Two case names under one key are one flagged application for a person, also when the ledger holds the key. The identity ledger takes an application as a member
+  beside approvals: the entry holds the key and, as evidence, the name (`identity.key()` is what is compared). While the printed name states the land of the latest entry
+  (`same_land`), the uid stays; otherwise a person decides, and `identity_ledger.py draft --project … --reading … --application …` drafts the new name for the same unit. The 38
+  members of 2026-12-24 have no 行政區: the reader takes it from their name, and nothing rewrites them. A row whose whole name is a council meeting
   (`516次審議會`; three rows of 大安區) is a label and no project (`meeting-label-rows`, O3): count through `part()`,
   and never read "no land core" as "no case", because nine real cases have none.
 - `urtpe/pending.py` — where an application belongs (`application-to-unit`, board item O5). The land decides, through the policy
@@ -277,12 +280,14 @@ Violating any of these corrupts output silently rather than raising.
   12 district pages and keeps `pending/readings/<time>.json`; `build` is offline and writes `pending/projects.pending.json`. A person runs these two;
   `daily` is the one for the task (next entry). `pending/` is git-ignored and has a lock of its own; nothing under `data/` or `viewer/` is written. A reading is used whole or not at
   all (exit 1, the old file stays). The identity ledger decides before the rule. A pending unit has members and **no durable id**; never key on its
-  position. An empty `application_date` means that the payload holds none. "Not printed any more" names the new number of a corrected case.
+  position. An empty `application_date` means that the payload holds none. "Not printed any more" names the new number of a corrected case. `SCHEMA_VERSION` is one
+  number for the dataset and for the readings: a new one refuses every kept reading.
 - `scripts/pending_applications.py daily`, `urtpe/pending_daily.py` — one day of the pending lane (`pending-daily-run`, board item O9 part 1): read, compare, build, record. The
   Windows task `urtpe-pending` (03:00, ten minutes at most, so the read stops itself after 7; `docs/pipeline/etl_process.md` §11.6) runs it, then `cycle_status.py`; no gazette cycle and no sweep calls it, and its failure never
   touches them (O-D4). A reading is kept only when an application differs; the dataset is built only when its `source` digests (reading, payload, identity ledger) differ from the
   files, so run `build` by hand after a change of the placement code. `pending/changes.jsonl` has one line for each pair of kept readings, `pending/runs.jsonl` one for each run, also a
-  bad one. **Never compare two readings by `case_id`**: `compare()` pairs a renamed case inside one number, only when no other pair is possible. More than 5 applications gone from
+  bad one. **Never compare two readings by `case_id`**: `compare()` uses the `application_id`, so a renamed case is one changed application, with `other_land` when the new name
+  states other land. A corrected number is one gone and one new; each names the other number, and nothing joins them. More than 5 applications gone from
   one page is a refusal; `--accept-drop 大安區:8` accepts a real drop for one run and never belongs in the task. Until O9 part 2 nothing of the lane is published.
 - `scripts/publish_emission.py` — run by `run_cycle.py` after a finished ingest, **before**
   `publish_release_diff.py` (openspec `a5-cycle-emission-publication`). It owns the nine

@@ -10,7 +10,9 @@
 `status` and `draft` are read-only. Only `append` writes, and only a person runs it: no scheduled
 task calls this script. A draft for one project holds the approvals that the evidence rule leaves
 to a person; write its `why` before the append. `--only` (repeatable) limits the draft to named projects, and
-`--reading` adds the applications of the district pages (`pending_applications.py read`). Exit 0 is done, 1 is a refusal (nothing written).
+`--reading` adds the applications of the district pages (`pending_applications.py read`). When the city prints other land under
+a number that the ledger holds, the draft lists it for a person; `--application` then drafts the new name for the same unit.
+Exit 0 is done, 1 is a refusal (nothing written).
 """
 from __future__ import annotations
 

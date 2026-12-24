@@ -105,7 +105,8 @@ class _Ledger:
 
 
 def _placed(app, places: pending.Places, ledger: _Ledger) -> tuple[dict, str]:
-    """(the placement, the uid). An entry of the ledger decides; the rule then only agrees or not."""
+    """(the placement, the uid). An entry of the ledger decides; the rule then only agrees or not. When the pages print
+    other land, or two cases, under the number of the entry, a person decides and the uid is evidence only."""
     rule = places.place(app)
     out = {"action": rule.action, "reason": rule.reason, "project_id": rule.project_id, "fits": list(rule.fits),
            "known_as": list(rule.known_as), "applicant_of_latest_approval": rule.applicant}
@@ -113,6 +114,11 @@ def _placed(app, places: pending.Places, ledger: _Ledger) -> tuple[dict, str]:
     if not uid:
         return out, ledger.uid.get(rule.project_id, "")
     on = ledger.projects.get(uid, [])
+    if held := applications.other_case(app, ledger.state):
+        out.update(action="person", project_id="", fits=list(dict.fromkeys([*on, *rule.fits])),
+                   reason=rule.reason if len(app.names) > 1 else "the identity ledger holds this number for other land",
+                   ledger={"project_uid": uid, "case_name": held})
+        return out, ""
     if rule.action == "unit" and rule.project_id not in on:
         out["rule_disagrees"] = rule.project_id
     out.update(action="unit", reason="identity ledger", project_id=on[0] if len(on) == 1 else "")
@@ -126,7 +132,7 @@ def _dates(projects) -> dict[tuple[str, str], str]:
 
 def _flags(app, applied: str) -> list[str]:
     return [flag for flag, is_set in (
-        ("conflicting_case_id", app.conflict), ("no_application_date", not applied),
+        ("conflicting_case_id", app.conflict), ("two_case_names", len(app.names) > 1), ("no_application_date", not applied),
         ("no_applicant", not app.rows[-1].implementer), ("printed_with_different_fields", len(app.rows) > 1)) if is_set]
 
 
@@ -145,12 +151,14 @@ def build(rows, projects, state: identity.State, *, observed_at: str, source: di
     entries, waiting = [], []
     for a in cases:
         placement, uid = _placed(a, places, ledger)
-        applied = next((d for pid in places.holders(a) if (d := dates.get((pid, a.case_id)))), "")
+        two = len(a.names) > 1          # which of the two cases a project holds is unknown
+        applied = "" if two else next((d for pid in places.holders(a) if (d := dates.get((pid, a.case_id)))), "")
         row = a.rows[-1]
         entries.append({"application_id": a.application_id, "case_id": a.case_id, "case_name": a.case_name,
-                        "status": a.status, "under_review": a.under_review, "district": row.district,
+                        "status": a.status, "under_review": a.under_review, "district": a.district,
                         "place": row.place, "applicant": row.implementer, "application_date": applied,
-                        "project_uid": uid, "placement": placement, "flags": _flags(a, applied)})
+                        "project_uid": uid, "placement": placement, "flags": _flags(a, applied),
+                        **({"printed": [r._asdict() for r in a.rows]} if two else {})})
         if placement["action"] == "pending":
             waiting.append(a)
     units = pending.pending_units(waiting)
@@ -169,8 +177,8 @@ def build(rows, projects, state: identity.State, *, observed_at: str, source: di
                     "place": u.members[-1].rows[-1].place, "applicant": u.members[-1].rows[-1].implementer}
              for side, u in (("earlier", early), ("later", late))} for early, late in pending.possible_same(units)],
         "not_printed_any_more": [
-            {"case_id": x.member[1], "case_name": x.member[2], "project_uid": x.uid,
+            {"case_id": x.member[1], "district": x.member[2], "case_name": x.member[3], "project_uid": x.uid,
              "names_now_under_this_id": list(x.names),
-             "ids_now_with_this_name": [{"case_id": c, "project_uid": u} for c, u in x.now_under]}
+             "ids_now_with_this_name": [{"case_id": c, "district": d, "project_uid": u} for c, d, u in x.now_under]}
             for x in applications.lost(apps, state)],
     }

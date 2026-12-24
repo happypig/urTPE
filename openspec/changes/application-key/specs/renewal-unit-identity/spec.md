@@ -171,7 +171,7 @@ holds as a case and whose name does not fit that project; and one without a land
 ### Requirement: Flag two case names under one number and one district
 
 When a reading prints two different case names under one `case_id` and one district, the system SHALL hold them as one application that keeps every row, SHALL flag it, and SHALL leave it to a person. Neither the placement rule nor
-an entry of the identity ledger SHALL give it a unit, and no draft SHALL hold it. White space and the width of a character SHALL NOT make a different name. The other applications of the reading SHALL be used as before.
+an entry of the identity ledger SHALL give it a unit, and no draft SHALL hold it. White space and the width of a character SHALL NOT make a different name. It SHALL be under review when one of its rows is. The other applications of the reading SHALL be used as before.
 
 #### Scenario: Two names in one district
 

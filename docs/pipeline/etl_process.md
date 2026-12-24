@@ -1054,10 +1054,19 @@ sweep, then the caches. Each run table holds the newest 60 runs, and every table
 `pending/projects.pending.json` when the reading, the payload or the identity ledger changed, and records the run. It writes only under
 `pending/`. It never publishes (board, O9 part 2). A failure stops this lane only: the old dataset stays, and the gazette cycle runs as before.
 
+An application is named by its case number and the 行政區 of the page that prints it (`application-key`, 2026-12-25). A corrected case name is a change of the same
+application. Three things go to a person and are never decided by the run:
+
+- the city prints two case names under one number in one 行政區;
+- the city prints other land under a number that the identity ledger holds. The output of `build` names it, with the name and the uid of the ledger;
+- the city corrects a number. The old number is gone and the new one is new, and each names the other.
+
+The run compares the input files and not the code. **After a change of the code of this lane, run `python scripts/pending_applications.py build` once by hand.**
+
 | File in `pending/` | What it holds |
 | --- | --- |
 | `readings/<time>.json` | a reading that differs from the one before it |
-| `changes.jsonl` | one line for each pair of kept readings: new, gone and changed applications, by `application_id` |
+| `changes.jsonl` | one line for each pair of kept readings: new, gone and changed applications, by `application_id`. `other_land` marks a new case name that states other land |
 | `runs.jsonl` | one line for each run: result, exit code, cause, counts, and the age of the data |
 
 | Result | Exit code | Meaning |

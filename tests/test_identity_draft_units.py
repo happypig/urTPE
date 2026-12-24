@@ -148,7 +148,7 @@ def test_a_person_drafts_one_application_without_a_reason():
     state = I.replay(signed(made.entries))
     e = P.draft_application_by_hand(APPS, PROJECTS, state, DUNHUA, "11509011")
     assert (e.project_uid, e.new_unit, e.evidence, e.why) == (made.entries[0].project_uid, False, "manual", "")
-    assert len(e.members) == 1 and "敦化段" in e.members[0][2]
+    assert len(e.members) == 1 and e.members[0][2] == "松山區" and "敦化段" in e.members[0][3]
     with pytest.raises(I.IdentityError, match="no why"):
         I.replay([*signed(made.entries), I.with_author(e, "a person")])
 

@@ -85,7 +85,7 @@ several `case_id` values. Do not group pending applications by `case_id` alone.
 **Built 2026-12-23** as the OpenSpec change `application-identity` (state: see the status register). The four conflicts
 are the same on that day's 3,670 rows. A name alone is no key either: 316 names stand under two or more ids.
 
-*Decided 2026-12-25, not built:* the key becomes the case number and the 行政區 (O-D14, see O14). The code still uses the case number and the case name.
+*Decided and built 2026-12-25:* the key is the case number and the 行政區 of the page (O-D14, see O14), in place of the case number and the case name.
 
 ### O3 — meeting-label records cannot join projects
 
@@ -676,6 +676,11 @@ A merge retires a UID, so the published file must also give the retired ones. Th
 - After the change, a person runs `build` by hand, because the daily run compares the source files and not the code.
 
 **Limits.** The key still changes when the city corrects a number. This occurs: the 松山 cases of O2 have a second number.
+
+**Built 2026-12-25** as the OpenSpec change `application-key` (state: see the status register). Its answers to the points above: a member of the ledger holds the 行政區 and the case name, and only the number and the 行政區 are compared. The reader takes the
+行政區 of the 38 old members from their name, and the file does not change. Two names under one key are **flagged** and not refused, because a refusal would stop the lane for all other cases until the city corrects one row. The uid stays while the printed name
+states the land of the ledger's name (the land-core rule of the pending units); otherwise a person decides, and `identity_ledger.py draft --application` drafts the new name for the same unit. The daily log marks such a name with `other_land`.
+*Corrected 2026-12-25:* two case names hold no district, and not three. `09910151` states 中山區 without 臺北市.
 
 **When.** Before the append of the 664 project UIDs and before step 14b. It does not wait for an ingest: the ingest does not read the identity ledger, and no entry there names 萬隆519 or 萬隆623. The append waits for both. It changes no file under `viewer/`.
 

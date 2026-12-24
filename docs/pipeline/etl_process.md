@@ -881,6 +881,13 @@ Diagnose it, and resume the hash (section 11.5).
 
 A manual PDF-to-publication run follows these steps.
 
+**What a finished step does not prove.** A finished refresh of the cache does not change the viewer: the payload holds the new answers
+only after a rebuild. An ingest that ends with 0 does not prove that the city's answers in the cache are new: it takes what the cache
+holds for a known project, and section 11.5 tells where the age stands. So a run by hand also needs the three steps that the cycle does
+between the ingest (11.2) and the checks (11.3), in this order: `python scripts/refresh_awaiting_caches.py`, then
+`python scripts/find_new_cases.py --apply`, then the rebuild,
+`python -m urtpe.cli --from-js viewer/projects.data.js -o data --viewer viewer --links`.
+
 ### 11.1 Acquire the inputs
 
 1. Run `git status --short` and check that no other writer owns this output

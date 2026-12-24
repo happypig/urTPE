@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The five hand-run tools that write the link cache take the lock of the tree they write.
+"""The seven hand-run tools that write the link cache take the lock of the tree they write.
 
 openspec sweep-waits-for-its-turn, capability `single-writer-turns` (board U13 e). They wrote
 `data/.link_cache/` with no lock, which is the shape of the incident of 2026-08-24.
@@ -30,7 +30,11 @@ TOOLS = {
     "repair_wiped_caches": [],
     "resolve_fallback_nodes": ["--cache", "data/.link_cache", "--payload", "viewer/projects.data.js"],
     "rebuild_cache_union": ["--out", "data/new_cache", "--root-gen", "old", "old"],
+    "run_links_from_js": [],
 }
+#: `validate_poc.py` always asks the portal, so no test lets it run to its end. It writes through
+#: `LinksDiscovery`, as `run_links_from_js.py` does: a search for write calls did not find the two.
+ALL_TOOLS = {**TOOLS, "validate_poc": []}
 
 
 @pytest.fixture
@@ -42,6 +46,8 @@ def tree(tmp_path):
     for d in (tmp_path / "data" / ".link_cache" / PID, tmp_path / "old" / PID):
         d.mkdir(parents=True)
         (d / "result.json").write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+    (tmp_path / "data" / ".link_cache" / "portal_index.json").write_text(       # so no crawl of the list
+        '[{"core": "x", "view_id": "1", "title": "x", "implementer": "", "approval_date": ""}]', encoding="utf-8")
     (tmp_path / "viewer").mkdir()
     (tmp_path / "viewer" / "projects.data.js").write_text(
         'window.PROJECTS = {"projects": []};', encoding="utf-8")
@@ -58,11 +64,11 @@ def _files(tree):
             if p.is_file() and p.name != LOCK_NAME}
 
 
-@pytest.mark.parametrize("tool", TOOLS)
+@pytest.mark.parametrize("tool", ALL_TOOLS)
 def test_a_held_lock_ends_the_tool_with_exit_5_and_no_change(tree, tool):
     before = _files(tree)
     with SingleWriterLock(tree / "data"):
-        res = _run(tree, tool, *TOOLS[tool])
+        res = _run(tree, tool, *ALL_TOOLS[tool])
         assert (tree / "data" / LOCK_NAME).exists(), "it removed the lock of another run"
     assert res.returncode == 5, res.stderr[-600:]
     assert "another run holds" in res.stderr
@@ -83,6 +89,7 @@ def test_a_free_lock_is_taken_and_given_back(tree, tool):
 @pytest.mark.parametrize("tool,broken", [
     ("harvest_case_names", "viewer/projects.data.js"),
     ("curated_resolve", "viewer/projects.data.js"),
+    ("run_links_from_js", "viewer/projects.data.js"),
     ("resolve_fallback_nodes", "viewer/projects.data.js"),
     ("repair_wiped_caches", "data/.link_cache/%s/result.json" % PID),
     ("rebuild_cache_union", None)])
@@ -115,7 +122,7 @@ def test_another_cache_directory_has_a_lock_of_its_own(tree, tool, args):
         assert _run(tree, tool, *args).returncode == 5
 
 
-@pytest.mark.parametrize("tool", TOOLS)
+@pytest.mark.parametrize("tool", ALL_TOOLS)
 def test_an_import_does_nothing(tree, tool):
     before = _files(tree)
     code = "import sys; sys.path.insert(0, sys.argv[1]); import importlib; importlib.import_module('scripts.%s')" % tool

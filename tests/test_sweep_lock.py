@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import sys
 import threading
 from datetime import datetime, timedelta
@@ -35,6 +36,7 @@ _spec = importlib.util.spec_from_file_location(
     "sweep_lock_under_test", ROOT / "scripts" / "fetch_remaining_national_portal.py")
 sweep = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(sweep)
+REAL_FIND = sweep.find_matching_view_with_outcome      # `env` replaces it
 
 
 def _cand(pid="大安區-測試段一小段-1地號等3筆"):
@@ -253,7 +255,7 @@ def _five(monkeypatch, outcome):
 
 
 @pytest.mark.parametrize("who", ["cycle", "writer"])
-def test_without_the_option_a_held_lock_or_a_running_cycle_ends_the_run_at_once(env, monkeypatch, who):
+def test_without_the_option_a_held_lock_or_a_running_cycle_ends_the_run_at_once(env, monkeypatch, capsys, who):
     root = env["tmp"] / "gazettes" if who == "cycle" else env["lock_root"]
     monkeypatch.setattr(sweep, "load_candidates", lambda *a, **k: pytest.fail("it read the candidates"))
     with SingleWriterLock(root) as held:
@@ -263,6 +265,8 @@ def test_without_the_option_a_held_lock_or_a_running_cycle_ends_the_run_at_once(
     line = _run_lines(env)[-1]
     assert (line["status"], line["blocked_by"], line["waited_s"]) == ("lock_held", who, 0)
     assert env["crawled"] == 0
+    said = capsys.readouterr().err
+    assert "pid %d" % os.getpid() in said and str(root) in said     # a person checks it before deleting a lock
 
 
 @pytest.mark.parametrize("who", ["cycle", "writer"])
@@ -303,6 +307,24 @@ def test_a_portal_outage_gives_as_many_errors_as_projects(env, monkeypatch):
     assert sweep.main() == 0
     line = _run_lines(env)[-1]
     assert (line["processed"], line["errors"], line["failed"]) == (5, 5, 0)
+
+
+@pytest.mark.parametrize("dead", ["/rebuild/0?", "/rebuild/view/"])
+def test_a_portal_that_answers_no_request_gives_only_errors(env, monkeypatch, dead):
+    """At the level of the request: the list page fails, or the list answers and each view page fails."""
+    _five(monkeypatch, None)
+    monkeypatch.setattr(sweep, "find_matching_view_with_outcome", REAL_FIND)
+    asked = []
+
+    def fetch(url, *a, **k):
+        asked.append(url)
+        if dead in url:
+            raise OSError("no route to host")
+        return '<a href="/zh/urban/rebuild/view/11">x</a>'
+    monkeypatch.setattr(sweep, "fetch_url", fetch)
+    assert sweep.main() == 0
+    line = _run_lines(env)[-1]
+    assert asked and (line["processed"], line["errors"], line["updated"]) == (5, 5, 0)
 
 
 def test_a_quiet_run_has_no_errors(env, monkeypatch):

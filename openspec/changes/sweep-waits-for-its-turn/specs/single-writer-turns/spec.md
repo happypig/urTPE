@@ -2,11 +2,11 @@
 
 ### Requirement: Every tool that writes the link cache holds the lock of the output tree
 
-A tool that writes `data/.link_cache/` SHALL hold the single-writer lock over the output tree while it writes, also when a person starts it. When another writer holds the lock, the tool SHALL write nothing, SHALL name the holder and SHALL exit 5. The run record of a scheduled job (`sweep_runs.jsonl`), which only gets lines added, is not part of this rule: a job SHALL be able to record there that it found the lock held. The lock SHALL be that of the tree that the tool writes, also when the tool is given another cache directory. A run that writes nothing, such as a dry run, SHALL take no lock. Dated one-off scripts of past incidents are outside this requirement.
+A tool that writes `data/.link_cache/` SHALL hold the single-writer lock over the output tree while it writes, also when a person starts it. When another writer holds the lock, the tool SHALL write nothing, SHALL name the holder and SHALL exit 5. The run record of a scheduled job (`sweep_runs.jsonl`), which only gets lines added, is not part of this rule: a job SHALL be able to record there that it found the lock held. The lock SHALL be that of the tree that the tool writes, also when the tool is given another cache directory. A run that writes nothing, such as a dry run, SHALL take no lock. Dated one-off scripts of past incidents and the one-shot measurements `probe_*.py` are outside this requirement.
 
 #### Scenario: A hand-run writer meets a scheduled job
 
-- **WHEN** a person starts `harvest_case_names.py`, `resolve_fallback_nodes.py`, `curated_resolve.py`, `repair_wiped_caches.py` or `rebuild_cache_union.py` while another run holds the lock
+- **WHEN** a person starts `harvest_case_names.py`, `resolve_fallback_nodes.py`, `curated_resolve.py`, `repair_wiped_caches.py`, `rebuild_cache_union.py`, `run_links_from_js.py` or `validate_poc.py` while another run holds the lock
 - **THEN** the tool exits 5, names the holder and changes no file
 - **AND** it sends no request to a portal
 

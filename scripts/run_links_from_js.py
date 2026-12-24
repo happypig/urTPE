@@ -3,6 +3,8 @@
 Standalone variant of `python -m urtpe.cli --from-js viewer/projects.data.js --links`.
 Writes the crawl log to data/crawl_log_from_js.tsv instead of overwriting
 the PDF pipeline's crawl_log.tsv.
+
+Takes the single-writer lock over the tree of the cache; exit 5 when another run holds it.
 """
 
 import json
@@ -14,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from urtpe.cleanse import _stage
 from urtpe.links import LinksDiscovery
+from urtpe.lock import run_exclusive
 from urtpe.models import CleanRecord, Project
 
 JS_PATH = "viewer/projects.data.js"
@@ -69,7 +72,11 @@ def load_projects(js_path: str) -> list[Project]:
     return projects
 
 
-def main() -> None:
+def main() -> int:
+    return run_exclusive(Path(CACHE_DIR).parent, _discover)
+
+
+def _discover() -> None:
     js_path = sys.argv[1] if len(sys.argv) > 1 else JS_PATH
     projects = load_projects(js_path)
     print(f"Loaded {len(projects)} projects from {js_path}")
@@ -85,4 +92,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

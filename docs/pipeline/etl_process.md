@@ -169,13 +169,15 @@ with a Windows limit of 4 hours. The pending lane does not wait. After a late st
 | `search_unit_parcels.py` [8] | 6 | Taipei platform | Search the parcels of every unit that no refresh asks for, and add the cases found. | yes, with `--apply` | `data/.link_cache/` (also `parcel_search.json`), a dated backup |
 | `harvest_case_names.py` | 6 | Taipei platform | Backfill candidate case names into the per-project caches. | yes | `data/.link_cache/` |
 | `curated_resolve.py`, `resolve_fallback_nodes.py` | 6 | Taipei platform, national portal | Find the cases of a project that is not resolved, and of a node that no date places. | yes (not with `--dry-run`) | `data/.link_cache/` |
+| `run_links_from_js.py`, `validate_poc.py` | 6 | Both portals | Run link discovery on the payload, and on the two sample cases of August. | yes | `data/.link_cache/`, a crawl log |
 | `twur_sweep.py` [6] | 6 | National portal | The older sweep. Only its header is left, and it does nothing. | — | nothing |
 | `run_sweep_until.py` [6] | 6 | National portal | Run the sweep now, until a given local deadline. | crawl only | `data/.link_cache/` |
 | `repair_*.py`, `restore_*.py`, `rebuild_cache_union.py` [7] | 6 | Cache backups | Repair or restore caches after a named incident. `rebuild_cache_union.py` union-restores them from backup generations. | yes: `repair_wiped_caches.py`, `rebuild_cache_union.py`; varies for the dated ones | `data/.link_cache/` |
 
 Every *yes*, *per slice* and *crawl only* refuses with exit 5 and writes nothing
 for the work in hand when another run holds the lock. — means the script writes
-no cache. Since 2026-12-24 every undated cache writer takes the lock of the tree that it writes.
+no cache. Since 2026-12-24 every cache writer takes the lock of the tree that it writes. The dated
+scripts of past incidents and the one-shot `probe_*.py` are not part of this rule.
 
 1. `poll_gazette.py --json` prints the status, the gazette id, the SHA-256, the
    archived path, and whether that file still matches the index. Neither poller

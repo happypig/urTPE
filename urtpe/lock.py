@@ -135,10 +135,12 @@ class SingleWriterLock:
 
 @dataclass
 class Turn:
-    """How `take_turn` ended. `blocked_by` is "" when the caller now holds its lock."""
+    """How `take_turn` ended. `blocked_by` is "" when the caller now holds its lock. `holder` is
+    the run that was in the way at the last look; None when it left at that moment."""
 
     waited_s: float
     blocked_by: str = ""
+    holder: LockInfo | None = None
 
 
 def take_turn(lock: SingleWriterLock, first: SingleWriterLock, *, wait_s: float = 0.0,
@@ -161,25 +163,25 @@ def take_turn(lock: SingleWriterLock, first: SingleWriterLock, *, wait_s: float 
     if wait_s > 0:
         sleep(min(settle_s, wait_s))
     while True:
-        blocked_by = "cycle" if first.holder() else ""
-        if not blocked_by:
+        blocked_by, held_by = "cycle", first.holder()
+        if held_by is None:
             try:
                 lock.acquire()
             except LockHeld:
-                blocked_by = "writer"
+                blocked_by, held_by = "writer", lock.holder()
             else:
-                if first.holder() is None:
+                held_by = first.holder()
+                if held_by is None:
                     return Turn(clock() - start)
                 lock.release()
-                blocked_by = "cycle"
         left = start + wait_s - clock()
         if stop_at is not None:
             left = min(left, stop_at - clock())
         if left <= 0:
-            return Turn(clock() - start, blocked_by)
+            return Turn(clock() - start, blocked_by, held_by)
         sleep(min(poll_s, left))
         if stop_at is not None and clock() >= stop_at:
-            return Turn(clock() - start, blocked_by)
+            return Turn(clock() - start, blocked_by, held_by)
 
 
 def run_exclusive(root: Path | str, work: Callable[[], int | None]) -> int:

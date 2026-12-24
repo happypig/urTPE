@@ -1012,14 +1012,17 @@ def main() -> int:
     # crawl. The gazette cycle goes first; see `take_turn`. A turn that does not come means another
     # run owns the tree: write nothing but the record, and say who was in the way.
     lock = SingleWriterLock(LOCK_ROOT)
-    turn = take_turn(lock, SingleWriterLock(CYCLE_LOCK_ROOT), wait_s=args.wait_minutes * 60,
+    cycle_lock = SingleWriterLock(CYCLE_LOCK_ROOT)      # looked at, never taken
+    turn = take_turn(lock, cycle_lock, wait_s=args.wait_minutes * 60,
                      settle_s=SETTLE_S, poll_s=POLL_S,
                      stop_at=clock_stop.timestamp() if clock_stop else None)
     waited_s = round(turn.waited_s, 1) if args.wait_minutes else 0
     if turn.blocked_by:
-        print("[ERROR] %s after %.0f s of waiting. The single-writer rule forbids concurrent runs "
-              "over one output tree." % ("a gazette cycle is running" if turn.blocked_by == "cycle"
-                                         else f"another run holds {lock.path}", waited_s), file=sys.stderr)
+        who, held = (("a gazette cycle", cycle_lock) if turn.blocked_by == "cycle"
+                     else ("another run", lock))
+        pid = f" (pid {turn.holder.pid} on {turn.holder.host or 'this host'})" if turn.holder else ""
+        print(f"[ERROR] {who} holds {held.path}{pid}; waited {waited_s:.0f} s. The single-writer "
+              "rule forbids concurrent runs over one output tree.", file=sys.stderr)
         _log_run({"started_at": started_at,
                   "finished_at": datetime.now().isoformat(timespec="seconds"),
                   "status": "lock_held", "blocked_by": turn.blocked_by, "waited_s": waited_s,

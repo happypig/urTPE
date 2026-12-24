@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""POC validation: run link discovery on the two known sample cases."""
+"""POC validation: run link discovery on the two known sample cases.
+
+It asks the portals and writes data/.link_cache, so it takes the single-writer lock over data/;
+exit 5 when another run holds it. Until 2026-12-24 it started when the file was imported.
+"""
 
 import sys
-sys.path.insert(0, '.')
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from urtpe.links import LinksDiscovery
+from urtpe.links import LinksDiscovery, build_land_core_key
+from urtpe.lock import run_exclusive
 from urtpe.models import Project, CleanRecord
 from urtpe.cleanse import cleanse
 from urtpe.models import RawRecord
@@ -41,27 +47,36 @@ p2 = Project(
     members=[cleanse(raw2)]
 )
 
-# Debug: check land core keys
-from urtpe.links import build_land_core_key
-anchor1 = next(r for r in p1.members if r.recno == p1.anchor_recno)
-anchor2 = next(r for r in p2.members if r.recno == p2.anchor_recno)
-with open('data/poc_debug.txt', 'w', encoding='utf-8') as f:
-    f.write(f"Case 1 land core: {build_land_core_key(anchor1)}\n")
-    f.write(f"Case 2 land core: {build_land_core_key(anchor2)}\n")
 
-discovery = LinksDiscovery(cache_dir='data/.link_cache', delay=2.0)
-results = discovery.run([p1, p2], fresh=True)
+def main() -> int:
+    return run_exclusive("data", _validate)
 
-with open('data/poc_results.txt', 'w', encoding='utf-8') as f:
-    for pid, r in results.items():
-        f.write(f'Project: {pid}\n')
-        f.write(f'  Land core: {r.land_core}\n')
-        f.write(f'  Status: {r.status}\n')
-        f.write(f'  twur: {r.twur_url}\n')
-        f.write(f'  city_case_ids: {r.city_case_ids}\n')
-        f.write(f'  national milestones: {r.national_milestones}\n')
-        f.write(f'  taipei milestones: {r.taipei_milestones}\n')
-        f.write('\n')
 
-discovery.write_crawl_log(results, 'data/crawl_log.tsv')
-print('POC validation complete. Results written to data/poc_results.txt and data/crawl_log.tsv')
+def _validate() -> None:
+    # Debug: check land core keys
+    anchor1 = next(r for r in p1.members if r.recno == p1.anchor_recno)
+    anchor2 = next(r for r in p2.members if r.recno == p2.anchor_recno)
+    with open('data/poc_debug.txt', 'w', encoding='utf-8') as f:
+        f.write(f"Case 1 land core: {build_land_core_key(anchor1)}\n")
+        f.write(f"Case 2 land core: {build_land_core_key(anchor2)}\n")
+
+    discovery = LinksDiscovery(cache_dir='data/.link_cache', delay=2.0)
+    results = discovery.run([p1, p2], fresh=True)
+
+    with open('data/poc_results.txt', 'w', encoding='utf-8') as f:
+        for pid, r in results.items():
+            f.write(f'Project: {pid}\n')
+            f.write(f'  Land core: {r.land_core}\n')
+            f.write(f'  Status: {r.status}\n')
+            f.write(f'  twur: {r.twur_url}\n')
+            f.write(f'  city_case_ids: {r.city_case_ids}\n')
+            f.write(f'  national milestones: {r.national_milestones}\n')
+            f.write(f'  taipei milestones: {r.taipei_milestones}\n')
+            f.write('\n')
+
+    discovery.write_crawl_log(results, 'data/crawl_log.tsv')
+    print('POC validation complete. Results written to data/poc_results.txt and data/crawl_log.tsv')
+
+
+if __name__ == "__main__":
+    sys.exit(main())

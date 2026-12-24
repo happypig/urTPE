@@ -25,4 +25,4 @@
 - [x] 5.2 The two drafts and the evidence in `docs/inspections/identity-draft-2026-12-24/`
 - [x] 5.3 Full suite; post-ingest and both `sync_*.py --check`; nothing under `data/` or `viewer/` changed
 - [x] 5.4 `AGENTS.md`, the board
-- [ ] 5.5 `openspec validate --strict`; rehearse the archive on a copy
+- [x] 5.5 `openspec validate --strict`; rehearse the archive on a copy

@@ -296,21 +296,22 @@ def test_an_unknown_status_word_is_never_hidden(cs):
 
 # --- 1.8 order and limit -------------------------------------------------------------------------
 
-def test_the_newest_14_nights_are_listed_newest_first(cs):
-    days = ["2026-11-%02dT00:30:05" % d for d in range(1, 21)]            # 20 nights
+def test_the_newest_60_sweeps_are_listed_newest_first(cs):
+    days = [(datetime(2026, 9, 1, 0, 30, 5) + timedelta(days=d)).isoformat() for d in range(70)]
     html = cs.render([], _at(200), sweep_records=[_sw(t) for t in days])
     rows = re.findall(r'<tr class="sweep [a-z]+"[^>]*>(.*?)</tr>', html, re.S)
-    assert len(rows) == 14
-    assert "2026-11-20" in rows[0] and "2026-11-07" in rows[-1]
-    assert "2026-11-06" not in html
+    assert len(rows) == 60
+    assert days[-1] in rows[0] and days[10] in rows[-1]
+    assert days[9] not in html
 
 
 # --- 1.9-1.11 the sweep warning -------------------------------------------------------------------
 
-def test_a_sweep_older_than_36_hours_turns_its_warning_on_and_leaves_the_cycle_warning_alone(cs):
-    cycle_fresh = [_rec(_at(39), "nothing_new")]                           # 1 h before the clock
-    html = cs.render(cycle_fresh, _at(40), sweep_records=[_sw()])
-    assert _shown(html, "stale-sweep")
+@pytest.mark.parametrize("days,stale", [(2, False), (7, False), (7.9, False), (8.1, True)])
+def test_the_weekly_sweep_warns_after_8_days_and_leaves_the_cycle_warning_alone(cs, days, stale):
+    now = _at(days * 24)
+    html = cs.render([_rec(now, "nothing_new")], now, sweep_records=[_sw()])
+    assert _shown(html, "stale-sweep") is stale
     assert not _shown(html, "stale")
 
 
@@ -331,7 +332,8 @@ def test_the_sweeps_newest_time_is_embedded_as_written_and_checked_when_the_page
     assert 'id="newest-sweep"' in html
     assert 'data-newest="%s"' % SWEEP_BASE in html
     script = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
-    assert "newest-sweep" in script and "stale-sweep" in script and "36" in script
+    assert "['newest', 'stale', 36]" in script and "['newest-pending', 'stale-pending', 36]" in script
+    assert "['newest-sweep', 'stale-sweep', 192]" in script
 
 
 def test_a_time_with_no_offset_is_read_as_local_time(cs):
@@ -657,7 +659,7 @@ def test_the_pages_cache_and_payload_paths_are_the_sweeps_own(cs):
 # =============================================================================================
 # pending-daily-run (capability `cycle-status-page`)
 #
-# The cycle writes the page at 04:00 and the pending lane runs at 06:30. A page of 04:00 that is opened
+# The cycle writes the page before the pending lane runs (00:30 and 03:00). A page of the cycle that is opened
 # in the evening knows only the run of the day before, so the task of the lane writes the page again.
 # =============================================================================================
 
@@ -689,10 +691,11 @@ def test_the_pending_runs_have_a_style_and_their_figures(cs):
     assert re.findall(r'class="num">(\d+)<', found[-1][2]) == ["0", "2", "1", "7"]
 
 
-def test_the_newest_14_pending_runs_are_listed(cs):
-    records = [_pend("2026-12-%02dT06:30:00+08:00" % d) for d in range(1, 21)]
+def test_the_newest_60_pending_runs_are_listed(cs):
+    days = [(datetime(2026, 9, 1, 3) + timedelta(days=d)).isoformat() + "+08:00" for d in range(70)]
+    records = [_pend(t) for t in days]
     html = cs.render([], NOW_FRESH, pending=records)
-    assert len(_pending_rows(html)) == 14 and "2026-12-20T06:30" in _pending_rows(html)[0][2]
+    assert len(_pending_rows(html)) == 60 and days[-1] in _pending_rows(html)[0][2]
 
 
 @pytest.mark.parametrize("now,runs,stale", [
@@ -708,7 +711,7 @@ def test_the_pending_warning_counts_from_the_newest_good_run(cs, now, runs, stal
     good = [d for d, r in runs if r in ("updated", "rebuilt", "unchanged")]
     newest = re.search(r'id="newest-pending" data-newest="([^"]*)"', html).group(1)
     assert newest == (f"2026-12-{good[-1]}T06:30:00+08:00" if good else "")
-    assert "['newest-pending', 'stale-pending']" in html                    # and again when the page is opened
+    assert "['newest-pending', 'stale-pending', 36]" in html                    # and again when the page is opened
     assert 'id="stale" class="warn"' in html                                # the cycle's own warning is another one
 
 
@@ -753,3 +756,24 @@ def test_the_coordinators_call_still_shows_the_pending_runs(cs, tmp_path, monkey
     root = tmp_path / "gazettes"
     root.mkdir()
     assert _pending_rows(cs.write_page(root).read_text(encoding="utf-8"))
+
+
+# =============================================================================================
+# weekly-sweep-paged-status: the order of the schedule, and 10 records at a time
+# =============================================================================================
+
+def test_the_sections_follow_the_order_of_the_schedule(cs):
+    html = cs.render([], NOW_FRESH)
+    places = [html.index(x) for x in ("<h1>", 'id="new-cases"', 'id="pending"', 'id="sweep"', 'id="freshness"')]
+    assert places == sorted(places)
+
+
+def test_the_tables_of_records_have_pages_and_the_file_holds_every_row(cs):
+    html = cs.render([_rec("2026-11-%02dT00:30:00+08:00" % d, "nothing_new") for d in range(1, 26)], NOW_FRESH,
+                     sweep_records=[_sw()], pending=[_pend()], new_cases={"run": {}, "review": [{"case_id": "1"}]})
+    assert cs.PAGE_SIZE == 10
+    assert re.findall(r'<table class="([a-z]+)-table paged">', html) == ["run", "review", "pending", "sweep"]
+    assert len(re.findall(r'<tr class="run ', html)) == 25
+    assert not re.search(r"<tr[^>]* hidden", html)                          # without a script every row is visible
+    script = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
+    assert "table.paged" in script and "size = 10" in script

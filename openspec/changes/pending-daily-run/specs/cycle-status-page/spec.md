@@ -2,7 +2,7 @@
 
 ### Requirement: The page shows the recent runs of the pending lane
 
-The page SHALL list the newest 14 runs of the pending lane, newest first, read from the lane's own run record: the time, the result, the exit code, the numbers of new, gone and changed applications, whether the dataset was built, and the cause of a refused or failed run. A refused or failed
+The page SHALL list the newest 60 runs of the pending lane, newest first, read from the lane's own run record: the time, the result, the exit code, the numbers of new, gone and changed applications, whether the dataset was built, and the cause of a refused or failed run. A refused or failed
 run SHALL be visibly different from a good one, a day without a change SHALL be shown as quiet, and a held lock as waiting. The page SHALL show when the data was last confirmed, its age when the page was written, and when its reading was first observed. The generator SHALL only read the record. A missing, unreadable or partly
 damaged record SHALL give a page that still renders completely, and SHALL NOT change the other sections or the result of the cycle that generated the page.
 
@@ -38,7 +38,7 @@ the page again after its run, so that a page that was written before the run of 
 
 #### Scenario: An evening after a good morning
 
-- **WHEN** the run of 06:30 was good, the page was written after it, and the page is opened at 20:00
+- **WHEN** the run of 03:00 was good, the page was written after it, and the page is opened at 20:00
 - **THEN** no pending warning is shown
 
 #### Scenario: The other warnings

@@ -284,7 +284,7 @@
         Both archive outside the repo and never ingest. Stages 2–5 do not read the 168 snapshot; the coverage report does, after stage 8.</span><span class="zh">以雜湊把關的檢查。PDF 輪詢器讀出版方頁面，僅在頁面位元組改變時下載約 2 MB 的 PDF；
         168 清單輪詢器發兩次請求（先探測筆數，再取完整清單）並對清單取雜湊。兩者都封存到 repo 之外，且絕不匯入。第 2–5 階段不讀 168 快照；覆蓋度報告在第 8 階段之後才讀。</span>
         <span class="out">→ <code>urtpe-gazettes/核定案件-YYYY-MM-DD.pdf</code> + <code>index.jsonl</code>; <code>p168_snapshots/</code></span>
-        <span class="out"><span class="en">Runs: scheduled by <code>urtpe-cycle</code> (daily 04:00), as its first two steps: <code>poll_gazette.py</code> for the PDF, <code>poll_p168.py</code> for the 168 list. Neither ingests.</span><span class="zh">執行：由 <code>urtpe-cycle</code> 排程（每日 04:00），為它的前兩個步驟：PDF 用 <code>poll_gazette.py</code>，168 清單用 <code>poll_p168.py</code>。兩者都不匯入。</span></span></div>
+        <span class="out"><span class="en">Runs: scheduled by <code>urtpe-cycle</code> (daily 00:30), as its first two steps: <code>poll_gazette.py</code> for the PDF, <code>poll_p168.py</code> for the 168 list. Neither ingests.</span><span class="zh">執行：由 <code>urtpe-cycle</code> 排程（每日 00:30），為它的前兩個步驟：PDF 用 <code>poll_gazette.py</code>，168 清單用 <code>poll_p168.py</code>。兩者都不匯入。</span></span></div>
     </div>
     <div class="stage s-ext">
       <div class="rail"><div class="dot">2</div><div class="bar"></div></div>
@@ -326,7 +326,7 @@
         <code>--links</code>, onto the merged families. Stages 2–5 read only the PDF and the ledger.</span><span class="zh">網站資料在這一階段併入專案紀錄。快取優先的門戶探索（北市 ashx + 全國門戶），
         <code>--links</code>，掛到合併後的家族上。第 2–5 階段只讀 PDF 與帳本。</span>
         <span class="out">→ <code>data/.link_cache/</code>, <code>crawl_log.tsv</code></span>
-        <span class="out"><span class="en">Runs: inside the ingest and the rebuild (cache-first). Outside the CLI, other scripts write the same cache: the sweep <code>fetch_remaining_national_portal.py</code> (scheduled by <code>urtpe-nightly-sweep</code>, daily 00:30), and <code>refresh_awaiting_caches.py</code>, <code>refresh_whole_corpus.py</code> and other passes (by hand). See the table below.</span><span class="zh">執行：在匯入與重建內（快取優先）。CLI 之外，其他腳本也寫同一份快取：掃描 <code>fetch_remaining_national_portal.py</code>（由 <code>urtpe-nightly-sweep</code> 排程，每日 00:30），以及 <code>refresh_awaiting_caches.py</code>、<code>refresh_whole_corpus.py</code> 等補跑（手動）。見下表。</span></span></div>
+        <span class="out"><span class="en">Runs: inside the ingest and the rebuild (cache-first). Outside the CLI, other scripts write the same cache: the sweep <code>fetch_remaining_national_portal.py</code> (scheduled by <code>urtpe-nightly-sweep</code>, Tuesday 03:30), and <code>refresh_awaiting_caches.py</code>, <code>refresh_whole_corpus.py</code> and other passes (by hand). See the table below.</span><span class="zh">執行：在匯入與重建內（快取優先）。CLI 之外，其他腳本也寫同一份快取：掃描 <code>fetch_remaining_national_portal.py</code>（由 <code>urtpe-nightly-sweep</code> 排程，每週二 03:30），以及 <code>refresh_awaiting_caches.py</code>、<code>refresh_whole_corpus.py</code> 等補跑（手動）。見下表。</span></span></div>
     </div>
     <div class="stage s-grf">
       <div class="rail"><div class="dot">7</div><div class="bar"></div></div>
@@ -374,12 +374,12 @@
   </div>
 
   <h3><span class="en">What runs, and who starts it</span><span class="zh">執行內容與啟動者</span></h3>
-  <p class="lead"><span class="en">Two Windows tasks run on a schedule: <code>urtpe-cycle</code> and <code>urtpe-nightly-sweep</code>. The weekly <code>urtpe-poll</code> task is disabled (not deleted), because the cycle now runs its two pollers and its publisher every day. When a new gazette is archived, the cycle also runs the ingest, the refresh, the rebuild and the checks, so a person starts the routine rows below only to repair or to resume. Every other step starts by hand. The table has four groups: the <code>urtpe-cycle</code> task, the <code>urtpe-nightly-sweep</code> task, the routine steps a person starts, and the one-off passes. Each row is one script, with the stage it touches, the source it reads, whether it takes the single-writer lock, and what it writes. The state is the one read on 2026-11-23. A third task, <code>urtpe-pending</code> (daily 06:30, the district case pages), is defined in <code>docs/pipeline/etl_process.md</code> §11.6; a person registers it, and it publishes nothing. What is planned next is on the optimization board (<code>docs/inspections/optimization.md</code>).</span><span class="zh">有兩個 Windows 排程工作按時執行：<code>urtpe-cycle</code> 與 <code>urtpe-nightly-sweep</code>。每週一次的 <code>urtpe-poll</code> 工作已停用（未刪除），因為 cycle 現在每天執行它的兩個輪詢器與發布腳本。新公報封存後，cycle 也會執行匯入、刷新、重建與檢查，所以下方的例行列只在修復或續跑時由人啟動。其餘步驟都由人啟動。下表分四組：<code>urtpe-cycle</code> 工作、<code>urtpe-nightly-sweep</code> 工作、人在例行流程中啟動的步驟，以及一次性補跑。每列是一個腳本，列出它觸及的階段、讀取的來源、是否取單一寫入者鎖，以及寫入什麼。此處是 2026-11-23 讀取的狀態；第三個工作 <code>urtpe-pending</code>（每日 06:30，讀取行政區案件頁）定義於 <code>docs/pipeline/etl_process.md</code> §11.6，由人登錄，不發布任何內容；後續規劃見最佳化看板（<code>docs/inspections/optimization.md</code>）。</span></p>
+  <p class="lead"><span class="en">Three Windows tasks run on a schedule, one after the other: <code>urtpe-cycle</code> (daily 00:30), <code>urtpe-pending</code> (daily 03:00) and <code>urtpe-nightly-sweep</code> (Tuesday 03:30). Each starts after the limit of the one before it. The weekly <code>urtpe-poll</code> task is disabled (not deleted), because the cycle now runs its two pollers and its publisher every day. When a new gazette is archived, the cycle also runs the ingest, the refresh, the rebuild and the checks, so a person starts the routine rows below only to repair or to resume. Every other step starts by hand. The table has four groups: the <code>urtpe-cycle</code> task, the <code>urtpe-nightly-sweep</code> task, the routine steps a person starts, and the one-off passes. Each row is one script, with the stage it touches, the source it reads, whether it takes the single-writer lock, and what it writes. The state is the one read on 2026-11-23. The task <code>urtpe-pending</code> reads the district case pages and publishes nothing (<code>docs/pipeline/etl_process.md</code> §11.6). What is planned next is on the optimization board (<code>docs/inspections/optimization.md</code>).</span><span class="zh">有三個 Windows 排程工作依序執行：<code>urtpe-cycle</code>（每日 00:30）、<code>urtpe-pending</code>（每日 03:00）與 <code>urtpe-nightly-sweep</code>（每週二 03:30），每個都在前一個的時限之後才開始。每週一次的 <code>urtpe-poll</code> 工作已停用（未刪除），因為 cycle 現在每天執行它的兩個輪詢器與發布腳本。新公報封存後，cycle 也會執行匯入、刷新、重建與檢查，所以下方的例行列只在修復或續跑時由人啟動。其餘步驟都由人啟動。下表分四組：<code>urtpe-cycle</code> 工作、<code>urtpe-nightly-sweep</code> 工作、人在例行流程中啟動的步驟，以及一次性補跑。每列是一個腳本，列出它觸及的階段、讀取的來源、是否取單一寫入者鎖，以及寫入什麼。此處是 2026-11-23 讀取的狀態；<code>urtpe-pending</code> 讀取行政區案件頁，不發布任何內容（<code>docs/pipeline/etl_process.md</code> §11.6）；後續規劃見最佳化看板（<code>docs/inspections/optimization.md</code>）。</span></p>
   <div style="overflow-x:auto">
   <table>
     <thead><tr><th><span class="en">Script</span><span class="zh">腳本</span></th><th><span class="en">Stage</span><span class="zh">階段</span></th><th><span class="en">Source</span><span class="zh">來源</span></th><th><span class="en">Purpose</span><span class="zh">用途</span></th><th><span class="en">Lock</span><span class="zh">鎖</span></th><th><span class="en">Writes</span><span class="zh">寫入</span></th></tr></thead>
     <tbody>
-      <tr class="grp"><th colspan="6"><span class="en">Scheduled: <code>urtpe-cycle</code>, daily 04:00, after the sweep stops at 03:30. One coordinator runs these steps in order and stops at the first refusal.</span><span class="zh">排程：<code>urtpe-cycle</code>，每日 04:00，在 sweep 於 03:30 停止之後。一個協調器依序執行這些步驟，遇到第一個拒絕就停止。</span></th></tr>
+      <tr class="grp"><th colspan="6"><span class="en">Scheduled: <code>urtpe-cycle</code>, daily 00:30, two hours at most. One coordinator runs these steps in order and stops at the first refusal.</span><span class="zh">排程：<code>urtpe-cycle</code>，每日 00:30，最多兩小時。一個協調器依序執行這些步驟，遇到第一個拒絕就停止。</span></th></tr>
       <tr><td><code>run_cycle.py</code></td><td class="nowrap"><span class="en">1–8, then after 8</span><span class="zh">1–8，再到 8 之後</span></td>
         <td><span class="en">Archive</span><span class="zh">封存</span></td>
         <td><span class="en">Poll both sources. Ingest an archived gazette that is newer than the dataset and verifies. Refresh, rebuild, check, test, then publish. Never passes a bypass flag. <code>--dry-run</code> reads only; <code>--resume &lt;sha256&gt;</code> restarts a stopped hash at its failed stage.</span><span class="zh">輪詢兩個來源。匯入比資料集新且通過驗證的封存公報。刷新、重建、檢查、測試，然後發布。從不傳入繞過旗標。<code>--dry-run</code> 只讀；<code>--resume &lt;sha256&gt;</code> 讓已停止的雜湊從失敗階段重新開始。</span></td>
@@ -406,7 +406,7 @@
         <td>—</td>
         <td><code>docs/release-diff.html</code>, <code>docs/coverage-report.html</code>, <code>docs/domain-model.html</code>, <code>docs/etl_process.html</code> <span class="en">(commit and push)</span><span class="zh">（commit 並推送）</span></td></tr>
 
-      <tr class="grp"><th colspan="6"><span class="en">Scheduled: <code>urtpe-nightly-sweep</code>, daily 00:30, stops at 03:30.</span><span class="zh">排程：<code>urtpe-nightly-sweep</code>，每日 00:30，03:30 停止。</span></th></tr>
+      <tr class="grp"><th colspan="6"><span class="en">Scheduled: <code>urtpe-nightly-sweep</code>, Tuesday 03:30, stops at 05:30.</span><span class="zh">排程：<code>urtpe-nightly-sweep</code>，每週二 03:30，05:30 停止。</span></th></tr>
       <tr><td><code>fetch_remaining_national_portal.py</code><sup>2</sup></td><td class="nowrap"><span class="en">6, then 7–8</span><span class="zh">6，再到 7–8</span></td>
         <td><span class="en">National portal</span><span class="zh">全國門戶</span></td>
         <td><span class="en">Backfill national-portal links for projects still missing them, then rebuild.</span><span class="zh">為仍缺全國門戶連結的專案補連結，之後重建。</span></td>
@@ -1003,12 +1003,12 @@
     before deleting it) · never key anything durable on 編號 · manual corrections go in
     the ledger, not a dated script · <code>data/.link_cache/</code> is durable state —
     five backup dirs from past incidents exist because it was once lost ·
-    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">2,673</span> collected; one deliberate skip at
+    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">2,679</span> collected; one deliberate skip at
     <code>tests/test_idempotent_flags.py:117</code>).</span><span class="zh">每個輸出樹一次執行（鎖在 6 小時後或 PID 已死即過期 — 刪除前先確認 PID）·
     絕不以 編號 作為任何持久鍵 · 人工更正進帳本，不寫日期版的一次性腳本 ·
     <code>data/.link_cache/</code> 是持久狀態 —
     過去事故留下的五個備份目錄就是因為它曾經被清掉 ·
-    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">2,673</span> 項；一項刻意 skip 於
+    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">2,679</span> 項；一項刻意 skip 於
     <code>tests/test_idempotent_flags.py:117</code>）。</span>
   </div>
 </section>

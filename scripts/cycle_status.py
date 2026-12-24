@@ -18,7 +18,7 @@ from anywhere else), light-only, with the project's cream tokens.
 
 A second table shows the nightly sweep (openspec change a10-cycle-status-sweep-record, board
 U11/A10). Since A9 a refused sweep publication leaves the payload dirty, and `dirty_decision`
-refuses only when a gazette is ready, so a quiet 04:00 records `nothing_new` exit 0 and the cycle
+refuses only when a gazette is ready, so a quiet cycle records `nothing_new` exit 0 and the cycle
 table stays green until the next gazette day. The page therefore also READS the newest records of
 `data/.link_cache/sweep_runs.jsonl` and never writes them. That file is under the repository, not
 the archive root, so its path is resolved from this module's `ROOT`; a test pins the path to the
@@ -40,8 +40,12 @@ find-new-cases). The cycle keeps nothing of what a step prints, so a case that n
 lost in the night. The page READS `data/.link_cache/new_cases.json` and never writes it.
 
 A fifth section shows the runs of the pending lane (openspec change pending-daily-run). The page READS
-`pending/runs.jsonl` and never writes it. The cycle writes this page at 04:00 and that lane runs at 06:30, so the task of
-the lane starts this script after its run; without that, a page of 04:00 would warn every evening.
+`pending/runs.jsonl` and never writes it. The cycle writes this page at 00:30 and that lane runs at 03:00, so the task of
+the lane starts this script after its run; without that, the page of the cycle would warn every evening. The task of the
+weekly sweep (Tuesday 03:30) does the same.
+
+The sections follow the order of the schedule: cycle, pending lane, sweep (openspec change weekly-sweep-paged-status). The
+file holds every row, and the script shows PAGE_SIZE of them at a time, so a page without a script hides nothing.
 
     python scripts/cycle_status.py [--archive-root PATH] [--out PATH]
 """
@@ -65,20 +69,20 @@ from urtpe import cycle  # noqa: E402
 PAGE_NAME = "cycle_status.html"
 LOG_NAME = "cycle_log.jsonl"
 STALE_HOURS = 36
-SHOW_RUNS = 60
+SWEEP_STALE_HOURS = 8 * 24      # one run a week, on Tuesday: a missed one shows on Wednesday
+SHOW_RUNS = 60                  # of each table of runs
+PAGE_SIZE = 10
 
 #: The sweep's own record, relative to the repository. A copy of `ROOT / RUN_LOG_NAME` in
 #: `scripts/fetch_remaining_national_portal.py`; `tests/test_cycle_status.py` pins the two together.
 SWEEP_LOG_REL = Path("data/.link_cache/sweep_runs.jsonl")
 SWEEP_LOG = ROOT / SWEEP_LOG_REL
 NEW_CASES = ROOT / "data" / ".link_cache" / "new_cases.json"
-SHOW_SWEEP_RUNS = 14            # one run a night: two weeks
 
 #: The run record of the pending lane and its good results. Copies of `RUNS` in `scripts/pending_applications.py` and of
 #: `GOOD` in `urtpe/pending_daily.py`, which load the network adapters; `tests/test_cycle_status.py` pins them.
 PENDING_LOG = ROOT / "pending" / "runs.jsonl"
 PENDING_GOOD = ("updated", "rebuilt", "unchanged")
-SHOW_PENDING_RUNS = 14
 #: result -> (style, label), the same four styles as above. An unknown word is `stopped`, so it is never hidden.
 PENDING_STYLE = {"updated": ("finished", "已更新"), "rebuilt": ("finished", "已重建"), "unchanged": ("quiet", "沒有變動"),
                  "refused": ("stopped", "被拒絕"), "failed": ("stopped", "失敗"), "locked": ("waiting", "鎖被占用")}
@@ -304,32 +308,61 @@ tr.run.waiting,tr.sweep.waiting,tr.pending.waiting{background:var(--mrg-bg)}
 tr.run.waiting td.out,tr.sweep.waiting td.out,tr.pending.waiting td.out{color:var(--mrg);font-weight:700}
 h2{font-size:17px;margin:28px 0 4px}
 .wrap{overflow-x:auto}
+.pager{display:flex;gap:10px;align-items:center;margin:8px 0 0;font-size:13px;color:var(--muted)}
+.pager button{font:inherit;color:var(--accent);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px 12px;cursor:pointer}
+.pager button:disabled{color:var(--muted);opacity:.55;cursor:default}
 """
 
-#: Three checks, run when the page is OPENED: the cycle's, the sweep's and the pending lane's. `Date.parse` reads a time
+#: Three checks, run when the page is OPENED: the cycle's, the sweep's and the pending lane's. Then the pages of the tables. `Date.parse` reads a time
 #: with no offset as local time, which is how the sweep wrote it.
 _SCRIPT = """
 (function () {
-  [['newest', 'stale'], ['newest-sweep', 'stale-sweep'], ['newest-pending', 'stale-pending']].forEach(function (p) {
+  [['newest', 'stale', %d], ['newest-sweep', 'stale-sweep', %d], ['newest-pending', 'stale-pending', %d]].forEach(function (p) {
     var n = document.getElementById(p[0]);
     var s = document.getElementById(p[1]);
     if (!n || !s) return;
     var t = Date.parse(n.getAttribute('data-newest'));
-    if (isNaN(t) || (Date.now() - t) / 3600000 > %d) s.classList.add('show');
+    if (isNaN(t) || (Date.now() - t) / 3600000 > p[2]) s.classList.add('show');
+  });
+  var size = %d;
+  document.querySelectorAll('table.paged').forEach(function (table) {
+    var rows = Array.prototype.slice.call(table.tBodies[0].rows);
+    var pages = Math.ceil(rows.length / size), at = 0;
+    if (pages < 2) return;
+    var bar = document.createElement('div'), text = document.createElement('span');
+    function button(label, step) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.addEventListener('click', function () { at += step; show(); });
+      return b;
+    }
+    var prev = button('上一頁', -1), next = button('下一頁', 1);
+    function show() {
+      rows.forEach(function (r, i) { r.hidden = Math.floor(i / size) !== at; });
+      text.textContent = '第 ' + (at + 1) + ' / ' + pages + ' 頁（共 ' + rows.length + ' 筆）';
+      prev.disabled = at === 0;
+      next.disabled = at === pages - 1;
+    }
+    bar.className = 'pager';
+    text.setAttribute('aria-live', 'polite');
+    bar.append(prev, text, next);
+    table.parentNode.insertAdjacentElement('afterend', bar);
+    show();
   });
 })();
-""" % STALE_HOURS
+""" % (STALE_HOURS, SWEEP_STALE_HOURS, STALE_HOURS, PAGE_SIZE)
 
 
 def _render_sweep(sweep_records: list[dict], now_iso: str) -> str:
-    """The sweep section: heading, its own warning, its newest time, and the newest nights."""
+    """The sweep section: heading, its own warning, its newest time, and the newest runs."""
     esc = _html.escape
     ordered = sorted(sweep_records, key=lambda r: str(r.get("started_at", "")), reverse=True)
     newest = str(ordered[0].get("started_at", "")) if ordered else ""
     age = _sweep_age_hours(sweep_records, now_iso)
-    stale_now = age is None or age > STALE_HOURS
+    stale_now = age is None or age > SWEEP_STALE_HOURS
     rows = []
-    for r in ordered[:SHOW_SWEEP_RUNS]:
+    for r in ordered[:SHOW_RUNS]:
         klass = _sweep_style(r)
         status = str(r.get("status", ""))
         rows.append(
@@ -341,19 +374,19 @@ def _render_sweep(sweep_records: list[dict], now_iso: str) -> str:
                 esc(str(r.get("rebuild", ""))), esc(str(r.get("publish", ""))),
                 esc(str(r.get("publish_exit", "")))))
     body = "\n".join(rows) if rows else '<tr class="sweep-empty"><td colspan="7">沒有任何掃描執行紀錄。</td></tr>'
-    return """<h2 id="sweep">夜間掃描</h2>
-<p class="sub">national-portal sweep 的最近執行紀錄。資料來自 <code>data/.link_cache/sweep_runs.jsonl</code>；本頁只讀取，不寫入。</p>
-<div id="stale-sweep" class="warn%(show)s">超過 %(hours)d 小時沒有新的掃描紀錄，夜間掃描可能已停止。</div>
+    return """<h2 id="sweep">全國入口掃描</h2>
+<p class="sub">national-portal sweep 的最近執行紀錄（每週二 03:30）。資料來自 <code>data/.link_cache/sweep_runs.jsonl</code>；本頁只讀取，不寫入。</p>
+<div id="stale-sweep" class="warn%(show)s">超過 %(days)d 天沒有新的掃描紀錄，每週掃描可能已停止。</div>
 <p class="newest">最新掃描紀錄：<span id="newest-sweep" data-newest="%(newest)s">%(newest_text)s</span></p>
 <div class="wrap">
-<table class="sweep-table">
+<table class="sweep-table paged">
 <thead><tr><th>開始</th><th>結束</th><th>結果</th><th>更新數</th><th>重建</th><th>發布</th><th>發布結束碼</th></tr></thead>
 <tbody>
 %(rows)s
 </tbody>
 </table>
 </div>
-""" % {"show": " show" if stale_now else "", "hours": STALE_HOURS, "newest": esc(newest),
+""" % {"show": " show" if stale_now else "", "days": SWEEP_STALE_HOURS // 24, "newest": esc(newest),
        "newest_text": esc(newest) if newest else "沒有任何掃描執行紀錄", "rows": body}
 
 
@@ -379,7 +412,7 @@ def _render_pending(records: list[dict], now_iso: str) -> str:
     else:
         data = '<p id="pending-data" class="newest">沒有可用的資料時間。</p>'
     rows = []
-    for r in ordered[:SHOW_PENDING_RUNS]:
+    for r in ordered[:SHOW_RUNS]:
         result = str(r.get("result", ""))
         klass, label = PENDING_STYLE.get(result, ("stopped", result))
         found = r.get("changes") if isinstance(r.get("changes"), dict) else {}
@@ -395,7 +428,7 @@ def _render_pending(records: list[dict], now_iso: str) -> str:
 <p class="newest">最新成功執行：<span id="newest-pending" data-newest="%(newest)s">%(newest_text)s</span></p>
 %(data)s
 <div class="wrap">
-<table class="pending-table">
+<table class="pending-table paged">
 <thead><tr><th>時間</th><th>結果</th><th>結束碼</th><th>新增</th><th>消失</th><th>變更</th><th>資料集</th><th>說明</th></tr></thead>
 <tbody>
 %(rows)s
@@ -449,7 +482,7 @@ def _render_new_cases(found: dict | None) -> str:
                          esc(str(e.get(k, ""))) for k in ("case_id", "name", "project_id", "reason", "first_seen"))
                      for e in review) or '<tr><td colspan="5">沒有待檢視的案件。</td></tr>'
     return out + """<div class="wrap">
-<table class="review-table">
+<table class="review-table paged">
 <thead><tr><th>案號</th><th>案名</th><th>相符專案</th><th>待檢視原因</th><th>首次出現</th></tr></thead>
 <tbody>
 %s
@@ -530,14 +563,14 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
 <div id="stale" class="warn%(show)s">超過 %(hours)d 小時沒有新的執行紀錄，排程可能已停止。</div>
 <p class="newest">最新紀錄：<span id="newest" data-newest="%(newest)s">%(newest_text)s</span></p>
 <div class="wrap">
-<table>
+<table class="run-table paged">
 <thead><tr><th>時間</th><th>結果</th><th>最後階段</th><th>失敗階段</th><th>結束碼</th><th>公報</th><th>說明</th></tr></thead>
 <tbody>
 %(rows)s
 </tbody>
 </table>
 </div>
-%(new)s%(sweep)s%(pending)s%(fresh)s<script>%(script)s</script>
+%(new)s%(pending)s%(sweep)s%(fresh)s<script>%(script)s</script>
 </main>
 </body>
 </html>

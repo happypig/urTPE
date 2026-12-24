@@ -22,7 +22,7 @@ a whole-corpus run of it would cut 5 held ids (docs/inspections/optimization.md 
 
 It emits and commits nothing. After a run that added a case, rebuild in the same sitting
 (the command is printed): the nightly sweep refuses to publish a payload whose caches a
-person changed. Run it by day; the sweep starts at 00:30 and the cycle at 04:00.
+person changed. Run it by day; the scheduled jobs run from 00:30 to 06:00.
 
 Exit codes: 0 done or a limit was reached, 1 the third failure ended the run or an input is
 missing, 5 another run holds the lock (nothing was written).

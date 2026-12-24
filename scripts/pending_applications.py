@@ -39,6 +39,7 @@ CHANGES = "changes.jsonl"
 RUNS = "runs.jsonl"
 EXIT_LOCK_HELD = 5
 PAUSE = 3.0
+READ_SECONDS = 7 * 60    # the task has ten minutes; Windows would end it with no record (weekly-sweep-paged-status D8)
 
 
 def _now() -> str:
@@ -94,7 +95,7 @@ def payload_commit(path: Path) -> str:
 
 def read_pages(fetch) -> dict:
     """One reading of the 12 pages. The entry page is one of them and names the others."""
-    observed = _now()
+    observed, started = _now(), time.monotonic()
     entry = fetch(new_cases.DISTRICT_PAGE)
     _rows, found = new_cases.parse_district_page(entry)
     first = pending_dataset.district_of(entry)
@@ -105,6 +106,8 @@ def read_pages(fetch) -> dict:
         if district not in found:
             raise pending_dataset.ReadingError(f"the entry page has no link to {district}")
         time.sleep(PAUSE)
+        if time.monotonic() - started > READ_SECONDS:
+            raise TimeoutError(f"the read passed its limit of {READ_SECONDS // 60} minutes after {len(pages)} of 12 pages")
         pages[district] = pending_dataset.parse_page(district, fetch(found[district]))
     return pending_dataset.make_reading(pages, observed)
 

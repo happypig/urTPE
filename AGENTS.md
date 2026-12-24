@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 2673 collected, ~4-7min, fully offline
+python -m pytest                      # 2679 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -19,8 +19,8 @@ python scripts/sync_domain_model.py --check
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2673 collected**;
-  the full run reports **2670 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2679 collected**;
+  the full run reports **2676 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -163,9 +163,10 @@ Violating any of these corrupts output silently rather than raising.
   reversing U-D2 for the emission). A failure of either child is `publish_failed`, never
   `stopped`: the hash stays finished. `cycle_log.jsonl`
   and `cycle_state.json` live in the archive root; `cycle_status.html` there is a local,
-  unpublished status page. It also reads, and never writes, the newest 14 nightly sweep records
+  unpublished status page. It also reads, and never writes, the records of the weekly sweep
   (`data/.link_cache/sweep_runs.jsonl`, A10): a night with `publish: failed` or `rebuild_failed`
-  shows as stopped, and a second banner warns when no sweep record is newer than 36 hours. A third section shows the age of the link caches (`view.html` and `result.json` last-write times, a12; no banner). It reads, and never writes, `pending/runs.jsonl` too (`pending-daily-run`): the newest 14 runs of the pending lane, the age of its data, and a banner when no *good* run is newer than 36 hours.
+  shows as stopped, and a second banner warns when no sweep record is newer than 8 days. A third section shows the age of the link caches (`view.html` and `result.json` last-write times, a12; no banner). It reads, and never writes, `pending/runs.jsonl` too (`pending-daily-run`): the runs of the pending lane, the age of its data, and a banner when no *good* run is newer than 36 hours. The sections follow the schedule; each run table holds 60 runs and shows 10 at a time (`weekly-sweep-paged-status`).
+  **Schedule since 2026-12-24** (`docs/pipeline/etl_process.md` §1): `urtpe-cycle` daily 00:30 (2 h), `urtpe-pending` daily 03:00 (10 min), `urtpe-nightly-sweep` **Tuesday** 03:30 (to 05:30). Each starts after the limit of the one before it; do not move one start alone.
   Between the refresh and the rebuild the cycle looks for cases that no project holds
   (`scripts/find_new_cases.py --apply`, rules in `urtpe/new_cases.py`, `find-new-cases`): it joins a
   case only when its own header fits exactly one project and the city shows it as live, lists the
@@ -251,7 +252,7 @@ Violating any of these corrupts output silently rather than raising.
   all (exit 1, the old file stays). The identity ledger decides before the rule. A pending unit has members and **no durable id**; never key on its
   position. An empty `application_date` means that the payload holds none. "Not printed any more" names the new number of a corrected case.
 - `scripts/pending_applications.py daily`, `urtpe/pending_daily.py` — one day of the pending lane (`pending-daily-run`, board item O9 part 1): read, compare, build, record. The
-  Windows task `urtpe-pending` (06:30, `docs/pipeline/etl_process.md` §11.6) runs it, then `cycle_status.py`; no gazette cycle and no sweep calls it, and its failure never
+  Windows task `urtpe-pending` (03:00, ten minutes at most, so the read stops itself after 7; `docs/pipeline/etl_process.md` §11.6) runs it, then `cycle_status.py`; no gazette cycle and no sweep calls it, and its failure never
   touches them (O-D4). A reading is kept only when an application differs; the dataset is built only when its `source` digests (reading, payload, identity ledger) differ from the
   files, so run `build` by hand after a change of the placement code. `pending/changes.jsonl` has one line for each pair of kept readings, `pending/runs.jsonl` one for each run, also a
   bad one. **Never compare two readings by `case_id`**: `compare()` pairs a renamed case inside one number, only when no other pair is possible. More than 5 applications gone from
@@ -271,7 +272,7 @@ Violating any of these corrupts output silently rather than raising.
   with `--dry-run` first. Roll back a served emission with `git revert`; the cycle never
   rewrites history. Every path it commits is in `urtpe.cycle.OWNED_PATHS` (a test asserts it),
   so another session's uncommitted edit to one stops the cycle before the ingest.
-  **`--sweep-triggered`** (A9, `a9-sweep-payload-publication`, board U10): the nightly sweep
+  **`--sweep-triggered`** (A9, `a9-sweep-payload-publication`, board U10): the sweep (weekly since 2026-12-24)
   (`fetch_remaining_national_portal.py`) rebuilds the payload after a night that links projects
   and commits nothing, so the tree would stay dirty until the first new gazette stopped the cycle
   with `dirty_tree` (exit 6; measured 2026-11-29). With `--publish` (**default off**; the task
@@ -294,7 +295,7 @@ Violating any of these corrupts output silently rather than raising.
   another writer made (a hand refresh) lands in every later night's diff, so a person must commit or
   revert it. The default mode never runs the guard.
 - `scripts/publish_release_diff.py` — run by `run_cycle.py` after a finished ingest (the
-  weekly `urtpe-poll` task that used to run it is disabled; the cycle, daily 04:00, is the
+  weekly `urtpe-poll` task that used to run it is disabled; the cycle, daily 00:30, is the
   only scheduled publisher). It owns four generated pages and no other path:
   `docs/release-diff.html`, `docs/coverage-report.html`, `docs/domain-model.html`,
   `docs/etl_process.html`. It publishes them as one set, commits, and pushes to `main`,

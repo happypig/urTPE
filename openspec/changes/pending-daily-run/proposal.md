@@ -16,7 +16,7 @@ and still pass. An unattended run would then report them all as gone.
 - A page with more than 5 applications gone is refused. A person accepts a real drop for one run, by district and number.
 - `pending/runs.jsonl`, append-only: one record for each run, also a refused, failed or locked one, with its cause.
 - The cycle status page shows the newest pending runs and the age of the data, and warns when no good run is newer than 36 hours.
-- The definition of a Windows task `urtpe-pending`, daily 06:30. A person registers it.
+- The definition of a Windows task `urtpe-pending`, daily 06:30 (03:00 since `weekly-sweep-paged-status`). A person registers it.
 
 ## Capabilities
 

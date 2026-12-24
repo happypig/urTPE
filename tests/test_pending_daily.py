@@ -238,6 +238,23 @@ def day(tmp_path, monkeypatch, capsys):
     return go
 
 
+def test_a_read_that_passes_its_limit_is_a_failed_run_with_a_record(day, monkeypatch):
+    """Windows ends the task after ten minutes, with no record. The read must end itself before that."""
+    day()
+    before, clock, asked = day.tree(CLI.RUNS), {"s": 0.0}, []
+    city = City(BASE)
+
+    def slow(url):
+        asked.append(url)
+        clock["s"] += 125                                                   # one page at its worst
+        return city(url)
+    monkeypatch.setattr(CLI.time, "monotonic", lambda: clock["s"])
+    assert day(fetch=slow) == 1
+    r = day.runs()[-1]
+    assert r["result"] == "failed" and "7 minutes" in r["reason"] and len(asked) == 4 and clock["s"] <= 540
+    assert day.tree(CLI.RUNS) == before
+
+
 MOVED = edited(put(LOST, "10900001", 5, "業經本府核定"))
 
 

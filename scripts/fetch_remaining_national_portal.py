@@ -37,7 +37,7 @@ Usage:
     python scripts/fetch_remaining_national_portal.py
     python scripts/fetch_remaining_national_portal.py --dry-run
     python scripts/fetch_remaining_national_portal.py --max-projects 10
-    python scripts/fetch_remaining_national_portal.py --deadline 03:30 --publish
+    python scripts/fetch_remaining_national_portal.py --deadline 05:30 --reprobe-days 13 --publish
 """
 
 from __future__ import annotations

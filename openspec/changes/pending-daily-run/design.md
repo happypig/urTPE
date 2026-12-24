@@ -48,6 +48,8 @@ writes the page again. So the daily command itself writes only under `pending/` 
 **D11. `git --no-optional-locks`.** `payload_commit` runs `git status`, which can take `index.lock`. After a late wake both tasks can start together, and the cycle's commit must not fail because of this lane (O-D4). The lane reads the payload that is there; a payload in the middle
 of a cycle has another digest than the final one, so the next day builds again.
 
+**Changed 2026-12-24 by `weekly-sweep-paged-status`:** the lane runs at 03:00, the cycle at 00:30, the limit is ten minutes, and the page lists 60 runs. D10 and D12 hold the first plan.
+
 **D12. The task.** Daily 06:30 local time: the cycle starts at 04:00 with a limit of two hours. The settings are those of `urtpe-cycle`, with a limit of one hour (the retries of 12 pages take about 25 minutes at worst). The command is in `docs/pipeline/etl_process.md` §11.6. A person registers it after the merge.
 
 ## Risks / Trade-offs

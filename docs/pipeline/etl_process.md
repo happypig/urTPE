@@ -35,7 +35,7 @@ gazette PDF (uro.gov.taipei, ~2 MB, weekly-to-monthly)        168 list (gis.uro.
   ▼
 [1] Acquire      scripts/poll_gazette.py (PDF), scripts/poll_p168.py (168 list) — hash-gated, archive only   [PDF, 168 list]
   │                D:\project\urtpe-gazettes\核定案件-YYYY-MM-DD.pdf
-  │                scheduled: urtpe-cycle (daily 04:00), its first two steps: poll_gazette.py, poll_p168.py
+  │                scheduled: urtpe-cycle (daily 00:30), its first two steps: poll_gazette.py, poll_p168.py
   ▼
 [2] Extract      urtpe/extract.py — ruled-table read, cell by cell   [PDF]
   │                → RawRecord list  → data/raw.tsv (verbatim)
@@ -50,7 +50,7 @@ gazette PDF (uro.gov.taipei, ~2 MB, weekly-to-monthly)        168 list (gis.uro.
   │                → Project list → data/merged.tsv
   ▼
 [6] Links        urtpe/links.py — portal discovery onto the merged families (--links)   [PDF + portals]
-  │                also written outside the CLI: the sweep (urtpe-nightly-sweep, daily 00:30)
+  │                also written outside the CLI: the sweep (urtpe-nightly-sweep, Tuesday 03:30)
   │                and refresh_*.py, harvest_case_names.py, ... (by hand)
   ▼
 [7] Graph        urtpe/graph.py — per-project node/edge history   [PDF + portals]
@@ -83,7 +83,7 @@ CleanRecords verbatim (`urtpe/cli.py:118`, `_load_projects_from_js`).
 
 ### What runs, and who starts it
 
-Two Windows tasks run on a schedule: `urtpe-cycle` and `urtpe-nightly-sweep`.
+Three Windows tasks run on a schedule: `urtpe-cycle`, `urtpe-pending` and `urtpe-nightly-sweep`.
 The weekly `urtpe-poll` task is disabled (not deleted), because the cycle now runs
 its two pollers and its publisher every day. When a new gazette is archived, the
 cycle also runs the ingest, the refresh, the rebuild and the checks, so a person
@@ -96,10 +96,23 @@ single-writer lock, and what it writes. The state is the one read on 2026-11-23.
 What is planned next is on the optimization board
 (`docs/inspections/optimization.md`).
 
-A third task, `urtpe-pending`, is defined in §11.6 (`pending-daily-run`, 2026-12-24). A person registers it. It is a lane of
-its own: it does not start, stop or change the other two.
+The task `urtpe-pending` (`pending-daily-run`, §11.6) was registered on 2026-12-24. It is a lane of its own: it does not start,
+stop or change the other two.
 
-**Scheduled: `urtpe-cycle`, daily 04:00, after the sweep stops at 03:30. One coordinator runs these steps in order and stops at the first refusal.**
+The jobs run one after the other. Each starts after the limit of the job before it, so runs that start on time do not overlap
+(`weekly-sweep-paged-status`, decided 2026-12-24). The cycle is first, because the other two read the payload that it writes.
+
+| Task | Start | Limit | Order |
+| --- | --- | --- | --- |
+| `urtpe-cycle` | daily 00:30 | 2 h (02:30) | 1. writes the payload |
+| `urtpe-pending` | daily 03:00 | 10 min; the read stops itself after 7 | 2. places the pending cases on the payload |
+| `urtpe-nightly-sweep` | Tuesday 03:30 | 2 h: `--deadline 05:30`; Windows ends it at 06:00 | 3. looks for the national links that the payload lacks |
+
+The name `urtpe-nightly-sweep` stayed when the task became weekly, because logs and tests name it.
+A computer that was off at the start time runs the missed tasks together when it starts. The locks then decide, and a job that
+finds a lock held records that and waits for its next start.
+
+**Scheduled: `urtpe-cycle`, daily 00:30, two hours at most. One coordinator runs these steps in order and stops at the first refusal.**
 
 | Script | Stage | Source | Purpose | Lock | Writes |
 | --- | --- | --- | --- | --- | --- |
@@ -108,13 +121,13 @@ its own: it does not start, stop or change the other two.
 | `poll_p168.py` [1] | 1 | 168 list | Poll the city's 168 fast-track case list and detect a change by hash. | — | The archive: `p168_snapshots/`, `p168_state.json`, `p168_log.jsonl` |
 | `publish_release_diff.py` | after 8 | Report | Only after a finished ingest: publish the four generated pages as one set when the report or the payload counts changed. It reads the counts and never writes the payload. | — | `docs/release-diff.html`, `docs/coverage-report.html`, `docs/domain-model.html`, `docs/etl_process.html` (commit and push) |
 
-**Scheduled: `urtpe-nightly-sweep`, daily 00:30, stops at 03:30.**
+**Scheduled: `urtpe-nightly-sweep`, Tuesday 03:30, stops at 05:30. Its second action writes the status page.**
 
 | Script | Stage | Source | Purpose | Lock | Writes |
 | --- | --- | --- | --- | --- | --- |
 | `fetch_remaining_national_portal.py` [2] | 6, then 7–8 | National portal | Backfill national-portal links for projects still missing them, then rebuild. With `--publish` (default off), then call `publish_emission.py --sweep-triggered` once. | crawl only | `data/.link_cache/`, `no_match_ledger.json`, `sweep_runs.jsonl`, `publish_log.txt` (the sweep commits nothing itself) |
 
-**Scheduled when a person registers it: `urtpe-pending`, daily 06:30, after the limit of the cycle (§11.6).**
+**Scheduled: `urtpe-pending`, daily 03:00, after the limit of the cycle, ten minutes at most (§11.6).**
 
 | Script | Stage | Source | Purpose | Lock | Writes |
 | --- | --- | --- | --- | --- | --- |
@@ -510,7 +523,9 @@ The overnight sweep `scripts/fetch_remaining_national_portal.py` backfills
 projects still missing twur links (WAF-polite: 60–180 s sleeps, `--deadline`
 default 06:30), writes into the same cache, and regenerates the viewer by
 spawning `--from-js --links --viewer`. The task `urtpe-nightly-sweep` runs it
-daily at 00:30 with `--deadline 03:30`. Since 2026-11-22 (A8, `2e37855`) it
+on Tuesday at 03:30 with `--deadline 05:30 --reprobe-days 13 --publish` (daily at 00:30 until
+2026-12-24). A project without a match is asked again on the second Tuesday: with the default of 14 days its last
+probe is some seconds too young, and it would wait for a third week. Since 2026-11-22 (A8, `2e37855`) it
 takes the single-writer lock over `data/` for the crawl, releases it before the
 rebuild, rebuilds only when a project changed, and logs each run to
 `data/.link_cache/sweep_runs.jsonl`. A productive night leaves two rebuilt payload
@@ -518,7 +533,7 @@ files that nothing commits. The coordinator watches both files, so the first new
 gazette would stop the cycle with `dirty_tree` (exit 6; measured 2026-11-29, board
 U10). The option `--publish` (default off, A9) closes that gap: after a rebuild that
 followed an update, the sweep runs `scripts/publish_emission.py --sweep-triggered`.
-The task `urtpe-nightly-sweep` has carried `--publish` since 2026-11-29. The first unattended night with it is not yet observed.
+The task `urtpe-nightly-sweep` has carried `--publish` since 2026-11-29; the nights of 2026-12-04 and 2026-12-10 published one link each.
 
 ---
 
@@ -722,7 +737,7 @@ renderDetail()` path against the payload in a stub DOM.
 
 ## 11. Operating the pipeline — the update runbook
 
-The scheduled `urtpe-cycle` task (daily 04:00) runs `scripts/run_cycle.py`. For
+The scheduled `urtpe-cycle` task (daily 00:30) runs `scripts/run_cycle.py`. For
 a new archived gazette it runs sections 11.1 to 11.3 by itself, then the tests
 and the viewer smoke run, and it stops at the first refusal. After a finished
 ingest it runs two child commands, in this order: `scripts/publish_emission.py`,
@@ -864,10 +879,10 @@ finished hash again.
 The cycle records each run in `cycle_log.jsonl`, and keeps the state of each
 gazette hash in `cycle_state.json`, both in the archive root. It writes a local
 status page, `cycle_status.html`, beside them. The page warns when no run is
-recorded for 36 hours. It also shows the newest 14 nights of the sweep, read from
+recorded for 36 hours. It also shows the newest runs of the sweep, read from
 `data/.link_cache/sweep_runs.jsonl` (A10). It never writes that file. A night with
 `publish: failed` or `rebuild_failed` shows as stopped, and a second banner warns when
-no sweep record is newer than 36 hours. Read this table after a quiet morning: a refused
+no sweep record is newer than 8 days. Read this table after a quiet morning: a refused
 sweep publication leaves the payload dirty, and a `nothing_new` cycle does not show it.
 
 After the runs, the page shows the newest search for new cases and its review list
@@ -881,7 +896,8 @@ age is the time of the last write of `view.html`, and the Taipei age is that of 
 An age is a last write, not proof that the portal was asked. A cache directory whose project is
 not in the payload is counted apart. The section has no banner and changes no file.
 
-Before that section, the page shows the newest 14 runs of the pending lane and the age of its data (§11.6).
+The sections follow the schedule: the cycle with its search for new cases, the pending lane and the age of its data (§11.6), the
+sweep, then the caches. Each run table holds the newest 60 runs, and every table of records shows 10 at a time.
 
 1. Read the newest record. A stop names the failed stage and its exit code. A
    stopped hash waits for a person: later scheduled runs only record that it
@@ -926,19 +942,19 @@ Before that section, the page shows the newest 14 runs of the pending lane and t
 | `rebuilt` | 0 | the pages did not change; the payload or the identity ledger did, or the last build failed |
 | `unchanged` | 0 | nothing changed; only the run record is written |
 | `refused` | 1 | a check said no: a page that is not whole, a page that lost more than 5 applications, or a ledger line that cannot be read |
-| `failed` | 1 | something broke, for example a request |
+| `failed` | 1 | something broke, for example a request, or the read passed its limit of 7 minutes |
 | `locked` | 5 | another run holds the lock of `pending/` |
 
 Bad usage gives exit code 2 and no record.
 
-**To register the task**, run this in PowerShell, once, after the branch is merged:
+The task was registered on 2026-12-24. **To register it again**, run this in PowerShell:
 
 ```powershell
 $python = 'C:\Python314\python.exe'; $repo = 'D:\project\urTPE'
 $run  = New-ScheduledTaskAction -Execute $python -Argument "$repo\scripts\pending_applications.py daily" -WorkingDirectory $repo
 $page = New-ScheduledTaskAction -Execute $python -Argument "$repo\scripts\cycle_status.py" -WorkingDirectory $repo
-$at   = New-ScheduledTaskTrigger -Daily -At '06:30'
-$set  = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 1)
+$at   = New-ScheduledTaskTrigger -Daily -At '03:00'
+$set  = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
 Register-ScheduledTask -TaskName 'urtpe-pending' -Action $run,$page -Trigger $at -Settings $set -Description 'Pending lane (O9 part 1): reads the 12 district pages, compares, builds the pending dataset when needed, records the run, then writes the status page. Local only, publishes nothing.'
 ```
 

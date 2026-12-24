@@ -2020,8 +2020,9 @@ def offer_rejected_ids(cache_dir: Path, rejected: dict[str, dict[str, str]], pro
 
     offer-pool-payload-only: a folder of no payload project (52 of 733 on
     2026-12-24) never receives an id. As the former identity of a payload project
-    it still counts as that project when the owner is ambiguous: 10303242
-    (519地號等23筆) is 萬隆623's former text, and 519地號等56筆 only looks like it.
+    it still counts as that project when the owner is ambiguous: on that day
+    10303242 (519地號等23筆) fitted 萬隆519地號等56筆 and the former text of 萬隆623,
+    two projects of the payload, although the ledger confirms that they are one unit.
     When only such folders match, nothing is written and ``outside_out`` gets
     {(source, case_id): {folder: the project whose former identity it is, or ""}}.
 

@@ -123,7 +123,7 @@ When only folders outside the payload match, no cache is modified. The run repor
 
 #### Scenario: The former identity of another project makes the owner ambiguous
 
-- **WHEN** a rejected id's city name (文山區萬隆段二小段519地號等23筆) matches the project 文山區-萬隆段二小段-519地號等56筆 and also the folder 文山區-萬隆段二小段-519地號等23筆, the former identity of the project 文山區-萬隆段二小段-623地號等1筆
+- **WHEN** a rejected id's city name matches one project of the payload, and also a folder outside the payload that `data/project_aliases.json` names as the former identity of another project of the payload
 - **THEN** no cache is modified, because two projects of the payload fit
 
 #### Scenario: A project whose cache stands under its former identity is a candidate

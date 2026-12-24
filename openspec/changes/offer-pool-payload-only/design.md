@@ -20,13 +20,16 @@ behaves. No job offers these cases.
 | one payload project, nothing else | 10 | 450 | | offer | offer | offer |
 | only a folder outside the payload | 1 | 5 pairs, 2 ids | `09608220`; `11301311`, `11008201` | **offer to that folder** | none | none, named |
 | one payload project, and an outside folder of the same unit | 0 | 5 pairs, 5 ids | `10703311`, `09303020`, `11306071` | none | offer | offer |
-| one payload project, and the former identity of another one | 0 | 5 pairs, 2 ids | `10303242`, `09206051` | none | **offer to a neighbour** | none |
+| one payload project, and the former identity of another one | 0 | 5 pairs, 2 ids | `10303242`, `09206051` | none | **offer to one of the two** | none |
 
 The other pairs have no owner (594) or a name without a parcel (2). With the new code, over a copy of the caches: 10 and 455 offers, none to a folder outside the payload, and each to a project that holds the case
 already. So no cache would get a new case today.
 
-The last row is new since M10. The gazette of 2026-12-09 split 萬隆519地號等56筆 from 萬隆623. The city names `10303242` "519地號等23筆". That is the former text of 623, and its folder is outside the payload. A pool of payload projects
-only sees 519地號等56筆 (similarity 0.85) and would give it the case.
+The last row is new since M10. The gazette of 2026-12-09 split 萬隆519地號等56筆 from 萬隆623, because the text of a confirmed merge no longer matched. The city names `10303242` "519地號等23筆". That is the former text of 623, and its
+folder is outside the payload. A pool of payload projects only sees 519地號等56筆 (similarity 0.85) and would give it the case.
+
+**The two are one unit** (the user, 2026-11-10; the corrected ledger entry of 2026-12-23), so that offer would not harm: the next PDF ingest joins them, and the row is then empty. The measurement holds no case where a former identity
+separates two units that are really different. D2 is a precaution for that shape and rests on no observed fault.
 
 ## Goals / Non-Goals
 
@@ -42,7 +45,8 @@ filter over the folder names would lose a project whose cache still stands under
 
 ### D2 — A former identity can block an offer and can never receive one
 
-A folder outside the payload counts as the project whose former identity it is. So two folders of one unit are one owner, and the two units of 萬隆519 stay two. Rejected: to ignore every outside folder (the last row of the table), and
+A folder outside the payload counts as the project whose former identity it is. So two folders of one project are one owner, and two projects of the payload stay two, until the ledger or a
+person joins them. Rejected: to ignore every outside folder (the step would then choose one of two projects that both fit, as in the last row of the table), and
 to offer the case to the project of today when only its former identity fits. The second one is a new membership rule (S3-1 keeps the rule).
 
 ### D3 — When only an outside folder fits, the report says it and no cache changes

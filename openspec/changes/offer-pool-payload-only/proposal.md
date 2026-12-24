@@ -11,7 +11,8 @@ A reader who trusts the example removes a right case.
 
 - The offer step offers a case only to projects of the payload. `offer_rejected_ids` needs the payload's project ids, and the script gets `--payload`.
 - A folder outside the payload never receives a case. When only such a folder fits, nothing is written, and the run report names the case, the folder, and the project whose former identity the folder is.
-- A folder that is the former identity of a payload project still counts when the step decides whether two projects fit. Without that, `10303242` (萬隆519地號等23筆) would go to a neighbour.
+- A folder that is the former identity of a payload project still counts when the step decides whether two projects fit. Without that, the step would choose between two
+  projects without saying so.
 - Without a readable payload the script stops before its first request.
 - The example of a foreign case in the spec, the comment of the gate and the test becomes `09611231`: a case of 中南段二小段859 against the project 861. The rule of the gate does not change.
 

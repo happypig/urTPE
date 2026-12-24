@@ -103,7 +103,8 @@ def test_the_former_identity_of_the_owner_is_no_second_owner(cache):
 
 
 def test_the_former_identity_of_another_project_makes_the_owner_ambiguous(cache):
-    """10303242: the name is the former text of 萬隆623, and 萬隆519地號等56筆 only looks like it (0.85)."""
+    """10303242 on 2026-12-24: two projects of the payload fit, so the step does not choose. (The ledger confirms that these two
+    are one unit; the next ingest joins them. The step reads the payload and not the ledger.)"""
     root = cache(WANLONG461, WANLONG519_56, WANLONG623, WANLONG519_23)
     before = files(root)
     moves, outside = offer(root, WANLONG461, name_of(WANLONG519_23), [WANLONG461, WANLONG519_56, WANLONG623])

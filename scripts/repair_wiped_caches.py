@@ -17,10 +17,12 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from urtpe import answers
 from urtpe.links import (
-    fetch_url,
+    Heard,
     extract_tuidui_history_from_view,
-    VIEW_URL_BASE,
+    fetch_view_page,
+    listening,
 )
 from urtpe.lock import run_exclusive
 
@@ -52,8 +54,10 @@ def _repair() -> None:
             skipped += 1
             continue
 
+        since, heard = answers.now_iso(), Heard()
         try:
-            html = fetch_url(f"{VIEW_URL_BASE}{vid}", None, True)
+            with listening(heard):
+                html = fetch_view_page(vid, None, True)
         except Exception as e:
             print(f"  refetch failed {d.name} (view {vid}): {e}")
             still_empty += 1
@@ -64,6 +68,7 @@ def _repair() -> None:
         result["national_milestones"] = milestones
         rj.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
         (d / "view.html").write_text(html, encoding="utf-8")
+        answers.note(d, ["national_page"] if heard.complete else [], since)
         if milestones:
             repaired += 1
         else:

@@ -74,13 +74,20 @@ if sys.stderr.encoding != 'utf-8':
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
+from urtpe import answers
 from urtpe.links import (
+    Heard,
+    count_answer,
     fetch_url,
+    is_view_page,
+    listening,
+    parse_view_title,
     extract_tuidui_history_from_view,
     extract_case_ids_from_view,
     extract_view_id_from_search,
     SEARCH_URL,
     _project_cache_dir,
+    resolve_cache_dir,
 )
 from urtpe.archive import DEFAULT_ARCHIVE_ROOT
 from urtpe.lock import EXIT_LOCK_HELD, SingleWriterLock, take_turn
@@ -452,6 +459,8 @@ def search_portal(section: str) -> tuple[str, "SearchIds"]:
         except Exception as e:
             print(f"  search failed (list page {page}): {e}", file=sys.stderr)
             return OUTCOME_ERROR, ids
+        if not parse_view_title(html):
+            count_answer(False)         # a block page: no proof of an answer (last-asked-record)
 
         page_ids: list[str] = []
         for m in re.finditer(r"/view/(\d+)", html):
@@ -637,6 +646,8 @@ def find_matching_view_with_outcome(section: str, parcel: str, count: str = "",
         try:
             url = f"https://twur.nlma.gov.tw/zh/urban/rebuild/view/{vid}"
             html = fetch_url(url, None, True)
+            if not is_view_page(html):
+                count_answer(False)
             if view_page_matches(html, section, parcel, count):
                 print(f"  Match found: view/{vid}")
                 milestones = extract_tuidui_history_from_view(html)
@@ -926,9 +937,13 @@ def _sweep(args, resolved_deadline: datetime) -> dict:
         print(f"\n[{processed+1}/{len(candidates)}] {project_id} | {current_date} | {section}{parcel}")
 
         # Search portal by section, then filter by strict identity match
-        chosen_vid, milestones, city_ids, view_html, checked_vids, outcome = \
-            find_matching_view_with_outcome(section, parcel, count, max_probe=args.max_probe)
+        since, heard = answers.now_iso(), Heard()
+        with listening(heard):
+            chosen_vid, milestones, city_ids, view_html, checked_vids, outcome = \
+                find_matching_view_with_outcome(section, parcel, count, max_probe=args.max_probe)
         matched = outcome == OUTCOME_MATCH
+        # last-asked-record: a miss needs only one probe that answered, a recorded answer needs all of them
+        answered = ["national_search"] if outcome != OUTCOME_ERROR and not heard.missed else []
         if outcome == OUTCOME_ERROR:
             # Every fetch raised. The search did not complete, so this is not evidence the
             # portal lacks the case -- recording it as a miss would suppress the project for
@@ -955,6 +970,7 @@ def _sweep(args, resolved_deadline: datetime) -> dict:
             success = update_project_cache(cand["project_id"], chosen_vid, milestones, view_html,
                                            ledger=ledger)
             if success:
+                answered.append("national_page")
                 updated += 1
                 print(f"  Cache updated for {chosen_vid}")
             else:
@@ -964,6 +980,7 @@ def _sweep(args, resolved_deadline: datetime) -> dict:
                 record_outcome(ledger, project_id, checked_vids, outcome=OUTCOME_ERROR)
                 save_ledger(ledger)
 
+        answers.note(resolve_cache_dir(ROOT, project_id), answered, since)
         processed += 1
 
         # Check deadline before sleeping

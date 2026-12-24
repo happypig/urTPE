@@ -487,28 +487,18 @@ def test_the_coordinators_call_with_the_archive_root_only_still_shows_the_sweep(
 # a12-cache-age-on-status-page (capability `cycle-status-page`)
 #
 # Measured 2026-12-13: 620 of 651 live national pages were last fetched 30 or more days ago, and
-# nothing on the page showed it. The page now also READS the cache directory and the payload and
-# shows how old each portal's cache is. Every cache below is built in tmp_path with os.utime:
-# nothing touches the real cache. Ages are compared in integer nanoseconds, so "exactly 30 days"
-# is not at the mercy of float rounding.
+# nothing on the page showed it. last-asked-record (2026-12-24): the ages come from the record of the
+# last answer and never from a file time, so every cache below is written "now". Nothing touches the
+# real cache.
 # =============================================================================================
-
-import os  # noqa: E402
 
 FRESH_NOW = datetime.fromisoformat("2026-12-13T04:00:00").astimezone()
 FRESH_NOW_ISO = FRESH_NOW.isoformat(timespec="seconds")
-_DAY_NS = 86400 * 10 ** 9
-_NOW_NS = int(FRESH_NOW.timestamp()) * 10 ** 9
 
 
 def _slug(project_id):
     """The cache directory name rule of `urtpe.links._project_cache_dir`."""
     return re.sub(r"[^\w\-]", "_", project_id)
-
-
-def _age(path, days):
-    ns = _NOW_NS - int(days * _DAY_NS)
-    os.utime(path, ns=(ns, ns))
 
 
 def _payload(path, ids):
@@ -517,28 +507,32 @@ def _payload(path, ids):
                     encoding="utf-8")
 
 
-def _cache_for(cache, project_id, *, linked, page_days=None, result_days=0):
+def _ago(days):
+    return (datetime.fromisoformat(FRESH_NOW_ISO) - timedelta(days=days)).isoformat(timespec="seconds")
+
+
+def _cache_for(cache, project_id, *, linked, answered=None, **result):
+    """A cache folder that was written today. `answered`: {source: days ago}."""
     d = cache / _slug(project_id)
     d.mkdir(parents=True)
-    (d / "result.json").write_text(
-        json.dumps({"project_id": project_id, "twur_view_id": "664" if linked else ""},
-                   ensure_ascii=False), encoding="utf-8")
-    _age(d / "result.json", result_days)
-    if page_days is not None:
-        (d / "view.html").write_text("<html></html>", encoding="utf-8")
-        _age(d / "view.html", page_days)
+    (d / "result.json").write_text(json.dumps({"project_id": project_id, "twur_view_id": "664" if linked else "", **result},
+                                              ensure_ascii=False), encoding="utf-8")
+    (d / "view.html").write_text("<html></html>", encoding="utf-8")
+    if answered:
+        (d / "last_answered.json").write_text(json.dumps({k: _ago(v) for k, v in answered.items()}), encoding="utf-8")
     return d
 
 
 def _fresh(tmp_path, projects, stranded=()):
-    """projects: (project_id, linked, page_days, result_days) in the payload;
-    stranded: (project_id, page_days) cache directories the payload does not name."""
+    """projects: (project_id, linked, days since the national page, days since the headers) in the payload, None = no
+    record; stranded: (project_id, days) cache directories the payload does not name."""
     cache = tmp_path / "cache"
     cache.mkdir()
-    for pid, linked, page_days, result_days in projects:
-        _cache_for(cache, pid, linked=linked, page_days=page_days, result_days=result_days)
+    for pid, linked, page_days, header_days in projects:
+        _cache_for(cache, pid, linked=linked, answered={
+            k: v for k, v in (("national_page", page_days), ("headers", header_days)) if v is not None})
     for pid, page_days in stranded:
-        _cache_for(cache, pid, linked=True, page_days=page_days, result_days=60)
+        _cache_for(cache, pid, linked=True, answered={"national_page": page_days, "headers": 60})
     payload = tmp_path / "projects.data.js"
     _payload(payload, [p[0] for p in projects])
     return cache, payload
@@ -556,63 +550,77 @@ def _tbodies(html):
 
 # --- 1 the figures -----------------------------------------------------------------------------
 
+def _figures(projects, recorded, oldest, median, stale):
+    return {"projects": projects, "recorded": recorded, "missing": projects - recorded, "oldest": oldest, "median": median, "stale": stale}
+
+
+def _source(cs, cache, payload, source):
+    return cs.cache_freshness(cache, payload, FRESH_NOW_ISO)["sources"][source]
+
+
 def test_old_national_pages_are_counted(cs, tmp_path):
     cache, payload = _fresh(tmp_path, [("P1", True, 3, 0), ("P2", True, 40, 0), ("P3", True, 100, 0),
                                        ("中山區-中山段-1地號等2筆", True, 100, 0)])
     f = cs.cache_freshness(cache, payload, FRESH_NOW_ISO)
     assert f["available"] is True and f["projects"] == 4
-    assert f["national"] == {"linked": 4, "cached": 4, "oldest": 100, "median": 70, "stale": 3}
+    assert f["sources"]["national_page"] == _figures(4, 4, 100, 70, 3)
 
 
 def test_the_threshold_is_30_days_or_more(cs, tmp_path):
     assert cs.CACHE_STALE_DAYS == 30
     cache, payload = _fresh(tmp_path, [("P1", True, 30, 0), ("P2", True, 29.9, 0)])
-    assert cs.cache_freshness(cache, payload, FRESH_NOW_ISO)["national"]["stale"] == 1
+    assert _source(cs, cache, payload, "national_page")["stale"] == 1
 
 
 def test_a_project_without_a_link_is_not_an_old_page(cs, tmp_path):
     cache, payload = _fresh(tmp_path, [("P1", True, 3, 0),
-                                       ("P2", False, 90, 0),        # a page file is there, a link is not
-                                       ("P3", True, None, 0)])      # linked, never fetched
-    nat = cs.cache_freshness(cache, payload, FRESH_NOW_ISO)["national"]
-    assert nat["linked"] == 2                                       # P1 and P3
-    assert nat["cached"] == 1 and nat["oldest"] == 3 and nat["stale"] == 0
+                                       ("P2", False, 90, 0),        # an answer from before the link went
+                                       ("P3", True, None, 0)])      # linked, no record
+    assert _source(cs, cache, payload, "national_page") == _figures(2, 1, 3, 3, 0)
+    assert _source(cs, cache, payload, "national_search") == _figures(1, 0, None, None, 0)
 
 
 def test_a_stranded_directory_stays_out_of_the_figures(cs, tmp_path):
     cache, payload = _fresh(tmp_path, [("P1", True, 3, 2)], stranded=[("OLD1", 90), ("OLD2", 120)])
     f = cs.cache_freshness(cache, payload, FRESH_NOW_ISO)
     assert f["stranded"] == 2
-    assert f["national"] == {"linked": 1, "cached": 1, "oldest": 3, "median": 3, "stale": 0}
-    assert f["taipei"] == {"cached": 1, "oldest": 2, "median": 2, "stale": 0}   # not the 60-day strays
+    assert f["sources"]["national_page"] == _figures(1, 1, 3, 3, 0)
+    assert f["sources"]["headers"] == _figures(1, 1, 2, 2, 0)       # not the 60-day strays
 
 
-def test_the_taipei_age_is_the_age_of_the_result_file_and_the_page_says_so(cs, tmp_path):
-    cache, payload = _fresh(tmp_path, [("P1", True, 5, 28), ("P2", False, None, 28)])
+def test_the_age_is_the_age_of_the_answer_and_not_of_the_file(cs, tmp_path):
+    """Both files were written now: an offline script did that to 543 caches in 49 seconds (2026-11-15)."""
+    cache, payload = _fresh(tmp_path, [("P1", True, 5, 28), ("P2", False, None, None)])
     f = cs.cache_freshness(cache, payload, FRESH_NOW_ISO)
-    assert f["taipei"] == {"cached": 2, "oldest": 28, "median": 28, "stale": 0}
+    assert f["sources"]["headers"] == _figures(2, 1, 28, 28, 0)
     html = cs.render([_rec(T3, "nothing_new")], NOW_FRESH, freshness=f)
-    assert _fig(html, "fresh-taipei") == {"cached": "2", "oldest": "28", "median": "28", "stale": "0"}
-    assert "最後寫入" in html                       # an age is a last write, not proof of a check
+    assert _fig(html, "fresh-headers") == {"projects": "2", "recorded": "1", "missing": "1", "oldest": "28", "median": "28", "stale": "0"}
+    assert "最後寫入" not in html and "不是檔案時間" in html
 
 
-def test_the_rendered_national_row_carries_the_figures(cs, tmp_path):
-    cache, payload = _fresh(tmp_path, [("P1", True, 3, 0), ("P2", True, 40, 0), ("P3", True, 100, 0),
-                                       ("P4", True, 100, 0)], stranded=[("OLD1", 90)])
-    f = cs.cache_freshness(cache, payload, FRESH_NOW_ISO)
-    html = cs.render([_rec(T3, "nothing_new")], NOW_FRESH, freshness=f)
-    assert _fig(html, "fresh-national") == {"linked": "4", "cached": "4", "oldest": "100",
-                                            "median": "70", "stale": "3"}
+def test_a_finished_project_does_not_wait_for_a_permit(cs, tmp_path):
+    cache, payload = _fresh(tmp_path, [("P1", True, 3, 0)])
+    approved = {"case_milestones": {"1": {"核定日期": "2021/01/05"}}}
+    _cache_for(cache, "P2", linked=True, implementation={"1": {"Ulic_Date": "2022/01/01"}}, **approved)
+    _cache_for(cache, "P3", linked=True, implementation={"1": {"Eng_Start_Date": "2022/01/01"}}, answered={"permits": 7}, **approved)
+    _payload(payload, ["P1", "P2", "P3"])
+    assert _source(cs, cache, payload, "permits") == _figures(1, 1, 7, 7, 0)
+
+
+def test_every_source_has_a_row(cs, tmp_path):
+    from urtpe import answers
+    cache, payload = _fresh(tmp_path, [("P1", True, 3, 0), ("P2", True, 40, 0)], stranded=[("OLD1", 90)])
+    html = cs.render([_rec(T3, "nothing_new")], NOW_FRESH, freshness=cs.cache_freshness(cache, payload, FRESH_NOW_ISO))
+    assert [m for m in re.findall(r'<tr id="fresh-([a-z_]+)"', html)] == list(answers.SOURCES)
+    assert _fig(html, "fresh-national_page")["oldest"] == "40"
     assert _fig(html, "fresh-stranded") == {"count": "1"}
 
 
 def test_a_damaged_result_file_is_skipped_and_the_others_are_counted(cs, tmp_path):
-    cache, payload = _fresh(tmp_path, [("P1", True, 10, 10), ("P2", True, 50, 50)])
+    cache, payload = _fresh(tmp_path, [("P1", True, 10, 10), ("P2", True, 50, 50), ("P3", True, 20, 20)])
     (cache / "P2" / "result.json").write_text("{not json", encoding="utf-8")
-    f = cs.cache_freshness(cache, payload, FRESH_NOW_ISO)
-    assert f["available"] is True
-    assert f["national"]["linked"] == 1 and f["taipei"]["cached"] == 1
-    assert f["taipei"]["oldest"] == 10
+    (cache / "P3" / "last_answered.json").write_text("{not json", encoding="utf-8")
+    assert _source(cs, cache, payload, "national_page") == _figures(2, 1, 10, 10, 0)
 
 
 def test_a_missing_cache_or_an_unreadable_payload_means_no_reading_and_no_error(cs, tmp_path):
@@ -625,17 +633,16 @@ def test_a_missing_cache_or_an_unreadable_payload_means_no_reading_and_no_error(
     plain = cs.render([_rec(T3, "nothing_new")], NOW_FRESH)               # no freshness argument at all
     shown = cs.render([_rec(T3, "nothing_new")], NOW_FRESH, freshness={"available": False})
     for html in (plain, shown):
-        assert 'id="fresh-unavailable"' in html and 'id="fresh-national"' not in html
+        assert 'id="fresh-unavailable"' in html and 'id="fresh-headers"' not in html
     assert _tbodies(plain) == _tbodies(shown)
 
 
 def test_no_project_at_all_gives_zero_figures_and_no_error(cs, tmp_path):
     cache, payload = _fresh(tmp_path, [])
     f = cs.cache_freshness(cache, payload, FRESH_NOW_ISO)
-    assert f["national"] == {"linked": 0, "cached": 0, "oldest": None, "median": None, "stale": 0}
-    assert f["taipei"] == {"cached": 0, "oldest": None, "median": None, "stale": 0}
+    assert f["sources"]["national_page"] == _figures(0, 0, None, None, 0)
     html = cs.render([_rec(T3, "nothing_new")], NOW_FRESH, freshness=f)
-    assert _fig(html, "fresh-national")["oldest"] == ""
+    assert _fig(html, "fresh-headers")["oldest"] == ""
 
 
 # --- 2 reading changes nothing -----------------------------------------------------------------
@@ -696,7 +703,7 @@ def test_the_coordinators_call_with_the_archive_root_only_still_shows_the_sectio
     root = tmp_path / "gazettes"
     root.mkdir()
     out = cs.write_page(root, now_iso=FRESH_NOW_ISO)
-    assert _fig(out.read_text(encoding="utf-8"), "fresh-national")["cached"] == "2"
+    assert _fig(out.read_text(encoding="utf-8"), "fresh-national_page")["recorded"] == "2"
 
 
 def test_the_pages_cache_and_payload_paths_are_the_sweeps_own(cs):

@@ -37,7 +37,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from urtpe import links, new_cases  # noqa: E402
+from urtpe import answers, links, new_cases  # noqa: E402
 from urtpe.lock import LockHeld, SingleWriterLock  # noqa: E402
 
 RECORD = "new_cases.json"
@@ -241,7 +241,7 @@ def run(cache_dir: Path, projects: dict, *, apply: bool, now: str, backup_dir: P
         if r.wanted(row.case_id, row.name) and r.is_open():
             r.look(row.case_id, "page")
 
-    asked = 0
+    asked, answered = 0, []
     keyed = [pid for pid in r.discs if projects[pid]["key"]]
     for pid in sorted(keyed, key=lambda pid: book["asked"].get(pid, "")):
         if not r.is_open():
@@ -252,6 +252,7 @@ def run(cache_dir: Path, projects: dict, *, apply: bool, now: str, backup_dir: P
         except Exception:
             r.failed += 1
             continue
+        answered.append(pid)                    # the search raises on anything that is no case list
         found = [str(e["case_id"]) for e in entries
                  if e.get("case_id") and r.wanted(str(e["case_id"]), e.get("case_name") or "")]
         for cid in found:
@@ -288,6 +289,8 @@ def run(cache_dir: Path, projects: dict, *, apply: bool, now: str, backup_dir: P
         "foreign_removed": [f["case_id"] for f in foreign["removed"]],
         "foreign_over_limit": len(foreign["selected"]) if foreign["over_limit"] else 0}
     if apply:
+        for pid in answered:
+            answers.note(links.resolve_cache_dir(cache_dir, pid), ["search"], now)
         book["runs"] = [*book["runs"], record][-KEEP_RUNS:]
         book["review"] = review
         tmp = cache_dir / (RECORD + ".tmp")

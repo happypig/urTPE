@@ -27,13 +27,12 @@ sweep from here would reconfigure stdout and load the network adapters. The swee
 LOCAL times, so a time without an offset is read as the machine's local time. A missing or
 damaged sweep record gives an empty sweep table, never an error.
 
-A third section shows how old the link caches are (openspec change a12-cache-age-on-status-page).
-Measured 2026-12-13: 620 of 651 live national pages were last fetched 30 or more days ago and
-nothing showed it. The page READS `data/.link_cache/` and the payload `viewer/projects.data.js`
-and never writes them. An age is the time of the last WRITE of the file, not proof that the
-portal or the city was asked. A cache directory whose project is not in the payload is counted
-as stranded and kept out of the ages. No banner: the state is known and would show every night.
-A missing cache or an unreadable payload gives a section that says so, never an error.
+A third section shows when the portals last answered (openspec changes a12-cache-age-on-status-page and
+last-asked-record). It reads the record that each asking job writes (`last_answered.json`, `urtpe/answers.py`), and never
+the time of a file: an offline script wrote 543 caches in 49 seconds on 2026-11-15. The page READS `data/.link_cache/`
+and the payload `viewer/projects.data.js` and never writes them. A project without a record is counted as such. A cache
+directory whose project is not in the payload is counted as stranded and kept out of the figures. No banner: the state is
+known and would show every night. A missing cache or an unreadable payload gives a section that says so, never an error.
 
 A fourth section shows the newest search for new cases and its review list (openspec change
 find-new-cases). The cycle keeps nothing of what a step prints, so a case that needs a person was
@@ -64,7 +63,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from urtpe import cycle  # noqa: E402
+from urtpe import answers, cycle  # noqa: E402
 
 PAGE_NAME = "cycle_status.html"
 LOG_NAME = "cycle_log.jsonl"
@@ -250,14 +249,12 @@ def _summary(ages_ns: list[int]) -> dict:
 
 
 def cache_freshness(cache_dir: Path | str, payload: Path | str, now_iso: str) -> dict:
-    """How old the link caches are, for the projects in the emitted payload. READ ONLY.
+    """When the portals last answered, for the projects in the emitted payload. READ ONLY.
 
-    An age is the time since the file was last WRITTEN, not since the portal or the city was last
-    asked: `save_project_cache` rewrites `result.json` on every refresh of a cache that has
-    `view_verified_case_ids`. National: the age of `view.html` of each LINKED project. Taipei: the
-    age of `result.json`. A cache directory whose project is not in the payload is counted as
-    stranded and kept out of the ages: 28 of them hold a page older than 30 days, and nobody sees
-    those projects. A cache kept under an alias directory name would read as stranded, not as live.
+    An age is the time since the recorded answer (`urtpe/answers.py`), never the time of a file. For each source:
+    the projects that it applies to, those with a record, those without one, and the ages. A cache directory whose
+    project is not in the payload is counted as stranded and kept out of the figures, because nobody sees those
+    projects. A cache kept under an alias directory name would read as stranded, not as live.
 
     Never raises: a missing directory, an unreadable payload or a damaged file gives
     `{"available": False}` or a skipped project, so the page always renders."""
@@ -268,9 +265,8 @@ def cache_freshness(cache_dir: Path | str, payload: Path | str, now_iso: str) ->
             return {"available": False}
         now_ns = int(_parse_time(now_iso).timestamp()) * 10 ** 9
         live = {_slug(i) for i in ids}
-        linked = 0
-        page_ages: list[int] = []
-        result_ages: list[int] = []
+        projects = dict.fromkeys(answers.SOURCES, 0)
+        ages: dict[str, list[int]] = {s: [] for s in answers.SOURCES}
         stranded = 0
         for d in cache.iterdir():
             rf = d / "result.json"
@@ -280,18 +276,17 @@ def cache_freshness(cache_dir: Path | str, payload: Path | str, now_iso: str) ->
                 stranded += 1
                 continue
             try:
-                has_link = bool(json.loads(rf.read_text(encoding="utf-8")).get("twur_view_id"))
+                sources = answers.applies(json.loads(rf.read_text(encoding="utf-8")))
             except (OSError, ValueError, AttributeError):
                 continue                                  # a damaged result is skipped, not counted
-            result_ages.append(now_ns - rf.stat().st_mtime_ns)
-            if has_link:
-                linked += 1
-                vf = d / "view.html"
-                if vf.is_file():
-                    page_ages.append(now_ns - vf.stat().st_mtime_ns)
+            record = answers.read(d)
+            for s in sources:
+                projects[s] += 1
+                if s in record:
+                    ages[s].append(now_ns - int(_parse_time(record[s]).timestamp()) * 10 ** 9)
         return {"available": True, "projects": len(ids), "stranded": stranded,
-                "national": {"linked": linked, "cached": len(page_ages), **_summary(page_ages)},
-                "taipei": {"cached": len(result_ages), **_summary(result_ages)}}
+                "sources": {s: {"projects": projects[s], "recorded": len(ages[s]), "missing": projects[s] - len(ages[s]),
+                                **_summary(ages[s])} for s in answers.SOURCES}}
     except Exception:                                      # best effort: the page must still render
         return {"available": False}
 
@@ -510,35 +505,37 @@ def _render_new_cases(found: dict | None) -> str:
 """ % rows
 
 
+#: What each source of the record (`urtpe/answers.py`) is on the page.
+SOURCE_NAMES = {"search": "臺北市：地號查詢", "dates": "臺北市：案件審議日期", "headers": "臺北市：案件辦理情形",
+                "permits": "臺北市：開工與使照（仍可能變動的案件）", "national_page": "全國入口：已連結的頁面",
+                "national_search": "全國入口：尚未連結的專案查詢"}
+
+
 def _render_freshness(freshness: dict | None) -> str:
-    """The cache-age section. Figures only, no warning banner: the state is known and would show on
-    every night until a refresh change lands. Each row carries its figures as `data-*` attributes."""
-    head = ('<h2 id="freshness">快取新鮮度</h2>\n'
-            '<p class="sub">各入口快取的檔案最後寫入時間，只計入 payload 內的專案。'
-            '年齡是最後寫入，不是最後一次向市府或全國入口查證。</p>\n')
+    """When the portals last answered. Figures only, no warning banner: the state is known and would show on
+    every night until a full refresh ran. Each row carries its figures as `data-*` attributes."""
+    head = ('<h2 id="freshness">各入口最後答覆</h2>\n'
+            '<p class="sub">各專案的資料來源最後一次完整答覆的時間，只計入 payload 內的專案。'
+            '年齡從入口答覆起算，不是檔案時間；沒有紀錄的專案另外計數。</p>\n')
     if not freshness or not freshness.get("available"):
         return head + '<p id="fresh-unavailable" class="newest">目前無法讀取快取。</p>\n'
-
-    def cell(v):
-        return "" if v is None else str(v)
-
-    nat, tpe = freshness["national"], freshness["taipei"]
-    stale = "%d 天以上" % CACHE_STALE_DAYS
+    figures = ("projects", "recorded", "missing", "oldest", "median", "stale")
+    rows = []
+    for source, name in SOURCE_NAMES.items():
+        shown = {k: "" if freshness["sources"][source][k] is None else freshness["sources"][source][k] for k in figures}
+        rows.append('<tr id="fresh-%s" %s><td>%s</td>%s</tr>' % (
+            source, " ".join('data-%s="%s"' % kv for kv in shown.items()), name,
+            "".join('<td class="num">%s</td>' % v for v in shown.values())))
     return head + """<div class="wrap">
 <table class="fresh-table">
-<thead><tr><th>入口</th><th>已連結</th><th>有快取</th><th>最舊（天）</th><th>中位數（天）</th><th>%(stale)s</th></tr></thead>
+<thead><tr><th>來源</th><th>適用專案</th><th>有紀錄</th><th>沒有紀錄</th><th>最舊（天）</th><th>中位數（天）</th><th>%d 天以上</th></tr></thead>
 <tbody>
-<tr id="fresh-national" data-linked="%(n_linked)s" data-cached="%(n_cached)s" data-oldest="%(n_oldest)s" data-median="%(n_median)s" data-stale="%(n_stale)s"><td>全國入口（<code>view.html</code>）</td><td class="num">%(n_linked)s</td><td class="num">%(n_cached)s</td><td class="num">%(n_oldest)s</td><td class="num">%(n_median)s</td><td class="num">%(n_stale)s</td></tr>
-<tr id="fresh-taipei" data-cached="%(t_cached)s" data-oldest="%(t_oldest)s" data-median="%(t_median)s" data-stale="%(t_stale)s"><td>臺北市平台（<code>result.json</code>）</td><td class="num"></td><td class="num">%(t_cached)s</td><td class="num">%(t_oldest)s</td><td class="num">%(t_median)s</td><td class="num">%(t_stale)s</td></tr>
+%s
 </tbody>
 </table>
 </div>
-<p id="fresh-stranded" class="newest" data-count="%(stranded)s">不在 payload 的快取目錄：%(stranded)s 個（不計入上列年齡）。</p>
-""" % {"stale": stale, "stranded": freshness["stranded"],
-       "n_linked": cell(nat["linked"]), "n_cached": cell(nat["cached"]), "n_oldest": cell(nat["oldest"]),
-       "n_median": cell(nat["median"]), "n_stale": cell(nat["stale"]),
-       "t_cached": cell(tpe["cached"]), "t_oldest": cell(tpe["oldest"]),
-       "t_median": cell(tpe["median"]), "t_stale": cell(tpe["stale"])}
+<p id="fresh-stranded" class="newest" data-count="%s">不在 payload 的快取目錄：%s 個（不計入上列數字）。</p>
+""" % (CACHE_STALE_DAYS, "\n".join(rows), freshness["stranded"], freshness["stranded"])
 
 
 def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None = None,

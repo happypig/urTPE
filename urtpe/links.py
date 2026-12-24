@@ -14,10 +14,14 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Optional
 
+from urtpe import answers
+from urtpe.answers import APPROVAL_FIELDS as _APPROVAL_FIELDS
+from urtpe.answers import TERMINAL_SCHEDULES
 from urtpe.models import CleanRecord, Project
 from urtpe.permit_sources import (
     build_permit_index,
@@ -397,6 +401,51 @@ def build_land_core_key(record: CleanRecord) -> str:
     return core
 
 
+# ── who answered (last-asked-record) ────────────────────────────────────────
+# "No exception" is not "answered": a stored page is returned without a request, the city adapters read a block page
+# as "no data", and a test double opens no connection. So the two functions that open a connection
+# (`fetch_url`, `_post_taipei_api`) count the answers, and an adapter counts a reply that is no answer of the
+# service. The adapters keep their signatures and their return values.
+
+class Heard:
+    """What the portals said while a block of code asked them. An empty answer is an answer."""
+
+    def __init__(self):
+        self.answered = self.missed = 0
+
+    @property
+    def complete(self) -> bool:
+        return self.answered > 0 and not self.missed
+
+
+_LISTENERS: list[Heard] = []
+
+
+@contextmanager
+def listening(heard: Heard):
+    """Count the requests of this block in ``heard``. Of two nested blocks, the inner one counts."""
+    _LISTENERS.append(heard)
+    try:
+        yield heard
+    finally:
+        _LISTENERS.pop()
+
+
+def count_answer(answered: bool) -> None:
+    """For the code that reads a reply: ``False`` when it is a block page and no answer of the service."""
+    if _LISTENERS:
+        if answered:
+            _LISTENERS[-1].answered += 1
+        else:
+            _LISTENERS[-1].missed += 1
+
+
+def _note_answers(cache_dir, project_id: str, heard: dict[str, Heard], since: str, left_out=()) -> None:
+    """Write the time of every source that answered completely. Call it after the cache is saved."""
+    answers.note(resolve_cache_dir(Path(cache_dir), project_id),
+                 [s for s, h in heard.items() if h.complete and s not in left_out], since)
+
+
 def fetch_url(url: str, cache_dir: Optional[Path] = None, fresh: bool = False, max_retries: int = 3) -> str:
     """Fetch URL with optional caching and retry with exponential backoff."""
     if cache_dir:
@@ -425,6 +474,7 @@ def fetch_url(url: str, cache_dir: Optional[Path] = None, fresh: bool = False, m
 
             if cache_dir:
                 cache_file.write_text(html, encoding="utf-8")
+            count_answer(True)
             return html
 
         except (ConnectionResetError, TimeoutError, urllib.error.URLError, OSError) as e:
@@ -433,6 +483,7 @@ def fetch_url(url: str, cache_dir: Optional[Path] = None, fresh: bool = False, m
                 wait_time = 2 ** attempt  # 1s, 2s, 4s
                 time.sleep(wait_time)
             else:
+                count_answer(False)
                 raise
 
     raise last_exception
@@ -687,6 +738,10 @@ def discover_project_links(
         result.adopted_from_view = dict(prior.adopted_from_view)
         result.foreign_cases = {k: dict(v) for k, v in prior.foreign_cases.items()}
 
+    # last-asked-record: who answered. First discovery reads no headers.
+    since = answers.now_iso()
+    heard = {s: Heard() for s in ("search", "dates", "permits", "national_page")}
+
     # ── Step 1: Taipei platform search by section + parcel ──────────────────
     city_entries: list[dict] = []
     dropped_by_guard: dict[str, str] = {}
@@ -702,28 +757,29 @@ def discover_project_links(
             cell_section = getattr(anchor, "section_land", "") or ""
             if cell_section and cell_section != anchor.section:
                 extra_sections.append(cell_section)
-            try:
-                city_entries = search_taipei_cases_api(
-                    anchor.section, anchor.first_parcel, dropped_out=dropped_by_guard,
-                    # The anchor's own 案名 is what corroborates a parcel-less case name; without
-                    # it a named-area unit like 崇仁新村 can never be corroborated and both of
-                    # its Taipei cases stay rejected.
-                    anchor_name=anchor.name,
-                    extra_sections=extra_sections,
-                    # F3: the refresh passes the unit's parcels to this same guard;
-                    # discovery must too, or one predicate gives two answers.
-                    own_parcels=own_parcels_of(anchor),
-                    # D11: the own-parcel form adopts the count rule; the gate
-                    # already reads these same counts.
-                    own_counts=own_counts_of(project),
-                    land_core=land_core,
-                )
-            except TypeError:
-                # an adapter that does not take the extra forms (a test double)
-                city_entries = search_taipei_cases_api(
-                    anchor.section, anchor.first_parcel, dropped_out=dropped_by_guard,
-                    anchor_name=anchor.name,
-                )
+            with listening(heard["search"]):
+                try:
+                    city_entries = search_taipei_cases_api(
+                        anchor.section, anchor.first_parcel, dropped_out=dropped_by_guard,
+                        # The anchor's own 案名 is what corroborates a parcel-less case name; without
+                        # it a named-area unit like 崇仁新村 can never be corroborated and both of
+                        # its Taipei cases stay rejected.
+                        anchor_name=anchor.name,
+                        extra_sections=extra_sections,
+                        # F3: the refresh passes the unit's parcels to this same guard;
+                        # discovery must too, or one predicate gives two answers.
+                        own_parcels=own_parcels_of(anchor),
+                        # D11: the own-parcel form adopts the count rule; the gate
+                        # already reads these same counts.
+                        own_counts=own_counts_of(project),
+                        land_core=land_core,
+                    )
+                except TypeError:
+                    # an adapter that does not take the extra forms (a test double)
+                    city_entries = search_taipei_cases_api(
+                        anchor.section, anchor.first_parcel, dropped_out=dropped_by_guard,
+                        anchor_name=anchor.name,
+                    )
         except Exception as e:
             result.error = f"Taipei search failed: {e}"
         if parcel_budget is not None and not result.error:
@@ -757,7 +813,8 @@ def discover_project_links(
     for cid in list(city_ids):
         time.sleep(delay)
         try:
-            ms = fetch_taipei_milestones_api(cid)
+            with listening(heard["dates"]):
+                ms = fetch_taipei_milestones_api(cid)
             merge_stage_milestones(all_taipei_milestones, milestones_source, cid, ms)
             result.case_milestones[cid] = ms
             for e in city_entries:
@@ -773,7 +830,8 @@ def discover_project_links(
         # 執行階段 (third.ashx) — only the completed case carries values
         time.sleep(delay)
         try:
-            result.implementation[cid] = fetch_taipei_implementation_api(cid)
+            with listening(heard["permits"]):
+                result.implementation[cid] = fetch_taipei_implementation_api(cid)
         except Exception as e:
             result.error = f"{result.error}; " if result.error else ""
             result.error += f"Taipei implementation {cid} failed: {e}"
@@ -810,11 +868,13 @@ def discover_project_links(
         result.twur_url = f"{VIEW_URL_BASE}{view_id}"
         try:
             time.sleep(delay)
-            view_html = fetch_view_page(view_id, cache_dir, fresh)
+            with listening(heard["national_page"]):
+                view_html = fetch_view_page(view_id, cache_dir, fresh)
             national_milestones = extract_tuidui_history_from_view(view_html)
             result.twur_name = parse_view_title(view_html)
-            _absorb_view_case_ids(project, result, view_html, delay,
-                                  all_taipei_milestones, milestones_source)
+            with listening(heard["dates"]):
+                _absorb_view_case_ids(project, result, view_html, delay,
+                                      all_taipei_milestones, milestones_source)
         except Exception as e:
             if result.error:
                 result.error += "; "
@@ -838,6 +898,9 @@ def discover_project_links(
         save_project_cache(cache_dir, project.project_id, result, view_html=view_html)
         if more_parcels and more_parcels[0]["asked"]:
             save_parcel_record(cache_dir, project.project_id, more_parcels[1])
+        # the permits of a case that only the national page names are not read above
+        _note_answers(cache_dir, project.project_id, heard, since,
+                      left_out=() if set(result.city_case_ids) <= set(result.implementation) else ("permits",))
     if held is not None:
         for cid in result.city_case_ids:
             held.add(cid, project.project_id)
@@ -898,9 +961,23 @@ def _absorb_view_case_ids(project, result: "DiscoveryResult", view_html: str, de
             result.error += f"View-page milestone {cid} failed: {e}"
 
 
+def view_page_date(view_html: str) -> str:
+    """The page's own 資料更新日期 (本專案資料最後更新於 YYY.MM.DD); "" when absent."""
+    m = re.search(r"最後更新於\s*([0-9]{2,3}\.[0-9]{1,2}\.[0-9]{1,2})", view_html or "")
+    return m.group(1) if m else ""
+
+
+def is_view_page(view_html: str) -> bool:
+    """A page of a project, and no block page: all 682 stored pages have both parts (2026-12-24)."""
+    return bool(parse_view_title(view_html) and view_page_date(view_html))
+
+
 def fetch_view_page(view_id: str, cache_dir: Optional[Path] = None, fresh: bool = False) -> str:
     url = f"{VIEW_URL_BASE}{view_id}"
-    return fetch_url(url, cache_dir, fresh)
+    view_html = fetch_url(url, cache_dir, fresh)
+    if not is_view_page(view_html):
+        count_answer(False)
+    return view_html
 
 
 def fetch_portal_title_search(title: str, city_id: str = "2",
@@ -928,6 +1005,8 @@ def fetch_portal_title_search(title: str, city_id: str = "2",
         html = fetch_url(url, cache_dir, fresh)
     except Exception:
         return []
+    if not parse_view_title(html):      # an empty result list has the title too
+        count_answer(False)
     parser = ListPageParser()
     parser.feed(html)
     out: list[dict] = []
@@ -1029,6 +1108,7 @@ def _post_taipei_api(url: str, params: dict, max_retries: int = 3) -> str:
                     import gzip
                     import io
                     raw = gzip.GzipFile(fileobj=io.BytesIO(raw)).read()
+                count_answer(True)
                 return raw.decode("utf-8", errors="replace")
         except (ConnectionResetError, TimeoutError, urllib.error.URLError, OSError) as e:
             last_exc = e
@@ -1036,8 +1116,9 @@ def _post_taipei_api(url: str, params: dict, max_retries: int = 3) -> str:
                 time.sleep(2 ** attempt)
             else:
                 LAST_TAIPEI_API_ERROR = "%s: %s" % (type(e).__name__, e)
+                count_answer(False)
                 raise
-    raise last_exception
+    raise last_exc
 
 
 def search_taipei_cases_api(section: str, parcel: str, dropped_out: Optional[dict] = None,
@@ -1149,8 +1230,10 @@ def _search_taipei_raw(section: str, parcel: str, guard: bool = True,
             rows = json.loads(body)
         except json.JSONDecodeError:
             rows = None if body.strip() else []
-        if strict and not isinstance(rows, list):
-            raise ValueError(f"not a case list: {body.strip()[:60]!r}")
+        if not isinstance(rows, list):
+            count_answer(False)
+            if strict:
+                raise ValueError(f"not a case list: {body.strip()[:60]!r}")
         return [] if rows is None else rows
 
     # Both halves of the key drift from what the city prints, so an empty answer is retried
@@ -2116,8 +2199,10 @@ def fetch_taipei_milestones_api(case_id: str, strict: bool = False) -> dict[str,
     try:
         rows = json.loads(body)
     except json.JSONDecodeError:
-        if strict and body.strip():
-            raise _not_an_answer(body) from None
+        if body.strip():
+            count_answer(False)
+            if strict:
+                raise _not_an_answer(body) from None
         return {}
     if not isinstance(rows, list) or not rows:
         return {}
@@ -2143,6 +2228,8 @@ def fetch_taipei_payload_api(url: str, case_id: str) -> dict[str, str]:
     try:
         rows = json.loads(body)
     except json.JSONDecodeError:
+        if body.strip():
+            count_answer(False)
         return {}
     row = rows[0] if isinstance(rows, list) and rows else (rows if isinstance(rows, dict) else {})
     if not isinstance(row, dict):
@@ -2517,7 +2604,6 @@ _APPLICATION_FIELDS = (
     "申請核定日期", "權變申請核定日期",
     "申請計畫日期", "申請權變日期", "申請概要核准日期",
 )
-_APPROVAL_FIELDS = ("核定日期", "權變核定日期", "概要核准日期")
 
 
 def cached_cases_awaiting_approval(case_milestones: dict | None,
@@ -2640,6 +2726,7 @@ def fetch_taipei_case_header_api(case_id: str, strict: bool = False) -> dict:
     try:
         rows = json.loads(body)
     except json.JSONDecodeError:
+        count_answer(False)
         if strict:
             raise _not_an_answer(body) from None
         return {}
@@ -2728,6 +2815,8 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
         if search_extra is None:
             def search_extra(section, parcel):
                 return search_taipei_cases_for_node(section, parcel, strict=True)
+    since = answers.now_iso()
+    heard = {s: Heard() for s in answers.SOURCES}
     cached = load_project_cache(Path(cache_dir), project_id)
     report: dict = {"project_id": project_id, "updated": [], "still_awaiting": [],
                     "closed": [], "status_changes": [], "removed": [],
@@ -2739,6 +2828,8 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
                     "unconfirmed": [], "view_rejection_lifted": [],
                     "view_gate_no_parcels": [], "view_gate_no_counts": [],
                     "land_core_healed": [], "parcel_search": {}, "foreign_skipped": [],
+                    # last-asked-record: the sources that were asked and did not answer every request
+                    "not_answered": [],
                     "error": ""}
     if cached is None:
         report["error"] = "no cache"
@@ -2792,19 +2883,20 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
             extra_sections.append(cell_section)
         dropped: dict[str, str] = {}
         try:
-            try:
-                entries = search(section, parcel, dropped_out=dropped,
-                                 anchor_name=anchor_name or "",
-                                 extra_sections=extra_sections,
-                                 own_parcels=unit_parcels,
-                                 # D11: the guard's own-parcel form reads the
-                                 # cache's counts and its healed land core.
-                                 own_counts=cached.own_counts,
-                                 land_core=cached.land_core) or []
-            except TypeError:
-                # an adapter that does not take the extra forms
-                entries = search(section, parcel, dropped_out=dropped,
-                                 anchor_name=anchor_name or "") or []
+            with listening(heard["search"]):
+                try:
+                    entries = search(section, parcel, dropped_out=dropped,
+                                     anchor_name=anchor_name or "",
+                                     extra_sections=extra_sections,
+                                     own_parcels=unit_parcels,
+                                     # D11: the guard's own-parcel form reads the
+                                     # cache's counts and its healed land core.
+                                     own_counts=cached.own_counts,
+                                     land_core=cached.land_core) or []
+                except TypeError:
+                    # an adapter that does not take the extra forms
+                    entries = search(section, parcel, dropped_out=dropped,
+                                     anchor_name=anchor_name or "") or []
         except Exception as exc:  # a failed search is a failure, not "nothing new"
             report["error"] = f"search: {type(exc).__name__}: {exc}"
             return report
@@ -2897,6 +2989,7 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
 
     # ── the per-case pass ──────────────────────────────────────────────────
     header_names: dict[str, str] = {}
+    headers_read: set[str] = set()         # an emptied case answers with no name
     no_state: set[str] = set()
     labelled_wu: list[str] = []
 
@@ -2914,9 +3007,13 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
 
     for cid in list(cached.case_milestones.keys()):
         before = cached.case_milestones.get(cid) or {}
+        misses = heard["dates"].missed + heard["headers"].missed
         try:
-            fetched = {k: v for k, v in (fetch(cid) or {}).items() if v}
-            header = fetch_status(cid) if fetch_status else None
+            with listening(heard["dates"]):
+                fetched = {k: v for k, v in (fetch(cid) or {}).items() if v}
+            with listening(heard["headers"]):
+                header = fetch_status(cid) if fetch_status else None
+            headers_read.add(cid)
             if (cid in found_under and fetch_status
                     and not str((header or {}).get("CASE_NAME") or "").strip()):
                 # the adapter reads a block page as {}; 3 of 2,035 held cases have no
@@ -2939,7 +3036,9 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
         # held. A case whose cached milestones are already empty (虎林38's
         # 11410001) is exactly the shape the rule is for — the city emptied it
         # and the cache never learned.
-        if not fetched and not header:
+        #
+        # A block page reads as "empty" in both adapters and is no evidence (last-asked-record).
+        if not fetched and not header and misses == heard["dates"].missed + heard["headers"].missed:
             was = cached.case_schedules.get(cid, "")
             if was != "無":
                 cached.case_schedules[cid] = "無"
@@ -3046,7 +3145,8 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
             continue
         before_impl = len(cached.implementation.get(cid) or {})
         try:
-            impl = fetch_implementation(cid) if fetch_implementation else {}
+            with listening(heard["permits"]):
+                impl = fetch_implementation(cid) if fetch_implementation else {}
         except Exception as exc:  # a failed fetch leaves the cache untouched
             if cid in found_under:
                 _take_back(cid, exc)
@@ -3151,13 +3251,15 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
                 pass
     if view_id:
         try:
-            view_html = fetch_view_page(view_id, Path(cache_dir))
+            with listening(heard["national_page"]):
+                view_html = fetch_view_page(view_id, Path(cache_dir))
             prior_verified = list(cached.view_verified_case_ids)
             parsed = parse_view_title(view_html)
             if parsed and parsed != cached.twur_name:
                 cached.twur_name = parsed
                 changed = True
-            _absorb_view_case_ids(None, cached, view_html, 0.0, {}, {})
+            with listening(heard["dates"]):
+                _absorb_view_case_ids(None, cached, view_html, 0.0, {}, {})
             # Merge, never replace: the absorb overwrites the list with the page
             # order, and an already-complete cache must not lose or reorder its
             # entries (test_refresh_view_absorb pins this). S3a: a previously
@@ -3256,7 +3358,8 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
         section = str(search_key[0] or "")
         parcel = str(search_key[1] or "")
         try:
-            portal_rows = list(fetch_portal(section) or [])
+            with listening(heard["national_search"]):
+                portal_rows = list(fetch_portal(section) or [])
         except Exception as exc:  # a failed search is a failure, not "nothing"
             report["error"] = f"portal title search: {type(exc).__name__}: {exc}"
             return report
@@ -3362,6 +3465,10 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
     if held is not None:
         for cid in found_under:
             held.add(cid, project_id)
+    report["not_answered"] = [s for s, h in heard.items() if h.missed]
+    # A case that the national page or the title search added has no header from this reading.
+    _note_answers(cache_dir, project_id, heard, since,
+                  left_out=() if set(cached.city_case_ids) <= headers_read else ("headers",))
     report["error"] = report_error
     return report
 
@@ -3636,10 +3743,8 @@ def schedule_from_top(top_row: dict) -> str:
 
 
 # Case statuses that close a case without approval: it never gains an approval
-# date, so the awaiting-approval refresh must not keep re-selecting it.
-# 已撤銷 (revoke-dead-schedule, 2026-11-10): approved, then withdrawn by the
-# government — 業經本府撤銷核准; 7 corpus cases.
-TERMINAL_SCHEDULES = ("自行撤回", "已駁回", "已失效", "已撤銷")
+# date, so the awaiting-approval refresh must not keep re-selecting it
+# (TERMINAL_SCHEDULES, urtpe/answers.py).
 _UNAPPROVED_SCHEDULES = ("審查中", *TERMINAL_SCHEDULES)
 # The city's search list writes an approved case as 已核准 or 已核定 (cache,
 # 2026-11-02: 739 / 14); stages after approval are more specific than either.

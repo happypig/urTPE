@@ -242,6 +242,14 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
    longest ago. More than 20 joins in one run: none is written. Without `--apply` it
    asks the city and writes nothing. After a run by hand, rebuild and commit in the
    same sitting.
+11. Every job that asks a portal for a whole project records the answer in `last_answered.json`, beside the
+   project's `result.json` (`urtpe/answers.py`): the parcel search, the review dates, the headers, the permit
+   data, the national page and the national search each have their own time. A time means that the portal
+   answered **every** request of that source for that project. A stored page, a block page and a failed
+   request write no time. The writers are the refresh (six scripts), first discovery,
+   `find_new_cases.py --apply`, the sweep, `harvest_case_names.py` and `repair_wiped_caches.py`. A script that
+   reads single cases writes none. The file is no field of `result.json`, because the last-write time of that
+   file means "when the cases were last read". Losing one costs an earlier question, never a case.
 
 ---
 
@@ -502,7 +510,7 @@ Per project, keyed on the anchor's land core:
 
 1. **Cache check** — `data/.link_cache/<project_id>/result.json` hit means
    zero HTTP calls for that project. The cache is the durable middle layer,
-   not scratch: ~727 project dirs, plus `view.html` per project,
+   not scratch: ~727 project dirs, plus `view.html` and `last_answered.json` per project,
    `portal_index.json` (bulk index of ~110 newest national entries — the
    crawl is WAF-capped), and `no_match_ledger.json` (sweep negatives, 14-day
    TTL). Cache dirs migrate across project_id churn through
@@ -907,11 +915,12 @@ After the runs, the page shows the newest search for new cases and its review li
 night with a new gazette: a listed case waits for a person. To add one, use
 `admit_unit_cases.py --project <id> --case <case_id> --apply`, then rebuild and commit.
 
-A third section shows how old the link caches are (a12): per portal, the oldest and the median
-age in days and how many are 30 days or more, for the projects in the payload. The national
-age is the time of the last write of `view.html`, and the Taipei age is that of `result.json`.
-An age is a last write, not proof that the portal was asked. A cache directory whose project is
-not in the payload is counted apart. The section has no banner and changes no file.
+A third section shows when the portals last answered (a12, `last-asked-record`): for each source, the
+number of projects that it applies to, those with a record and those without one, the oldest and the
+median age in days, and how many are 30 days or more. The ages come from `last_answered.json` of each
+project (note 11 of the script list) and never from the time of a file. A project without a record is counted as such.
+A cache directory whose project is not in the payload is counted apart. The section has no banner and
+changes no file.
 
 The sections follow the schedule: the cycle with its search for new cases, the pending lane and the age of its data (§11.6), the
 sweep, then the caches. Each run table holds the newest 60 runs, and every table of records shows 10 at a time.

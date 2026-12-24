@@ -83,7 +83,9 @@ help text for a reason.
   `no_match_ledger.json` (14-day TTL). A project's `parcel_search.json` records which of its
   other parcels the city answered and when (`refresh-searches-every-parcel`); it is not in
   `result.json` because that file's mtime means "when the cases were last read". Losing it
-  costs searches, never a case. `foreign_cases` in `result.json` names the cases that left a
+  costs searches, never a case. Its `last_answered.json` says when each source last answered every request for it
+  (`urtpe/answers.py`, `last-asked-record`). A new job that asks a portal for a whole project must write it, inside
+  `links.listening(...)`; `tests/test_last_answered.py` names every asker. Never read a file time as that proof. `foreign_cases` in `result.json` names the cases that left a
   project because another project owns them (`remove-foreign-cases`); without it the parcel search
   of 大龍265-7 adds six neighbour cases again. `new_cases.json` there holds the runs, the review list
   and the search order of `find_new_cases.py`; losing it costs an order and the first-seen days.

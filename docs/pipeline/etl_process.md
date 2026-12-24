@@ -122,7 +122,7 @@ A computer that was off at the start time runs the missed tasks together when it
 The Windows task runs the sweep with `--wait-minutes 90 --max-minutes 120 --deadline 00:15 --reprobe-days 13 --publish` since 2026-12-24. The stop time of 00:15
 keeps a late start away from the cycle of 00:30. The pending lane does not wait. After a late start it may read the payload of the day before, and its next run corrects that.
 
-**Scheduled: `urtpe-cycle`, daily 00:30, two hours at most. One coordinator runs these steps in order and stops at the first refusal.**
+**Scheduled: `urtpe-cycle`, daily 00:30, two hours at most. One coordinator runs these steps in order and stops at the first refusal. Only a failed 168 poll does not stop it.**
 
 | Script | Stage | Source | Purpose | Lock | Writes |
 | --- | --- | --- | --- | --- | --- |
@@ -182,7 +182,9 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
 1. `poll_gazette.py --json` prints the status, the gazette id, the SHA-256, the
    archived path, and whether that file still matches the index. Neither poller
    ingests, and neither writes under `data/`. A failed `poll_p168.py` check
-   appends a `failed` row to `p168_log.jsonl` and keeps the last good state.
+   appends a `failed` row to `p168_log.jsonl` and keeps the last good state and
+   snapshot, also when a write breaks off. The cycle then goes on (section 11.5).
+   A failed `poll_gazette.py` check stops the cycle.
 2. The sweep takes the lock for the crawl and releases it before the rebuild. It
    starts the rebuild only after a run that updated a project. It writes one
    line per run to `sweep_runs.jsonl`. Exit 1: the rebuild failed, or the
@@ -776,7 +778,10 @@ renderDetail()` path against the payload in a stub DOM.
 
 The scheduled `urtpe-cycle` task (daily 00:30) runs `scripts/run_cycle.py`. For
 a new archived gazette it runs sections 11.1 to 11.3 by itself, then the tests
-and the viewer smoke run, and it stops at the first refusal. After a finished
+and the viewer smoke run, and it stops at the first refusal. The one exception is
+the poll of the 168 list: when it fails, the cycle goes on. Before the ingest it asks
+the city host for an answer, and without one the gazette waits for the next run
+(section 11.5). After a finished
 ingest it runs two child commands, in this order: `scripts/publish_emission.py`,
 then `scripts/publish_release_diff.py`. The pollers never ingest. The
 coordinator's own use of git is one read-only `git status`; the commits and the
@@ -916,7 +921,32 @@ finished hash again.
 The cycle records each run in `cycle_log.jsonl`, and keeps the state of each
 gazette hash in `cycle_state.json`, both in the archive root. It writes a local
 status page, `cycle_status.html`, beside them. The page warns when no run is
-recorded for 36 hours. It also shows the newest runs of the sweep, read from
+recorded for 36 hours.
+
+A failed poll of the 168 list does not stop a cycle (`poll-168-not-fatal`, 2026-12-24). That list
+decides nothing about a gazette. The snapshot of the poll serves the coverage report, which then
+uses the last good one. Failed means a non-zero exit, no answer in 300 seconds, an answer that the cycle cannot
+read, or a poller that does not start. The record keeps the outcome in `polls.p168` and the cause
+in `poll_causes.p168`. The run keeps its own outcome, so a quiet day stays `nothing_new` with exit
+0. The page marks the row with the cause, and it warns since when no 168 poll was good. A good
+`poll_p168.py` run by hand ends that warning when the page is written again (`cycle_status.py`, or
+the next scheduled job).
+
+**A gazette waits when the city host does not answer.** The refresh step searches parcels on
+`gis.uro.taipei`, and one failed search makes it exit 1, after the ingest. So the cycle asks that host
+before it starts an ingest, and only then: the parcel search, the header and the dates of a case that
+the city certainly holds (`KNOWN_CASES` in `run_cycle.py`, three cases; one with good answers is
+enough). A failed request, an error page and an empty answer are no answer. The run then ends as
+`city_unavailable` with exit 7. It writes nothing under `data/` and marks no hash, the page shows it as
+waiting with the reason, and the next run asks again without a person. It never asks for the 168 list,
+so a list that is down alone holds no gazette. When the reason says `empty answers` on several nights
+and the site works in a browser, the known cases changed: replace them.
+
+The hash can still stop when the host fails after that question, or when the 168 list hangs: the
+ingest and the refresh both read it live and can pass their time limits. Such a hash waits for a
+person. When the host answers again, use `--resume` (step 3 below).
+
+The page also shows the newest runs of the sweep, read from
 `data/.link_cache/sweep_runs.jsonl` (A10). It never writes that file. A night with
 `publish: failed` or `rebuild_failed` shows as stopped, and so does a run that reached
 nothing: it had projects to ask and asked none, or every search ended in an error (the portal was
@@ -939,7 +969,8 @@ changes no file.
 The sections follow the schedule: the cycle with its search for new cases, the pending lane and the age of its data (§11.6), the
 sweep, then the caches. Each run table holds the newest 60 runs, and every table of records shows 10 at a time.
 
-1. Read the newest record. A stop names the failed stage and its exit code. A
+1. Read the newest record. A stop names the failed stage and its exit code.
+   `poll_p168` is a failed stage in old records only. A
    stopped hash waits for a person: later scheduled runs only record that it
    awaits diagnosis and run none of its steps again.
 2. Diagnose the failed stage as section 11.2 or 11.3 says. Never pass

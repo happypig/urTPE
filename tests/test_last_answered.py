@@ -333,7 +333,8 @@ def test_every_job_that_opens_a_connection_is_decided():
                      "restore_twur_override_project"}
     writes = {"find_new_cases", "fetch_remaining_national_portal", "harvest_case_names", "repair_wiped_caches"}
     single_cases_or_lists = {"search_unit_parcels", "admit_unit_cases", "walk_unit_siblings", "resolve_fallback_nodes",
-                             "curated_resolve", "poll_p168", "explore_twurless_status"}
+                             "curated_resolve", "poll_p168", "explore_twurless_status",
+                             "run_cycle"}               # it asks the host about a known case before an ingest
     found = set()
     for path in (ROOT / "scripts").glob("*.py"):
         dated = any(part.isdigit() and len(part) == 8 for part in path.stem.split("_")) or "2026_08" in path.stem

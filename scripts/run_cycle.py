@@ -23,7 +23,11 @@ The pages are committed and pushed AFTER the emission they describe, so they nev
 the viewer does not serve; between the two pushes the site may briefly show the new data with the
 old pages, and if the second child fails that lag stays until a retry (`check_deploy.py` reports it
 stale and the record names the failed stage). It never passes `--allow-reconcile-block` or `--no-archive`, and stops at
-the first step that exits non-zero. A failed publication is its own outcome, `publish_failed`: it
+the first step that exits non-zero. One step is the exception: a failed poll of the 168 list goes into
+the record with its cause (`poll_causes`), and the cycle goes on, because that list decides nothing
+about a gazette (openspec poll-168-not-fatal). Before the ingest the cycle asks the city host
+`gis.uro.taipei` about a case that it certainly holds, because the refresh after the ingest cannot
+work without that host; no answer is `city_unavailable`, and the gazette waits for the next run. A failed publication is its own outcome, `publish_failed`: it
 never un-finishes the hash and never brings the ingest back, and a failed emission publication
 stops the report publication, because the pages would describe an emission that did not land.
 
@@ -38,12 +42,15 @@ directory, keeps two cycles apart without ever blocking a child.
 
 Exit codes: 0 finished, nothing to do, or already done; 1 a step failed, a hash awaits a
 person's diagnosis, or a publication failed; 2 bad usage; 5 a lock was held or another cycle was running; 6 refused
-because an owned path has uncommitted changes. The record says the rest.
+because an owned path has uncommitted changes; 7 the city host did not answer before the ingest.
+The record says the rest.
 
     python scripts/run_cycle.py [--dry-run] [--resume SHA256] [--archive-root PATH]
 
 `--dry-run` runs only the two polls (with their own `--dry-run`), says what it would do, and
-writes nothing. `--resume` restarts a stopped hash at its failed stage; polls are skipped.
+writes nothing. It asks the city host too when an ingest would start. It exits 1 when the gazette
+poll failed, not when only the 168 poll did.
+`--resume` restarts a stopped hash at its failed stage; polls are skipped.
 """
 from __future__ import annotations
 
@@ -54,6 +61,7 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 from typing import Callable
 
@@ -67,6 +75,13 @@ from urtpe.lock import LockHeld, SingleWriterLock  # noqa: E402
 LOG_NAME = "cycle_log.jsonl"
 STATE_NAME = "cycle_state.json"
 PAYLOAD = ROOT / "viewer" / "projects.data.js"
+
+#: What the city host is asked before an ingest: (case, section, first parcel). Three finished cases
+#: of 2002 and 2005 in three districts, each found by its own parcel (measured 2026-12-24). More than
+#: one, because the city gives a case a new number at times and empties the old one.
+KNOWN_CASES = (("08907101", "仁愛段四小段", "54"),
+               ("08909161", "龍泉段一小段", "712"),
+               ("09001120", "榮星段六小段", "53"))
 
 
 @dataclass
@@ -100,6 +115,7 @@ class Deps:
     dataset_date: Callable[[], str]
     data_dir: Path
     archive_dir: Path
+    city_answers: Callable[[], tuple]
     status_page: Callable[[], None] | None = None
 
 
@@ -181,6 +197,43 @@ def _poll_status(res: RunResult) -> tuple[str, bool]:
     return status, res.exit_code == 0
 
 
+def _poll_p168(opts: Options, deps: Deps) -> tuple[str, str]:
+    """Poll the 168 list: (word, cause). Never raises, so that no failure of this poll reaches the
+    handler for unexpected ones, which stops the cycle.
+
+    The cause goes to stderr. Under the Windows task stdout has the code page of the machine, and
+    `print` raises on a character that it does not hold; stderr escapes it."""
+    step = next(s for s in cycle.build_steps(opts.python, dry_run=opts.dry_run,
+                                             archive_root=opts.archive_root) if s.name == "poll_p168")
+    try:
+        res = deps.runner(list(step.argv), step.timeout)
+        word, cause = cycle.read_p168_poll(res.exit_code, res.stdout, res.stderr, res.timed_out,
+                                           step.timeout)
+    except Exception as exc:  # noqa: BLE001 - a poll that cannot start is a failed poll
+        word, cause = "failed", cycle.one_line("%s: %s" % (type(exc).__name__, exc))
+    if cause:
+        print("poll_p168: %s: %s (this does not stop the cycle; the last good 168 snapshot stays)" % (word, cause),
+              file=sys.stderr)
+    return word, cause
+
+
+def _ask_city(deps: Deps) -> tuple[bool, str]:
+    """(answered, why not), asked before an ingest. Never raises: at that point the hash is known, and
+    the handler for unexpected failures would mark it as stopped."""
+    try:
+        ok, why = deps.city_answers()
+    except Exception as exc:  # noqa: BLE001 - a question that cannot be asked has no answer
+        ok, why = False, "%s: %s" % (type(exc).__name__, exc)
+    return bool(ok), cycle.one_line(why)
+
+
+def _say(text: str) -> None:
+    """Print a line that can hold text of the city. Under the Windows task stdout has the code page of
+    the machine, and `print` raises on a character that it does not hold."""
+    enc = getattr(sys.stdout, "encoding", None) or "utf-8"
+    print(text.encode(enc, "backslashreplace").decode(enc), flush=True)
+
+
 def run(opts: Options, deps: Deps) -> int:
     if opts.dry_run:
         return _dry_run(opts, deps)
@@ -202,7 +255,7 @@ def _finish(deps: Deps, polls: dict, outcome: str, **kw) -> int:
     """Append the record, refresh the status page (best effort), return the exit code."""
     record = cycle.make_record(_now(deps), polls, outcome, **kw)
     deps.store.append(record)
-    print("cycle: %s%s" % (outcome, (" - " + record["reason"]) if record["reason"] else ""))
+    _say("cycle: %s%s" % (outcome, (" - " + record["reason"]) if record["reason"] else ""))
     if deps.status_page is not None:
         try:
             deps.status_page()
@@ -213,6 +266,8 @@ def _finish(deps: Deps, polls: dict, outcome: str, **kw) -> int:
 
 def _cycle(opts: Options, deps: Deps) -> int:
     polls: dict = {}
+    causes: dict = {}                        # why a poll failed that did not stop the run
+    finish = partial(_finish, deps, polls, poll_causes=causes)
     sha = gazette_id = ""
     current = ""                             # the step in hand, for an unexpected failure
     done = False                             # the ingest finished and the hash is recorded
@@ -230,34 +285,38 @@ def _cycle(opts: Options, deps: Deps) -> int:
             cycle.mark_in_progress(state, sha, gazette_id, start, _now(deps))
             deps.store.save_state(state)
         else:
-            for name, key in (("poll_gazette", "gazette"), ("poll_p168", "p168")):
-                current = name
-                step = next(s for s in cycle.build_steps(opts.python, archive_root=opts.archive_root)
-                            if s.name == name)
-                res = deps.runner(list(step.argv), step.timeout)
-                status, ok = _poll_status(res)
-                polls[key] = status
-                if not ok:
-                    return _finish(deps, polls, "stopped", failed_stage=name,
-                                   last_stage=last_stage, exit_code=res.exit_code or 1,
-                                   reason="%s: %s" % (name, status))
-                last_stage = name
+            current = "poll_gazette"
+            step = next(s for s in cycle.build_steps(opts.python, archive_root=opts.archive_root)
+                        if s.name == current)
+            res = deps.runner(list(step.argv), step.timeout)
+            polls["gazette"], ok = _poll_status(res)
+            if not ok:
+                return finish("stopped", failed_stage=current,
+                              last_stage=last_stage, exit_code=res.exit_code or 1,
+                              reason="%s: %s" % (current, polls["gazette"]))
+            last_stage = current
+            current = "poll_p168"
+            polls["p168"], cause = _poll_p168(opts, deps)
+            if cause:
+                causes["p168"] = cause
+            else:
+                last_stage = current
             current = "detect"
             det = cycle.pick_candidate(deps.list_archived(), deps.dataset_date(), state, deps.verify)
             if det.kind == "none":
-                return _finish(deps, polls, "nothing_new", last_stage="detect")
+                return finish("nothing_new", last_stage="detect")
             sha, gazette_id, path = det.sha256, det.gazette_id, det.path
             if det.kind == "already_done":
-                return _finish(deps, polls, "already_done", sha256=sha, gazette_id=gazette_id,
-                               last_stage="detect", reason="this hash already finished a cycle")
+                return finish("already_done", sha256=sha, gazette_id=gazette_id,
+                              last_stage="detect", reason="this hash already finished a cycle")
             if det.kind == "awaiting_diagnosis":
-                return _finish(deps, polls, "awaiting_diagnosis", sha256=sha, gazette_id=gazette_id,
-                               last_stage="detect", failed_stage=det.stage, reason=det.reason)
+                return finish("awaiting_diagnosis", sha256=sha, gazette_id=gazette_id,
+                              last_stage="detect", failed_stage=det.stage, reason=det.reason)
             if det.kind == "unverified":
                 cycle.mark_stopped(state, sha, gazette_id, "detect", cycle.EXIT_FAILED, _now(deps))
                 deps.store.save_state(state)
-                return _finish(deps, polls, "refused", sha256=sha, gazette_id=gazette_id,
-                               last_stage="detect", failed_stage="detect", reason=det.reason)
+                return finish("refused", sha256=sha, gazette_id=gazette_id,
+                              last_stage="detect", failed_stage="detect", reason=det.reason)
             start = "ingest" if det.kind == "candidate" else det.stage
             last_stage = "detect"
 
@@ -268,22 +327,29 @@ def _cycle(opts: Options, deps: Deps) -> int:
         run_steps = [n for n in order[order.index(start):] if n not in cycle.PUBLICATION_STEPS]
 
         # Before the first step that writes: the dirty-tree check (only when the cycle starts
-        # fresh at the ingest; past it the dirt is this cycle's own), then the lock probe.
+        # fresh at the ingest; past it the dirt is this cycle's own), then the lock probe, then the
+        # question to the city, last because it is the only one that leaves this machine.
         if start == "ingest":
             dirty = deps.git_dirty(cycle.OWNED_PATHS)
             if cycle.dirty_decision(True, dirty) == "refuse":
-                return _finish(deps, polls, "dirty_tree", sha256=sha, gazette_id=gazette_id,
-                               last_stage=last_stage,
-                               reason="uncommitted changes in owned paths: " + ", ".join(dirty))
+                return finish("dirty_tree", sha256=sha, gazette_id=gazette_id,
+                              last_stage=last_stage,
+                              reason="uncommitted changes in owned paths: " + ", ".join(dirty))
         if steps[start].writes:
             try:
                 probe = SingleWriterLock(deps.data_dir).acquire()
                 probe.release()
             except LockHeld as exc:
-                return _finish(deps, polls, "locked", sha256=sha, gazette_id=gazette_id,
-                               last_stage=last_stage, failed_stage=start,
-                               exit_code=cycle.EXIT_LOCKED,
-                               reason="a writer holds the lock over data/: %s" % exc)
+                return finish("locked", sha256=sha, gazette_id=gazette_id,
+                              last_stage=last_stage, failed_stage=start,
+                              exit_code=cycle.EXIT_LOCKED,
+                              reason="a writer holds the lock over data/: %s" % exc)
+        if start == "ingest":
+            answered, why = _ask_city(deps)
+            if not answered:
+                return finish("city_unavailable", sha256=sha, gazette_id=gazette_id,
+                              last_stage=last_stage,
+                              reason="the city host did not answer before the ingest: %s" % why)
 
         cycle.mark_in_progress(state, sha, gazette_id, start, _now(deps))
         deps.store.save_state(state)
@@ -306,17 +372,17 @@ def _cycle(opts: Options, deps: Deps) -> int:
                 # so the next run resumes here (the ingest has already moved the dataset).
                 cycle.mark_in_progress(state, sha, gazette_id, name, _now(deps))
                 deps.store.save_state(state)
-                return _finish(deps, polls, "locked", sha256=sha, gazette_id=gazette_id,
-                               last_stage=last_stage, failed_stage=name, exit_code=res.exit_code,
-                               reason="%s exited %s: a lock was held" % (name, res.exit_code))
+                return finish("locked", sha256=sha, gazette_id=gazette_id,
+                              last_stage=last_stage, failed_stage=name, exit_code=res.exit_code,
+                              reason="%s exited %s: a lock was held" % (name, res.exit_code))
             cycle.mark_stopped(state, sha, gazette_id, name, res.exit_code, _now(deps))
             deps.store.save_state(state)
             refused = name == "ingest" and res.exit_code in (2, 3, 4)
-            return _finish(deps, polls, "refused" if refused else "stopped", sha256=sha,
-                           gazette_id=gazette_id, last_stage=last_stage, failed_stage=name,
-                           exit_code=res.exit_code,
-                           reason=("%s timed out" % name) if res.timed_out
-                           else "%s exited %s" % (name, res.exit_code))
+            return finish("refused" if refused else "stopped", sha256=sha,
+                          gazette_id=gazette_id, last_stage=last_stage, failed_stage=name,
+                          exit_code=res.exit_code,
+                          reason=("%s timed out" % name) if res.timed_out
+                          else "%s exited %s" % (name, res.exit_code))
 
         # Finished FIRST, then published: a failed push must never bring the ingest back.
         cycle.mark_finished(state, sha, gazette_id, _now(deps))
@@ -331,44 +397,39 @@ def _cycle(opts: Options, deps: Deps) -> int:
             print("cycle: %s" % pub_name, flush=True)
             res = deps.runner(list(step.argv), step.timeout)
             if cycle.classify_exit(pub_name, res.exit_code, res.timed_out) != "ok":
-                return _finish(deps, polls, "publish_failed", sha256=sha, gazette_id=gazette_id,
-                               last_stage=last_stage, failed_stage=pub_name,
-                               exit_code=res.exit_code,
-                               reason=("%s timed out" % pub_name if res.timed_out
-                                       else "%s exited %s" % (pub_name, res.exit_code)))
+                return finish("publish_failed", sha256=sha, gazette_id=gazette_id,
+                              last_stage=last_stage, failed_stage=pub_name,
+                              exit_code=res.exit_code,
+                              reason=("%s timed out" % pub_name if res.timed_out
+                                      else "%s exited %s" % (pub_name, res.exit_code)))
             last_stage = pub_name
-        return _finish(deps, polls, "ingested", sha256=sha, gazette_id=gazette_id,
-                       last_stage=last_stage)
+        return finish("ingested", sha256=sha, gazette_id=gazette_id,
+                      last_stage=last_stage)
     except Exception as exc:  # noqa: BLE001 - an unexpected failure is a recorded stop, not a traceback
         if done:       # the ingest finished; only the report publication failed
-            return _finish(deps, polls, "publish_failed", sha256=sha, gazette_id=gazette_id,
-                           last_stage=last_stage, failed_stage="publish_report",
-                           exit_code=cycle.EXIT_FAILED,
-                           reason="%s: %s (during publish_report)" % (type(exc).__name__, exc))
+            return finish("publish_failed", sha256=sha, gazette_id=gazette_id,
+                          last_stage=last_stage, failed_stage="publish_report",
+                          exit_code=cycle.EXIT_FAILED,
+                          reason="%s: %s (during publish_report)" % (type(exc).__name__, exc))
         if sha and current in cycle.STEP_ORDER:
             try:
                 cycle.mark_stopped(state, sha, gazette_id, current, cycle.EXIT_FAILED, _now(deps))
                 deps.store.save_state(state)
             except Exception:  # noqa: BLE001
                 pass
-        return _finish(deps, polls, "stopped", sha256=sha, gazette_id=gazette_id,
-                       last_stage=last_stage, failed_stage="internal", exit_code=cycle.EXIT_FAILED,
-                       reason="%s: %s (during %s)" % (type(exc).__name__, exc, current or "start"))
+        return finish("stopped", sha256=sha, gazette_id=gazette_id,
+                      last_stage=last_stage, failed_stage="internal", exit_code=cycle.EXIT_FAILED,
+                      reason="%s: %s (during %s)" % (type(exc).__name__, exc, current or "start"))
 
 
 def _dry_run(opts: Options, deps: Deps) -> int:
     """Read-only: the two polls with their own --dry-run, then say what a real run would do.
     Writes no record, no archive file and nothing under the emitted tree."""
-    polls = {}
-    failed = False
-    for name, key in (("poll_gazette", "gazette"), ("poll_p168", "p168")):
-        step = next(s for s in cycle.build_steps(opts.python, dry_run=True,
-                                                 archive_root=opts.archive_root) if s.name == name)
-        res = deps.runner(list(step.argv), step.timeout)
-        status, ok = _poll_status(res)
-        polls[key] = status
-        print("dry run: %s -> %s" % (name, status))
-        failed = failed or not ok
+    step = next(s for s in cycle.build_steps(opts.python, dry_run=True,
+                                             archive_root=opts.archive_root) if s.name == "poll_gazette")
+    status, gazette_ok = _poll_status(deps.runner(list(step.argv), step.timeout))
+    print("dry run: poll_gazette -> %s" % status)
+    print("dry run: poll_p168 -> %s" % _poll_p168(opts, deps)[0])
     state = deps.store.load_state()
     det = cycle.pick_candidate(deps.list_archived(), deps.dataset_date(), state, deps.verify)
     if det.kind == "none":
@@ -384,9 +445,13 @@ def _dry_run(opts: Options, deps: Deps) -> int:
             dirty = deps.git_dirty(cycle.OWNED_PATHS)
             if cycle.dirty_decision(True, dirty) == "refuse":
                 print("dry run: it would be REFUSED: uncommitted changes in " + ", ".join(dirty))
+            else:
+                answered, why = _ask_city(deps)
+                _say("dry run: the city host answers" if answered else
+                     "dry run: it would WAIT for the city host, and the next run would ask again: " + why)
     else:
         print("dry run: %s for %s %s" % (det.kind, det.gazette_id, det.reason))
-    return cycle.EXIT_FAILED if failed else cycle.EXIT_OK
+    return cycle.EXIT_OK if gazette_ok else cycle.EXIT_FAILED
 
 
 # --- the real adapters --------------------------------------------------------------------------
@@ -415,6 +480,35 @@ def _real_git_dirty(paths: tuple) -> list:
     if proc.returncode:
         raise RuntimeError("git status failed: %s" % proc.stderr.strip())
     return [line[3:].strip().strip('"') for line in proc.stdout.splitlines() if line.strip()]
+
+
+def _city_answers() -> tuple[bool, str]:
+    """Does the city host answer what the refresh will ask it: (answered, why not).
+
+    The three questions of the refresh about one known case: the parcel search, the case header and
+    the dates. A failed request or an error page ends the question at once. An EMPTY answer about a
+    case that the city certainly holds is no answer either (the refresh would read it as "the case is
+    gone" and mark it with 無), but it can also mean that the city moved this one case, so the next
+    known case is asked. It never asks for the 168 list, which decides nothing about a gazette."""
+    from urtpe import links                                   # only on a night with a gazette
+    empty = []
+    for cid, section, parcel in KNOWN_CASES:
+        questions = (
+            ("parcel search", lambda: any(e.get("case_id") == cid for e in
+                                          links.search_taipei_cases_for_node(section, parcel, strict=True))),
+            ("case header", lambda: links.fetch_taipei_case_header_api(cid, strict=True).get("CASE_NAME")),
+            ("case dates", lambda: links.fetch_taipei_milestones_api(cid, strict=True)))
+        for what, ask in questions:
+            try:
+                good = ask()
+            except Exception as exc:  # noqa: BLE001 - whatever failed, the host gave no answer
+                return False, cycle.one_line("%s of case %s: %s: %s" % (what, cid, type(exc).__name__, exc))
+            if not good:
+                empty.append("%s of case %s" % (what, cid))
+                break
+        else:
+            return True, ""
+    return False, "empty answers: " + ", ".join(empty)
 
 
 def _dataset_date() -> str:
@@ -465,7 +559,7 @@ def main(argv=None) -> int:
     deps = Deps(runner=_real_runner, git_dirty=_real_git_dirty, store=CycleStore(root),
                 clock=lambda: datetime.now().astimezone(), list_archived=list_archived,
                 verify=verify, dataset_date=_dataset_date, data_dir=ROOT / "data",
-                archive_dir=root, status_page=status_page)
+                archive_dir=root, city_answers=_city_answers, status_page=status_page)
     return run(Options(dry_run=args.dry_run, resume=args.resume, python=sys.executable,
                        archive_root=args.archive_root), deps)
 

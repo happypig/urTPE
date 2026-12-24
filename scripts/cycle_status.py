@@ -43,6 +43,10 @@ A fifth section shows the runs of the pending lane (openspec change pending-dail
 the lane starts this script after its run; without that, the page of the cycle would warn every evening. The task of the
 weekly sweep (Wednesday 03:30) does the same.
 
+A failed poll of the city's 168 list does not stop a cycle (openspec change poll-168-not-fatal), so nothing else would
+show it: a quiet run stays quiet. The page marks the row, and it warns with the time of the last good poll. That time comes
+from `p168_state.json` in the archive root, which every good poll writes, also one by hand. The page only reads that file.
+
 The sections follow the order of the schedule: cycle, pending lane, sweep (openspec change weekly-sweep-paged-status). The
 file holds every row, and the script shows PAGE_SIZE of them at a time, so a page without a script hides nothing.
 
@@ -67,6 +71,7 @@ from urtpe import answers, cycle  # noqa: E402
 
 PAGE_NAME = "cycle_status.html"
 LOG_NAME = "cycle_log.jsonl"
+P168_STATE_NAME = "p168_state.json"      # `STATE_NAME` of `scripts/poll_p168.py`; a test pins the two
 STALE_HOURS = 36
 SWEEP_STALE_HOURS = 8 * 24      # one run a week, on Wednesday: a missed one shows on Thursday
 SHOW_RUNS = 60                  # of each table of runs
@@ -111,6 +116,7 @@ STYLE = {
     "awaiting_diagnosis": ("stopped", "等待診斷"),
     "locked": ("waiting", "鎖被占用"),
     "dirty_tree": ("waiting", "工作樹未提交"),
+    "city_unavailable": ("waiting", "市府主機沒有回應"),
     "another_cycle": ("waiting", "另一個週期在跑"),
     "publish_failed": ("stopped", "發布失敗"),
 }
@@ -167,6 +173,56 @@ def _read_pending_records(path: Path | str) -> list[dict]:
         return _read_sweep_records(path)
     except OSError:
         return []
+
+
+def _read_p168_state(archive_root: Path | str) -> dict | None:
+    """The state of the 168 poller, written by its last good poll. READ ONLY. None when it cannot be read."""
+    try:
+        return json.loads((Path(archive_root) / P168_STATE_NAME).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _p168_failed(r: dict) -> bool:
+    """A run that polled the 168 list and got no good answer. A run without the word did not ask: a
+    resume, or a stop at the gazette page."""
+    word = (r.get("polls") or {}).get("p168")
+    return word is not None and word not in cycle.P168_GOOD
+
+
+def p168_health(records: list[dict], state: dict | None) -> tuple[str, int]:
+    """(the last good poll of the 168 list in local time or "", how many runs failed to poll it since)."""
+    def when(text):
+        try:
+            return _parse_time(str(text)).astimezone()
+        except (ValueError, OverflowError):
+            return None
+    last = when(state.get("checked_at")) if isinstance(state, dict) else None
+    if last is None:
+        good = [when(r.get("time")) for r in records if (r.get("polls") or {}).get("p168") in cycle.P168_GOOD]
+        last = max((t for t in good if t), default=None)
+    failed = [when(r.get("time")) for r in records if _p168_failed(r)]
+    return (last.isoformat(timespec="seconds") if last else "",
+            sum(1 for t in failed if t and (last is None or t > last)))
+
+
+def _render_p168(records: list[dict], state: dict | None) -> str:
+    """The last good poll of the 168 list, and a warning when a run failed to poll it since."""
+    last, failed = p168_health(records, state)
+    since = "自 %s 起沒有成功的輪詢，其後" % last if last else "沒有成功輪詢的紀錄，已有"
+    warning = "" if not failed else (
+        '<div id="p168-stale" class="warn show">168 清單%s %d 次執行輪詢失敗。'
+        '這項失敗本身不會使週期停止；覆蓋度報告使用最後一次成功的快照。</div>\n' % (since, failed))
+    return warning + '<p id="p168-good" class="newest">168 清單最後一次成功輪詢：%s</p>' % (last or "沒有紀錄")
+
+
+def _p168_mark(r: dict) -> str:
+    """The failed 168 poll of one run, for the last cell of its row. The row keeps the style of its outcome."""
+    if not _p168_failed(r):
+        return ""
+    cause = str((r.get("poll_causes") or {}).get("p168") or "")
+    return '<span class="p168-failed">168 輪詢失敗 <code>%s</code>%s</span>' % (
+        _html.escape(str(r["polls"]["p168"])), "：" + _html.escape(cause) if cause else "")
 
 
 def _parse_time(text: str) -> datetime:
@@ -319,6 +375,7 @@ tr.run.stopped,tr.sweep.stopped,tr.pending.stopped{background:var(--gate-bg)}
 tr.run.stopped td.out,tr.sweep.stopped td.out,tr.pending.stopped td.out{color:var(--gate);font-weight:700}
 tr.run.waiting,tr.sweep.waiting,tr.pending.waiting{background:var(--mrg-bg)}
 tr.run.waiting td.out,tr.sweep.waiting td.out,tr.pending.waiting td.out{color:var(--mrg);font-weight:700}
+.p168-failed{display:block;color:var(--gate)}
 h2{font-size:17px;margin:28px 0 4px}
 .wrap{overflow-x:auto}
 .pager{display:flex;gap:10px;align-items:center;margin:8px 0 0;font-size:13px;color:var(--muted)}
@@ -539,7 +596,8 @@ def _render_freshness(freshness: dict | None) -> str:
 
 
 def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None = None,
-           freshness: dict | None = None, new_cases: dict | None = None, pending: list[dict] | None = None) -> str:
+           freshness: dict | None = None, new_cases: dict | None = None, pending: list[dict] | None = None,
+           p168_state: dict | None = None) -> str:
     """The page as one HTML string. Pure: records, the sweep's records, the cache ages and a clock
     in, text out. Without `sweep_records` the sweep table is empty and its warning is on. Without
     `freshness` the cache section says no reading is available."""
@@ -560,7 +618,7 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
                 klass, esc(outcome), esc(str(r.get("time", ""))), esc(label), esc(outcome),
                 esc(str(r.get("last_stage", ""))), esc(str(r.get("failed_stage", ""))),
                 esc(str(r.get("exit_code", ""))), esc(str(r.get("gazette_id", ""))),
-                esc(str(r.get("reason", "")))))
+                esc(str(r.get("reason", ""))) + _p168_mark(r)))
     body_rows = "\n".join(rows) if rows else '<tr><td colspan="7">沒有任何執行紀錄。</td></tr>'
     newest_text = esc(newest) if newest else "沒有任何執行紀錄"
     return """<!doctype html>
@@ -577,6 +635,7 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
 <p class="sub">PDF cycle 的最近執行紀錄。資料來自 <code>cycle_log.jsonl</code>；本頁唯讀、只在本機，不發布。</p>
 <div id="stale" class="warn%(show)s">超過 %(hours)d 小時沒有新的執行紀錄，排程可能已停止。</div>
 <p class="newest">最新紀錄：<span id="newest" data-newest="%(newest)s">%(newest_text)s</span></p>
+%(p168)s
 <div class="wrap">
 <table class="run-table paged">
 <thead><tr><th>時間</th><th>結果</th><th>最後階段</th><th>失敗階段</th><th>結束碼</th><th>公報</th><th>說明</th></tr></thead>
@@ -591,6 +650,7 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
 </html>
 """ % {"css": _CSS, "show": " show" if stale_now else "", "hours": STALE_HOURS,
        "newest": esc(newest), "newest_text": newest_text, "rows": body_rows, "script": _SCRIPT,
+       "p168": _render_p168(records, p168_state),
        "sweep": _render_sweep(sweep_records or [], now_iso), "fresh": _render_freshness(freshness),
        "new": _render_new_cases(new_cases), "pending": _render_pending(pending or [], now_iso)}
 
@@ -609,7 +669,8 @@ def write_page(archive_root: Path | str, now_iso: str | None = None,
                   _read_sweep_records(Path(sweep_log) if sweep_log else SWEEP_LOG),
                   cache_freshness(cache_dir or CACHE_DIR, payload or PAYLOAD, now_iso),
                   read_new_cases(new_cases or NEW_CASES),
-                  _read_pending_records(pending_log or PENDING_LOG))
+                  _read_pending_records(pending_log or PENDING_LOG),
+                  _read_p168_state(root))
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name(target.name + ".tmp")
     tmp.write_text(page, encoding="utf-8")

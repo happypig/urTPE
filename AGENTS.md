@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 2847 collected, ~4-7min, fully offline
+python -m pytest                      # 2968 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -19,8 +19,8 @@ python scripts/sync_domain_model.py --check
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2847 collected**;
-  the full run reports **2844 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2968 collected**;
+  the full run reports **2965 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -157,8 +157,13 @@ Violating any of these corrupts output silently rather than raising.
   finished or stopped. It never decides from a poller's `new_gazette` word (a hand-started
   poll consumes it), never holds the `data/` lock across its children (each child takes its
   own; a held lock stops the cycle with exit 5 recorded), never passes
-  `--allow-reconcile-block` or `--no-archive`, stops at the first non-zero exit, refuses
-  when its owned paths are dirty, and runs git read-only (`git status`). Its own git use is
+  `--allow-reconcile-block` or `--no-archive`, stops at the first non-zero exit (**except the 168
+  poll**: the list decides nothing about a gazette, so a failure goes into `poll_causes` of the record,
+  the status page marks the row, and the cycle goes on with the last good snapshot; a failed *gazette*
+  poll still stops it; `poll-168-not-fatal`), refuses
+  when its owned paths are dirty, waits (`city_unavailable`, exit 7, hash not marked) when `gis.uro.taipei` gives no answer about a
+  known case just before an ingest, because the refresh after it needs that host (never make this question ask for the 168 list; a
+  host that fails later still stops the hash), and runs git read-only (`git status`). Its own git use is
   read-only, but it runs two child commands after the hash is finished, emission first
   (`scripts/publish_emission.py`, then `scripts/publish_release_diff.py`): the cycle commits
   and pushes the emission itself (A5, `a5-cycle-emission-publication`, decided 2026-11-23,

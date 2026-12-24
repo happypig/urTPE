@@ -68,6 +68,9 @@ class FakePortals:
     def install(self, monkeypatch):
         import time
         import urllib.request
+
+        from urtpe import links
         monkeypatch.setattr(urllib.request, "urlopen", self.urlopen)
         monkeypatch.setattr(time, "sleep", self.slept.append)     # the waits between two attempts
+        monkeypatch.setattr(links, "LAST_TAIPEI_API_ERROR", "")   # restored after the test: the poller tests read it
         return self

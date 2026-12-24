@@ -2,7 +2,7 @@
 
 ### Requirement: The sweep waits for its turn
 
-The sweep SHALL accept a longest waiting time as a run option. With it, the sweep SHALL first leave one minute for a gazette cycle that starts at the same moment. Then it SHALL wait until no gazette cycle is running and no other writer holds the output tree, and SHALL take the lock of the output tree. It SHALL look for a running cycle again after it has the lock; when one is running, it SHALL give the lock back and wait on. It SHALL never take the lock that a cycle holds. When the waiting time is over, it SHALL write nothing, record that it found a lock held, and exit 5. Without the option it SHALL not wait: a held lock or a running cycle ends the run at once with exit 5. The run record SHALL say how many seconds the sweep waited and, when it did not get its turn, whether a cycle or another writer was in the way.
+The sweep SHALL accept a longest waiting time as a run option. With it, the sweep SHALL first leave one minute for a gazette cycle that starts at the same moment. Then it SHALL wait until no gazette cycle is running and no other writer holds the output tree, and SHALL take the lock of the output tree. It SHALL look for a running cycle again after it has the lock; when one is running, it SHALL give the lock back and wait on. It SHALL never take the lock that a cycle holds. The waiting SHALL end when its time is over or when the stop time of the run is reached, whichever is first. Then the sweep SHALL write nothing but its run record, record that it found a lock held, and exit 5. Without the option it SHALL not wait: a held lock or a running cycle ends the run at once with exit 5. The run record SHALL say how many seconds the sweep waited and, when it did not get its turn, whether a cycle or another writer was in the way.
 
 #### Scenario: Both jobs start together after a late start
 
@@ -25,10 +25,29 @@ The sweep SHALL accept a longest waiting time as a run option. With it, the swee
 - **WHEN** the lock is still held at the end of the waiting time
 - **THEN** the sweep writes no cache file, records `lock_held` with the time it waited and what was in the way, and exits 5
 
+#### Scenario: The stop time comes while the sweep waits
+
+- **WHEN** the sweep starts at 23:50 with a stop time of 00:15 and the lock is held until 00:50
+- **THEN** the sweep ends at 00:15 with `lock_held` and exit 5, and starts no crawl
+
 #### Scenario: A hand run without the option
 
 - **WHEN** a person starts the sweep without a waiting time and another writer holds the lock
 - **THEN** the sweep exits 5 at once and writes nothing but its run record
+
+### Requirement: The run record counts the searches that did not complete
+
+The run record SHALL hold the number of projects whose search ended in an error, apart from the number of projects that were asked and the number whose cache could not be written. A run in which every search ended in an error SHALL therefore be distinguishable from a run that found nothing.
+
+#### Scenario: The portal is down for the whole run
+
+- **WHEN** the sweep asks 5 projects and every request to the portal fails
+- **THEN** the run record says 5 projects processed and 5 errors
+
+#### Scenario: A quiet run
+
+- **WHEN** the sweep asks 5 projects and the portal answers that it has none of them
+- **THEN** the run record says 5 projects processed and 0 errors
 
 ## MODIFIED Requirements
 

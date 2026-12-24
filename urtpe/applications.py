@@ -19,6 +19,14 @@ from typing import NamedTuple
 from urtpe import identity, links
 
 
+#: The status phrases of a case that waits for a decision (`docs/portals/urotpe_district_pages.md` §5). A list and not
+#: "no 核定": 申請報府核定中 is still before the approval. 業已辨理聽證 is the city's spelling.
+UNDER_REVIEW = ("業已提出申請審查", "業申請幹事會審查", "業已辦理公開展覽", "業經幹事會審查", "業申請幹事會複審", "業經幹事會複審完竣",
+                "業申請聽證", "業已辨理聽證", "業申請審議會審議", "業經審議會審議通過", "申請報府核定中")
+#: Withdrawn, rejected, expired, revoked. 無 and 其他 state nothing.
+ENDED = ("撤回", "駁回", "失效", "撤銷", "廢止")
+
+
 class DistrictRow(NamedTuple):
     """The six published columns, as printed."""
 
@@ -46,6 +54,18 @@ class Application:
     def member(self) -> identity.Member:
         """Its name in the identity ledger."""
         return identity.application(self.case_id, self.case_name)
+
+    @property
+    def status(self) -> str:
+        return self.rows[-1].status
+
+    @property
+    def under_review(self) -> bool:
+        return not self.meeting_label and any(s in self.status for s in UNDER_REVIEW)
+
+    @property
+    def ended(self) -> bool:
+        return any(s in self.status for s in ENDED)
 
     @property
     def meeting_label(self) -> bool:

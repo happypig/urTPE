@@ -315,6 +315,21 @@ no land core: these three and nine real cases (崇仁新村 among them). So the 
 land core. `urtpe/applications.py` marks the labels and parts a reading: 3,667 applications, nine of them for a person,
 and three labels left out (OpenSpec change `meeting-label-rows`).
 
+**Which unit an application belongs to, 2026-12-24** (12 requests, 3,670 rows, payload at `290d2aa`; OpenSpec change `application-to-unit`,
+`urtpe/pending.py`). The rule compares the land: the land core, or a full parcel number with the count rule.
+
+| Result | Applications | Under review |
+|---|---:|---:|
+| Placed in one project | 2,097 | 129 |
+| For a person: the number is printed for two cases, and the name fits a project | 4 | 4 |
+| For a person: fits two projects (福和10-1 / 165, 萬隆519 / 623) | 6 | 0 |
+| For a person: a project holds the case, and its name does not fit it (`11501007`) | 5 | 1 |
+| For a person: no land core | 9 | 0 |
+| Pending, in 1,071 units by land core | 1,546 | 487 |
+
+472 pending units have a case under review. None has two applicants under review at once. 24 pairs of units are reported as possibly the same.
+Of the placed applications with an applicant, 268 of 2,038 name another applicant than the implementer of the latest approval.
+
 ---
 
 ## 6. Header verification and open issues

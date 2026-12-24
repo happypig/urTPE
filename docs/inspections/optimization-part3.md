@@ -238,6 +238,10 @@ pending history.
 5. `search_guard`, `gate`, `offer` and `node_tier3` do not change. `identity.draft` uses the new policy for its
    doubt check, with a delta to `renewal-unit-identity`.
 
+**Built 2026-12-24** as the OpenSpec change `application-to-unit` (state: see the status register). Two figures differ from the ones above. 1,546
+applications fit no project and are held by none, and 487 of them are under review: the 信義 row of `11510016` is one, because the project that holds
+that number holds the other case. "Possible same unit" gives 24 pairs and not 25: a 25th needs the status 無 to count as ended (北投振興23 / 15).
+
 **Recommendation: match by land-core evidence, through the one membership function.** Wait
 for D11 and M4: if S5 moves onto the gate rule, this policy moves with it.
 

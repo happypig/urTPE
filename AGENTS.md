@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 2480 collected, ~4-7min, fully offline
+python -m pytest                      # 2557 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -19,8 +19,8 @@ python scripts/sync_domain_model.py --check
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2480 collected**;
-  the full run reports **2477 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2557 collected**;
+  the full run reports **2554 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -237,7 +237,12 @@ Violating any of these corrupts output silently rather than raising.
   more ids. `application_id` comes from both, a conflict is flagged on both sides and never repaired (O-D3), and the
   identity ledger takes an application as a member beside approvals. A row whose whole name is a council meeting
   (`516次審議會`; three rows of 大安區) is a label and no project (`meeting-label-rows`, O3): count through `part()`,
-  and never read "no land core" as "no case", because nine real cases have none. Nothing calls the module yet (O6, O9).
+  and never read "no land core" as "no case", because nine real cases have none.
+- `urtpe/pending.py` — where an application belongs (`application-to-unit`, board item O5). The land decides, through the policy
+  `application` of `membership_verdict`: the land core, or a **full** parcel number of the unit's own section with a count that the unit declared.
+  232-4 is not 232 there; the gate and the parcel searches still read it so. **Never place by `case_id` or by the applicant.** Two units, a number that is
+  printed for two cases, a match by the number before the hyphen only, and a held case whose name does not fit all go to a person. Applications that fit
+  no project form pending units by land core. `possible_same()` is a report for a person and joins nothing. `identity.draft` uses the same policy.
 - `scripts/publish_emission.py` — run by `run_cycle.py` after a finished ingest, **before**
   `publish_release_diff.py` (openspec `a5-cycle-emission-publication`). It owns the nine
   emission paths and no other: `data/projects.json`, `data/raw.tsv`, `data/clean.tsv`,

@@ -328,7 +328,7 @@ def _doubt(name: str, own: str, units: dict[str, links.Unit]) -> str:
     if not core:
         return "the 案名 has no land core"
     fits = {pid: v.reason for pid, u in units.items()
-            if u.land_core[:3] == core[:3] and (v := links.membership_verdict(name, u, "gate")).accept}
+            if u.land_core[:3] == core[:3] and (v := links.membership_verdict(name, u, "application")).accept}
     others = [pid for pid in fits if pid != own]
     if others:
         return "it also fits " + "、".join(others)

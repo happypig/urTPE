@@ -1694,7 +1694,21 @@ class Verdict:
     reason: str
 
 
-MEMBERSHIP_POLICIES = ("search_guard", "gate", "offer", "node_tier3")
+MEMBERSHIP_POLICIES = ("search_guard", "gate", "offer", "node_tier3", "application")
+
+
+def _names_a_full_own_parcel(unit: Unit, case_name: str) -> bool:
+    """Does the name state one of the unit's parcels by its full number, in the unit's own section?
+
+    The gate also reads 232-4 as 232, and so 文德232 fitted its neighbour 文德231-3 (11511010, 2026-12-24).
+    A name can go on in a second section (信義段二小段133地號等12筆及信義段三小段4地號), whose parcels are others."""
+    import unicodedata
+    text = re.sub(r"\s+", "", unicodedata.normalize("NFKC", case_name or ""))
+    own = re.sub(r"^.*?區", "", _section_text(unit.land_core))
+    marks = [m for m in _NAME_TOKENS.finditer(text) if m["section"]]
+    ends = [m.start() for m in marks[1:]] + [len(text)]
+    stretches = [text[m.end():end] for m, end in zip(marks, ends) if re.sub(r"^.*區", "", m["section"]) == own]
+    return any(_parcel_rule(s, p) == "exact" for s in stretches for p in unit.own_parcels)
 
 
 def membership_verdict(case_name: str, unit: Unit, policy: str, *,
@@ -1720,6 +1734,9 @@ def membership_verdict(case_name: str, unit: Unit, policy: str, *,
     * ``offer`` (S3): the name's land core against the unit's at LINK_THRESHOLD,
       with no parcel list: ``land_core``, else ``no_land_core`` or
       ``below_threshold``. The user keeps it as it is (S3-1, 2026-12-23).
+    * ``application`` (application-to-unit, 2026-12-24): an application of the district pages, and the doubt check
+      of the identity draft. ``land_core``, or ``full_parcel``: the gate's own-parcel form with the full parcel
+      number. ``short_parcel`` refuses what the gate takes by the number before the hyphen; a person can look.
     * ``node_tier3`` (S4): equal stage and kind and a land core at 0.85 against a
       node's: ``tier3``, else ``refused``.
 
@@ -1757,6 +1774,11 @@ def membership_verdict(case_name: str, unit: Unit, policy: str, *,
                 or compute_landcore_similarity(unit.land_core, lc) >= _link_threshold()):
             return Verdict(True, "land_core")
         return Verdict(False, "below_threshold")
+    if policy == "application":
+        rule = _unit_membership_reason(unit.land_core, case_name, unit.own_parcels, unit.own_counts)
+        if rule == "own_parcel":
+            rule = "full_parcel" if _names_a_full_own_parcel(unit, case_name) else "short_parcel"
+        return Verdict(rule in ("land_core", "full_parcel"), rule or "refused")
     if policy == "node_tier3":
         ok = _tier3_names_match(node_name, case_name, node_landcore,
                                 node_parcels=node_parcels, alt_landcores=alt_landcores)

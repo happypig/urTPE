@@ -1,13 +1,19 @@
 """The pending applications of the city's district pages: read the pages, build the dataset (openspec pending-dataset, O6).
 
+    python scripts/pending_applications.py daily      # one day: read, compare, build when needed, record the run
     python scripts/pending_applications.py read       # 12 public pages, about a minute
     python scripts/pending_applications.py build      # offline, from the newest reading
 
-A person runs it; no scheduled task does. It writes only under pending/ (git-ignored), under a lock of its own:
-readings/<time>.json and projects.pending.json. It reads data/projects.json and the identity ledger and changes
-neither. A page or a reading that is not complete writes nothing, and the old file stays.
+The task `urtpe-pending` runs `daily` (openspec pending-daily-run, O9 part 1); a person runs the others. No gazette cycle
+and no sweep calls it. It writes only under pending/ (git-ignored), under a lock of its own: readings/<time>.json,
+changes.jsonl, projects.pending.json and runs.jsonl. It reads data/projects.json and the identity ledger and changes
+neither. A page or a reading that is not complete is not kept, and the old files stay.
 
-Exit codes: 0 done; 1 refused, nothing written; 5 another run holds the lock.
+A reading is kept only when an application differs from the last kept one. A page that lost more than a few applications is
+refused; `--accept-drop 大安區:8` accepts a real drop for one run. Never put that option in the task.
+
+Exit codes: 0 done; 1 refused or failed, the old files stay; 2 bad usage; 5 another run holds the lock. `daily` writes a
+record of every run, also of a bad one.
 """
 from __future__ import annotations
 
@@ -24,11 +30,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from urtpe import identity, new_cases, pending_dataset  # noqa: E402
+from urtpe import identity, new_cases, pending_daily, pending_dataset  # noqa: E402
 from urtpe.identity_store import IdentityLedger  # noqa: E402
 from urtpe.lock import LockHeld, SingleWriterLock  # noqa: E402
 
 DATASET = "projects.pending.json"
+CHANGES = "changes.jsonl"
+RUNS = "runs.jsonl"
 EXIT_LOCK_HELD = 5
 PAUSE = 3.0
 
@@ -44,6 +52,31 @@ def _write(path: Path, data: dict) -> None:
     os.replace(tmp, path)
 
 
+def _append(path: Path, record: dict) -> None:
+    """One line at the end. A run that was stopped can leave the last line without its end."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    line = json.dumps(record, ensure_ascii=False) + "\n"
+    with path.open("ab+") as fh:
+        if fh.tell():
+            fh.seek(-1, os.SEEK_END)
+            if fh.read(1) != b"\n":
+                line = "\n" + line
+        fh.write(line.encode("utf-8"))
+
+
+def _records(path: Path) -> list[dict]:
+    """The lines that can be read. A damaged one hides no other."""
+    out = []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines() if path.exists() else ():
+        try:
+            record = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(record, dict):
+            out.append(record)
+    return out
+
+
 def _load(path: Path):
     """(the document, the digest of the same bytes)."""
     raw = Path(path).read_bytes()
@@ -51,9 +84,10 @@ def _load(path: Path):
 
 
 def payload_commit(path: Path) -> str:
-    """The commit that holds these bytes of the payload, or "" when none does."""
+    """The commit that holds these bytes of the payload, or "" when none does. `git status` can take the lock of the
+    index, and the gazette cycle can commit at the same time after a late wake (O-D4)."""
     def git(*args):
-        r = subprocess.run(["git", *args, "--", path.name], cwd=path.parent, capture_output=True, text=True)
+        r = subprocess.run(["git", "--no-optional-locks", *args, "--", path.name], cwd=path.parent, capture_output=True, text=True)
         return r.stdout.strip() if r.returncode == 0 else None
     return (git("log", "-1", "--format=%H") or "") if git("status", "--porcelain") == "" else ""
 
@@ -75,33 +109,89 @@ def read_pages(fetch) -> dict:
     return pending_dataset.make_reading(pages, observed)
 
 
-def do_read(args) -> str:
+def _kept(out: Path) -> list[Path]:
+    return sorted((out / "readings").glob("*.json"))
+
+
+def _kept_rows(path: Path):
+    """(what the change log says of a kept reading, its rows)."""
+    try:
+        reading, _ = _load(path)
+        return {"file": path.name, "observed_at": reading["observed_at"]}, pending_dataset.rows_of(reading, ())
+    except (ValueError, KeyError, TypeError) as exc:
+        raise pending_dataset.ReadingError(f"the kept reading {path.name} cannot be used: {exc}") from None
+
+
+def _log_missing(out: Path) -> None:
+    """Write the line of the newest kept reading when a run was stopped before it did. Without it the next comparison
+    starts from that reading, and the changes are lost."""
+    kept = _kept(out)
+    if len(kept) < 2 or any(b.get("to") == kept[-1].name for b in _records(out / CHANGES)):
+        return
+    (earlier, before), (later, after) = map(_kept_rows, kept[-2:])
+    _append(out / CHANGES, pending_daily.batch(earlier, later, pending_daily.compare(before, after), recovered=True))
+
+
+def acquire(args, run: dict) -> None:
+    """Read the pages, and keep the reading when an application differs from the last kept one. `run` is the record."""
     from scripts.find_new_cases import fetch_page
     payload, _ = _load(args.payload)
+    _log_missing(args.out)
+    kept = _kept(args.out)
+    earlier, before = _kept_rows(kept[-1]) if kept else (None, ())
     reading = read_pages(args.fetch or fetch_page)
     rows = pending_dataset.rows_of(reading, payload["projects"])
+    changes = pending_daily.compare(before, rows) if kept else []
+    run.update(rows=len(rows), changes=pending_daily.counts(changes), confirmed_at=reading["observed_at"])
+    if kept and not changes:
+        run.update(reading="unchanged", reading_file=kept[-1].name)
+        return
+    if problem := pending_daily.drop_problem(changes, args.accept_drop):
+        raise pending_dataset.ReadingError(problem)
     path = args.out / "readings" / (reading["observed_at"][:19].replace(":", "").replace("-", "") + ".json")
     if path.exists():
         raise pending_dataset.ReadingError(f"{path} is there already")
     _write(path, reading)
-    return f"{len(rows)} rows of {len(reading['pages'])} districts: {path}"
+    run.update(reading="kept", reading_file=path.name)
+    if drop := pending_daily.accepted(changes, args.accept_drop):
+        run["accepted_drop"] = drop
+    if kept:
+        _append(args.out / CHANGES, pending_daily.batch(
+            earlier, {"file": path.name, "observed_at": reading["observed_at"]}, changes, drop))
+
+
+def _said(run: dict) -> str:
+    c = run["changes"]
+    return (f"{run['rows']} rows, reading {run['reading']}: {run['reading_file']}; "
+            f"{c['new']} new, {c['gone']} gone, {c['changed']} changed")
+
+
+def do_read(args) -> str:
+    run = {}
+    acquire(args, run)
+    return _said(run)
+
+
+def _digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else ""
 
 
 def do_build(args) -> str:
-    path = args.reading or max((args.out / "readings").glob("*.json"), default=None)
+    path = args.reading or max(_kept(args.out), default=None)
     if path is None:
         raise pending_dataset.ReadingError(f"no reading under {args.out / 'readings'}; run read first")
     reading, reading_digest = _load(path)
     payload, payload_digest = _load(args.payload)
     commit = payload_commit(args.payload)
     ledger = IdentityLedger(args.ledger)
+    ledger_digest = _digest(ledger.path)        # before the read: an entry that comes between makes the next run build
     entries = ledger.read()
     rows = pending_dataset.rows_of(reading, payload["projects"])
     data = pending_dataset.build(
         rows, payload["projects"], identity.replay(entries), observed_at=reading["observed_at"],
         source={"reading": path.name, "reading_sha256": reading_digest, "payload_commit": commit,
                 "payload_sha256": payload_digest, "gazette": payload.get("published_date") or "",
-                "identity_entries": len(entries), "built_at": _now()})
+                "identity_entries": len(entries), "identity_sha256": ledger_digest, "built_at": _now()})
     _write(args.out / DATASET, data)
     c = data["counts"]
     lines = [f"{c['applications']} applications of {data['observed_at']}, {c['under_review']} under review; "
@@ -122,6 +212,65 @@ def do_build(args) -> str:
     return "\n".join([*lines, str(args.out / DATASET)])
 
 
+def _dataset(out: Path):
+    """The dataset, or None when there is none that can be read."""
+    try:
+        return _load(out / DATASET)[0]
+    except (OSError, ValueError):
+        return None
+
+
+def _one_day(args, run: dict) -> None:
+    acquire(args, run)
+    print(_said(run))
+    reasons = pending_daily.build_reasons(_dataset(args.out), _digest(args.out / "readings" / run["reading_file"]),
+                                          _digest(args.payload), _digest(IdentityLedger(args.ledger).path))
+    run["build_reasons"] = reasons
+    if reasons:
+        print(do_build(args))
+        run["dataset"] = "built"
+    else:
+        run["dataset"] = "unchanged"
+    run["result"] = "updated" if run["reading"] == "kept" else "rebuilt" if reasons else "unchanged"
+
+
+def do_daily(args) -> int:
+    """One day, and one record of it, however it ends. `changes` stays None when nothing was compared. A fixed list of exceptions would miss a broken answer:
+    http.client.IncompleteRead is no OSError."""
+    run = {"time": _now(), "finished_at": "", "result": "", "exit_code": 0, "reason": "", "reading": "", "reading_file": "",
+           "dataset": "", "build_reasons": [], "changes": None}
+
+    def close(result: str = "", code: int = 0, exc: Exception | None = None) -> int:
+        if exc is not None:
+            run.update(result=result, exit_code=code, reason=f"{type(exc).__name__}: {exc}"[:600])
+            print(f"{result}, the old files stay: {run['reason']}", file=sys.stderr)
+        run["finished_at"] = _now()
+        run.update(pending_daily.data_state(_dataset(args.out), _records(args.out / RUNS),
+                                            (run["reading_file"], run.pop("confirmed_at", "")), run["finished_at"]))
+        _append(args.out / RUNS, run)
+        print(f"run {run['result']}; the data was confirmed at {run['data_confirmed_at'] or 'no time'}")
+        return code
+
+    try:
+        with SingleWriterLock(args.out):
+            try:
+                _one_day(args, run)
+            except (pending_dataset.ReadingError, identity.IdentityError) as exc:
+                return close("refused", 1, exc)
+            except Exception as exc:  # noqa: BLE001 - every ending is recorded
+                return close("failed", 1, exc)
+            return close()
+    except LockHeld as exc:
+        return close("locked", EXIT_LOCK_HELD, exc)      # one short line without the lock; nothing else is written
+
+
+def _drop(text: str) -> tuple[str, int]:
+    district, _, number = text.partition(":")
+    if district not in new_cases.DISTRICTS or not number.isdecimal():
+        raise argparse.ArgumentTypeError(f"{text!r} is not 區:number, for example 大安區:8")
+    return district, int(number)
+
+
 def main(argv: list[str] | None = None, fetch=None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -131,11 +280,22 @@ def main(argv: list[str] | None = None, fetch=None) -> int:
     ap.add_argument("--ledger", type=Path, help="the identity ledger to read (default: the live one)")
     ap.add_argument("--out", type=Path, default=ROOT / "pending")
     sub = ap.add_subparsers(dest="command", required=True)
-    sub.add_parser("read", help="read the 12 district pages once and keep the reading")
+    d = sub.add_parser("daily", help="one day: read, compare, build when needed, record the run")
+    r = sub.add_parser("read", help="read the 12 district pages once and keep the reading when it differs")
+    for p in (d, r):
+        p.add_argument("--accept-drop", type=_drop, action="append", default=[], metavar="區:N",
+                       help="accept for this run that up to N applications of a district are gone; never in a task")
     b = sub.add_parser("build", help="build the dataset from a reading; no request")
     b.add_argument("--reading", type=Path, help="default: the newest one")
     args = ap.parse_args(argv)
-    args.fetch = fetch
+    args.fetch, args.accept_drop = fetch, dict(getattr(args, "accept_drop", ()))
+    args.reading = getattr(args, "reading", None)
+    if args.command == "daily":
+        try:
+            return do_daily(args)
+        except OSError as exc:
+            print(f"failed, and the run could not be recorded: {type(exc).__name__}: {exc}", file=sys.stderr)
+            return 1
     try:
         with SingleWriterLock(args.out):
             print(do_read(args) if args.command == "read" else do_build(args))

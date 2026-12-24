@@ -652,3 +652,104 @@ def test_the_pages_cache_and_payload_paths_are_the_sweeps_own(cs):
     assert cs.CACHE_DIR.relative_to(cs.ROOT) == sweep.ROOT == Path("data/.link_cache")
     assert cs.CACHE_DIR == ROOT / "data" / ".link_cache"
     assert cs.PAYLOAD == sweep.REPO_ROOT / "viewer" / "projects.data.js" == ROOT / "viewer" / "projects.data.js"
+
+
+# =============================================================================================
+# pending-daily-run (capability `cycle-status-page`)
+#
+# The cycle writes the page at 04:00 and the pending lane runs at 06:30. A page of 04:00 that is opened
+# in the evening knows only the run of the day before, so the task of the lane writes the page again.
+# =============================================================================================
+
+def _pend(time="2026-12-24T06:30:00+08:00", result="unchanged", **kw):
+    return {"time": time, "finished_at": time, "result": result, "exit_code": 0, "reason": "", "reading": "unchanged",
+            "dataset": "unchanged", "changes": {"new": 0, "gone": 0, "changed": 0},
+            "data_observed_at": "2026-12-14T06:30:00+08:00", "data_confirmed_at": time, "data_age_hours": 0.0, **kw}
+
+
+def _pending_stale(html):
+    return "show" in re.search(r'<div id="stale-pending" class="([^"]*)"', html).group(1)
+
+
+def _pending_rows(html):
+    return re.findall(r'<tr class="pending ([a-z]+)" data-result="([a-z]*)">(.*?)</tr>', html, re.S)
+
+
+def test_the_pending_runs_have_a_style_and_their_figures(cs):
+    records = [_pend("2026-12-20T06:30:00+08:00", "updated", dataset="built", changes={"new": 2, "gone": 1, "changed": 7}),
+               _pend("2026-12-21T06:30:00+08:00", "rebuilt", dataset="built"), _pend("2026-12-22T06:30:00+08:00"),
+               _pend("2026-12-23T06:30:00+08:00", "failed", exit_code=1, changes=None, reason="TimeoutError: <timed out>"),
+               _pend("2026-12-24T06:30:00+08:00", "locked", exit_code=5), _pend("2026-12-25T06:30:00+08:00", "refused", exit_code=1),
+               _pend("2026-12-26T06:30:00+08:00", "strange")]
+    found = _pending_rows(cs.render([], NOW_FRESH, pending=records))
+    assert [(k, r) for k, r, _ in found] == [("stopped", "strange"), ("stopped", "refused"), ("waiting", "locked"), ("stopped", "failed"),
+                                             ("quiet", "unchanged"), ("finished", "rebuilt"), ("finished", "updated")]
+    assert "TimeoutError: &lt;timed out&gt;" in found[3][2]
+    assert re.findall(r'class="num">(\d*)<', found[3][2]) == ["1", "", "", ""]
+    assert re.findall(r'class="num">(\d+)<', found[-1][2]) == ["0", "2", "1", "7"]
+
+
+def test_the_newest_14_pending_runs_are_listed(cs):
+    records = [_pend("2026-12-%02dT06:30:00+08:00" % d) for d in range(1, 21)]
+    html = cs.render([], NOW_FRESH, pending=records)
+    assert len(_pending_rows(html)) == 14 and "2026-12-20T06:30" in _pending_rows(html)[0][2]
+
+
+@pytest.mark.parametrize("now,runs,stale", [
+    ("2026-12-24T04:00:00+08:00", [("23", "unchanged")], False),
+    ("2026-12-24T20:00:00+08:00", [("23", "unchanged")], True),             # a page that nobody wrote again
+    ("2026-12-24T20:00:00+08:00", [("23", "unchanged"), ("24", "updated")], False),
+    ("2026-12-24T07:00:00+08:00", [("22", "updated"), ("23", "failed"), ("24", "refused")], True),
+    ("2026-12-24T07:00:00+08:00", [("23", "rebuilt"), ("24", "locked")], False),
+    ("2026-12-24T07:00:00+08:00", [], True)])
+def test_the_pending_warning_counts_from_the_newest_good_run(cs, now, runs, stale):
+    html = cs.render([_rec(now, "nothing_new")], now, pending=[_pend(f"2026-12-{d}T06:30:00+08:00", r) for d, r in runs])
+    assert _pending_stale(html) is stale
+    good = [d for d, r in runs if r in ("updated", "rebuilt", "unchanged")]
+    newest = re.search(r'id="newest-pending" data-newest="([^"]*)"', html).group(1)
+    assert newest == (f"2026-12-{good[-1]}T06:30:00+08:00" if good else "")
+    assert "['newest-pending', 'stale-pending']" in html                    # and again when the page is opened
+    assert 'id="stale" class="warn"' in html                                # the cycle's own warning is another one
+
+
+def test_the_age_of_the_pending_data_counts_to_the_time_of_the_page(cs):
+    html = cs.render([], "2026-12-24T08:30:00+08:00", pending=[
+        _pend("2026-12-24T06:30:00+08:00", "failed", data_confirmed_at="2026-12-22T06:30:00+08:00", data_age_hours=48)])
+    line = re.search(r'<p id="pending-data"[^>]*>.*?</p>', html, re.S).group(0)
+    assert 'data-age-hours="50"' in line and "2026-12-22T06:30" in line and "2026-12-14T06:30" in line
+
+
+def test_a_damaged_pending_record_does_not_hurt_the_page(cs, tmp_path):
+    root = tmp_path / "gazettes"
+    root.mkdir()
+    log = tmp_path / "runs.jsonl"
+    log.write_text(json.dumps(_pend()) + '\n{"cut\n[1]\n' + json.dumps({"time": 5, "changes": 3, "data_confirmed_at": "x"}) + "\n", encoding="utf-8")
+    before = log.read_bytes()
+    html = cs.write_page(root, now_iso="2026-12-24T08:00:00+08:00", pending_log=log).read_text(encoding="utf-8")
+    assert len(_pending_rows(html)) == 2 and log.read_bytes() == before and not _pending_stale(html)
+    html = cs.write_page(root, pending_log=tmp_path / "none.jsonl").read_text(encoding="utf-8")
+    assert _pending_rows(html) == [] and _pending_stale(html) and 'id="freshness"' in html
+
+
+def test_the_pending_section_leaves_the_other_sections_as_they_were(cs):
+    records = [_rec(T3, "ingested")]
+    without, with_runs = (cs.render(records, NOW_FRESH, [_sw()], pending=p) for p in ([], [_pend()]))
+    def but(html):
+        return re.sub(r'<h2 id="pending">.*?(?=<h2 id="freshness">)', "", html, flags=re.S)
+    assert without != with_runs and but(without) == but(with_runs)
+
+
+def test_the_pages_pending_path_and_words_are_those_of_the_lane(cs):
+    from scripts import pending_applications
+    from urtpe import pending_daily
+    assert cs.PENDING_LOG == ROOT / "pending" / pending_applications.RUNS
+    assert set(cs.PENDING_GOOD) == set(pending_daily.GOOD)
+
+
+def test_the_coordinators_call_still_shows_the_pending_runs(cs, tmp_path, monkeypatch):
+    log = tmp_path / "runs.jsonl"
+    log.write_text(json.dumps(_pend()) + "\n", encoding="utf-8")
+    monkeypatch.setattr(cs, "PENDING_LOG", log)
+    root = tmp_path / "gazettes"
+    root.mkdir()
+    assert _pending_rows(cs.write_page(root).read_text(encoding="utf-8"))

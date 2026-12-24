@@ -369,6 +369,9 @@ pending dataset.** Do this after O6 and O7.
 *Split 2026-12-24 (O-D8). Part 1 (step 14) is a daily local run: read the pages, compare, build when needed, record. It does not join the
 gazette cycle, so the row U1 below does not apply to it: the cycle gains no step. Part 2 (step 14b) is the publication (U5, U6), and it runs with O8.*
 
+**Part 1 built 2026-12-24** as the OpenSpec change `pending-daily-run` (state: see the status register). U3 as built: the row check counts the applications that are gone,
+and not the rows, because new rows hide a loss. More than 5 on one page is a refusal. No header is asked, so the "header check" of Lane B does not exist.
+
 **The question.** If the district tables join gen-2, what changes in the full ETL and in the
 Part I cycle?
 

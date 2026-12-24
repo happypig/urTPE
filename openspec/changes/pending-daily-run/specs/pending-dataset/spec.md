@@ -76,7 +76,7 @@ another `case_id`, the system SHALL report one application gone and one new, eac
 
 The system SHALL append one record for each run of the daily command: the times of its start and end, the result, the exit code, the cause when it was refused, failed or locked, the numbers of new, gone and changed applications, whether a reading was kept
 and the dataset was built, and the age of the data. The age SHALL be measured from the last time when the pages were read and agreed with the reading of the dataset; the record SHALL also state when that reading was first
-observed. A run that was refused, that failed for any reason, or that found the lock held SHALL be recorded and SHALL NOT be recorded as a day without a change.
+observed. A run that was refused, that failed for any reason, or that found the lock held SHALL be recorded and SHALL NOT be recorded as a day without a change. A run that did not compare two readings SHALL state no numbers, and a run that was refused for lost applications SHALL state the numbers that it found.
 
 #### Scenario: The city does not answer
 

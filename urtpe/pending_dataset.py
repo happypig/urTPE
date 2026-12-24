@@ -66,7 +66,8 @@ def make_reading(pages: dict[str, list[list[str]]], observed_at: str) -> dict:
 
 
 def rows_of(reading, projects) -> list[applications.DistrictRow]:
-    """The rows of a kept reading, checked again: a file can be cut or edited after it was written."""
+    """The rows of a kept reading, checked again: a file can be cut or edited after it was written. With no projects only
+    its form is checked: an old reading needs not list the cases of a newer payload."""
     if not isinstance(reading, dict) or reading.get("schema_version") != SCHEMA_VERSION:
         raise ReadingError("not a reading of this version")
     if not re.match(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", str(reading.get("observed_at") or "")):

@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 2615 collected, ~4-7min, fully offline
+python -m pytest                      # 2673 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -19,8 +19,8 @@ python scripts/sync_domain_model.py --check
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2615 collected**;
-  the full run reports **2612 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **2673 collected**;
+  the full run reports **2670 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -165,7 +165,7 @@ Violating any of these corrupts output silently rather than raising.
   and `cycle_state.json` live in the archive root; `cycle_status.html` there is a local,
   unpublished status page. It also reads, and never writes, the newest 14 nightly sweep records
   (`data/.link_cache/sweep_runs.jsonl`, A10): a night with `publish: failed` or `rebuild_failed`
-  shows as stopped, and a second banner warns when no sweep record is newer than 36 hours. A third section shows the age of the link caches (`view.html` and `result.json` last-write times, a12; no banner).
+  shows as stopped, and a second banner warns when no sweep record is newer than 36 hours. A third section shows the age of the link caches (`view.html` and `result.json` last-write times, a12; no banner). It reads, and never writes, `pending/runs.jsonl` too (`pending-daily-run`): the newest 14 runs of the pending lane, the age of its data, and a banner when no *good* run is newer than 36 hours.
   Between the refresh and the rebuild the cycle looks for cases that no project holds
   (`scripts/find_new_cases.py --apply`, rules in `urtpe/new_cases.py`, `find-new-cases`): it joins a
   case only when its own header fits exactly one project and the city shows it as live, lists the
@@ -246,10 +246,16 @@ Violating any of these corrupts output silently rather than raising.
   printed for two cases, a match by the number before the hyphen only, and a held case whose name does not fit all go to a person. Applications that fit
   no project form pending units by land core. `possible_same()` is a report for a person and joins nothing. `identity.draft` uses the same policy.
 - `scripts/pending_applications.py`, `urtpe/pending_dataset.py` — the pending dataset (`pending-dataset`, board item O6). `read` asks the city for the
-  12 district pages and keeps `pending/readings/<time>.json`; `build` is offline and writes `pending/projects.pending.json`. **Only a person runs it**; no
-  scheduled task does (O9). `pending/` is git-ignored and has a lock of its own; nothing under `data/` or `viewer/` is written. A reading is used whole or not at
+  12 district pages and keeps `pending/readings/<time>.json`; `build` is offline and writes `pending/projects.pending.json`. A person runs these two;
+  `daily` is the one for the task (next entry). `pending/` is git-ignored and has a lock of its own; nothing under `data/` or `viewer/` is written. A reading is used whole or not at
   all (exit 1, the old file stays). The identity ledger decides before the rule. A pending unit has members and **no durable id**; never key on its
   position. An empty `application_date` means that the payload holds none. "Not printed any more" names the new number of a corrected case.
+- `scripts/pending_applications.py daily`, `urtpe/pending_daily.py` — one day of the pending lane (`pending-daily-run`, board item O9 part 1): read, compare, build, record. The
+  Windows task `urtpe-pending` (06:30, `docs/pipeline/etl_process.md` §11.6) runs it, then `cycle_status.py`; no gazette cycle and no sweep calls it, and its failure never
+  touches them (O-D4). A reading is kept only when an application differs; the dataset is built only when its `source` digests (reading, payload, identity ledger) differ from the
+  files, so run `build` by hand after a change of the placement code. `pending/changes.jsonl` has one line for each pair of kept readings, `pending/runs.jsonl` one for each run, also a
+  bad one. **Never compare two readings by `case_id`**: `compare()` pairs a renamed case inside one number, only when no other pair is possible. More than 5 applications gone from
+  one page is a refusal; `--accept-drop 大安區:8` accepts a real drop for one run and never belongs in the task. Until O9 part 2 nothing of the lane is published.
 - `scripts/publish_emission.py` — run by `run_cycle.py` after a finished ingest, **before**
   `publish_release_diff.py` (openspec `a5-cycle-emission-publication`). It owns the nine
   emission paths and no other: `data/projects.json`, `data/raw.tsv`, `data/clean.tsv`,

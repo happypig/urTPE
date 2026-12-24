@@ -96,6 +96,9 @@ single-writer lock, and what it writes. The state is the one read on 2026-11-23.
 What is planned next is on the optimization board
 (`docs/inspections/optimization.md`).
 
+A third task, `urtpe-pending`, is defined in §11.6 (`pending-daily-run`, 2026-12-24). A person registers it. It is a lane of
+its own: it does not start, stop or change the other two.
+
 **Scheduled: `urtpe-cycle`, daily 04:00, after the sweep stops at 03:30. One coordinator runs these steps in order and stops at the first refusal.**
 
 | Script | Stage | Source | Purpose | Lock | Writes |
@@ -110,6 +113,13 @@ What is planned next is on the optimization board
 | Script | Stage | Source | Purpose | Lock | Writes |
 | --- | --- | --- | --- | --- | --- |
 | `fetch_remaining_national_portal.py` [2] | 6, then 7–8 | National portal | Backfill national-portal links for projects still missing them, then rebuild. With `--publish` (default off), then call `publish_emission.py --sweep-triggered` once. | crawl only | `data/.link_cache/`, `no_match_ledger.json`, `sweep_runs.jsonl`, `publish_log.txt` (the sweep commits nothing itself) |
+
+**Scheduled when a person registers it: `urtpe-pending`, daily 06:30, after the limit of the cycle (§11.6).**
+
+| Script | Stage | Source | Purpose | Lock | Writes |
+| --- | --- | --- | --- | --- | --- |
+| `pending_applications.py daily` | apart from 1–8 | District case pages, the payload and the identity ledger (read only) | Read the 12 pages, compare them with the last kept reading, build the pending dataset when an input changed, record the run. | its own, `pending/.pipeline.lock` | `pending/` only: `readings/`, `changes.jsonl`, `projects.pending.json`, `runs.jsonl` |
+| `cycle_status.py` | — | The run records | Write the status page again, so that it knows the run of the day. | — | The archive root: `cycle_status.html` |
 
 **By hand: routine steps.**
 
@@ -871,6 +881,8 @@ age is the time of the last write of `view.html`, and the Taipei age is that of 
 An age is a last write, not proof that the portal was asked. A cache directory whose project is
 not in the payload is counted apart. The section has no banner and changes no file.
 
+Before that section, the page shows the newest 14 runs of the pending lane and the age of its data (§11.6).
+
 1. Read the newest record. A stop names the failed stage and its exit code. A
    stopped hash waits for a person: later scheduled runs only record that it
    awaits diagnosis and run none of its steps again.
@@ -895,6 +907,53 @@ not in the payload is counted apart. The section has no banner and changes no fi
    uncommitted code or on a record-count drop: a person diagnoses the cause. The
    report publisher is not run after a failed emission publisher, because the
    pages would describe an emission that did not land.
+
+### 11.6 The pending lane: one run a day
+
+`python scripts/pending_applications.py daily` reads the 12 district pages, compares them with the last kept reading, builds
+`pending/projects.pending.json` when the reading, the payload or the identity ledger changed, and records the run. It writes only under
+`pending/`. It never publishes (board, O9 part 2). A failure stops this lane only: the old dataset stays, and the gazette cycle runs as before.
+
+| File in `pending/` | What it holds |
+| --- | --- |
+| `readings/<time>.json` | a reading that differs from the one before it |
+| `changes.jsonl` | one line for each pair of kept readings: new, gone and changed applications, by `application_id` |
+| `runs.jsonl` | one line for each run: result, exit code, cause, counts, and the age of the data |
+
+| Result | Exit code | Meaning |
+| --- | --- | --- |
+| `updated` | 0 | the pages changed; the reading is kept and the dataset is built |
+| `rebuilt` | 0 | the pages did not change; the payload or the identity ledger did, or the last build failed |
+| `unchanged` | 0 | nothing changed; only the run record is written |
+| `refused` | 1 | a check said no: a page that is not whole, a page that lost more than 5 applications, or a ledger line that cannot be read |
+| `failed` | 1 | something broke, for example a request |
+| `locked` | 5 | another run holds the lock of `pending/` |
+
+Bad usage gives exit code 2 and no record.
+
+**To register the task**, run this in PowerShell, once, after the branch is merged:
+
+```powershell
+$python = 'C:\Python314\python.exe'; $repo = 'D:\project\urTPE'
+$run  = New-ScheduledTaskAction -Execute $python -Argument "$repo\scripts\pending_applications.py daily" -WorkingDirectory $repo
+$page = New-ScheduledTaskAction -Execute $python -Argument "$repo\scripts\cycle_status.py" -WorkingDirectory $repo
+$at   = New-ScheduledTaskTrigger -Daily -At '06:30'
+$set  = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 1)
+Register-ScheduledTask -TaskName 'urtpe-pending' -Action $run,$page -Trigger $at -Settings $set -Description 'Pending lane (O9 part 1): reads the 12 district pages, compares, builds the pending dataset when needed, records the run, then writes the status page. Local only, publishes nothing.'
+```
+
+**To remove it:** `Unregister-ScheduledTask -TaskName 'urtpe-pending' -Confirm:$false`. The files in `pending/` stay.
+
+Windows shows the exit code of the second action. Read the result of the lane in `runs.jsonl` or on the status page.
+
+**When the page warns** (no good run is newer than 36 hours):
+
+1. Read the cause of the newest run on the page or in `pending/runs.jsonl`.
+2. If a request failed, wait for the next run, or start `daily` by hand.
+3. If a page lost more than 5 applications, open that page of the city and look for the case numbers that the cause names.
+4. If the city really removed them, run once with the option that the cause prints, for example `--accept-drop 大安區:8`. Never put the
+   option in the task.
+5. If the page is cut or its form changed, do not accept it. The old files stay.
 
 Rules that outlast any single run:
 

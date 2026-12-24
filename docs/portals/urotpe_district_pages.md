@@ -336,6 +336,10 @@ holds an application date for 2,046 of the 3,667 applications, and for 123 of th
 472 pending units have a case under review. None has two applicants under review at once. 24 pairs of units are reported as possibly the same.
 Of the placed applications with an applicant, 268 of 2,038 name another applicant than the implementer of the latest approval.
 
+**The daily run** (OpenSpec change `pending-daily-run`). Compared with the counts of §1, no district has fewer rows on 2026-12-24 than on 2026-11-19, and the largest growth is 3 rows (中山區, 大同區).
+So a page that lost more than 5 applications is refused. The pages were read again at 11:46 and 11:47 on 2026-12-24: no application differed from the reading of 07:33. One run took
+about 40 seconds. How often the pages change is not known yet; `pending/changes.jsonl` measures it from the first scheduled run on (O-D6).
+
 ---
 
 ## 6. Header verification and open issues

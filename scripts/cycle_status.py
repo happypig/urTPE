@@ -39,6 +39,10 @@ A fourth section shows the newest search for new cases and its review list (open
 find-new-cases). The cycle keeps nothing of what a step prints, so a case that needs a person was
 lost in the night. The page READS `data/.link_cache/new_cases.json` and never writes it.
 
+A fifth section shows the runs of the pending lane (openspec change pending-daily-run). The page READS
+`pending/runs.jsonl` and never writes it. The cycle writes this page at 04:00 and that lane runs at 06:30, so the task of
+the lane starts this script after its run; without that, a page of 04:00 would warn every evening.
+
     python scripts/cycle_status.py [--archive-root PATH] [--out PATH]
 """
 from __future__ import annotations
@@ -69,6 +73,15 @@ SWEEP_LOG_REL = Path("data/.link_cache/sweep_runs.jsonl")
 SWEEP_LOG = ROOT / SWEEP_LOG_REL
 NEW_CASES = ROOT / "data" / ".link_cache" / "new_cases.json"
 SHOW_SWEEP_RUNS = 14            # one run a night: two weeks
+
+#: The run record of the pending lane and its good results. Copies of `RUNS` in `scripts/pending_applications.py` and of
+#: `GOOD` in `urtpe/pending_daily.py`, which load the network adapters; `tests/test_cycle_status.py` pins them.
+PENDING_LOG = ROOT / "pending" / "runs.jsonl"
+PENDING_GOOD = ("updated", "rebuilt", "unchanged")
+SHOW_PENDING_RUNS = 14
+#: result -> (style, label), the same four styles as above. An unknown word is `stopped`, so it is never hidden.
+PENDING_STYLE = {"updated": ("finished", "已更新"), "rebuilt": ("finished", "已重建"), "unchanged": ("quiet", "沒有變動"),
+                 "refused": ("stopped", "被拒絕"), "failed": ("stopped", "失敗"), "locked": ("waiting", "鎖被占用")}
 
 #: The link caches and the emitted payload, read (never written) for the freshness section
 #: (openspec change a12-cache-age-on-status-page). `CACHE_DIR` is the sweep's `ROOT` and the payload
@@ -141,6 +154,15 @@ def _read_sweep_records(path: Path | str) -> list[dict]:
             if isinstance(rec, dict):
                 out.append(rec)
     return out
+
+
+def _read_pending_records(path: Path | str) -> list[dict]:
+    """The run lines of the pending lane. READ ONLY. A file that cannot be opened is no record: that lane must never
+    keep the page of the gazette cycle from its reader (O-D4)."""
+    try:
+        return _read_sweep_records(path)
+    except OSError:
+        return []
 
 
 def _parse_time(text: str) -> datetime:
@@ -274,21 +296,21 @@ th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);verti
 th{color:var(--muted);font-weight:600;font-size:12.5px;background:var(--tint);white-space:nowrap}
 td.nowrap{white-space:nowrap}
 td.num{text-align:right;font-variant-numeric:tabular-nums}
-tr.run.finished td.out,tr.sweep.finished td.out{color:var(--ok);font-weight:700}
-tr.run.quiet td.out,tr.sweep.quiet td.out{color:var(--muted)}
-tr.run.stopped,tr.sweep.stopped{background:var(--gate-bg)}
-tr.run.stopped td.out,tr.sweep.stopped td.out{color:var(--gate);font-weight:700}
-tr.run.waiting,tr.sweep.waiting{background:var(--mrg-bg)}
-tr.run.waiting td.out,tr.sweep.waiting td.out{color:var(--mrg);font-weight:700}
+tr.run.finished td.out,tr.sweep.finished td.out,tr.pending.finished td.out{color:var(--ok);font-weight:700}
+tr.run.quiet td.out,tr.sweep.quiet td.out,tr.pending.quiet td.out{color:var(--muted)}
+tr.run.stopped,tr.sweep.stopped,tr.pending.stopped{background:var(--gate-bg)}
+tr.run.stopped td.out,tr.sweep.stopped td.out,tr.pending.stopped td.out{color:var(--gate);font-weight:700}
+tr.run.waiting,tr.sweep.waiting,tr.pending.waiting{background:var(--mrg-bg)}
+tr.run.waiting td.out,tr.sweep.waiting td.out,tr.pending.waiting td.out{color:var(--mrg);font-weight:700}
 h2{font-size:17px;margin:28px 0 4px}
 .wrap{overflow-x:auto}
 """
 
-#: Two checks, run when the page is OPENED: the cycle's and the sweep's. `Date.parse` reads a time
+#: Three checks, run when the page is OPENED: the cycle's, the sweep's and the pending lane's. `Date.parse` reads a time
 #: with no offset as local time, which is how the sweep wrote it.
 _SCRIPT = """
 (function () {
-  [['newest', 'stale'], ['newest-sweep', 'stale-sweep']].forEach(function (p) {
+  [['newest', 'stale'], ['newest-sweep', 'stale-sweep'], ['newest-pending', 'stale-pending']].forEach(function (p) {
     var n = document.getElementById(p[0]);
     var s = document.getElementById(p[1]);
     if (!n || !s) return;
@@ -333,6 +355,55 @@ def _render_sweep(sweep_records: list[dict], now_iso: str) -> str:
 </div>
 """ % {"show": " show" if stale_now else "", "hours": STALE_HOURS, "newest": esc(newest),
        "newest_text": esc(newest) if newest else "沒有任何掃描執行紀錄", "rows": body}
+
+
+def _hours(since, now_iso: str) -> float | None:
+    try:
+        return (_parse_time(now_iso) - _parse_time(str(since))).total_seconds() / 3600.0
+    except ValueError:
+        return None
+
+
+def _render_pending(records: list[dict], now_iso: str) -> str:
+    """The pending lane: its warning, the age of its data and its newest runs. The warning counts from the newest GOOD
+    run: a lane that fails every day writes a new record every day."""
+    esc = _html.escape
+    ordered = sorted(records, key=lambda r: str(r.get("time", "")), reverse=True)
+    newest = next((str(r["time"]) for r in ordered if r.get("result") in PENDING_GOOD and _hours(r.get("time"), now_iso) is not None), "")
+    age = _hours(newest, now_iso)
+    known = next((r for r in ordered if _hours(r.get("data_confirmed_at"), now_iso) is not None), None)
+    if known:
+        hours = int(_hours(known["data_confirmed_at"], now_iso))
+        data = '<p id="pending-data" class="newest" data-age-hours="%d">資料最後確認：%s（本頁產生時 %d 小時前）；該次讀取首次出現：%s</p>' % (
+            hours, esc(str(known["data_confirmed_at"])), hours, esc(str(known.get("data_observed_at", ""))))
+    else:
+        data = '<p id="pending-data" class="newest">沒有可用的資料時間。</p>'
+    rows = []
+    for r in ordered[:SHOW_PENDING_RUNS]:
+        result = str(r.get("result", ""))
+        klass, label = PENDING_STYLE.get(result, ("stopped", result))
+        found = r.get("changes") if isinstance(r.get("changes"), dict) else {}
+        numbers = "".join('<td class="num">%s</td>' % esc(str(v)) for v in (
+            r.get("exit_code", ""), *(found.get(k, "") for k in ("new", "gone", "changed"))))
+        rows.append('<tr class="pending %s" data-result="%s"><td class="nowrap">%s</td><td class="out">%s <code>%s</code></td>'
+                    '%s<td>%s</td><td>%s</td></tr>' % (klass, esc(result), esc(str(r.get("time", ""))), esc(label), esc(result),
+                                                      numbers, "已建立" if r.get("dataset") == "built" else "", esc(str(r.get("reason", "")))))
+    body = "\n".join(rows) or '<tr class="pending-empty"><td colspan="8">沒有任何執行紀錄。</td></tr>'
+    return """<h2 id="pending">審議中案件</h2>
+<p class="sub">每日讀取 12 個行政區案件頁的執行紀錄。資料來自 <code>pending/runs.jsonl</code>；本頁只讀取，不寫入。</p>
+<div id="stale-pending" class="warn%(show)s">超過 %(hours)d 小時沒有成功的執行，資料可能已過時。</div>
+<p class="newest">最新成功執行：<span id="newest-pending" data-newest="%(newest)s">%(newest_text)s</span></p>
+%(data)s
+<div class="wrap">
+<table class="pending-table">
+<thead><tr><th>時間</th><th>結果</th><th>結束碼</th><th>新增</th><th>消失</th><th>變更</th><th>資料集</th><th>說明</th></tr></thead>
+<tbody>
+%(rows)s
+</tbody>
+</table>
+</div>
+""" % {"show": " show" if age is None or age > STALE_HOURS else "", "hours": STALE_HOURS, "newest": esc(newest),
+       "newest_text": esc(newest) or "沒有成功的執行", "data": data, "rows": body}
 
 
 def read_new_cases(path: Path | str) -> dict | None:
@@ -420,7 +491,7 @@ def _render_freshness(freshness: dict | None) -> str:
 
 
 def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None = None,
-           freshness: dict | None = None, new_cases: dict | None = None) -> str:
+           freshness: dict | None = None, new_cases: dict | None = None, pending: list[dict] | None = None) -> str:
     """The page as one HTML string. Pure: records, the sweep's records, the cache ages and a clock
     in, text out. Without `sweep_records` the sweep table is empty and its warning is on. Without
     `freshness` the cache section says no reading is available."""
@@ -466,22 +537,22 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
 </tbody>
 </table>
 </div>
-%(new)s%(sweep)s%(fresh)s<script>%(script)s</script>
+%(new)s%(sweep)s%(pending)s%(fresh)s<script>%(script)s</script>
 </main>
 </body>
 </html>
 """ % {"css": _CSS, "show": " show" if stale_now else "", "hours": STALE_HOURS,
        "newest": esc(newest), "newest_text": newest_text, "rows": body_rows, "script": _SCRIPT,
        "sweep": _render_sweep(sweep_records or [], now_iso), "fresh": _render_freshness(freshness),
-       "new": _render_new_cases(new_cases)}
+       "new": _render_new_cases(new_cases), "pending": _render_pending(pending or [], now_iso)}
 
 
 def write_page(archive_root: Path | str, now_iso: str | None = None,
                out: Path | str | None = None, sweep_log: Path | str | None = None,
                cache_dir: Path | str | None = None, payload: Path | str | None = None,
-               new_cases: Path | str | None = None) -> Path:
+               new_cases: Path | str | None = None, pending_log: Path | str | None = None) -> Path:
     """Read the records, write the page. The only file written is the page itself: the cycle
-    record, the sweep record, the link caches and the payload are read, never written."""
+    record, the sweep record, the pending record, the link caches and the payload are read, never written."""
     root = Path(archive_root)
     target = Path(out) if out else default_output_path(root)
     assert_outside_repo(target)
@@ -489,7 +560,8 @@ def write_page(archive_root: Path | str, now_iso: str | None = None,
     page = render(_read_records(root), now_iso,
                   _read_sweep_records(Path(sweep_log) if sweep_log else SWEEP_LOG),
                   cache_freshness(cache_dir or CACHE_DIR, payload or PAYLOAD, now_iso),
-                  read_new_cases(new_cases or NEW_CASES))
+                  read_new_cases(new_cases or NEW_CASES),
+                  _read_pending_records(pending_log or PENDING_LOG))
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name(target.name + ".tmp")
     tmp.write_text(page, encoding="utf-8")

@@ -374,7 +374,7 @@
   </div>
 
   <h3><span class="en">What runs, and who starts it</span><span class="zh">執行內容與啟動者</span></h3>
-  <p class="lead"><span class="en">Two Windows tasks run on a schedule: <code>urtpe-cycle</code> and <code>urtpe-nightly-sweep</code>. The weekly <code>urtpe-poll</code> task is disabled (not deleted), because the cycle now runs its two pollers and its publisher every day. When a new gazette is archived, the cycle also runs the ingest, the refresh, the rebuild and the checks, so a person starts the routine rows below only to repair or to resume. Every other step starts by hand. The table has four groups: the <code>urtpe-cycle</code> task, the <code>urtpe-nightly-sweep</code> task, the routine steps a person starts, and the one-off passes. Each row is one script, with the stage it touches, the source it reads, whether it takes the single-writer lock, and what it writes. The state is the one read on 2026-11-23. What is planned next is on the optimization board (<code>docs/inspections/optimization.md</code>).</span><span class="zh">有兩個 Windows 排程工作按時執行：<code>urtpe-cycle</code> 與 <code>urtpe-nightly-sweep</code>。每週一次的 <code>urtpe-poll</code> 工作已停用（未刪除），因為 cycle 現在每天執行它的兩個輪詢器與發布腳本。新公報封存後，cycle 也會執行匯入、刷新、重建與檢查，所以下方的例行列只在修復或續跑時由人啟動。其餘步驟都由人啟動。下表分四組：<code>urtpe-cycle</code> 工作、<code>urtpe-nightly-sweep</code> 工作、人在例行流程中啟動的步驟，以及一次性補跑。每列是一個腳本，列出它觸及的階段、讀取的來源、是否取單一寫入者鎖，以及寫入什麼。此處是 2026-11-23 讀取的狀態；後續規劃見最佳化看板（<code>docs/inspections/optimization.md</code>）。</span></p>
+  <p class="lead"><span class="en">Two Windows tasks run on a schedule: <code>urtpe-cycle</code> and <code>urtpe-nightly-sweep</code>. The weekly <code>urtpe-poll</code> task is disabled (not deleted), because the cycle now runs its two pollers and its publisher every day. When a new gazette is archived, the cycle also runs the ingest, the refresh, the rebuild and the checks, so a person starts the routine rows below only to repair or to resume. Every other step starts by hand. The table has four groups: the <code>urtpe-cycle</code> task, the <code>urtpe-nightly-sweep</code> task, the routine steps a person starts, and the one-off passes. Each row is one script, with the stage it touches, the source it reads, whether it takes the single-writer lock, and what it writes. The state is the one read on 2026-11-23. A third task, <code>urtpe-pending</code> (daily 06:30, the district case pages), is defined in <code>docs/pipeline/etl_process.md</code> §11.6; a person registers it, and it publishes nothing. What is planned next is on the optimization board (<code>docs/inspections/optimization.md</code>).</span><span class="zh">有兩個 Windows 排程工作按時執行：<code>urtpe-cycle</code> 與 <code>urtpe-nightly-sweep</code>。每週一次的 <code>urtpe-poll</code> 工作已停用（未刪除），因為 cycle 現在每天執行它的兩個輪詢器與發布腳本。新公報封存後，cycle 也會執行匯入、刷新、重建與檢查，所以下方的例行列只在修復或續跑時由人啟動。其餘步驟都由人啟動。下表分四組：<code>urtpe-cycle</code> 工作、<code>urtpe-nightly-sweep</code> 工作、人在例行流程中啟動的步驟，以及一次性補跑。每列是一個腳本，列出它觸及的階段、讀取的來源、是否取單一寫入者鎖，以及寫入什麼。此處是 2026-11-23 讀取的狀態；第三個工作 <code>urtpe-pending</code>（每日 06:30，讀取行政區案件頁）定義於 <code>docs/pipeline/etl_process.md</code> §11.6，由人登錄，不發布任何內容；後續規劃見最佳化看板（<code>docs/inspections/optimization.md</code>）。</span></p>
   <div style="overflow-x:auto">
   <table>
     <thead><tr><th><span class="en">Script</span><span class="zh">腳本</span></th><th><span class="en">Stage</span><span class="zh">階段</span></th><th><span class="en">Source</span><span class="zh">來源</span></th><th><span class="en">Purpose</span><span class="zh">用途</span></th><th><span class="en">Lock</span><span class="zh">鎖</span></th><th><span class="en">Writes</span><span class="zh">寫入</span></th></tr></thead>
@@ -1003,12 +1003,12 @@
     before deleting it) · never key anything durable on 編號 · manual corrections go in
     the ledger, not a dated script · <code>data/.link_cache/</code> is durable state —
     five backup dirs from past incidents exist because it was once lost ·
-    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">2,615</span> collected; one deliberate skip at
+    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">2,673</span> collected; one deliberate skip at
     <code>tests/test_idempotent_flags.py:117</code>).</span><span class="zh">每個輸出樹一次執行（鎖在 6 小時後或 PID 已死即過期 — 刪除前先確認 PID）·
     絕不以 編號 作為任何持久鍵 · 人工更正進帳本，不寫日期版的一次性腳本 ·
     <code>data/.link_cache/</code> 是持久狀態 —
     過去事故留下的五個備份目錄就是因為它曾經被清掉 ·
-    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">2,615</span> 項；一項刻意 skip 於
+    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">2,673</span> 項；一項刻意 skip 於
     <code>tests/test_idempotent_flags.py:117</code>）。</span>
   </div>
 </section>

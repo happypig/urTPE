@@ -20,10 +20,12 @@ Added 2026-11-29: `U12`, `A11` and `U-D12` (Part I) — a productive sweep night
 populations of the live payload, so the next gazette's cycle stops at `tests`.
 Added 2026-12-24: `O-D8` (Part III) — O9 is split. Step 14 is part 1, the daily local run. Step 14b is part 2, the publication.
 Added 2026-12-24: `U-D13` (Part I) — the scheduled jobs run one after the other from 00:30, and the sweep runs weekly on Wednesday.
+Added 2026-12-24: `U13`, `U14`, `A13–A16` and `U-D14` (Part I) — a job that finds a lock held loses its turn, and three kinds of data are asked for by
+no job. Steps 8a to 8d hold the work, with step 8 (`A6`) between 8c and 8d. (`A12` was already the name of the cache-age section.)
 
 | Part | Subject | Items | Priority | Origin |
 |---|---|---|---|---|
-| I | Run the PDF and city-platform update as one deterministic cycle | U1–U12, A1–A11, U-D1–U-D12 | **P1** | exploration 2026-11-19; U9, A8 and U-D6–U-D9 added 2026-11-22; A8 started and U-D6 decided that day (state of each: see the status register); U10, A9 and U-D10 added 2026-11-29; U11, A10 and U-D11 added the same day; U12, A11 and U-D12 added the same day |
+| I | Run the PDF and city-platform update as one deterministic cycle | U1–U14, A1–A16, U-D1–U-D14 | **P1** | exploration 2026-11-19; U9, A8 and U-D6–U-D9 added 2026-11-22; A8 started and U-D6 decided that day (state of each: see the status register); U10, A9 and U-D10 added 2026-11-29; U11, A10 and U-D11 added the same day; U12, A11 and U-D12 added the same day; U13, U14, A13–A16, U-D13 and U-D14 added 2026-12-24 |
 | II | Gen-1 membership: measurements that follow decisions D11 and S3/S5 | M1–M12, D11 | **P2** | moved here from `docs/inspections/inspection-batchF.md` |
 | III | Gen-2 viewer: one `project_uid` for applications and approvals | O1–O11, O-D1–O-D8 | **P3** | exploration 2026-11-19, re-measured 2026-11-20; O10 and O11 added 2026-11-21 |
 | IV | Gen-1 national-portal coverage: construction-stage projects with no twur view id | N1–N5, N-D1–N-D4 | **P2** | measured 2026-11-26; see "Part IV" |
@@ -101,20 +103,25 @@ register's evidence column; the dated history stays in each item's own section.
 |---:|---|---|---|---|---|---|
 | 5m | I | **New applications** — a project with no case under review is searched too | **P2** | OpenSpec change `find-new-cases` | — | implemented (one cycle with a new gazette must be observed) |
 | 14 | III | **O9 part 1** — a daily local run of the pending lane | **P3** | OpenSpec change `pending-daily-run` | O6, O7, O-D4–O-D6, O-D8 | implemented (merged; the task is registered; its first run is due) |
+| 8a | I | **A13** — a scheduled job waits for a held lock and keeps its turn; honest sweep warning; limit by duration | **P1** | OpenSpec change | U-D13 (decided) | proposed |
+| 8b | I | **A14** — a record of when each project was last asked; the refresh reads a held permit again; the repair of `refresh_whole_corpus.py` | **P2** | OpenSpec change | 8a | proposed |
+| 8c | I | **A15** — one full city refresh, started by a person: it closes the gap and measures the change rate | **P2** | measurement, then data entry | 8b | proposed |
+| 8 | I | **A6** — the nightly city refresh, each project at least once in 28 days | **P2** | OpenSpec change | A4, U-D4, U-D14, 8a, 8b, 8c, step 14 | parked (U-D4: measure the need first; 8c is that measurement) |
+| 8d | I | **A16** — the Wednesday sweep also reads linked national pages again | **P3** | OpenSpec change | 8a, 8b, 8 | proposed |
 | 16 | III | **O8** — what the gen-2 Viewer shows | **P3** | design, then a read-only page | O6, O7, step 14 | proposed |
 | 14b | III | **O9 part 2** — publication of the pending dataset | **P3** | OpenSpec change | step 14, A5, O-D8; runs with O8 | proposed |
 | 17 | III | **O4** — reuse the Viewer UI components | **P3** | direct fix after the payload exists | O6, O8 | proposed |
 | 19 (page) | III | **O10** — reconciliation page: release-diff count to Viewer count | **P3** | design, then a read-only page | O6, O8 | proposed |
 | 20 | III | **O11** — marks on patched values, original value on hover | **P3** | OpenSpec change (sidecar, ledger field), then UI | O1, O6, O8, O-D7 | proposed |
-| 8 | I | **A6** — independent city-only cadence | **P2** | OpenSpec change | A4, U-D4 | parked (U-D4: measure the need first) |
 | 18 | I | **A7** — optional read-only diagnostic agent | **P3** | OpenSpec change | A4–A6, U-D5 | parked (U-D5: only after logs prove a need) |
 
-Steps 8 and 18 are last because they are parked, not because of their number. Step 15 stands before step 14
+Step 18 is last because it is parked, not because of its number. Step 8 is parked too; it stands after 8c, which it waits for
+(2026-12-24, reason 11 of "Why this order"). Step 15 stands before step 14
 since 2026-12-24 (reason 9 of "Why this order").
 
-**Open items with no step.** The register also holds the S3 offer pool, U-D9, `09608220`,
+**Open items with no step.** The register also holds the S3 offer pool, `09608220`,
 `scripts/run_sweep_until.py`, F2 tier 2, U2, the 25 projects without a twur link, the old no-match ledger
-entries, the guard mitigation and the register checker. No step waits for one of them.
+entries, the guard mitigation and the register checker. No step waits for one of them. U-D9 left this list on 2026-12-24: U-D14 answers it.
 
 ### Done steps
 
@@ -180,6 +187,23 @@ entries, the guard mitigation and the register checker. No step waits for one of
    units. O9 must fit a lane whose shape O7 has proved.
 10. **O9 in two parts** (O-D8, 2026-12-24). A daily local run needs no page and no publication, and it measures how often the pages
    change (O-D6). A publication without a page has no reader, so step 14b runs with O8. O8 may start after step 14.
+11. **8a, 8b, 8c, 8, 8d in this order** (added 2026-12-24; the analysis is in U13 and U14 of Part I).
+
+   ```
+   U-D13 (decided) ─► 8a locks ─► 8b last-asked record ─► 8c full refresh by hand ─► 8 nightly city refresh ─► 8d national pages
+                                                            step 14 (first run) ─┘
+                                                            U-D14 (the user)    ─┘
+   ```
+
+   - **8a first:** each later step adds a writer of the cache. It is worth most before the first weekly sweep (2026-12-30 03:30), because a sweep that
+     finds the lock held now loses a week. It waits for nothing.
+   - **8b after 8a:** both change the sweep and the status page. The refresh tool cannot do a full pass before 8b: its checkpoint of 2026-11-04 leaves 7 projects,
+     and no refresh reads a held permit again (333 cases under construction hold no 使照).
+   - **8c after 8b:** a full pass without the record would leave no proof of what it asked. It is the measurement that U-D4 asks for.
+   - **8 after 8c and step 14:** its size comes from 8c, and it takes the changed projects first from `pending/changes.jsonl`. It needs a publication mode of its own.
+   - **8d after 8:** the guard of the publisher refuses a project that changed without a new link. The mode of step 8 solves that for both.
+
+   Steps 16, 14b, 17, 19 (page) and 20 do not wait for them, and they do not wait for those.
 
 **Steps 5e to 5m were added on 2026-12-23.** They follow the 3b precedent, so steps 6 to 20 keep
 their numbers. 5h, 5j and 5l are Part II items; they are here to keep the items of 2026-12-23 together. All are
@@ -268,13 +292,17 @@ disagreement in these documents would then stop a gazette ingest.
 |---|---|---|---|---|---|---|
 | **S3 offer pool** — the offer step reads all 730 caches; 53 are not payload projects | proposed | 2026-12-13 | M10 | an OpenSpec change that modifies the requirement at `openspec/specs/cache-freshness/spec.md:461` is archived | the user | decide whether to open the change (the board recommends it, at low priority) |
 | **Ledger entry 3** — the merge of 萬隆519地號等56筆 with 萬隆623 does not apply any more | waits for an event | 2026-12-23 | the gazette of 2026-12-09 prints the 地號 cell of that row (編號 1221, 2013-02-07) in full. The `confirm_merge` entry of 2026-11-10 holds the old, cut text, so it matches no row, and the unit is two projects since the ingest of 2026-12-16 (`c15fab5`). The other 13 entries still match. An unmatched entry is printed by the ingest only, and the status page does not show it **Draft ready 2026-12-23:** `scripts/append_wanlong_confirm_merge.py` names the full cell text and supersedes the old entry. On a copy of the ledger the entry matches: 680 projects and not 681, and no entry is unmatched. **Appended by the user on 2026-12-23** (the ledger holds 15 entries). | the two rows are in one project again; the status page names an unmatched entry | the next ingest of a new gazette, which applies the entry | after that ingest, check that the two rows are in one project (then see the two follow-ups of a merge: the alias table and the national link); then propose that the status page shows unmatched entries |
-| **U-D9** — is `refresh_whole_corpus.py` scheduled? | proposed | 2026-11-22 | Decisions table | the Decisions table records the user's word | the user | decide. M6 fix 1 is in place since 2026-12-23, so a whole-corpus refresh no longer cuts the cases of M6 |
+| **U-D9**, **U-D14** — is the whole corpus refreshed on a schedule, and in which rhythm? | proposed | 2026-12-24 | Decisions table; U14 | the Decisions table records the user's word | the user; best after 8c | decide both together: U-D14 answers U-D9. M6 fix 1 is in place since 2026-12-23, so a whole-corpus refresh no longer cuts the cases of M6 |
+| **U13**, **A13** (step 8a) — a job that finds the lock held loses its turn | proposed | 2026-12-24 | U13: read from the code on 2026-12-24. No scheduled run has lost its turn yet (0 `lock_held` in 33 sweep records) | A13's OpenSpec change is archived | the user's word to open the change | open it, best before 2026-12-30 03:30 (the first weekly sweep) |
+| **U14**, **A14** (step 8b) — no record says when a project was last asked, and a held permit is never read again | proposed | 2026-12-24 | U14, coverage table: 1,669 cases, 333 of them under construction with no 使照 | A14's OpenSpec change is archived | 8a | open it after 8a |
+| **A15** (step 8c) — one full city refresh by hand | proposed | 2026-12-24 | U14: about 6,530 requests with permits; most of the 578 projects outside the daily selection were last asked for dates on 2026-11-06 | an entry names the projects and fields that changed, the requests and the duration; the payload is on `origin/main` and `check_deploy.py` reads fresh | 8b, and the user's word for the requests | run it by day, in slices, not between 00:30 and 06:00 |
 | **N-D3**, **N-D4** | decided | 2026-12-23 | Decisions table; "N5 first measurement" | the Decisions table records the user's word | — | N-D4 yes for the rows that pass a parcel check, N-D3 no (the user's word of 2026-12-23) |
 | **`09608220`** — the stale claim that the case is foreign | proposed | 2026-11-30 | M7 ("the holding is right"); M10 (the offer step sends it to the dead cache of 犁和165) | the four places that M7 names are corrected (the spec scenario through an OpenSpec change) and the `view_rejected` record is cleared | the user | correct the comment and the test docstring as a fix only; the spec scenario needs an OpenSpec change |
 | **`scripts/run_sweep_until.py`** — it sets `DEADLINE_HOUR` and `DEADLINE_MINUTE`, which nothing reads | proposed | 2026-11-22 | U9, "Found while doing A8"; read again 2026-12-14: still present | a fix-only commit on `origin/main`, or the wrapper is deleted | the user | fix or delete it in one sitting, before 00:30 (an edit under `scripts/` makes the sweep publisher refuse) |
 | **F2 tier 2** — the live pinned-list test (`inspection-batchF.md`, F2 and D7) | proposed | 2026-11-15 | Batch F decision D7 = A: tier 2 lands last | the test is committed on `origin/main` | — (F1 phase 2 is done: S5-2 and S3-1 of 2026-12-23) | check it against U-D12 first: it pins a list of the live payload, and U-D12 removed live pins that a person must re-pin |
 | **U2** — acquisition, cache state, emission and publication stay separate | proposed | 2026-11-19 | U2. No A item names U2. | a fix-only commit documents the boundaries, or the user records that A4 and `docs/pipeline/etl_process.md` §11 close it | the user | decide whether it is closed |
-| **U7**, **A6** — an independent city-only cadence | parked | 2026-11-22 | U-D4 (ratified: measure the need first) | A6's OpenSpec change is archived | a measured need | measure the change rate of the city platform first; step 5m holds the first evidence, and its record (`data/.link_cache/new_cases.json`) counts the new cases of each gazette from now on |
+| **U7**, **A6** (step 8) — an independent city-only cadence | parked | 2026-11-22 | U-D4 (ratified: measure the need first). Proposed form since 2026-12-24: a nightly refresh of about 29 projects (U14) | A6's OpenSpec change is archived | 8a, 8b, 8c (the measured need), U-D14, and the first runs of step 14 | do 8c first. More evidence: step 5m (`data/.link_cache/new_cases.json` counts the new cases of each gazette) and `pending/changes.jsonl` (status changes for each day, from 2026-12-25) |
+| **A16** (step 8d) — linked national pages are read again | proposed | 2026-12-24 | U14: 614 pages compared between August and November 2026, none with new data; 1 of 30 in the sample of 2026-12-13 | A16's OpenSpec change is archived, and four weeks of it are reviewed | 8a, 8b, 8 | low priority: decide it with the review of the sweep's interval |
 | **U8**, **A7** — an optional read-only diagnostic agent | parked | 2026-11-22 | U-D5 (ratified: only after logs prove a need) | A7's OpenSpec change is archived | logs that prove a triage need | none |
 | **Schedule of the jobs** (U-D13) — change `weekly-sweep-paged-status` | implemented | 2026-12-24 | the user's word of 2026-12-24. Read from the logs: 24 of 33 sweeps had no candidate and the longest took 31.9 minutes; three gazette nights of the cycle took 23.8 to 28.9 minutes, all before `find_new_cases` joined it (45 minutes at most); two pending runs took 40 s and 36 s | the change is archived | the first night (2026-12-25) and the first weekly sweep (2026-12-30) | read the status page after each: the three jobs did not overlap, and the sweep asked the candidates again |
 | **O9 part 1** (step 14) — a daily local run of the pending lane | implemented | 2026-12-24 | the user's word of 2026-12-24 (O-D8); code `8161191` on `main` (pushed 2026-12-24). The task `urtpe-pending` is registered. `scripts/pending_applications.py daily` and `urtpe/pending_daily.py`. Two live runs that day: 3,670 rows and no change since 07:33; the first built the dataset once, because it had no digest of the identity ledger, and the second wrote only its record. The dataset is as in O6: 3,667 applications, 621 under review, 1,070 pending units | the change is archived, and its first scheduled run is observed | the first scheduled run, 2026-12-25 at 03:00 (U-D13) | after that run: read its record, the status page and the cycle of that day (task 6.1), then archive |
@@ -397,6 +425,7 @@ changed from `no-cases` to `has-approved` that day, under the lock, with a backu
 | U-D11 | Where does the person see the night's sweep result? | the existing cycle status page reads the newest `sweep_runs.jsonl` records, read-only (see U11) | **decided 2026-11-29** (the user's word to log it and open the change) |
 | U-D12 | Must a sweep-made or gazette-made move of a pinned count of the live payload stop the next ingest? | no: validate by a differential check, invariants, frozen-fixture counts and, for a sweep, an explained-diff guard in the publisher; no person re-pins (see U12) | **decided 2026-11-29** (the user accepted the recommendation: no stop for sweep- or gazette-made drift; four layers, no re-pin by a person; and, the same day, option A: the explained-diff guard may stay closed after a refusal until a person commits or reverts the extra change) |
 | U-D13 | When do the scheduled jobs run? | one after the other, each 30 minutes after the limit of the one before it: cycle daily 00:30 (2 h), pending lane daily 03:00 (10 min), national sweep weekly on Wednesday 03:30 (to 05:30), because the city uploads most gazettes on a Tuesday afternoon and the cycle ingests them that night. A start 30 minutes after a start would let a gazette night meet the next job. It replaces the times in U-D7; U-D8 stays. | **decided 2026-12-24** |
+| U-D14 | In which rhythm is every project asked again? | each project at least once in 28 days: about 29 projects a night on the six nights without a sweep, at 03:30, one hour at most; first the projects whose status changed in `pending/changes.jsonl`, then those asked longest ago. No scheduled whole-corpus run, which also answers U-D9. Fix the numbers after 8c. | **proposed 2026-12-24; not decided** (state: see the status register) |
 | D11 | Does S1's own-parcel form adopt the count rule? | **A** | **decided 2026-11-15: A.** Implemented 2026-11-24 (`d11-search-guard-count-rule`; see Part II). |
 | S3/S5 | Does S5 adopt the gate rule? | measure first (M4), then decide | **decided 2026-12-23** by the user's word: S5-2 (the gate rule) and S3-1 (keep). Before that, on 2026-11-15: measure first; M4, M10 and M12 are the measurements. |
 | F8-C | Remove a cross-listed case from the wrong holder? | wait for D11 and the S3/S5 choice | **decided 2026-12-23** by the user's word: end the wait of 2026-11-15, remove the nine foreign holdings and add the two own cases of 玉成253-1. The rule is in the status register (step 5j). |

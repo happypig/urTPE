@@ -1,4 +1,4 @@
-# Optimization board — Part I: the deterministic update cycle (U1–U12, A1–A11)
+# Optimization board — Part I: the deterministic update cycle (U1–U14, A1–A16)
 
 > Part of the optimization board. The order table, the decisions table, Part II and
 > Part IV are in `optimization.md`. Item ids (U, A, M, D, O, N) are unchanged.
@@ -575,7 +575,69 @@ the pin exists to name. (c) Skip the test in the cycle's `tests` step: it remove
 gazette-made drift as well. (d) Auto re-pin after each ingest: the pin then records the defect it
 should catch.
 
-### Automation items A1–A11
+### U13 — a scheduled job that finds the lock held loses its turn (added 2026-12-24)
+
+Read from the code on 2026-12-24, after the sweep became weekly (U-D13). It has not happened yet: none of the 33 sweep records reads `lock_held`. It becomes likely after a late
+start: when the computer was off, Windows starts the missed jobs together, as on 2026-12-17 at 09:38 (cycle and sweep, 2 seconds apart).
+
+| # | Finding | Effect | Proposed |
+|---|---|---|---|
+| a | the sweep exits 5 at once on a held lock (`fetch_remaining_national_portal.py`) | it was one night, and it is one week now | wait for a limited time, then record `lock_held` |
+| b | the lock over `data/` is free between two steps of the cycle | the sweep can enter there, and the next step of the cycle exits 5 | a job also waits for the lock that the cycle holds over the archive root for its whole run (`run_cycle.py`, `cycle_lock`) |
+| c | the sweep warning counts any record (`cycle_status._sweep_age_hours`) | a run that did nothing because of a lock clears the warning | count from the newest good run, as the pending lane does |
+| d | `--deadline` names a clock time (`resolve_deadline`) | after a late start 05:30 means the next day, and Windows ends the run after 2 h 30 with no record | a limit by duration. `scripts/run_sweep_until.py` (open item) wants the same |
+| e | four hand-run scripts write the cache and take no lock: `harvest_case_names.py`, `resolve_fallback_nodes.py`, `curated_resolve.py`, `repair_wiped_caches.py` | a hand run beside a scheduled job is the shape of 2026-08-24 | take `SingleWriterLock`, as A1 did for the refresh |
+
+**Form: OpenSpec change (A13)**, because it modifies `cycle-status-page` and the behaviour of the sweep. Row e alone would be a fix only.
+
+### U14 — three kinds of data are asked for by no job, and no record shows it (added 2026-12-24)
+
+The payload of 2026-12-24 has 681 projects and 2,076 city cases (2,079 holdings). Measured that day, offline, by read-only scripts that were not kept.
+
+| Data | Who asks | Last asked | Gap |
+|---|---|---|---|
+| a new gazette | cycle, daily | 2026-12-24 | none |
+| the status of a city case | pending lane, daily | 2026-12-24 | the 12 pages print 2,071 of the 2,076 cases; the status goes to `pending/` only |
+| new cases of a project | cycle, after a gazette | 2026-12-23 (681 projects) | none |
+| review dates and headers: 103 projects with a case that awaits approval | cycle, after a gazette | 2026-12-23 | small |
+| **review dates and headers: the other 578 projects** | **no job** | **2026-11-06** for most (the cache pass of D7, D8 and D13) | **a main gap** |
+| **開工 and 使照 of a case that already holds permit data (1,669 cases)** | **no job, and no refresh** | when the data was first read | **a main gap**, see below |
+| projects with no national link (25) | sweep, Wednesday | 2026-12-14 for 24 | none |
+| **linked national pages (656)** | **no job**; only `urtpe.cli --fresh`, which moves the whole cache aside | **2026-11-02 to 2026-11-04** for most | real, but little changes |
+
+**File times are no proof.** The status page (A12) shows medians of 39 and 119 days on 2026-12-24. Both are times of a write. An offline script wrote 543 of the Taipei files in 49 seconds on 2026-11-15,
+and the national pages were read again in November into another file. So the page must show when a project was last *asked*.
+
+**A held permit is never read again.** `refresh_project` skips the implementation layer of a case that already has an entry (`urtpe/links.py`, "re-fetch the cases that lack it"), and
+`openspec/specs/cache-freshness/spec.md` asks for exactly that. So 1,669 cases are never asked again, and 333 of them (269 projects) are under construction (施工中) with no 使照 in the cache. Their use permit
+will not arrive through any job, the daily refresh included. How many have one today is not measured. A14 must modify that requirement: read the entry again while the case can still change.
+
+**`refresh_whole_corpus.py` does not do what its docstring says:**
+
+- Its checkpoint of 2026-11-04 has 682 finished projects and no reset, so a run today takes 7 projects.
+- It asks for no national page again: `fetch_view_page` reads a URL cache with no expiry, which holds 627 of the 656 linked pages. Only the tests call `page_moved` and `case_finished`.
+- `--delay` is read by nothing, and no coverage guard runs around a slice (design D5 of the archived change).
+- A full pass is about 4,840 requests without permits (one parcel search for each project, two requests for each case), about 6,530 with the permits, and about 8,220 with the reward data too. The design said 2,000 to 2,500.
+
+**How much changes.** National: 614 pages were compared between the copy of August and the copy of November (median 67 days apart). None had another milestone or case id, although the portal had put a new date on most of
+them. In the sample of 2026-12-13, 1 of 30 differed. Taipei: not measured; A15 does that. The status words of the pages and of the cache are two vocabularies, so a difference between them is no change.
+Only a difference between two readings of the pages is one.
+
+**Proposed (U-D14), in the steps 8b to 8d:**
+
+1. **A14:** a record for each project and source of the last answer, written by every job that asks, and shown on the status page. Then repair the tool: a reset, the delay, a way to read a national page again, and the second reading of a held permit.
+2. **A15:** one full city refresh by a person. It closes the gap and gives the change rate.
+3. **A6:** a task of its own at 03:30 on the six nights without a sweep, one hour at most, about 29 projects a night, which is 200 to 340 requests. In 28 days that is 24 runs and 696 places for 681 projects. The change log of the pending lane is read only: when it is
+   missing or damaged, the job still takes the oldest projects (O-D4). New cases stay under the rules and limits of `find_new_cases.py`.
+4. **A16:** about 30 linked pages in each Wednesday sweep, which is a full round in 22 weeks.
+
+**Publication decides the design of A6.** The guard of the sweep mode (A11) refuses a project that changed without a new `twur` link. A refresh that only writes the cache would therefore make the next productive sweep fail, leave the payload dirty, and
+stop the next gazette with `dirty_tree`. So the job must rebuild, check and publish in the same run, only when the data changed, with a mode of its own: the changed projects are among those that it asked, and no project loses a case or a link.
+
+**Alternatives rejected.** (a) A scheduled whole-corpus run: thousands of requests in one night, and one stall loses the round. (b) A branch of the cycle: U-D4 keeps the city cadence apart from the PDF ingestion. (c) A trigger on the 168 hash: it is no
+change detector for cases (U7).
+
+### Automation items A1–A16
 
 The Status and Notes cells of the two tables below are dated history. The state of each item is
 in the status register of `optimization.md` (added 2026-12-14).
@@ -596,6 +658,10 @@ in the status register of `optimization.md` (added 2026-12-14).
 | A6 | U7 — independent city-only cadence | **P2** | **OpenSpec change** | A4; separate cadence decision | not triggered by a 168 hash alone |
 | A7 | U8 — optional read-only diagnostic agent | **P3** | **OpenSpec change** | A4–A6 and measured triage need | never in the normal ingest or publication path |
 | A8 | U9 — the nightly sweep takes the lock, releases it before its rebuild, skips a rebuild with no update, reports a failed rebuild | **P1** | **fix only** | — | **started at the user's word 2026-11-22; written, tests green, committed as `2e37855` and pushed to `main`.** It landed before the 2026-11-28 limit. It does not widen A1. See "A8 result" in U9. |
+| A13 | U13 — a scheduled job waits for a held lock; honest sweep warning; limit by duration; the four scripts without a lock | **P1** | **OpenSpec change** | U-D13 | step 8a |
+| A14 | U14 — the last-asked record, the repair of `refresh_whole_corpus.py`, and the second reading of held permits | **P2** | **OpenSpec change** | A13 | step 8b |
+| A15 | U14 — one full city refresh by a person | **P2** | measurement, then data entry | A14 | step 8c; it is the measurement that A6 waits for |
+| A16 | U14 — the sweep reads linked national pages again | **P3** | **OpenSpec change** | A13, A14, A6 | step 8d; it needs the publication mode of A6 |
 
 A1–A3 can land independently without opening a periodic ingest change. They do not authorize
 A4. A4 without A5 can generate and verify but cannot publish. A5 decides who may commit and

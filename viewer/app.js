@@ -1080,7 +1080,7 @@ function init() {
       // an undated-only cluster read "9999-12-31" and every event landed
       // above it — corpus 8 projects, 22 inverted pairs). The row order says
       // one thing, the event positions another; one key for both.
-      const mDate = m.date || rowDate(m);
+      const mDate = rowDate(m);
       while (ei < sortedEvents.length && sortedEvents[ei].date < mDate) {
         timeline.push(sortedEvents[ei++]);
       }

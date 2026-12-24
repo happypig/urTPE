@@ -39,9 +39,9 @@
 
 ## 7. Proof and documents
 
-- [ ] 7.1 `docs/pipeline/etl_process.md` and `docs/etl_process.html` (English and zh_TW), `AGENTS.md`, the board
-- [ ] 7.2 Full suite; both `sync_*.py --check`; `openspec validate --all --strict`; a rehearsal of the archive on a copy
-- [ ] 7.3 The page over the caches of the worktree, written to a temporary folder
+- [x] 7.1 `docs/pipeline/etl_process.md` and `docs/etl_process.html` (English and zh_TW), `AGENTS.md`, the board
+- [x] 7.2 Full suite; both `sync_*.py --check`; `openspec validate --all --strict`; a rehearsal of the archive on a copy *(2,841 passed, 1 skipped, 2 xfailed; the rehearsal ran after the four open changes and lost no requirement. Archive this change after them)*
+- [x] 7.3 The page over the caches of the worktree and of a replayed night, written to a temporary folder
 
 ## 8. Observed
 

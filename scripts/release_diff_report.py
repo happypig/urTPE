@@ -44,6 +44,7 @@ import departure_causes as departure_causes_mod  # noqa: E402
 from urtpe import corpus as corpus_mod  # noqa: E402
 from urtpe import cleanse as cleanse_mod  # noqa: E402
 from urtpe import extract as extract_mod  # noqa: E402
+from urtpe import ledger as ledger_mod  # noqa: E402
 from urtpe import merge as merge_mod  # noqa: E402
 from urtpe import reconcile as reconcile_mod  # noqa: E402
 
@@ -105,6 +106,8 @@ class Release:
         self.published_date = ""
         self.calendar = ""
         self.records_read = 0
+        #: the highest 編號 that the PDF prints: the document numbers its rows from 1
+        self.printed_rows = 0
         self.excluded = 0
         self.excluded_recnos: list[str] = []
         self.completed = 0
@@ -229,6 +232,22 @@ def build_corpus(members: list[tuple[str, pathlib.Path]]) -> list[dict]:
     return corpus_mod.build_corpus(members, exclude="", cache_dir=CORPUS_CACHE)
 
 
+def highest_recno(records: list[dict], excluded_recnos: list[str]) -> int:
+    """How many rows the PDF prints, read from its own numbers.
+
+    Not read plus excluded: that sum agrees with itself, so a row that the reader lost without a word would not show."""
+    numbers = [str(r.get("recno") or "") for r in records] + [str(n) for n in excluded_recnos]
+    return max((int(n) for n in numbers if n.isdigit()), default=0)
+
+
+def merge_rows(record_dicts: list[dict], ledger=None):
+    """(cleansed records, projects, ledger outcome) of one read. The rows given are not changed."""
+    raw = extract_mod.to_raw_records(record_dicts)
+    clean = cleanse_mod.cleanse_all(raw, cleanse_mod.collect_districts(raw))
+    outcome = ledger.apply(clean, key_of=ledger_mod.default_key) if ledger is not None else None
+    return clean, merge_mod.merge(clean, confirmed_pairs=outcome.confirmed_pairs if outcome else []), outcome
+
+
 def read_release(release: Release, corpus: list[dict], ledger_path: pathlib.Path | None) -> None:
     """Read one release under the current reader and merge it.
 
@@ -253,20 +272,15 @@ def read_release(release: Release, corpus: list[dict], ledger_path: pathlib.Path
     release.completed = int(meta.get("completed_count") or 0)
     release.duplicate_recnos = int(meta.get("duplicate_recnos") or 0)
     release.tables_found = int(meta.get("tables_found") or 0)
+    release.printed_rows = highest_recno(records, release.excluded_recnos)
 
-    raw = extract_mod.to_raw_records(records)
-    districts = cleanse_mod.collect_districts(raw)
-    clean = cleanse_mod.cleanse_all(raw, districts)
-
-    confirmed_pairs: list[tuple[int, int]] = []
+    ledger = None
     if ledger_path is not None and ledger_path.exists():
-        from urtpe import ledger as ledger_mod
         ledger = ledger_mod.CorrectionLedger(ledger_path)
-        outcome = ledger.apply(clean, key_of=ledger_mod.default_key)
-        confirmed_pairs = outcome.confirmed_pairs
+    clean, projects, outcome = merge_rows(records, ledger)
+    if outcome is not None:
         release.ledger_applied = len(outcome.applied)
         release.ledger_unmatched = len(outcome.unmatched)
-    projects = merge_mod.merge(clean, confirmed_pairs=confirmed_pairs)
     release.families = [_to_family(p) for p in projects]
 
     from urtpe import tripwire as tripwire_mod
@@ -369,7 +383,8 @@ def _signed(n: int) -> str:
 
 def render_html(releases: list[Release], diffs: list, generated_at: str,
                 causes: dict | None = None,
-                live_url: str = "", live_stamp: str = "") -> str:
+                live_url: str = "", live_stamp: str = "",
+                ledger_path: pathlib.Path | None = None) -> str:
     e = _esc
     out: list[str] = []
     w = out.append
@@ -493,9 +508,12 @@ def render_html(releases: list[Release], diffs: list, generated_at: str,
 
     w("<main>")
 
-    # ---- §1 the releases -------------------------------------------------
+    # ---- §1 from the gazette to the viewer --------------------------------
+    w(_render_chain(releases, ledger_path))
+
+    # ---- §2 the releases -------------------------------------------------
     w('<section id="releases">')
-    w('<h2><span class="n">1</span>各版公報</h2>')
+    w('<h2><span class="n">2</span>各版公報</h2>')
     w('<p class="lead">以內容雜湊區分版本：同一份 PDF 被重新上傳時，'
       '檔名會變但位元組相同，那不是一次新的發布。</p>')
     w("<table><thead><tr><th>統計至</th><th>檔案</th><th>原始檔</th>"
@@ -523,15 +541,15 @@ def render_html(releases: list[Release], diffs: list, generated_at: str,
     w("</tbody></table>")
     w("<p class='lead'>「核定案件」是本次讀取後進入合併的筆數；「專案」是合併後的家族數。"
       "「排除」是出版方截斷地號或核定日期欄位而無法信任的筆數，該版不是該公報的忠實副本。"
-      "每一版都套用同一本人工修正 ledger，"
-      "所以本表的專案數與管線匯入該版時的數字一致。"
+      "每一版都套用目前的人工修正 ledger。匯入之後才新增的修正，本表已經套用，"
+      "viewer 要到下一次匯入公報才會套用。"
       "「匯入」為「否」者表示該版已封存但沒有成為資料集的來源。</p>")
     w(_render_pdf_link_note(live_url, live_stamp, newest))
     w("</section>")
 
-    # ---- §2 the headline -------------------------------------------------
+    # ---- §3 the headline -------------------------------------------------
     w('<section id="headline">')
-    w('<h2><span class="n">2</span>總數怎麼變的</h2>')
+    w('<h2><span class="n">3</span>總數怎麼變的</h2>')
     w('<p class="lead">每一段相鄰版本之間的差異。淨變化由「新生家族」與「消失家族」'
       '組成，兩者都列在下方，數字可以自行驗算。</p>')
     w("<table><thead><tr><th>版本</th><th class='num'>核定案件</th><th class='num'>Δ案件</th>"
@@ -559,12 +577,11 @@ def render_html(releases: list[Release], diffs: list, generated_at: str,
                  len(d.born), len(d.dead), d.new_approvals))
         prev = d
     w("</tbody></table>")
-    w(_render_payload_note(releases))
     w("</section>")
 
-    # ---- §3 each transition ----------------------------------------------
+    # ---- §4 each transition ----------------------------------------------
     w('<section id="transitions">')
-    w('<h2><span class="n">3</span>逐版說明</h2>')
+    w('<h2><span class="n">4</span>逐版說明</h2>')
     excluded_by_id = {r.gazette_id: r.excluded_recnos for r in releases}
     for d in diffs:
         if d.previous_id == "":
@@ -574,9 +591,9 @@ def render_html(releases: list[Release], diffs: list, generated_at: str,
             d.current_id, excluded_by_id.get(d.current_id, [])), causes))
     w("</section>")
 
-    # ---- §4 method -------------------------------------------------------
+    # ---- §5 method -------------------------------------------------------
     w('<section id="method">')
-    w('<h2><span class="n">4</span>量法與限制</h2>')
+    w('<h2><span class="n">5</span>量法與限制</h2>')
     w("""<div class="card info">
       <div class="ttl">家族配對依據<small>成員內容，不是 project_id</small></div>
       <p style="margin:0;font-size:13.5px">同一個家族的識別鍵是
@@ -627,8 +644,25 @@ def render_html(releases: list[Release], diffs: list, generated_at: str,
     return "\n".join(out)
 
 
-def gap_sentences(release: Release, doc: dict) -> list[str]:
-    """The difference between one read and the payload, in words. Empty when there is none."""
+def _recovery_sentence(gap) -> str:
+    """Which recovered rows separate the read from the payload, by project."""
+    detail = ""
+    if gap.created:
+        detail += "其中 %d 個專案是復原列自行成立的（%s）；" % (
+            len(gap.created), "、".join(gap.created))
+    if gap.joined_rows:
+        detail += "另外 %d 筆復原列併入既有專案（%s）；" % (
+            gap.joined_rows, "、".join(dict.fromkeys(
+                pid for pid, _ in gap.rows if pid not in gap.created)))
+    return ("差距的來源是復原（recovery pass）：匯入時從市政府 API 補齊了 %d 筆"
+            "出版方截斷的列，本頁只讀 PDF，所以看不到這 %d 筆。%s"
+            % (len(gap.rows), len(gap.rows), detail.rstrip("；") + "。"))
+
+
+def gap_sentences(release: Release, doc: dict, reason: str = "") -> list[str]:
+    """The difference between one read and the payload, in words. Empty when there is none.
+
+    ``reason`` is what explains the part that recovery does not, when that is proved."""
     counts = doc.get("counts") or {}
     gap = payload_gap(release.families, doc.get("projects", []))
     out = []
@@ -639,69 +673,147 @@ def gap_sentences(release: Release, doc: dict) -> list[str]:
             % (release.published_date, release.project_count, release.record_count,
                counts.get("projects", 0), counts.get("records", 0)))
     if gap.rows:
-        detail = ""
-        if gap.created:
-            detail += "其中 %d 個專案是復原列自行成立的（%s）；" % (
-                len(gap.created), "、".join(gap.created))
-        if gap.joined_rows:
-            detail += "另外 %d 筆復原列併入既有專案（%s）；" % (
-                gap.joined_rows, "、".join(dict.fromkeys(
-                    pid for pid, _ in gap.rows if pid not in gap.created)))
-        out.append(
-            "差距的來源是復原（recovery pass）：匯入時從市政府 API 補齊了 %d 筆"
-            "出版方截斷的列，本頁只讀 PDF，所以看不到這 %d 筆。%s"
-            % (len(gap.rows), len(gap.rows), detail.rstrip("；") + "。"))
+        out.append(_recovery_sentence(gap))
     if gap.unexplained_projects or gap.unexplained_records:
-        out.append("差距中有專案 %+d、案件 %+d 無法以復原說明，本頁不推測原因。"
+        out.append("差距中有專案 %+d、案件 %+d 無法以復原說明。"
                    % (gap.unexplained_projects, gap.unexplained_records))
+    if not gap.holds:
+        if not out:
+            out.append("本頁重讀 %s 與 viewer 的總數相同（%d 個專案 / %d 筆），但專案的成員不同。"
+                       % (release.published_date, release.project_count, release.record_count))
+        out.append("逐一比對成員：%d 個專案只在本頁，%d 個只在 viewer。" % (gap.only_in_read, gap.only_in_payload))
+        out.append(reason or "原因不明，本頁不推測。")
     return out
 
 
-def _render_payload_note(releases: list[Release]) -> str:
-    """How the report's numbers relate to the number the viewer shows.
-
-    The report re-reads each release from its PDF. The payload was built by an
-    ingest, and an ingest may do more than read a PDF: the recovery pass
-    completes publisher-truncated rows from the city's APIs, and those
-    completions add records and sometimes add families.
-
-    So the two counts differ by a known amount, and this note measures the
-    difference rather than asserting it. A reader who sees 679 here and 682 in
-    the viewer must be able to find the 3.
-    """
-    e = _esc
-    payload_path = ROOT / "viewer" / "projects.data.js"
-    if not payload_path.exists():
-        return ""
+def _viewer_payload() -> dict | None:
+    """The dataset that the viewer shows, or None when it cannot be read."""
     try:
-        text = payload_path.read_text(encoding="utf-8")
+        text = (ROOT / "viewer" / "projects.data.js").read_text(encoding="utf-8")
         doc = json.loads(re.sub(r";\s*$", "",
                                 re.sub(r"^window\.PROJECTS\s*=\s*", "", text.strip())))
     except (OSError, ValueError):
-        return ""
+        return None
+    return doc if isinstance(doc, dict) and isinstance(doc.get("projects"), list) else None
 
-    published = doc.get("published_date", "")
-    by_id = {r.published_date: r for r in releases}
-    emitted = by_id.get(published)
-    if emitted is None:
-        return ""
 
-    rows = gap_sentences(emitted, doc)
-    newer = [r for r in releases if r.published_date > published]
-    for r in newer:
-        if r.ingested:
-            continue
-        rows.append(
-            "%s 已封存但沒有匯入：它不在 viewer 的資料裡，"
-            "但本頁把它算進去了，所以本頁的末列與 viewer 的數字本就不同。"
-            % r.published_date)
-    if not rows:
-        return ""
+def _is_later(at: str, ingest: str) -> bool:
+    """Whether a correction was entered after the ingest. A time that cannot be compared is not later."""
+    try:
+        return dt.datetime.fromisoformat(at) > dt.datetime.fromisoformat(ingest)
+    except (TypeError, ValueError):
+        return False
 
-    return ('<div class="card warn"><div class="ttl">與 viewer 顯示數字的差距'
-            '<small>本頁只讀 PDF；viewer 的資料來自一次匯入，匯入可以多做復原</small></div>'
-            '<ul style="margin:4px 0 0 18px;font-size:13.5px">%s</ul></div>'
-            % "".join("<li>%s</li>" % e(r) for r in rows))
+
+class _LedgerAtIngest(ledger_mod.CorrectionLedger):
+    """The ledger without the entries that are later than the ingest."""
+
+    def __init__(self, path, ingest: str):
+        super().__init__(path)
+        self.ingest = ingest
+
+    def entries(self):
+        return [e for e in super().entries() if not _is_later(e.at, self.ingest)]
+
+
+def corrections_since_ingest(release: Release, doc: dict, ledger_path: pathlib.Path | None) -> list:
+    """The corrections that explain why the projects differ, or none.
+
+    The report applies the ledger of today, and the payload holds the ledger of its ingest. A date alone proves nothing:
+    a project could be lost on the day of a correction. So the same rows are merged again without the later entries, and
+    only a result that equals the payload makes them the reason (gazette-count-chain, D4). `generated_at` of the payload
+    is the time of the ingest: a `--from-js` rebuild keeps it."""
+    if ledger_path is None or not ledger_path.exists():
+        return []
+    ingest = str(doc.get("generated_at") or "")
+    later = [e for e in ledger_mod.CorrectionLedger(ledger_path).entries()
+             if _is_later(e.at, ingest) and not e.accept_removal]
+    if not later:
+        return []
+    _, projects, _ = merge_rows(release.record_dicts, _LedgerAtIngest(ledger_path, ingest))
+    return later if payload_gap([_to_family(p) for p in projects], doc.get("projects", [])).holds else []
+
+
+def _correction_words(entry) -> str:
+    def unit(land: str) -> str:
+        return re.split(r"[、,，]|地號", re.sub(r"\s+", "", land))[0]
+
+    if entry.confirm_merge:
+        what = "確認合併 %s（核定日 %s）與 %s（核定日 %s）" % (
+            unit(entry.match_land_core), entry.match_iso_date, unit(entry.with_land_core), entry.with_iso_date)
+    else:
+        what = "更正 %s（核定日 %s）的 %s" % (unit(entry.match_land_core), entry.match_iso_date, entry.field)
+    return "%s，%s 新增" % (what, entry.at[:10])
+
+
+def _render_chain(releases: list[Release], ledger_path: pathlib.Path | None) -> str:
+    """From the rows of the gazette to the counts of the viewer (gazette-count-chain).
+
+    The report re-reads each release from its PDF. The payload was built by an ingest, and an ingest may do more than read
+    a PDF: the recovery pass completes publisher-truncated rows from the city's APIs. Each step here is measured from its
+    own source, and a chain that does not hold is replaced by the reason. No time of the payload is printed: the publisher
+    compares this text with the committed report.
+    """
+    e = _esc
+    out = ['<section id="chain">', '<h2><span class="n">1</span>從公報到 viewer</h2>']
+    doc = _viewer_payload()
+    published = str((doc or {}).get("published_date") or "")
+    release = {r.published_date: r for r in releases}.get(published)
+
+    def refuse(title: str, rows: list[str]) -> None:
+        out.append('<div class="card warn"><div class="ttl">%s</div><ul style="margin:4px 0 0 18px;font-size:13.5px">%s</ul></div>'
+                   % (e(title), "".join("<li>%s</li>" % e(r) for r in rows)))
+
+    if doc is None:
+        refuse("沒有畫出步驟", ["讀不到 viewer 的資料，所以無法比對。"])
+    elif release is None:
+        refuse("沒有畫出步驟", ["viewer 的資料來自 %s 的公報，封存中沒有這一版，所以無法比對。" % (published or "未記載日期")])
+    else:
+        out.append('<p class="lead">viewer 目前的資料來自 %s 的公報。下表說明那份 PDF 的列如何成為 viewer 的兩個數字。'
+                   "每一步都由它自己的來源重新量測，並逐一比對專案的成員；對不上時不畫，改寫原因。</p>" % e(published))
+        gap = payload_gap(release.families, doc.get("projects", []))
+        if release.printed_rows - release.excluded != release.record_count:
+            refuse("沒有畫出步驟：PDF 的編號對不上", [
+                "PDF 印到編號 %d，但本頁讀到 %d 筆、排除 %d 筆。" % (release.printed_rows, release.record_count, release.excluded),
+                *gap_sentences(release, doc)])
+        elif not gap.holds:
+            later = corrections_since_ingest(release, doc, ledger_path)
+            reason = ("原因是匯入之後新增的 %d 筆人工修正：%s。不套用時，同一份 PDF 的專案與 viewer 完全相同。"
+                      "下一次匯入公報時，viewer 會套用。" % (len(later), "；".join(map(_correction_words, later)))) if later else ""
+            refuse("沒有畫出步驟：本頁與 viewer 對不上", gap_sentences(release, doc, reason))
+        else:
+            out.append(_chain_table(release, doc["projects"], gap))
+    for r in releases:
+        if published and r.published_date > published and not r.ingested:
+            out.append('<p class="lead">%s</p>' % e(
+                "%s 已封存但沒有匯入：它不在 viewer 的資料裡，但本頁把它算進去了，"
+                "所以下方各表的末列與 viewer 的數字本就不同。" % r.published_date))
+    out.append("</section>")
+    return "\n".join(out)
+
+
+def _chain_table(release: Release, projects: list[dict], gap) -> str:
+    e = _esc
+    recovered = {str(recno) for _, recno in gap.rows}
+    absent = [n for n in release.excluded_recnos if n not in recovered]
+    steps = [
+        ("PDF 印出的列", "", "%d" % release.printed_rows),
+        ("讀取器排除的列" + ("（出版方截斷，編號 %s）" % "、".join(release.excluded_recnos) if release.excluded_recnos else ""),
+         "", "−%d" % release.excluded if release.excluded else "0"),
+        ("<b>本頁的讀取</b>", "%d" % release.project_count, "%d" % release.record_count),
+        ("匯入時復原的列", "+%d" % len(gap.created), "+%d" % len(gap.rows)),
+        ("<b>viewer</b>", "%d" % len(projects), "%d" % sum(len(p.get("nodes", [])) for p in projects)),
+    ]
+    out = ['<table class="chain"><thead><tr><th>步驟</th><th class=\'num\'>專案</th><th class=\'num\'>核定案件</th></tr></thead><tbody>']
+    for label, n_projects, n_records in steps:
+        shown = label if label.startswith("<b>") else e(label)
+        out.append("<tr><td>%s</td><td class='num'>%s</td><td class='num'>%s</td></tr>" % (shown, n_projects, n_records))
+    out.append("</tbody></table>")
+    if gap.rows:
+        out.append('<p class="lead">%s</p>' % e(_recovery_sentence(gap)))
+    if absent:
+        out.append('<p class="lead">編號 %s 被出版方截斷，也沒有復原，兩邊的數字都不含。</p>' % e("、".join(absent)))
+    return "\n".join(out)
 
 
 def _render_transition(d, excluded_notes: list[str] | None = None,
@@ -878,7 +990,7 @@ def main(argv: list[str] | None = None) -> int:
     except OSError:
         causes = {}
     html_text = render_html(releases, diffs, generated_at, causes=causes,
-                            live_url=live_url, live_stamp=live_stamp)
+                            live_url=live_url, live_stamp=live_stamp, ledger_path=ledger_path)
     out_path = pathlib.Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(html_text, encoding="utf-8")

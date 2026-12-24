@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 3056 collected, ~4-7min, fully offline
+python -m pytest                      # 3086 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3056 collected**;
-  the full run reports **3053 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3086 collected**;
+  the full run reports **3083 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -247,7 +247,11 @@ Violating any of these corrupts output silently rather than raising.
   re-reads every archived PDF under the *current* reader, so its numbers describe what the
   gazettes yield today, not what each yielded when it was published. Its family identity is
   the **案名's land core**, not the 地號 cell: the cell differs by one character between
-  some releases, and keying on it counted three units as both dead and born.
+  some releases, and keying on it counted three units as both dead and born. Its first section
+  (`gazette-count-chain`) shows the way from the rows of the PDF to the counts of the viewer: printed, excluded, read,
+  recovered, viewer. It is drawn only when the read plus the recovered rows gives the payload **project by project**, because
+  equal totals can hide two opposite faults. Otherwise it gives both counts and the reason, and the page is still published. A
+  correction that was appended after the ingest is named only when a second merge without it gives the payload.
 - `urtpe/identity.py`, `urtpe/identity_store.py`, `scripts/identity_ledger.py` — the durable identity of a
   renewal unit (`identity-ledger`, board item O1). `project_uid` is opaque and lives only in the append-only
   `urtpe-gazettes/identities.jsonl` (`URTPE_IDENTITY_LEDGER` override); no payload field holds it yet. An approval

@@ -492,6 +492,10 @@ there. The note now reads "653 個家族是復原列自行成立的" (page read 
 *Read again on 2026-12-16: the page of the 2026-12-09 gazette shows no gap note, because that
 payload has no recovered rows. The defect stays in the code, now at
 `scripts/release_diff_report.py:670-683`, and shows again with the next recovered row.*
+*Read again on 2026-12-25: "the ledger entries do not move either count" holds only when the ledger did not change after the
+ingest. The report applies the ledger of today, and the payload holds the ledger of its ingest: 680 against 681 on
+2026-12-24. The chain is now the first section of `docs/release-diff.html` (change `gazette-count-chain`, the user's choice
+instead of a page in the Viewer).*
 
 *Fixed 2026-12-23 (`gap-note-one-key`): see the status register.*
 

@@ -87,6 +87,12 @@ A project is finished when no source that was asked failed. `--reset` moves the 
 
 **The header skip is taken out of the specification.** The requirement of 2026-11-04 says that a finished case skips its header. The code never did that. With D2 a skipped header would mean that no project with a finished case gets a time, and step 8c must measure the change rate of all cases. The scenario keeps its name and now describes the permit data, which a finished case does skip.
 
+### D9 — Found by a review of the finished code
+
+- A page that is asked because no copy is stored (29 projects) is stored only when it is a page of a project. Before, a block page became "the page" and nobody asked again.
+- A case that a national page names gets its empty dates entry before its dates are read. Before, a stall there lost the dates for ever, because a refresh asks for the cases that have an entry.
+- The pause of `--delay` is no time of a search. Before, the limit of 300 s for additional parcels would have closed on the pauses.
+
 ## Risks / Trade-offs
 
 - [A full pass is longer than U14 said: 7,822 requests in the replay against 6,530] → the additional parcels (two for each project) were not counted there. With the working delay of 1 s a pass takes 2.5 to 3.6 hours, in slices that each hold the lock for about half an hour.

@@ -160,8 +160,8 @@ retry included. The 168 list SHALL be read once in a run.
 
 The refresh SHALL ask the parcel search, and the dates and the header of every
 case, for every project. A finished case (已完工 / 完成成果備查, or a 使照 date)
-SHALL skip its permit data only. The national page is asked on request only. It is
-one request for a project, so the tool SHALL compare the content of the page and
+SHALL skip its permit data only. The national page is asked on request, or when no
+copy of it is stored. It is one request for a project, so the tool SHALL compare the content of the page and
 not its 資料更新日期: on 2026-12-13 the date had moved on 27 of 30 pages and the
 data on one. A reply that is not such a page SHALL change no copy and no date.
 Every skip SHALL be counted in the run report per source, so "not asked" never

@@ -155,6 +155,25 @@ def test_the_delay_is_between_any_two_requests_and_covers_a_retry(monkeypatch):
     assert slept == [5, 3]                                        # and none outside the block
 
 
+def test_the_pause_is_no_time_of_a_search(monkeypatch):
+    """The slice's limit for additional parcels is 300 s of the city's time. With the default pause of 1 s, about 225
+    searches in a slice would reach it by waiting alone, and parcels would be left out in silence."""
+    p, now = FakePortals().install(monkeypatch), [0.0]
+
+    def tick(s):
+        now[0] += s
+    p.say["search"] = lambda fields: tick(2) or []
+    p.say["permits"] = lambda fields: tick(2) or [{"Ulic_Date": "2022/01/01"}]
+    budget = L.ParcelSearchBudget(per_project=None, max_seconds=300, clock=lambda: now[0])
+    permits = L.RereadBudget(max_seconds=300, clock=lambda: now[0])
+    disc = L.DiscoveryResult(project_id=PIDS[0], land_core="x", implementation={"1": {"a": "b"}})
+    report = {"permits_left_out": 0, "permits_reread": 0, "permits_kept": [], "permit_changes": []}
+    with L.paced(10, clock=lambda: now[0], sleep=tick):
+        L.search_additional_parcels(disc, "測試段一小段", ["2", "3", "4"], budget=budget)
+        L._read_permit_again(disc, "1", L.fetch_taipei_implementation_api, permits, L.Heard(), report)
+    assert now[0] == 38 and budget.seconds == 6 and permits.seconds == 2
+
+
 def test_the_tool_uses_its_delay(corpus, monkeypatch):
     seen, real = [], L.paced
     monkeypatch.setattr(corpus.tool, "paced", lambda s: seen.append(s) or real(0))

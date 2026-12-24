@@ -13,7 +13,7 @@
 - [x] 2.6 The 168 list: once in a run in both tools; an empty list; three times at most
 - [x] 2.7 The whole-corpus tool: reset, dry run, the delay in a retry, a failed project, `--national` with a changed page, a page with the same data and a block page, the guard, the lock around the reset
 - [x] 2.8 `refresh_rederive_pass.py` takes the lock of the output tree
-- [x] 2.9 Confirm that 2.1 to 2.8 are red for the right reason
+- [x] 2.9 Confirm that 2.1 to 2.8 are red for the right reason *(seen first as an import error; the tests of goals 2 and 3 were then run on the code of goal 1: 31 failed. The four tests of design D9 were red before their fix)*
 
 ## 3. Domain
 
@@ -40,7 +40,7 @@
 ## 7. Proof and documents
 
 - [x] 7.1 `docs/pipeline/etl_process.md` and `docs/etl_process.html` (English and zh_TW), `AGENTS.md`, the board
-- [x] 7.2 Full suite; both `sync_*.py --check`; `openspec validate --all --strict`; a rehearsal of the archive on a copy *(2,841 passed, 1 skipped, 2 xfailed; the rehearsal ran after the four open changes and lost no requirement. Archive this change after them)*
+- [x] 7.2 Full suite; both `sync_*.py --check`; `openspec validate --all --strict`; a rehearsal of the archive on a copy *(2,844 passed, 1 skipped, 2 xfailed; the rehearsal ran after the four open changes and lost no requirement. Archive this change after them)*
 - [x] 7.3 The page over the caches of the worktree and of a replayed night, written to a temporary folder
 
 ## 8. Observed

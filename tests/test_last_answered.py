@@ -145,6 +145,19 @@ def test_a_damaged_stored_page_is_not_a_portal_that_failed(tmp_path, portals):
     assert rep["not_answered"] == [] and rep["page"] == "stored" and "national_page" not in A.read(folder)
 
 
+def test_a_block_page_is_never_stored(tmp_path, portals):
+    """29 linked projects have no stored copy, so a refresh asks for their page. A stored block page would read as "the
+    page" at every later refresh, and the portal would never be asked again."""
+    folder = make(tmp_path, twur_view_id="77")
+    portals.say["page"] = BLOCK
+    rep = L.refresh_project(tmp_path, PID)
+    assert rep["error"] == "" and rep["not_answered"] == ["national_page"]     # no error: the cycle would stop
+    assert not list(tmp_path.glob("https*"))
+    portals.say["page"] = view_page()
+    L.refresh_project(tmp_path, PID)
+    assert portals.count("page") == 2 and "national_page" in A.read(folder) and list(tmp_path.glob("https*"))
+
+
 def test_a_refresh_without_a_search_key_records_no_search(tmp_path, portals):
     folder = make(tmp_path)
     L.refresh_project(tmp_path, PID)
@@ -171,7 +184,20 @@ def test_a_case_that_the_page_adds_has_no_header_yet(tmp_path, portals):
     portals.say["page"] = view_page(cases=["11000009"])
     L.refresh_project(tmp_path, PID)
     assert "11000009" in json.loads((folder / "result.json").read_text(encoding="utf-8"))["city_case_ids"]
-    assert "headers" not in A.read(folder) and "dates" in A.read(folder)
+    assert "dates" in A.read(folder) and not {"headers", "permits"} & set(A.read(folder))
+
+
+def test_a_case_that_the_page_adds_is_not_lost_when_its_dates_stall(tmp_path, portals):
+    """The id joins before its dates are read. Without a dates entry no later refresh asks for them, and the project
+    would count as complete."""
+    folder = make(tmp_path, twur_view_id="77")
+    portals.say["page"], portals.say[("dates", "11000009")] = view_page(cases=["11000009"]), OSError("stall")
+    assert "dates" in L.refresh_project(tmp_path, PID)["not_answered"] and "dates" not in A.read(folder)
+    del portals.say[("dates", "11000009")]
+    L.refresh_project(tmp_path, PID)
+    data = json.loads((folder / "result.json").read_text(encoding="utf-8"))
+    assert data["case_milestones"]["11000009"] == {"核定日期": "2021/01/05"}
+    assert {"dates", "headers"} <= set(A.read(folder))
 
 
 # --- first discovery ---------------------------------------------------------------------------

@@ -454,7 +454,7 @@ def paced(seconds: float, clock=time.monotonic, sleep=None):
     """Keep ``seconds`` between the end of one request and the start of the next one, to either portal. It works where
     the connection is opened, so it covers a retry and every form of a search (last-asked-record D6)."""
     global _PACE
-    before, _PACE = _PACE, {"seconds": seconds, "clock": clock, "sleep": sleep or time.sleep, "last": None}
+    before, _PACE = _PACE, {"seconds": seconds, "clock": clock, "sleep": sleep or time.sleep, "last": None, "paused": 0.0}
     try:
         yield
     finally:
@@ -468,11 +468,17 @@ def _one_request():
         wait = pace["last"] + pace["seconds"] - pace["clock"]()
         if wait > 0:
             pace["sleep"](wait)
+            pace["paused"] += wait
     try:
         yield
     finally:
         if pace:
             pace["last"] = pace["clock"]()
+
+
+def _paused() -> float:
+    """The seconds that ``paced`` waited so far. A limit on the city's time must not count them."""
+    return _PACE["paused"] if _PACE else 0.0
 
 
 def _url_copy(cache_dir: Path, url: str) -> Path:
@@ -982,6 +988,9 @@ def _absorb_view_case_ids(project, result: "DiscoveryResult", view_html: str, de
     if fresh_ids:
         result.city_case_ids = known + fresh_ids
     for cid in fresh_ids:
+        # The refresh asks for the cases that have an entry here, and this absorb skips a known id. Without the entry, a
+        # request that fails now is never made again, and the project counts as complete (last-asked-record).
+        result.case_milestones.setdefault(cid, {})
         time.sleep(delay)
         try:
             ms = fetch_taipei_milestones_api(cid)
@@ -1005,11 +1014,18 @@ def is_view_page(view_html: str) -> bool:
 
 
 def fetch_view_page(view_id: str, cache_dir: Optional[Path] = None, fresh: bool = False) -> str:
+    """The stored copy of a national page, or the live page when there is none (or with ``fresh``). A block page is
+    returned and never stored: a stored one would read as the page for ever, and nobody would ask again."""
     url = f"{VIEW_URL_BASE}{view_id}"
-    before = _LISTENERS[-1].answered if _LISTENERS else 0
-    view_html = fetch_url(url, cache_dir, fresh)
-    if _LISTENERS and _LISTENERS[-1].answered > before and not is_view_page(view_html):
-        count_answer(False)         # not for a stored copy: nobody was asked
+    copy_file = _url_copy(cache_dir, url) if cache_dir else None
+    if copy_file and not fresh and copy_file.exists():
+        return copy_file.read_text(encoding="utf-8")
+    view_html = fetch_url(url, None, True)
+    if not is_view_page(view_html):
+        count_answer(False)
+    elif copy_file:
+        copy_file.parent.mkdir(parents=True, exist_ok=True)
+        copy_file.write_text(view_html, encoding="utf-8")
     return view_html
 
 
@@ -3545,9 +3561,9 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
             held.add(cid, project_id)
     report["not_answered"] = [s for s, h in heard.items() if h.missed]
     report["headers_read"] = len(headers_read)
-    # A case that the national page or the title search added has no header from this reading.
+    # The header and the permit of a case that the national page or the title search added are read by the next refresh.
     _note_answers(cache_dir, project_id, heard, since,
-                  left_out=() if set(cached.city_case_ids) <= headers_read else ("headers",))
+                  left_out=() if set(cached.city_case_ids) <= headers_read else ("headers", "permits"))
     report["error"] = report_error
     return report
 
@@ -3593,7 +3609,7 @@ def _read_permit_again(cached, cid: str, fetch, budget: RereadBudget, heard: Hea
         return False
     budget.asked += 1
     report["permits_reread"] += 1
-    misses, new, why, started = heard.missed, {}, "empty answer", budget.clock()
+    misses, new, why, started = heard.missed, {}, "empty answer", budget.clock() - _paused()
     try:
         with listening(heard):
             new = fetch(cid) or {}
@@ -3602,7 +3618,7 @@ def _read_permit_again(cached, cid: str, fetch, budget: RereadBudget, heard: Hea
     except Exception as exc:
         failed, why = True, f"{type(exc).__name__}: {exc}"
         heard.missed = misses + 1
-    budget.seconds += budget.clock() - started
+    budget.seconds += budget.clock() - _paused() - started
     budget.failed += failed
     was = cached.implementation[cid]
     if not new:
@@ -4662,7 +4678,7 @@ def search_additional_parcels(disc, section: str, ask, *, budget: ParcelSearchBu
             if n and budget.time_is_up():
                 outcome = "not_asked"           # half a parcel is not an answer
                 break
-            started = budget.clock()
+            started = budget.clock() - _paused()
             try:
                 if delay:
                     sleep(delay)
@@ -4673,7 +4689,7 @@ def search_additional_parcels(disc, section: str, ask, *, budget: ParcelSearchBu
                 entry = {"parcel": parcel, "error": f"{type(exc).__name__}: {exc}"}
                 break
             finally:
-                budget.seconds += budget.clock() - started
+                budget.seconds += budget.clock() - _paused() - started
             if any([_belongs(row, parcel) for row in rows]):
                 break
         budget.unanswered += outcome != "answered"

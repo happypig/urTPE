@@ -214,7 +214,8 @@ def print_changes(pid: str, report: dict) -> None:
     for c in report.get("page_changes") or []:
         print(f"  {pid}: national page: {c['label']}: {c['was'] or '(none)'} -> {c['now'] or '(gone)'}")
     if report.get("page_added"):
-        print(f"  {pid}: ADDED {', '.join(report['page_added'])}, named by the national page")
+        print(f"  {pid}: ADDED {', '.join(report['page_added'])}, named by the national page; the next refresh reads "
+              "its header and permit")
     for c in report.get("permit_changes") or []:
         print(f"  {pid}: permit {c['case_id']}: {c['label']} {c['was'] or '(none)'} -> {c['now'] or '(gone)'}")
     if report.get("not_answered"):

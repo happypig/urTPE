@@ -24,12 +24,14 @@ Added 2026-12-24: `U13`, `U14`, `A13–A17` and `U-D14` (Part I) — a job that 
 no job. Steps 8a to 8d hold the work, with step 8 (`A6`) between 8c and 8d. Step 8e (`A17`) brings the ETL page level with the runbook.
 Added 2026-12-24: `O11` (Part III) is split. Step 20 is part 1, the sidecar with the original values. Step 20b is part 2, the marks and the hover.
 Added 2026-12-24: `U15`, `A18` and `A19` (Part I) — the 168 poll can stop the cycle, and the pending lane covers what it reports. Steps 8f and 8g hold the work. (`A12` was already the name of the cache-age section.)
+Added 2026-12-25: `O12`, `O13` and `O-D9–O-D12` (Part III) — the design of O8 is done, and the user decided its form. Gen-2 is the existing viewer and no page of its own. The order is step 21 (`O12`, the change
+boxes), 17, 16, 14b, 22 (`O13`, the UIDs of the units under review). The design is in `docs/viewer/applications-page-design.md`.
 
 | Part | Subject | Items | Priority | Origin |
 |---|---|---|---|---|
 | I | Run the PDF and city-platform update as one deterministic cycle | U1–U15, A1–A19, U-D1–U-D14 | **P1** | exploration 2026-11-19; U9, A8 and U-D6–U-D9 added 2026-11-22; A8 started and U-D6 decided that day (state of each: see the status register); U10, A9 and U-D10 added 2026-11-29; U11, A10 and U-D11 added the same day; U12, A11 and U-D12 added the same day; U13–U15, A13–A19, U-D13 and U-D14 added 2026-12-24 |
 | II | Gen-1 membership: measurements that follow decisions D11 and S3/S5 | M1–M12, D11 | **P2** | moved here from `docs/inspections/inspection-batchF.md` |
-| III | Gen-2 viewer: one `project_uid` for applications and approvals | O1–O11, O-D1–O-D8 | **P3** | exploration 2026-11-19, re-measured 2026-11-20; O10 and O11 added 2026-11-21 |
+| III | Gen-2 viewer: one `project_uid` for applications and approvals | O1–O13, O-D1–O-D12 | **P3** | exploration 2026-11-19, re-measured 2026-11-20; O10 and O11 added 2026-11-21; O12, O13 and O-D9–O-D12 added 2026-12-25 |
 | IV | Gen-1 national-portal coverage: construction-stage projects with no twur view id | N1–N5, N-D1–N-D4 | **P2** | measured 2026-11-26; see "Part IV" |
 
 **Why this order.** Part I depends on nothing in Parts II and III. It protects the data
@@ -116,21 +118,23 @@ register's evidence column; the dated history stays in each item's own section.
 | 8 | I | **A6** — the nightly city refresh, each project at least once in 28 days | **P2** | OpenSpec change | A4, U-D4, U-D14, 8a, 8b, 8c, step 14 | parked (U-D4: measure the need first; 8c is that measurement) |
 | 8d | I | **A16** — the Wednesday sweep also reads linked national pages again | **P3** | OpenSpec change | 8a, 8b, 8 | proposed |
 | 8g | I | **A19** — the daily 168 poll ends; its readers use the district pages | **P3** | OpenSpec change | 8f, 8b, and four weeks of good runs of step 14 (O-D6) | proposed |
-| 16 | III | **O8** — what the gen-2 Viewer shows | **P3** | design, then a read-only page | O6, O7, step 14 | proposed |
-| 14b | III | **O9 part 2** — publication of the pending dataset | **P3** | OpenSpec change | step 14, A5, O-D8; runs with O8 | proposed |
-| 17 | III | **O4** — reuse the Viewer UI components | **P3** | direct fix after the payload exists | O6, O8 | proposed |
-| 19 (page) | III | **O10** — the count chain: release-diff count to Viewer count | **P3** | OpenSpec change (a section of `docs/release-diff.html`) | the pending chain: O6, O8; the gazette chain: — | decided (the gazette chain only) |
+| 21 | III | **O12** — the change boxes of the history graph: a visible line to the node, the sections side by side, no cut-off label | **P2** | OpenSpec change (`history-graph`, `viewer-graph-layout`) | — | decided (the user's word to open the change is due) |
+| 17 | III | **O4** — the shared parts of the viewer move into `viewer/ui.js` | **P3** | direct fix | 21 | decided (the user's word to start is due) |
+| 16 | III | **O8** — applications in the existing viewer: list, filters, graph and detail | **P3** | OpenSpec change (`viewer/app.js`) | 17, O6, O7, step 14 | decided (the user's word to open the change is due) |
+| 14b | III | **O9 part 2** — publication of the applications, in two ways | **P3** | OpenSpec change | 16, step 14, A5, 8b, O-D8, O-D10 | decided (the user's word to open the change is due) |
+| 22 | III | **O13** — a UID for each of the 472 units under review | **P3** | OpenSpec change (the draft tool), then data entry | 14b, O-D1, O-D11 | decided (the user's word to open the change is due) |
+| 19 (page) | III | **O10** — the count chain: release-diff count to Viewer count | **P3** | OpenSpec change (a section of `docs/release-diff.html`) | the pending chain: 14b; the gazette chain: — | decided (the gazette chain only) |
 | 20 | III | **O11 part 1** — a sidecar with the original value of each patched field | **P3** | OpenSpec change `patched-value-sidecar` | O1, O-D7 | implemented (the first cycle with a new gazette must be observed) |
 | 20b | III | **O11 part 2** — marks on patched values, original value on hover | **P3** | OpenSpec change (publication of the sidecar), then UI | step 20, O6, O8 | proposed |
 | 18 | I | **A7** — optional read-only diagnostic agent | **P3** | OpenSpec change | A4–A6, U-D5 | parked (U-D5: only after logs prove a need) |
 
 Step 18 is last because it is parked, not because of its number. Step 8 is parked too; it stands after 8c, which it waits for
 (2026-12-24, reason 11 of "Why this order"). Step 15 stands before step 14
-since 2026-12-24 (reason 9 of "Why this order").
+since 2026-12-24 (reason 9 of "Why this order"). Steps 21, 17, 16, 14b and 22 stand in this order since 2026-12-25 (reason 13).
 
 **Open items with no step.** The register also holds the S3 offer pool, `09608220`,
 F2 tier 2, U2, the 25 projects without a twur link, the old no-match ledger
-entries, the guard mitigation and the register checker. No step waits for one of them. U-D9 left this list on 2026-12-24: U-D14 answers it.
+entries, the guard mitigation, the register checker and the UIDs of the approved projects. No step waits for one of them. U-D9 left this list on 2026-12-24: U-D14 answers it.
 
 ### Done steps
 
@@ -197,6 +201,7 @@ entries, the guard mitigation and the register checker. No step waits for one of
    units. O9 must fit a lane whose shape O7 has proved.
 10. **O9 in two parts** (O-D8, 2026-12-24). A daily local run needs no page and no publication, and it measures how often the pages
    change (O-D6). A publication without a page has no reader, so step 14b runs with O8. O8 may start after step 14.
+   *Replaced on 2026-12-25: see reason 13. Step 14b comes after step 16.*
 11. **8a, 8b, 8c, 8, 8d in this order** (added 2026-12-24; the analysis is in U13 and U14 of Part I).
 
    ```
@@ -230,6 +235,19 @@ entries, the guard mitigation and the register checker. No step waits for one of
    - **8g after step 14:** the pending lane must first prove that it reports what the poll reports. On 2026-12-24 it had no scheduled run yet.
    - **8g after 8b:** both change what the refresh reads from the 168 list. 8b makes it one download in a run, and 8g changes the source to the district pages.
    - **8g after 8f:** a change of source needs a cycle that goes on without the poll.
+13. **21, 17, 16, 14b, 22 in this order** (added 2026-12-25; the analysis is in §7 of `docs/viewer/applications-page-design.md`).
+
+   ```
+   21 change boxes ─► 17 shared parts ─► 16 applications in the viewer ─► 14b publication ─► 22 UIDs of the units
+                                                                            └─► the pending chain of O10
+   ```
+
+   - **21 first:** it needs no new data, and it corrects a defect that a reader has today. The line from a change box to its node has no style, so nobody can see it, and 92 of 681 projects have a cut-off label or box.
+   - **17 after 21, and not parallel to 16:** all three change `viewer/app.js`. Step 17 waited for O8 until 2026-12-25. Now it comes before it, because step 16 uses the shared parts.
+   - **14b after 16:** the page must be able to show the data before a job publishes it each day. Step 16 goes to `main` alone only if the viewer hides every part for applications while no application data is there.
+     If not, 16 and 14b go to `main` together, because the page would say 「更新處列表未刊載」 for about 2,000 cases, and that is false.
+   - **22 after 14b:** the units of the published file must exist before they get a UID. The viewer does not wait for it.
+   - **Before 14b, the user decides the key of an application** (case number and name, or case number and 行政區). The links, the snapshot and the ledger hold it.
 
 **Steps 5e to 5m were added on 2026-12-23.** They follow the 3b precedent, so steps 6 to 20 keep
 their numbers. 5h, 5j and 5l are Part II items; they are here to keep the items of 2026-12-23 together. All are
@@ -259,6 +277,8 @@ Five dependencies cross Part boundaries:
 4. **O9 changes Part I.** A pending lane adds an acquisition step, a join step and three
    state layers to the update cycle. Part I stays correct for the approved lane. O9 lists
    the effect on U1–U7.
+   *Corrected 2026-12-25: step 14b also changes the approved lane. The ingest copies the newest good reading to a snapshot,
+   and the payload gets the applications of its projects (O9, row U5).*
 5. **5k and 5m (Part I) waited for 5j (Part II)**; 5j and 5k are archived (2026-12-23). See "Why this order" above.
 
 ---
@@ -336,13 +356,17 @@ pytest case, so a disagreement in these documents would then stop a gazette inge
 | **Schedule of the jobs** (U-D13) — change `weekly-sweep-paged-status` | implemented | 2026-12-24 | the user's word of 2026-12-24. Read from the logs: 24 of 33 sweeps had no candidate and the longest took 31.9 minutes; three gazette nights of the cycle took 23.8 to 28.9 minutes, all before `find_new_cases` joined it (45 minutes at most); two pending runs took 40 s and 36 s | the change is archived | the first night (2026-12-25) and the first weekly sweep (2026-12-30) | read the status page after each: the three jobs did not overlap, and the sweep asked the candidates again |
 | **O9 part 1** (step 14) — a daily local run of the pending lane | implemented | 2026-12-24 | the user's word of 2026-12-24 (O-D8); code `8161191` on `main` (pushed 2026-12-24). The task `urtpe-pending` is registered. `scripts/pending_applications.py daily` and `urtpe/pending_daily.py`. Two live runs that day: 3,670 rows and no change since 07:33; the first built the dataset once, because it had no digest of the identity ledger, and the second wrote only its record. The dataset is as in O6: 3,667 applications, 621 under review, 1,070 pending units | the change is archived, and its first scheduled run is observed | the first scheduled run, 2026-12-25 at 03:00 (U-D13) | after that run: read its record, the status page and the cycle of that day (task 6.1), then archive |
 | **Interval of the pending lane** (O-D6) — is one run a day right? | waits for an event | 2026-12-24 | first evidence: no change between 07:33 and 11:47 on 2026-12-24; the 168 list changed in 7 of 28 good polls since 2026-11-23. The limit of 5 lost applications on one page rests on one comparison over 35 days | the interval is decided, and the limit is kept or changed | four weeks of scheduled runs of `urtpe-pending` | read `pending/runs.jsonl` and `pending/changes.jsonl`: days with a change, their size, and each refusal (task 6.2) |
-| **O9 part 2** (step 14b) — publication of the pending dataset | proposed | 2026-12-24 | O-D8 | an OpenSpec change is archived | step 14; it runs with O8 | decide its form with the design of the O8 page |
+| **O9 part 2** (step 14b) — publication of the applications, in two ways | decided | 2026-12-25 | the user's decisions of 2026-12-24 (O-D10); the design in `docs/viewer/applications-page-design.md` §6. The snapshot, the refusal rules of the publisher and the regular read of the 審議平台 are proposals of the design, and the change settles them. Measured on 2026-12-25: 1,880 requests for 470 cases took 35 minutes with a pause of 1 second | an OpenSpec change is archived; the ETL document rule is met | step 16, and the key of an application (O9, "Open before step 14b") | the user's word to open the change; it includes a regular read of about 70 cases each day |
 | **Interval of the national sweep** (U-D13) — is one run a week right, and is Wednesday the right day? | waits for an event | 2026-12-24 | first evidence: 24 of the 33 runs from 2026-11-22 to 2026-12-24 had no candidate, and 25 projects had a new link in 4 runs (13, 10, 1, 1); 6 of the 8 upload times of the gazettes in the poll log are Tuesdays, 13:44 to 14:14 | the interval and the day are kept or changed | four weekly runs: 2026-12-30 to 2027-01-20 | read `data/.link_cache/sweep_runs.jsonl`: candidates, new links, duration and each `lock_held`; and the weekday of each `new_gazette` in `poll_log.jsonl` (task 4.2) |
 | **O11 part 1** (step 20) — the original value of each patched field | implemented | 2026-12-24 | the user's word of 2026-12-24 (O-D7). `urtpe/patched_values.py`; `tests/test_patched_values.py`. The gazettes of 2026-11-25 and 2026-12-17 were ingested in a scratch tree with the old and the new code: the payload, the TSVs and the report are the same. Each gives 19 entries of the cleanser and the ledger (13 fixes, 6 corrections) and no recovery. The one of 2026-11-25 gives 18 completions more, each equal to the cell that the PDF prints. Of the 19, 12 originals are the text of `raw.tsv`, and 7 are a fresh parse of it. Each entry finds one node of the tracked payload, which was built with links, and its new value is there | the change is archived | the first cycle with a new gazette, which writes `data/patched_values.json` in the live tree | after that cycle: compare its `generated_at` with the one of the payload, count the entries, then archive |
-| **O11 part 2** (step 20b) — marks and hover | proposed | 2026-12-24 | Part III, O11 | an OpenSpec change is archived | step 20, O6, O8 | with the design of O8, decide how the git-ignored file reaches the page |
+| **O11 part 2** (step 20b) — marks and hover | proposed | 2026-12-24 | Part III, O11 | an OpenSpec change is archived | step 20, O6, O8 | decide how the git-ignored file reaches the page. The design of O8 (2026-12-25) does not answer this |
 | **A 地號 cell completed from another gazette** — is it the fourth source of the sidecar? | closed | 2026-12-24 | yes: the user's word of 2026-12-24, done in the same change (step 20). Measured before it: the payload of 2026-11-25 (`8a547f9`) had 18 such cells, all from the gazette of 2026-08-11; those of 2026-12-09 and 2026-12-17 have none | the user decides, and a fix or a change follows | — | none |
 | **O10** (step 19, the page) — the count chain from the PDF to the viewer | decided | 2026-12-25 | the user's word of 2026-12-24 and 2026-12-25: the gazette chain only (PDF rows, recovered rows, payload), as **a section of `docs/release-diff.html`** and not a page of its own, so the generator builds it and `publish_release_diff.py` commits it as now. A chain that does not add up is not drawn: the section gives both counts and the reason, and the pages are still published | the change is archived; the pending chain has a step of its own after the viewer group | — | the OpenSpec change |
-| **O4**, **O8** — Part III | proposed | 2026-11-19 to 2026-11-21 | Part III; the O-D decisions were ratified on 2026-11-22 | each item's form in the Order table is done | each item's "Depends on". Not A6 (step 8), which is parked: O-D6 gives the pending lane its own cadence | the user's word for O8 (step 16), which may start after step 14 |
+| **O12** (step 21) — the change boxes of the history graph | decided | 2026-12-25 | the user's points of 2026-12-24; Part III, O12. Measured in the design: 0 of 964 lines can be seen today, 539 of 964 end at their node, 92 of 681 projects have a cut-off label or box, 44 nodes have sections | an OpenSpec change is archived | — | the user's word to open the change |
+| **O4** (step 17) — the shared parts of the viewer | decided | 2026-12-25 | Part III, O4; the design, §7 | the commit is on `origin/main` and a test covers it | step 21 | the user's word to start |
+| **O8** (step 16) — applications in the existing viewer | decided | 2026-12-25 | O-D9 and O-D12; the design of 2026-12-24 and 2026-12-25 in `docs/viewer/applications-page-design.md`. A mock with all real data was checked: 1,762 rows, each of the 3,667 applications once. The mock is not in git. The first design, a page of its own, was not accepted | an OpenSpec change is archived | step 17 | the user's word to open the change; and one open question: how to count the 7 cases that the 審議平台 shows as withdrawn or rejected (§9 of the design) |
+| **O13** (step 22) — a UID for each of the 472 units under review | decided | 2026-12-25 | O-D11; Part III, O13. The ledger format allows a UID for a unit that has applications only (checked in memory) | an OpenSpec change is archived, and the user appended the entries | step 14b | the user's word to open the change |
+| **UIDs of the approved projects** — a draft by the existing rule | decided | 2026-12-24 | O-D11. 9 of 681 projects have a UID. A scratch draft gave 664 more and left 28 approvals and 84 applications for a person. With the 23 live entries in memory: no project with two UIDs, no UID on two projects, no lost approval | the entries are in the live ledger, and `identity_ledger.py status` reads clean | a session that makes the draft, then the user, who appends it | make the draft again on the day of the append, because a gazette can come before it |
 | **twur links** — 25 payload projects without a `twur` link | waits for an event | 2026-12-14 | `sweep_runs.jsonl`: on 2026-12-14 at 00:30 the sweep processed 24 of 25 candidates and linked 0 (1 skipped); the no-match ledger holds 24 entries probed that night | each project is linked, or a person records it as not on twur | the first weekly sweep, Wednesday 2026-12-30 at 03:30 (U-D13) | read `sweep_runs.jsonl` after that run; the list and the class of each are in `docs/portals/national_links_snapshot_2026-11-29.md` |
 | **Old no-match ledger entries** | waits for an event | 2026-12-25 | the ledger holds 26 entries last probed on 2026-08-25 (15) and 2026-10-06 (11) after the processing sweep of 2026-12-14. "Open after 2026-11-30" counted 25 and said that the next sweep clears them; that is wrong. **Cause, read 2026-12-24** (the live file, unchanged since 00:30 that day): 25 of the 26 have a project id that the payload does not hold. All 25 were in the payload of 2026-08-26 (`1806531`). The sweep takes its candidates from the payload, and it removes an entry only when the cache has a national link (`sweep_matched_entries`), so nothing asks for these 25 and nothing removes them. Three of the units are in the payload under another id: 橋北463-7 (now 大同區), 萬大519-2 and 南港566; the last two are alias keys. They can stay: they cost nothing, but 14 of them are `never-approved`, so a project that came back under exactly that id would not be asked. **The last entry, 松山民生段140-9, is asked by no sweep, and its class was wrong from the start.** The classification of 2026-08-29 saw a rejected and a withdrawn case only (`11207021`, `11302031`), because the case list was not complete. The payload of 2026-08-20 already held the gazette approval of 2025-12-09. Its case `11302032` (業經本府核准) came into the payload on 2026-11-04 (`b2000d3`), and nothing computes a class again. The spec allows the class only when every case is rejected, withdrawn or lapsed. Of the 14 projects with 事業概要 rows only, the 13 others are `mixed/other` or `miss` and are asked every second Wednesday. None of the 14 has a national page, so today nothing is lost; a later 事業計畫 of this unit would never be looked for | the cause is known, and the entries are cleared or explained | a 事業計畫 approval of 民生140-9 in a gazette (nothing watches for it) | no entry must go. **Decided by the user, 2026-12-25: the class of 民生140-9 stays as it is**, because a unit with 事業概要 cases only has no national page. After a 事業計畫 approval, correct the class to `mixed/other`, as two others were corrected on 2026-11-29 (`docs/portals/national_links_snapshot_2026-11-29.md`): `annotate_class` of the sweep, under the lock of `data/`, with a copy of the file first. Tried on a copy: one line changes, and the next sweep asks for the project |
 | **Guard mitigation** — the explained-diff guard stays closed after a refusal | parked | 2026-11-29 | U12 (option A, accepted by the user) | the user decides with the evidence of a real refusal | a refusal that happens | reconsider with that evidence |
@@ -472,6 +496,10 @@ changed from `no-cases` to `has-approved` that day, under the lock, with a backu
 | O-D6 | Does the district crawl have its own cadence? | yes. This answers U-D4 for the pending lane. Decide the interval after the change rate is measured. | **ratified 2026-11-22** |
 | O-D7 | Where does the original value of a patched field live (O11)? | a sidecar keyed by land core and approval date, written at apply time. It does not rewrite `projects.json`. | **ratified 2026-11-22** |
 | O-D8 | Is O9 one change? | no. Part 1 (step 14) is a daily local run: read, compare, build, record. Part 2 (step 14b) is the publication, and it runs with O8. O8 may start after part 1. | **decided 2026-12-24** |
+| O-D9 | Is gen-2 a page of its own (O8)? | the design of 2026-12-24 first proposed a page of its own. The user did not accept it: applications and approvals share the existing viewer, with one list, one graph, one detail and one filter bar. An application looks different (dashed, violet), and a pending application never reads as an approval. | **decided 2026-12-24** |
+| O-D10 | Which file holds an application, and who publishes it (O9 part 2)? | an application without an approval: a file of its own, published each day by the pending lane. An application of a project with approvals: in the project, published with the gazette. | **decided 2026-12-24** |
+| O-D11 | Which units get a UID now (O1)? | the approved projects: all that the existing rule can draft (664 on that day), appended by the user. The 472 units under review: in a step of their own after 14b (step 22). The doubtful ones wait for a person. | **decided 2026-12-24** |
+| O-D12 | What does a reader see first (O8)? | the projects and the units under review, the newest date first; the 608 other units are one click away. A project stands at its latest approval. A unit stands at the application date that the kind in the case name selects: 申請計畫日期 for 事業計畫 and 併送, 申請權變日期 for 權利變換, 申請概要日期 for 事業概要. The names of applicants are printed as the city prints them. | **decided 2026-12-24**, the date rule 2026-12-25 |
 | N-D1 | Does the sweep read every result page, and raise the probe limit of 8? | yes: read pages until one is empty, keep the limit per run, and probe the results whose list title names the parcel first (without the screen, paging fixes none of the five). The spec fixes only the default of 8. | **decided 2026-11-26** by the user's word: one OpenSpec change for N-D1 and N-D2, proceed. The change is `twur-sweep-coverage`. |
 | N-D2 | May a title with no 等N筆 match by section and parcel alone? | yes, but only when the page text outside the title also names the parcel, and only for the whole parcel (a sibling such as 51-3 never matches 51-13). The count check already skips when a side has no count. | **decided 2026-11-26**, with N-D1. |
 | N-D3 | Does a shared city case id count as identity evidence for a title that fails only on the count? | measure first (N5, after N1, N2 and N4). A shared id can come from a sibling project (§39), so never alone. | **decided 2026-12-23** by the user's word: no: N3 is not built. The state is in the status register. |
@@ -510,7 +538,7 @@ Text is unchanged; only the file changed. References such as "see Part II" or
 | header, order, status register, decisions | all | this file |
 | I — deterministic update cycle | U1–U12, A1–A11, U-D1–U-D12 | `optimization-part1.md` |
 | II — gen-1 membership | M1–M12, D11 | this file |
-| III — gen-2 viewer | O1–O11, O-D1–O-D8 | `optimization-part3.md` |
+| III — gen-2 viewer | O1–O13, O-D1–O-D12 | `optimization-part3.md` |
 | IV — national-portal coverage | N1–N5, N-D1–N-D4 | this file |
 | appendix, corrections, provenance | — | `optimization-part3.md` |
 

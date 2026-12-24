@@ -58,7 +58,7 @@ help text for a reason.
 - **Single-writer lock.** `urtpe/lock.py` writes `.pipeline.lock` into the output dir and
   serialises writers, after the 2026-08-24 incident where four concurrent runs each
   treated a half-populated cache as authoritative and 47 project caches were wiped. One
-  run per output tree. Stale after 6h or a dead PID. Before deleting a lock, check the
+  run per output tree. A new tool that writes the cache takes it with `run_exclusive(cache.parent, work)`. Stale after 6h or a dead PID. Before deleting a lock, check the
   PID is actually gone.
 - **`data/` is only half-ignored, and the tracked half is huge.** `.gitignore` has
   `data/*`, but `projects.json` (11.7 MB), `raw.tsv`, `clean.tsv`, `merged.tsv` and
@@ -165,8 +165,10 @@ Violating any of these corrupts output silently rather than raising.
   and `cycle_state.json` live in the archive root; `cycle_status.html` there is a local,
   unpublished status page. It also reads, and never writes, the records of the weekly sweep
   (`data/.link_cache/sweep_runs.jsonl`, A10): a night with `publish: failed` or `rebuild_failed`
-  shows as stopped, and a second banner warns when no sweep record is newer than 8 days. A third section shows the age of the link caches (`view.html` and `result.json` last-write times, a12; no banner). It reads, and never writes, `pending/runs.jsonl` too (`pending-daily-run`): the runs of the pending lane, the age of its data, and a banner when no *good* run is newer than 36 hours. The sections follow the schedule; each run table holds 60 runs and shows 10 at a time (`weekly-sweep-paged-status`).
-  **Schedule since 2026-12-24** (`docs/pipeline/etl_process.md` §1): `urtpe-cycle` daily 00:30 (2 h), `urtpe-pending` daily 03:00 (10 min), `urtpe-nightly-sweep` **Wednesday** 03:30 (to 05:30). Each starts after the limit of the one before it; do not move one start alone.
+  shows as stopped, and so does a run that reached nothing (it asked nobody, or every search was an error); a second banner warns when no *good* sweep is newer than 8 days. A third section shows the age of the link caches (`view.html` and `result.json` last-write times, a12; no banner). It reads, and never writes, `pending/runs.jsonl` too (`pending-daily-run`): the runs of the pending lane, the age of its data, and a banner when no *good* run is newer than 36 hours. The sections follow the schedule; each run table holds 60 runs and shows 10 at a time (`weekly-sweep-paged-status`).
+  **Schedule since 2026-12-24** (`docs/pipeline/etl_process.md` §1): `urtpe-cycle` daily 00:30 (2 h), `urtpe-pending` daily 03:00 (10 min), `urtpe-nightly-sweep` **Wednesday** 03:30 (to 05:30). Each starts after the limit of the one before it; do not move one start alone. After a late computer start Windows runs them together, and the
+  cycle goes first (`sweep-waits-for-its-turn`): with `--wait-minutes` the sweep waits for the lock of `data/` **and** for the lock that the cycle holds over the archive root, because the cycle leaves `data/` free between
+  two steps. It only looks at the second one (`SingleWriterLock.holder()`); never take it from another job. `--max-minutes` limits the crawl from the moment it holds the lock: a `--deadline` that is already past means tomorrow.
   Between the refresh and the rebuild the cycle looks for cases that no project holds
   (`scripts/find_new_cases.py --apply`, rules in `urtpe/new_cases.py`, `find-new-cases`): it joins a
   case only when its own header fits exactly one project and the city shows it as live, lists the

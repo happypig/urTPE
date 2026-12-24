@@ -20,6 +20,8 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
+import threading
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -47,6 +49,9 @@ def env(tmp_path, monkeypatch):
     lock_root = tmp_path / "data"
     lock_root.mkdir()
     monkeypatch.setattr(sweep, "LOCK_ROOT", lock_root)
+    monkeypatch.setattr(sweep, "CYCLE_LOCK_ROOT", tmp_path / "gazettes")
+    monkeypatch.setattr(sweep, "SETTLE_S", 0.01)
+    monkeypatch.setattr(sweep, "POLL_S", 0.01)
     monkeypatch.setattr(sys, "argv", ["sweep", "--deadline", "23:59"])
     state = {"rebuilds": 0, "lock_seen_during_rebuild": None,
              "crawled": 0, "rebuild_result": True}
@@ -225,3 +230,132 @@ def test_a_log_write_failure_never_changes_the_exit_code(env, monkeypatch):
     monkeypatch.setattr(sweep, "_append_run_log", deny, raising=False)
     # whatever the helper does, a failing log write must not mask the real result
     assert sweep.main() == 0
+
+
+# --- 6. the sweep waits for its turn (openspec sweep-waits-for-its-turn) -------------------------
+
+def _argv(monkeypatch, *args):
+    monkeypatch.setattr(sys, "argv", ["sweep", *args])
+
+
+def _release_later(lock, seconds=0.25):
+    timer = threading.Timer(seconds, lock.release)
+    timer.start()
+    return timer
+
+
+def _five(monkeypatch, outcome):
+    """Five projects, each with the same outcome, and no pause between them."""
+    monkeypatch.setattr(sweep, "load_candidates", lambda *a, **k: [_cand("p%d" % i) for i in range(5)])
+    monkeypatch.setattr(sweep, "find_matching_view_with_outcome",
+                        lambda *a, **k: ("", {}, [], "", ["v1"], outcome))
+    monkeypatch.setattr(sweep.random, "uniform", lambda a, b: 0)
+
+
+@pytest.mark.parametrize("who", ["cycle", "writer"])
+def test_without_the_option_a_held_lock_or_a_running_cycle_ends_the_run_at_once(env, monkeypatch, who):
+    root = env["tmp"] / "gazettes" if who == "cycle" else env["lock_root"]
+    monkeypatch.setattr(sweep, "load_candidates", lambda *a, **k: pytest.fail("it read the candidates"))
+    with SingleWriterLock(root) as held:
+        before = held.path.read_bytes()
+        assert sweep.main() == 5
+        assert held.path.read_bytes() == before
+    line = _run_lines(env)[-1]
+    assert (line["status"], line["blocked_by"], line["waited_s"]) == ("lock_held", who, 0)
+    assert env["crawled"] == 0
+
+
+@pytest.mark.parametrize("who", ["cycle", "writer"])
+def test_with_the_option_the_sweep_crawls_when_the_way_is_free(env, monkeypatch, who):
+    _argv(monkeypatch, "--deadline", "23:59", "--wait-minutes", "0.5")
+    held = SingleWriterLock(env["tmp"] / "gazettes" if who == "cycle" else env["lock_root"]).acquire()
+    timer = _release_later(held)
+    try:
+        assert sweep.main() == 0
+    finally:
+        timer.join()
+    line = _run_lines(env)[-1]
+    assert line["status"] == "ok" and line["updated"] == 1 and line["waited_s"] > 0
+    assert "blocked_by" not in line
+    assert not (env["tmp"] / "gazettes" / LOCK_NAME).exists()
+
+
+def test_when_the_waiting_time_is_over_only_the_record_is_written(env, monkeypatch):
+    _argv(monkeypatch, "--wait-minutes", "0.003")
+    with SingleWriterLock(env["lock_root"]):
+        assert sweep.main() == 5
+    line = _run_lines(env)[-1]
+    assert line["status"] == "lock_held" and line["blocked_by"] == "writer" and line["waited_s"] > 0
+    files = {p.name for p in (env["tmp"] / "data" / ".link_cache").iterdir()}
+    assert files == {sweep.RUN_LOG_NAME} and env["crawled"] == 0
+
+
+def test_the_stop_time_ends_the_waiting(env, monkeypatch):
+    _argv(monkeypatch, "--wait-minutes", "5", "--deadline", "00:15")
+    monkeypatch.setattr(sweep, "resolve_deadline", lambda *a: datetime.now() + timedelta(seconds=0.2))
+    with SingleWriterLock(env["lock_root"]):
+        assert sweep.main() == 5
+    assert _run_lines(env)[-1]["status"] == "lock_held"
+
+
+def test_a_portal_outage_gives_as_many_errors_as_projects(env, monkeypatch):
+    _five(monkeypatch, sweep.OUTCOME_ERROR)
+    assert sweep.main() == 0
+    line = _run_lines(env)[-1]
+    assert (line["processed"], line["errors"], line["failed"]) == (5, 5, 0)
+
+
+def test_a_quiet_run_has_no_errors(env, monkeypatch):
+    _five(monkeypatch, sweep.OUTCOME_MISS)
+    assert sweep.main() == 0
+    line = _run_lines(env)[-1]
+    assert (line["processed"], line["errors"]) == (5, 0)
+
+
+# --- 7. the limits of the crawl -----------------------------------------------------------------
+
+START, LOCKED = datetime(2026, 12, 17, 9, 38), datetime(2026, 12, 17, 10, 5)
+
+
+@pytest.mark.parametrize("started,locked,deadline,minutes,stop", [
+    (START, LOCKED, None, 120, datetime(2026, 12, 17, 12, 5)),               # from the lock, not the start
+    (datetime(2026, 12, 17, 23, 0), datetime(2026, 12, 17, 23, 30), "00:15", 120, datetime(2026, 12, 18, 0, 15)),
+    (START, LOCKED, "00:15", 120, datetime(2026, 12, 17, 12, 5)),
+    (datetime(2026, 12, 17, 5, 50), datetime(2026, 12, 17, 5, 50), None, 120, datetime(2026, 12, 17, 7, 50)),
+    (START, LOCKED, None, None, datetime(2026, 12, 18, 6, 30)),              # neither: the default
+    (START, LOCKED, "05:30", None, datetime(2026, 12, 18, 5, 30)),
+], ids=["duration", "clock is first", "duration is first", "duration switches 06:30 off", "default", "clock"])
+def test_the_earlier_limit_stops_the_crawl(started, locked, deadline, minutes, stop):
+    assert sweep.crawl_stop(started, locked, deadline, minutes) == stop
+
+
+def test_the_record_holds_the_stop_time_of_the_duration(env, monkeypatch):
+    _argv(monkeypatch, "--max-minutes", "120")
+    before = datetime.now()
+    assert sweep.main() == 0
+    stop = datetime.fromisoformat(_run_lines(env)[-1]["stop_at"])
+    assert timedelta(minutes=119) < stop - before < timedelta(minutes=121)
+    assert abs(sweep._DEADLINE[0] - stop) < timedelta(seconds=1), "the crawl must use the same time"
+
+
+@pytest.mark.parametrize("args", [
+    ("--max-minutes", "0"), ("--max-minutes", "-5"), ("--max-minutes", "two"), ("--max-minutes", "nan"),
+    ("--max-minutes", "inf"), ("--wait-minutes", "-1"), ("--wait-minutes", "x"), ("--wait-minutes", "nan"),
+    ("--wait-minutes", "inf")], ids=" ".join)
+def test_a_bad_number_ends_the_run_before_any_read(env, monkeypatch, args):
+    _argv(monkeypatch, *args)
+    monkeypatch.setattr(sweep, "load_candidates", lambda *a, **k: pytest.fail("it read the candidates"))
+    with pytest.raises(SystemExit) as stop:
+        sweep.main()
+    assert stop.value.code == 2 and _run_lines(env) == []
+
+
+def test_the_launcher_passes_its_stop_time_to_the_sweep(monkeypatch):
+    """`run_sweep_until.py` set two names that the sweep had stopped to read."""
+    from scripts import run_sweep_until as launcher
+    seen = []
+    monkeypatch.setattr(launcher.mod, "main", lambda: seen.append(list(sys.argv)) or 0)
+    _argv(monkeypatch, "22", "30")
+    assert launcher.main() == 0
+    args = launcher.mod._parser().parse_args(seen[0][1:])
+    assert args.deadline == "22:30"

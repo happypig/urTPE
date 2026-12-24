@@ -144,3 +144,48 @@ def test_lock_records_the_writing_process(tmp_path):
 def test_lock_info_age_is_monotonic(tmp_path):
     info = LockInfo(pid=1, started_at=time.time() - 60)
     assert info.age() >= 60
+
+# --- looking at a lock (openspec sweep-waits-for-its-turn): it must change nothing ------------
+
+def _put(lock, **over):
+    lock.root.mkdir(parents=True, exist_ok=True)
+    info = {"pid": os.getpid(), "started_at": time.time(), "host": ""}
+    info.update(over)
+    lock.path.write_text(json.dumps(info), encoding="utf-8")
+    return lock.path.read_bytes()
+
+
+def test_the_holder_of_a_held_lock_is_named(tmp_path):
+    held = SingleWriterLock(tmp_path).acquire()
+    try:
+        assert SingleWriterLock(tmp_path).holder().pid == os.getpid()
+    finally:
+        held.release()
+    assert SingleWriterLock(tmp_path).holder() is None
+
+
+@pytest.mark.parametrize("over", [{"pid": 999_999_999}, {"started_at": 1.0}],
+                         ids=["dead process", "stale"])
+def test_a_lock_that_could_be_reclaimed_reads_as_free_and_stays(tmp_path, over):
+    lock = SingleWriterLock(tmp_path)
+    before = _put(lock, **over)
+    assert lock.holder() is None
+    assert lock.path.read_bytes() == before, "looking must not reclaim the lock"
+
+
+def test_an_unreadable_lock_reads_as_free_and_stays(tmp_path):
+    lock = SingleWriterLock(tmp_path)
+    lock.path.write_text("{garbage", encoding="utf-8")
+    assert lock.holder() is None
+    assert lock.path.read_text(encoding="utf-8") == "{garbage"
+
+
+def test_looking_at_a_tree_that_does_not_exist_creates_nothing(tmp_path):
+    assert SingleWriterLock(tmp_path / "no" / "tree").holder() is None
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_another_machines_lock_reads_as_held_until_it_is_stale(tmp_path):
+    lock = SingleWriterLock(tmp_path, stale_after=3600.0)
+    _put(lock, pid=4242, host="some-other-machine")
+    assert lock.holder().pid == 4242

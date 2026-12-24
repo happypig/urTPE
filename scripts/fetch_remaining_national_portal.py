@@ -18,11 +18,21 @@ Behavior:
   watch fetch_failures.json for WAF resets and revert to 180-300 if seen)
 - Retries failed fetches up to 3x with exponential backoff (2s, 4s, 8s)
 - Logs failures to data/.link_cache/fetch_failures.json (JSON Lines)
-- Stops at 06:30 local time, completes current fetch, then regenerates viewer
+- Stops at 06:30 local time, completes current fetch, then regenerates viewer. --deadline names
+  another time, and --max-minutes a duration that counts from the moment the crawl holds the
+  lock; with both, the earlier one stops it. A time that is already past means tomorrow, so a
+  time alone is no limit after a late start
 - Auto-regenerates viewer/projects.data.js on completion, but only when a project was updated
 - Holds the single-writer lock over data/ for the crawl and releases it before the rebuild
-  (the child urtpe.cli takes the same lock). Exit 5: another writer holds it. Exit 1: the
-  rebuild failed. One line per run goes to data/.link_cache/sweep_runs.jsonl (board U9/A8)
+  (the child urtpe.cli takes the same lock). Exit 5: another writer holds it, or a gazette
+  cycle is running. Exit 1: the rebuild failed. One line per run goes to
+  data/.link_cache/sweep_runs.jsonl (board U9/A8)
+- With --wait-minutes N it waits for its turn before it gives up with exit 5 (openspec
+  sweep-waits-for-its-turn): the sweep runs once a week, so a lost turn is a lost week. The
+  gazette cycle goes first. It leaves the lock over data/ free between two steps, so the sweep
+  also looks at the lock that the cycle holds over the archive root, and never takes that one.
+  The record says how long it waited (`waited_s`), what was in the way (`blocked_by`), when the
+  crawl had to stop (`stop_at`) and how many searches ended in an error (`errors`)
 - With --publish (default OFF; board U10/A9, openspec a9-sweep-payload-publication), a run that
   updated at least one project and rebuilt successfully runs
   `scripts/publish_emission.py --sweep-triggered` ONCE as a child command, after the rebuild and
@@ -37,7 +47,8 @@ Usage:
     python scripts/fetch_remaining_national_portal.py
     python scripts/fetch_remaining_national_portal.py --dry-run
     python scripts/fetch_remaining_national_portal.py --max-projects 10
-    python scripts/fetch_remaining_national_portal.py --deadline 05:30 --reprobe-days 13 --publish
+    python scripts/fetch_remaining_national_portal.py --wait-minutes 90 --max-minutes 120 \
+        --deadline 00:15 --reprobe-days 13 --publish        (the weekly task)
 """
 
 from __future__ import annotations
@@ -71,7 +82,8 @@ from urtpe.links import (
     SEARCH_URL,
     _project_cache_dir,
 )
-from urtpe.lock import LockHeld, SingleWriterLock
+from urtpe.archive import DEFAULT_ARCHIVE_ROOT
+from urtpe.lock import EXIT_LOCK_HELD, SingleWriterLock, take_turn
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Constants
@@ -89,8 +101,14 @@ LEDGER_PATH = ROOT / "no_match_ledger.json"
 # the tree urtpe.cli locks for its own rebuild (`urtpe/cli.py:567`, `-o data`), so the sweep
 # and any ingest exclude each other. Absolute, so the lock does not depend on the cwd.
 LOCK_ROOT = REPO_ROOT / "data"
+# The tree whose lock `scripts/run_cycle.py` holds for its whole run (its `resolve_archive_root`).
+# The sweep looks at it and never takes it.
+CYCLE_LOCK_ROOT = Path(DEFAULT_ARCHIVE_ROOT)
+# With --wait-minutes: the pause before the first look, for a cycle that starts at the same moment,
+# and the pause between two looks (openspec sweep-waits-for-its-turn, D4).
+SETTLE_S = 60.0
+POLL_S = 30.0
 RUN_LOG_NAME = "sweep_runs.jsonl"
-EXIT_LOCK_HELD = 5  # the same code urtpe.cli returns for LockHeld
 DEFAULT_REPROBE_DAYS = 14
 DEFAULT_MAX_PROBE = 8
 # List paging (openspec twur-sweep-coverage, design D6). A twur list page held 10 results when
@@ -287,6 +305,22 @@ def resolve_deadline(start: datetime, hour: int, minute: int) -> datetime:
     if target <= start:
         target += timedelta(days=1)
     return target
+
+
+def crawl_stop(started: datetime, locked: datetime, deadline: str | None,
+               minutes: float | None) -> datetime:
+    """When the crawl must stop: the earlier of the wall-clock time and the duration.
+
+    The clock time resolves from the start of the process, the duration from the moment the run
+    holds the lock, so waiting does not shorten the crawl. The default time applies only when
+    neither is given. A clock time alone is no limit after a late start: 05:30 at 09:38 is
+    tomorrow, and Windows then ended the run with no record (board U13 d)."""
+    stops = []
+    if deadline is not None or minutes is None:
+        stops.append(resolve_deadline(started, *parse_deadline(deadline or DEFAULT_DEADLINE)))
+    if minutes is not None:
+        stops.append(locked + timedelta(minutes=minutes))
+    return min(stops)
 
 
 # Resolved once at startup so is_past_deadline stays a cheap comparison in the hot loop.
@@ -791,6 +825,24 @@ def _log_run(entry: dict) -> None:
         print(f"WARNING: run log not written: {exc}", file=sys.stderr)
 
 
+def _minutes(text: str) -> float:
+    """A number of minutes, 0 or more. argparse makes exit 2 of a refusal, before any read."""
+    try:
+        value = float(text)
+    except ValueError:
+        value = -1.0
+    if not 0 <= value < float("inf"):       # false for nan too
+        raise argparse.ArgumentTypeError("a number of minutes is needed, got %r" % text)
+    return value
+
+
+def _some_minutes(text: str) -> float:
+    value = _minutes(text)
+    if value == 0:
+        raise argparse.ArgumentTypeError("a crawl of 0 minutes asks nobody")
+    return value
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Fetch missing national portal data for projects.")
     parser.add_argument("--dry-run", action="store_true", help="Process only first 3 candidates")
@@ -799,10 +851,16 @@ def _parser() -> argparse.ArgumentParser:
                         help=f"Re-probe no-match candidates after N days (default {DEFAULT_REPROBE_DAYS}; 0 disables skipping)")
     parser.add_argument("--max-probe", type=int, default=DEFAULT_MAX_PROBE,
                         help=f"Max view pages to probe per project (default {DEFAULT_MAX_PROBE})")
-    parser.add_argument("--deadline", default=DEFAULT_DEADLINE, metavar="HH:MM",
+    parser.add_argument("--deadline", default=None, metavar="HH:MM",
                         help="Stop initiating fetches at this local time; resolves to the next "
-                             "occurrence after launch (default: %(default)s). Malformed input is "
-                             "refused rather than defaulted.")
+                             "occurrence after launch (default: %s, unless --max-minutes is "
+                             "given). Malformed input is refused rather than defaulted." % DEFAULT_DEADLINE)
+    parser.add_argument("--max-minutes", type=_some_minutes, default=None, metavar="N",
+                        help="Stop initiating fetches N minutes after the run got the lock. With "
+                             "--deadline, the earlier of the two stops the crawl.")
+    parser.add_argument("--wait-minutes", type=_minutes, default=0.0, metavar="N",
+                        help="Wait up to N minutes for a running gazette cycle and for another "
+                             "writer (default 0: exit 5 at once).")
     parser.add_argument("--publish", action="store_true",
                         help="After a rebuild that follows an update, run "
                              "scripts/publish_emission.py --sweep-triggered once (default off). "
@@ -833,7 +891,7 @@ def _sweep(args, resolved_deadline: datetime) -> dict:
     if not candidates:
         print("No candidates to process.")
         return {"status": "no_candidates", "candidates": len(all_candidates),
-                "skipped": skipped_count, "processed": 0, "updated": 0, "failed": 0}
+                "skipped": skipped_count, "processed": 0, "updated": 0, "failed": 0, "errors": 0}
 
     # Show top 5
     print("Top 5 candidates (by 現況 date desc):")
@@ -851,6 +909,7 @@ def _sweep(args, resolved_deadline: datetime) -> dict:
     processed = 0
     updated = 0
     failed = 0
+    errors = 0      # searches that did not complete; all of them = the portal was down
 
     for i, cand in enumerate(candidates):
         # Check deadline at start of each iteration
@@ -874,6 +933,7 @@ def _sweep(args, resolved_deadline: datetime) -> dict:
             # Every fetch raised. The search did not complete, so this is not evidence the
             # portal lacks the case -- recording it as a miss would suppress the project for
             # the re-probe TTL on the strength of a network blip.
+            errors += 1
             print(f"  All {len(checked_vids)} portal fetches failed for {parcel}; "
                   f"recording an error, not a no-match")
             record_outcome(ledger, project_id, checked_vids, outcome=OUTCOME_ERROR)
@@ -923,14 +983,15 @@ def _sweep(args, resolved_deadline: datetime) -> dict:
     print(f"Processed: {processed}")
     print(f"Updated:   {updated}")
     print(f"Failed:    {failed}")
+    print(f"Errors:    {errors}")
 
     return {"status": "ok", "candidates": len(all_candidates), "skipped": skipped_count,
-            "processed": processed, "updated": updated, "failed": failed}
+            "processed": processed, "updated": updated, "failed": failed, "errors": errors}
 
 
 def main() -> int:
-    """Exit 0 ok, 1 the rebuild or the --publish publication failed, 2 bad --deadline, 5 another
-    writer holds the lock."""
+    """Exit 0 ok, 1 the rebuild or the --publish publication failed, 2 a bad --deadline or number,
+    5 another writer holds the lock or a gazette cycle is running."""
     args = _parser().parse_args()
 
     print("=" * 60)
@@ -939,31 +1000,41 @@ def main() -> int:
     # Refuse a malformed stop time before touching the ledger or the portal: silently
     # defaulting would turn a typo into an overnight crawl.
     try:
-        hour, minute = parse_deadline(args.deadline)
+        clock_stop = (crawl_stop(_PROCESS_START, _PROCESS_START, args.deadline, None)
+                      if args.deadline is not None or args.max_minutes is None else None)
     except ValueError as exc:
         print(f"[ERROR] {exc}", file=sys.stderr)
         return 2
-    global _DEADLINE
-    _DEADLINE = [resolve_deadline(_PROCESS_START, hour, minute)]
-    resolved_deadline = _DEADLINE[0]
-    print(f"Stop time: {resolved_deadline:%Y-%m-%d %H:%M} local "
-          f"({(resolved_deadline - _PROCESS_START).total_seconds() / 3600:.1f}h window)")
-    print("=" * 60)
 
     started_at = datetime.now().isoformat(timespec="seconds")
 
     # The lock is taken before the first read, as urtpe/lock.py requires, and covers the whole
-    # crawl. A held lock means another run owns the tree: write nothing and say so.
+    # crawl. The gazette cycle goes first; see `take_turn`. A turn that does not come means another
+    # run owns the tree: write nothing but the record, and say who was in the way.
     lock = SingleWriterLock(LOCK_ROOT)
-    try:
-        lock.acquire()
-    except LockHeld as exc:
-        print(f"[ERROR] {exc}", file=sys.stderr)
-        _log_run({"started_at": started_at, "status": "lock_held", "candidates": 0,
-                  "processed": 0, "updated": 0, "failed": 0, "rebuild": "skipped",
+    turn = take_turn(lock, SingleWriterLock(CYCLE_LOCK_ROOT), wait_s=args.wait_minutes * 60,
+                     settle_s=SETTLE_S, poll_s=POLL_S,
+                     stop_at=clock_stop.timestamp() if clock_stop else None)
+    waited_s = round(turn.waited_s, 1) if args.wait_minutes else 0
+    if turn.blocked_by:
+        print("[ERROR] %s after %.0f s of waiting. The single-writer rule forbids concurrent runs "
+              "over one output tree." % ("a gazette cycle is running" if turn.blocked_by == "cycle"
+                                         else f"another run holds {lock.path}", waited_s), file=sys.stderr)
+        _log_run({"started_at": started_at,
+                  "finished_at": datetime.now().isoformat(timespec="seconds"),
+                  "status": "lock_held", "blocked_by": turn.blocked_by, "waited_s": waited_s,
+                  "candidates": 0, "processed": 0, "updated": 0, "failed": 0, "rebuild": "skipped",
                   "publish": "skipped"})
         return EXIT_LOCK_HELD
     try:
+        global _DEADLINE
+        locked = datetime.now()
+        resolved_deadline = crawl_stop(_PROCESS_START, locked, args.deadline, args.max_minutes)
+        _DEADLINE = [resolved_deadline]
+        print(f"Stop time: {resolved_deadline:%Y-%m-%d %H:%M} local "
+              f"({(resolved_deadline - locked).total_seconds() / 3600:.1f}h window), "
+              f"waited {waited_s:.0f} s")
+        print("=" * 60)
         result = _sweep(args, resolved_deadline)
     finally:
         # Released before the rebuild: the child urtpe.cli takes the same lock and would
@@ -996,7 +1067,9 @@ def main() -> int:
     status = "rebuild_failed" if rebuild == "failed" else result["status"]
     _log_run({"started_at": started_at,
               "finished_at": datetime.now().isoformat(timespec="seconds"),
-              **result, "status": status, "rebuild": rebuild, "publish": publish,
+              **result, "status": status, "waited_s": waited_s,
+              "stop_at": resolved_deadline.isoformat(timespec="seconds"),
+              "rebuild": rebuild, "publish": publish,
               **record_extra})
     return 1 if rebuild == "failed" or publish == "failed" else 0
 

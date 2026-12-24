@@ -24,6 +24,8 @@ aside first (e.g., to data/.link_cache_wip_20260827).
 Usage:
   python scripts/rebuild_cache_union.py [--out data/.link_cache] \
       [GEN ...]                       # default gens listed below, in order
+
+Takes the single-writer lock over the parent of --out; exit 5 when another run holds it.
 """
 
 from __future__ import annotations
@@ -34,6 +36,10 @@ import shutil
 import sys
 from collections import Counter
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from urtpe.lock import run_exclusive  # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")
 
@@ -75,7 +81,7 @@ def score(data: dict):
     )
 
 
-def main() -> None:
+def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", default="data/.link_cache", help="target cache dir")
     parser.add_argument(
@@ -83,7 +89,10 @@ def main() -> None:
     )
     parser.add_argument("gens", nargs="*", help="generation dirs, freshest first")
     args = parser.parse_args()
+    return run_exclusive(Path(args.out).parent, lambda: _rebuild(args))
 
+
+def _rebuild(args) -> None:
     gens = [Path(g) for g in (args.gens or DEFAULT_GENS)]
     for g in gens:
         if not g.is_dir():
@@ -187,4 +196,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

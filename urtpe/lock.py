@@ -15,11 +15,14 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Callable
 
 LOCK_NAME = ".pipeline.lock"
+EXIT_LOCK_HELD = 5  # the contract of urtpe.cli and of every tool that takes this lock
 
 
 class LockHeld(RuntimeError):
@@ -65,6 +68,13 @@ class SingleWriterLock:
         if info.age() >= self.stale_after:
             return False
         return _process_alive(info.pid)
+
+    def holder(self) -> LockInfo | None:
+        """Who holds this lock now, or None. READ ONLY: it creates nothing and it reclaims
+        nothing. A lock that `acquire` would reclaim (stale, a dead process, an unreadable
+        file) reads as not held, so "held" has one meaning in this module."""
+        info = self._read()
+        return info if info is not None and self._alive(info) else None
 
     def acquire(self) -> "SingleWriterLock":
         if self._held:
@@ -123,6 +133,71 @@ class SingleWriterLock:
         self.release()
 
 
+@dataclass
+class Turn:
+    """How `take_turn` ended. `blocked_by` is "" when the caller now holds its lock."""
+
+    waited_s: float
+    blocked_by: str = ""
+
+
+def take_turn(lock: SingleWriterLock, first: SingleWriterLock, *, wait_s: float = 0.0,
+              settle_s: float = 60.0, poll_s: float = 30.0, stop_at: float | None = None,
+              clock: Callable[[], float] = time.time,
+              sleep: Callable[[float], None] = time.sleep) -> Turn:
+    """Take `lock` when nobody holds it AND nobody holds `first`, the lock of a job that goes first.
+
+    The gazette cycle leaves the lock of the output tree free between two of its steps, because
+    each step takes it. So a free tree does not say that the cycle has ended; the lock that the
+    cycle holds for its whole run does. This function only LOOKS at that one: a sweep that took
+    it would make the next cycle stop before it polls. After `lock` is taken it looks again, and
+    gives `lock` back when a cycle came in between (openspec sweep-waits-for-its-turn, D2/D3).
+
+    With `wait_s` it first leaves `settle_s` for a job that starts at the same moment: Windows
+    starts missed jobs together (2026-12-17: 2 seconds apart, in no fixed order). It gives up
+    after `wait_s`, or at `stop_at` if that is earlier: a crawl that starts at its stop time asks
+    nobody. Without `wait_s` it tries once."""
+    start = clock()
+    if wait_s > 0:
+        sleep(min(settle_s, wait_s))
+    while True:
+        blocked_by = "cycle" if first.holder() else ""
+        if not blocked_by:
+            try:
+                lock.acquire()
+            except LockHeld:
+                blocked_by = "writer"
+            else:
+                if first.holder() is None:
+                    return Turn(clock() - start)
+                lock.release()
+                blocked_by = "cycle"
+        left = start + wait_s - clock()
+        if stop_at is not None:
+            left = min(left, stop_at - clock())
+        if left <= 0:
+            return Turn(clock() - start, blocked_by)
+        sleep(min(poll_s, left))
+        if stop_at is not None and clock() >= stop_at:
+            return Turn(clock() - start, blocked_by)
+
+
+def run_exclusive(root: Path | str, work: Callable[[], int | None]) -> int:
+    """Run `work` with the lock over `root`: the simple form for a tool that a person starts.
+    A held lock is exit 5 with the holder named, and `work` does not run. The lock goes back
+    also when `work` raises."""
+    lock = SingleWriterLock(root)
+    try:
+        lock.acquire()
+    except LockHeld as exc:
+        print(f"[ERROR] {exc}", file=sys.stderr)
+        return EXIT_LOCK_HELD
+    try:
+        return work() or 0
+    finally:
+        lock.release()
+
+
 def _hostname() -> str:
     import socket
 
@@ -139,8 +214,6 @@ def _process_alive(pid: int) -> bool:
     implements it as ``TerminateProcess(handle, 0)`` — a zero-signal probe would
     *kill* the holder. The Windows path therefore opens a query handle instead.
     """
-    import sys
-
     if pid <= 0:
         return False
     if sys.platform == "win32":

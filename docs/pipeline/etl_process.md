@@ -109,8 +109,18 @@ The jobs run one after the other. Each starts after the limit of the job before 
 | `urtpe-nightly-sweep` | Wednesday 03:30 | 2 h: `--deadline 05:30`; Windows ends it at 06:00 | 3. looks for the national links that the payload lacks |
 
 The name `urtpe-nightly-sweep` stayed when the task became weekly, because logs and tests name it.
-A computer that was off at the start time runs the missed tasks together when it starts. The locks then decide, and a job that
-finds a lock held records that and waits for its next start.
+A computer that was off at the start time runs the missed tasks together when it starts. The gazette cycle then goes first
+(`sweep-waits-for-its-turn`, 2026-12-24):
+
+- The sweep looks at two locks before it starts: the lock of `data/`, and the lock that the cycle holds over the archive root for its whole
+  run. The second one is needed, because the cycle leaves `data/` free between two of its steps. The sweep never takes it.
+- With `--wait-minutes N` the sweep waits for both. It leaves one minute for a cycle that starts at the same moment, and looks again every
+  30 seconds. When the time is over it writes only its run record (`lock_held`) and exits 5. Without the option it exits 5 at once.
+- With `--max-minutes N` the crawl stops N minutes after the sweep got the lock. A clock time alone is no limit after a late start, because
+  a time that is already past means the next day. With both options the earlier limit stops the crawl.
+
+**The Windows task does not carry the two new options yet.** Its new arguments are ready: `--wait-minutes 90 --max-minutes 120 --deadline 00:15 --reprobe-days 13 --publish`,
+with a Windows limit of 4 hours. The pending lane does not wait. After a late start it may read the payload of the day before, and its next run corrects that.
 
 **Scheduled: `urtpe-cycle`, daily 00:30, two hours at most. One coordinator runs these steps in order and stops at the first refusal.**
 
@@ -157,14 +167,15 @@ finds a lock held records that and waits for its next start.
 | `admit_unit_cases.py` [9] | 6 | Taipei platform | Add the cases of a unit that the count rule accepts, or a case that a person names (`--project`, `--case`). | yes, with `--apply` | `data/.link_cache/`, a dated backup |
 | `remove_foreign_cases.py` [9] | 6 | Link caches | Take a case out of a project when its own project holds it too. | yes, with `--apply` | `data/.link_cache/`, a dated backup |
 | `search_unit_parcels.py` [8] | 6 | Taipei platform | Search the parcels of every unit that no refresh asks for, and add the cases found. | yes, with `--apply` | `data/.link_cache/` (also `parcel_search.json`), a dated backup |
-| `harvest_case_names.py` | 6 | Taipei platform | Backfill candidate case names into the per-project caches. | **no** | `data/.link_cache/` |
-| `twur_sweep.py` [6] | 6 | National portal | Recover national-portal links for projects without one (the older sweep). | **no** | `data/.link_cache/` |
+| `harvest_case_names.py` | 6 | Taipei platform | Backfill candidate case names into the per-project caches. | yes | `data/.link_cache/` |
+| `curated_resolve.py`, `resolve_fallback_nodes.py` | 6 | Taipei platform, national portal | Find the cases of a project that is not resolved, and of a node that no date places. | yes (not with `--dry-run`) | `data/.link_cache/` |
+| `twur_sweep.py` [6] | 6 | National portal | The older sweep. Only its header is left, and it does nothing. | — | nothing |
 | `run_sweep_until.py` [6] | 6 | National portal | Run the sweep now, until a given local deadline. | crawl only | `data/.link_cache/` |
-| `repair_*.py`, `restore_*.py`, `rebuild_cache_union.py` [7] | 6 | Cache backups | Repair or restore caches after a named incident. `rebuild_cache_union.py` union-restores them from backup generations. | varies | `data/.link_cache/` |
+| `repair_*.py`, `restore_*.py`, `rebuild_cache_union.py` [7] | 6 | Cache backups | Repair or restore caches after a named incident. `rebuild_cache_union.py` union-restores them from backup generations. | yes: `repair_wiped_caches.py`, `rebuild_cache_union.py`; varies for the dated ones | `data/.link_cache/` |
 
 Every *yes*, *per slice* and *crawl only* refuses with exit 5 and writes nothing
 for the work in hand when another run holds the lock. — means the script writes
-no cache. **no** means a cache writer that takes no lock.
+no cache. Since 2026-12-24 every undated cache writer takes the lock of the tree that it writes.
 
 1. `poll_gazette.py --json` prints the status, the gazette id, the SHA-256, the
    archived path, and whether that file still matches the index. Neither poller
@@ -173,7 +184,10 @@ no cache. **no** means a cache writer that takes no lock.
 2. The sweep takes the lock for the crawl and releases it before the rebuild. It
    starts the rebuild only after a run that updated a project. It writes one
    line per run to `sweep_runs.jsonl`. Exit 1: the rebuild failed, or the
-   `--publish` publication failed. Exit 5: the lock is held. Apart from
+   `--publish` publication failed. Exit 5: the lock is held, or a cycle is running,
+   and the waiting time is over. The record holds the seconds that it waited (`waited_s`),
+   what was in the way (`blocked_by`), when the crawl had to stop (`stop_at`) and how many
+   searches ended in an error (`errors`). Apart from
    the cycle, it is the only unattended step that can rewrite the viewer payload. It never commits or
    pushes by itself. With `--publish`, it runs the emission publisher once, after
    the rebuild and with no lock held (section 11).
@@ -188,9 +202,8 @@ no cache. **no** means a cache writer that takes no lock.
 5. `walk_unit_siblings.py` defaults to a dry run that makes no request. With
    `--apply` it takes the lock and copies each changed `result.json` to a backup
    first.
-6. `twur_sweep.py` is the older sweep. `run_sweep_until.py` calls the sweep's
-   `main()`, so the lock applies. Its deadline override no longer works, so it
-   stops at the default time (optimization board, U9).
+6. `twur_sweep.py` is a stub of 34 lines. `run_sweep_until.py HH MM` calls the sweep's
+   `main()` with that `--deadline`, so the lock applies.
 7. The cache is durable state, and five backup directories exist from past
    incidents. Use these tools only after an incident.
 8. The city lists some cases under one parcel of a unit only. First discovery and
@@ -521,7 +534,7 @@ incident, where four concurrent runs wiped 47 caches.
 
 The overnight sweep `scripts/fetch_remaining_national_portal.py` backfills
 projects still missing twur links (WAF-polite: 60–180 s sleeps, `--deadline`
-default 06:30), writes into the same cache, and regenerates the viewer by
+default 06:30, or `--max-minutes`), writes into the same cache, and regenerates the viewer by
 spawning `--from-js --links --viewer`. The task `urtpe-nightly-sweep` runs it
 on Wednesday at 03:30 with `--deadline 05:30 --reprobe-days 13 --publish` (daily at 00:30 until
 2026-12-24). A project without a match is asked again on the second Wednesday: with the default of 14 days its last
@@ -881,8 +894,10 @@ gazette hash in `cycle_state.json`, both in the archive root. It writes a local
 status page, `cycle_status.html`, beside them. The page warns when no run is
 recorded for 36 hours. It also shows the newest runs of the sweep, read from
 `data/.link_cache/sweep_runs.jsonl` (A10). It never writes that file. A night with
-`publish: failed` or `rebuild_failed` shows as stopped, and a second banner warns when
-no sweep record is newer than 8 days. Read this table after a quiet morning: a refused
+`publish: failed` or `rebuild_failed` shows as stopped, and so does a run that reached
+nothing: it had projects to ask and asked none, or every search ended in an error (the portal was
+down). A second banner warns when no *good* sweep is newer than 8 days. A run that found a lock
+held, or that shows as stopped, does not count. Read this table after a quiet morning: a refused
 sweep publication leaves the payload dirty, and a `nothing_new` cycle does not show it.
 
 After the runs, the page shows the newest search for new cases and its review list

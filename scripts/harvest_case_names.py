@@ -6,6 +6,8 @@ result.json's `candidate_names`. Run this SEPARATELY from discovery/other
 crawls: the search endpoint's rate-limit profile differs from the discovery
 JSON APIs, so pacing lives here and defaults conservatively (1.0s).
 
+Takes the single-writer lock over the tree of the cache; exit 5 when another run holds it.
+
 Resumable: projects whose cache already carries non-empty candidate_names are
 skipped unless --force. NEVER pass --fresh anywhere near this.
 
@@ -26,12 +28,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from urtpe.cli import _load_projects_from_js
 from urtpe.links import search_taipei_cases_api
+from urtpe.lock import run_exclusive
 
 CACHE = Path("data/.link_cache")
 SOURCE_JS = "viewer/projects.data.js"
 
 
-def main() -> None:
+def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--pid", default="", help="harvest a single project_id")
     parser.add_argument("--delay", type=float, default=1.0,
@@ -39,7 +42,10 @@ def main() -> None:
     parser.add_argument("--force", action="store_true",
                         help="re-harvest even when candidate_names already present")
     args = parser.parse_args()
+    return run_exclusive(CACHE.parent, lambda: _harvest(args))
 
+
+def _harvest(args) -> None:
     projects, _meta = _load_projects_from_js(SOURCE_JS)
     if args.pid:
         projects = [p for p in projects if p.project_id == args.pid]
@@ -81,4 +87,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

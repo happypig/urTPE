@@ -99,6 +99,7 @@ _DAY_NS = 86400 * 10 ** 9
 #: for a quiet one: finished (linked projects and rebuilt), quiet (nothing to do), stopped (needs
 #: a person), waiting (another writer held the lock).
 SWEEP_LABEL = {"finished": "完成", "quiet": "沒有更新", "stopped": "失敗", "waiting": "鎖被占用"}
+SWEEP_GOOD = ("finished", "quiet")      # what the warning counts from, as PENDING_GOOD does for its lane
 
 #: outcome word -> (style, label). Four styles, so a stopped run is not mistaken for a quiet
 #: one: finished, quiet (nothing to do), stopped (needs a person), waiting (a busy moment).
@@ -176,17 +177,32 @@ def _parse_time(text: str) -> datetime:
     return when.astimezone() if when.tzinfo is None else when
 
 
-def _sweep_age_hours(sweep_records: list[dict], now_iso: str) -> float | None:
-    """Hours since the newest sweep started, or None when no record has a readable start."""
-    times = []
+def _newest_good_sweep(sweep_records: list[dict]) -> str:
+    """The start of the newest GOOD sweep as its record holds it, or "". A run that found a lock
+    held, that failed or that reached nothing writes a record too, and must not clear the
+    warning: with one run a week it would hide the loss of a week (board U13 c)."""
+    good = []
     for r in sweep_records:
         try:
-            times.append(_parse_time(str(r.get("started_at", ""))))
+            when = _parse_time(str(r.get("started_at", "")))
         except ValueError:
             continue
-    if not times:
-        return None
-    return (_parse_time(now_iso) - max(times)).total_seconds() / 3600.0
+        if _sweep_style(r) in SWEEP_GOOD:
+            good.append((when, str(r["started_at"])))
+    return max(good)[1] if good else ""
+
+
+def _reached_nothing(r: dict) -> bool:
+    """A run that had projects to ask and asked none (its stop time had passed), or whose every
+    search ended in an error (the portal was down). Both write `ok` with no update, like a quiet
+    night. A record from before `errors` counts as one with none."""
+    def number(key):
+        return r[key] if isinstance(r.get(key), int) else 0
+    if "processed" not in r:
+        return False
+    if number("processed") == 0:
+        return number("candidates") > number("skipped")
+    return number("errors") >= number("processed")
 
 
 def _sweep_style(r: dict) -> str:
@@ -199,6 +215,8 @@ def _sweep_style(r: dict) -> str:
     if status == "rebuild_failed" or r.get("rebuild") == "failed" or r.get("publish") == "failed":
         return "stopped"
     if status not in ("ok", "no_candidates"):
+        return "stopped"
+    if status == "ok" and _reached_nothing(r):
         return "stopped"
     if status == "no_candidates" or not r.get("updated"):
         return "quiet"
@@ -355,11 +373,11 @@ _SCRIPT = """
 
 
 def _render_sweep(sweep_records: list[dict], now_iso: str) -> str:
-    """The sweep section: heading, its own warning, its newest time, and the newest runs."""
+    """The sweep section: heading, its own warning, its newest good run, and the newest runs."""
     esc = _html.escape
     ordered = sorted(sweep_records, key=lambda r: str(r.get("started_at", "")), reverse=True)
-    newest = str(ordered[0].get("started_at", "")) if ordered else ""
-    age = _sweep_age_hours(sweep_records, now_iso)
+    newest = _newest_good_sweep(sweep_records)
+    age = _hours(newest, now_iso)
     stale_now = age is None or age > SWEEP_STALE_HOURS
     rows = []
     for r in ordered[:SHOW_RUNS]:
@@ -376,8 +394,8 @@ def _render_sweep(sweep_records: list[dict], now_iso: str) -> str:
     body = "\n".join(rows) if rows else '<tr class="sweep-empty"><td colspan="7">沒有任何掃描執行紀錄。</td></tr>'
     return """<h2 id="sweep">全國入口掃描</h2>
 <p class="sub">national-portal sweep 的最近執行紀錄（每週三 03:30）。資料來自 <code>data/.link_cache/sweep_runs.jsonl</code>；本頁只讀取，不寫入。</p>
-<div id="stale-sweep" class="warn%(show)s">超過 %(days)d 天沒有新的掃描紀錄，每週掃描可能已停止。</div>
-<p class="newest">最新掃描紀錄：<span id="newest-sweep" data-newest="%(newest)s">%(newest_text)s</span></p>
+<div id="stale-sweep" class="warn%(show)s">超過 %(days)d 天沒有成功的掃描，每週掃描可能已停止或一直沒有輪到。</div>
+<p class="newest">最新成功掃描：<span id="newest-sweep" data-newest="%(newest)s">%(newest_text)s</span></p>
 <div class="wrap">
 <table class="sweep-table paged">
 <thead><tr><th>開始</th><th>結束</th><th>結果</th><th>更新數</th><th>重建</th><th>發布</th><th>發布結束碼</th></tr></thead>
@@ -387,7 +405,7 @@ def _render_sweep(sweep_records: list[dict], now_iso: str) -> str:
 </table>
 </div>
 """ % {"show": " show" if stale_now else "", "days": SWEEP_STALE_HOURS // 24, "newest": esc(newest),
-       "newest_text": esc(newest) if newest else "沒有任何掃描執行紀錄", "rows": body}
+       "newest_text": esc(newest) or "沒有成功的掃描", "rows": body}
 
 
 def _hours(since, now_iso: str) -> float | None:

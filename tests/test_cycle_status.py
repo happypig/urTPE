@@ -336,6 +336,61 @@ def test_the_sweeps_newest_time_is_embedded_as_written_and_checked_when_the_page
     assert "['newest-sweep', 'stale-sweep', 192]" in script
 
 
+# --- a run that reached nothing (openspec sweep-waits-for-its-turn) ---------------------------------
+
+_HELD = {"status": "lock_held", "candidates": 0, "skipped": 0, "processed": 0, "updated": 0,
+         "rebuild": "skipped", "publish": "skipped", "blocked_by": "writer", "waited_s": 5400}
+_QUIET = {"updated": 0, "rebuild": "skipped", "publish": "skipped"}
+_NOT_GOOD = {
+    "lock held": _HELD,
+    "failed rebuild": {"status": "rebuild_failed", "rebuild": "failed", "publish": "skipped"},
+    "failed publication": {"publish": "failed", "publish_exit": 2},
+    "unknown word": {"status": "something_new"},
+    "asked nobody": {**_QUIET, "candidates": 25, "skipped": 0, "processed": 0, "errors": 0},
+    "portal down": {**_QUIET, "candidates": 25, "skipped": 20, "processed": 5, "errors": 5},
+}
+
+
+def _later(days):
+    return (datetime.fromisoformat(SWEEP_BASE) + timedelta(days=days)).isoformat()
+
+
+@pytest.mark.parametrize("over", _NOT_GOOD.values(), ids=_NOT_GOOD)
+def test_a_run_that_is_not_good_does_not_clear_the_warning(cs, over):
+    """The newest good sweep is 8 days and 1 hour old; the other one ran 1 day ago."""
+    now = _at(8 * 24 + 1)
+    html = cs.render([_rec(now, "nothing_new")], now, sweep_records=[_sw(), _sw(_later(7), **over)])
+    assert _shown(html, "stale-sweep")
+    assert 'data-newest="%s"' % SWEEP_BASE in html, "the page must name the newest good run"
+    assert _later(7) in html, "the table still lists the newer run"
+    assert not _shown(html, "stale")
+
+
+@pytest.mark.parametrize("what", ["asked nobody", "portal down"])
+def test_a_run_that_reached_nothing_is_a_stopped_row(cs, what):
+    html = cs.render([], _at(2), sweep_records=[_sw(**_NOT_GOOD[what])])
+    _sweep_row(html, "stopped")
+    assert 'class="sweep quiet"' not in html
+
+
+@pytest.mark.parametrize("over", [
+    {**_QUIET, "candidates": 25, "skipped": 20, "processed": 5, "errors": 1},     # a few errors are normal
+    {**_QUIET, "candidates": 25, "skipped": 24, "processed": 1, "failed": 0},     # a record before `errors`
+    {**_QUIET, "status": "no_candidates", "candidates": 25, "skipped": 25, "processed": 0, "errors": 0},
+    {**_QUIET, "candidates": 25, "skipped": 25, "processed": 0},                  # nobody to ask
+], ids=["some errors", "old record", "no candidates", "all skipped"])
+def test_a_quiet_run_stays_quiet_and_is_good(cs, over):
+    html = cs.render([], _at(2), sweep_records=[_sw(**over)])
+    _sweep_row(html, "quiet")
+    assert not _shown(html, "stale-sweep")
+
+
+def test_records_without_a_good_one_warn_and_say_so(cs):
+    html = cs.render([], _at(2), sweep_records=[_sw(**_HELD), _sw(_later(0.01), publish="failed")])
+    assert _shown(html, "stale-sweep")
+    assert re.search(r'id="newest-sweep" data-newest="">沒有成功的掃描<', html)
+
+
 def test_a_time_with_no_offset_is_read_as_local_time(cs):
     parsed = cs._parse_time(SWEEP_BASE)
     assert parsed.tzinfo is not None

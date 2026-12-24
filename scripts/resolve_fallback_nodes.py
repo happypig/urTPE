@@ -12,8 +12,8 @@ emission binds from the caches without a request.
 Read-only towards the city: get_project168_top (the probe's header) and
 Get_updcase_list (the parcel search). Rate-limited at --delay seconds.
 
-Single-writer rule (AGENTS.md): do not run this while an ingestion or a
-refresh owns the cache.
+Takes the single-writer lock over the tree of --cache; exit 5 when another run
+holds it. A --dry-run writes nothing and takes no lock.
 
     python scripts/resolve_fallback_nodes.py [--dry-run] [--delay 1.0]
 """
@@ -39,6 +39,7 @@ from urtpe.links import (  # noqa: E402
     save_project_cache,
     search_taipei_cases_for_node,
 )
+from urtpe.lock import run_exclusive  # noqa: E402
 
 
 def fallback_nodes(doc: dict) -> list[tuple[str, dict]]:
@@ -73,7 +74,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true",
                     help="list the fallback nodes and stop")
     args = ap.parse_args(argv)
+    if args.dry_run:
+        return _resolve(args)
+    return run_exclusive(Path(args.cache).parent, lambda: _resolve(args))
 
+
+def _resolve(args) -> int:
     text = Path(args.payload).read_text(encoding="utf-8").strip()
     doc = json.loads(text[text.index("{"):].rstrip().rstrip(";"))
     nodes = fallback_nodes(doc)

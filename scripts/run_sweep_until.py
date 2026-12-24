@@ -2,10 +2,10 @@
 # -*- coding: utf-8 -*-
 """Run the targeted portal sweep NOW until a given local deadline (HH MM).
 
-One-off operational launcher for fix-targeted-portal-matcher task 5.2: the
-campaign's built-in deadline is 07:00, which stops a daytime launch instantly.
-This wrapper overrides only DEADLINE_HOUR/DEADLINE_MINUTE — intervals, ledger,
-cache writes and regeneration behave exactly as an overnight run.
+One-off operational launcher for fix-targeted-portal-matcher task 5.2. It passes the
+time to the sweep's own --deadline — intervals, ledger, cache writes and regeneration
+behave exactly as an overnight run. Until 2026-12-24 it set two module names that the
+sweep had stopped to read, so the run went on to the default 06:30.
 
 Usage:
     python scripts/run_sweep_until.py 22 30
@@ -29,9 +29,7 @@ def main() -> int:
     if len(sys.argv) != 3:
         print("usage: python scripts/run_sweep_until.py HH MM", file=sys.stderr)
         return 2
-    mod.DEADLINE_HOUR = int(sys.argv[1])
-    mod.DEADLINE_MINUTE = int(sys.argv[2])
-    sys.argv = ["fetch_remaining_national_portal.py"]
+    sys.argv = ["fetch_remaining_national_portal.py", "--deadline", ":".join(sys.argv[1:])]
     return mod.main()
 
 

@@ -8,6 +8,8 @@ portal-verified cases with `DiscoveryResult(**data)` round-trip validation.
 Usage:
     python scripts/curated_resolve.py            # diagnose + resolve all unresolved
     python scripts/curated_resolve.py --pid X    # single project
+
+Takes the single-writer lock over the tree of the cache; exit 5 when another run holds it.
 """
 from __future__ import annotations
 
@@ -33,6 +35,7 @@ from urtpe.links import (
     fetch_taipei_milestones_api,
     fetch_url,
 )
+from urtpe.lock import run_exclusive
 
 CACHE = Path("data/.link_cache")
 DELAY = 1.0
@@ -171,7 +174,11 @@ def national_title_search(query: str) -> list[str]:
     return sorted(set(re.findall(r"/zh/urban/rebuild/view/(\d+)", html)))
 
 
-def main() -> None:
+def main() -> int:
+    return run_exclusive(CACHE.parent, _resolve_unresolved)
+
+
+def _resolve_unresolved() -> None:
     only = ""
     if "--pid" in sys.argv:
         only = sys.argv[sys.argv.index("--pid") + 1]
@@ -243,4 +250,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

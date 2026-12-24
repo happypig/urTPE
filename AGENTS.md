@@ -14,6 +14,7 @@ python -m urtpe.cli --from-js viewer/projects.data.js -o data --viewer viewer --
 python scripts/post_ingest_check.py   # verify, repair via existing commands, update docs/reports
 python scripts/sync_etl_process.py --check
 python scripts/sync_domain_model.py --check
+python scripts/check_board.py --check # the optimization board: Order table against the register; never a pytest case
 ```
 
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).

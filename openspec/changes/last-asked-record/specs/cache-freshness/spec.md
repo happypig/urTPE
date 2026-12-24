@@ -56,8 +56,8 @@ SHALL read as "no record". No time SHALL be derived from the time of a file.
 
 ### Requirement: The 168 list is read once in a run
 
-A run that refreshes several projects SHALL download the 168 list once and use it for
-every project. An empty list is the known failure of the service, so it SHALL NOT be
+The refresh of the gazette cycle and the whole-corpus refresh SHALL download the 168 list
+once in a run and use it for every project. An empty list is the known failure of the service, so it SHALL NOT be
 kept as the answer; the run SHALL ask again for it, three times at most.
 
 #### Scenario: The refresh of a gazette night
@@ -98,9 +98,9 @@ that came, changed or went.
 
 A second reading SHALL NOT put the refresh at risk. When it fails, or when its reply
 is empty or no answer, the entry SHALL stay, the report SHALL name the case, and the
-project SHALL NOT fail for it. The second readings of one run SHALL share a limit on
-failures, and in the gazette cycle also on time; what the limit left out SHALL be
-counted.
+project SHALL NOT fail for it. The second readings of one run, or of one slice of the
+whole-corpus refresh, SHALL share a limit on failures, and in the gazette cycle also on
+time; what the limit left out SHALL be counted.
 
 An empty reply for a case without an entry SHALL leave it without one, and SHALL
 NOT be stored as an empty entry.

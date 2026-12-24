@@ -655,7 +655,7 @@ was 468 of 468 (`docs/portals/urotpe_district_pages.md` §3, and the dashboard "
 
 **What only the list holds:** a `MEMO` for 147 cases (mostly a 核定公告 date) and `progress` for 197 cases (all 符合進度; nothing reads it). From 2026-11-15 to 2026-12-23 the list gained 10 cases and changed 3 names; no other field changed.
 
-**A cost that U14 did not count.** `refresh_project` downloads the whole list once for each project (checked with stubs: 5 projects, 5 downloads). A full pass makes 681 more requests than U14 says. A14 reads the list once in a run.
+**A cost that U14 did not count.** `refresh_project` downloads the whole list once for each project (checked with stubs: 5 projects, 5 downloads). A full pass makes 681 more requests than U14 says. A14 reads the list once in a run. (Corrected the same day by A14: one download is three requests, so it was 2,043 more.)
 
 **Proposed:**
 
@@ -688,7 +688,7 @@ in the status register of `optimization.md` (added 2026-12-14).
 | A7 | U8 — optional read-only diagnostic agent | **P3** | **OpenSpec change** | A4–A6 and measured triage need | never in the normal ingest or publication path |
 | A8 | U9 — the nightly sweep takes the lock, releases it before its rebuild, skips a rebuild with no update, reports a failed rebuild | **P1** | **fix only** | — | **started at the user's word 2026-11-22; written, tests green, committed as `2e37855` and pushed to `main`.** It landed before the 2026-11-28 limit. It does not widen A1. See "A8 result" in U9. |
 | A13 | U13 — a scheduled job waits for a held lock; honest sweep warning; limit by duration; the seven scripts without a lock | **P1** | **OpenSpec change** `sweep-waits-for-its-turn` | U-D13 | step 8a |
-| A14 | U14 — the last-asked record, the repair of `refresh_whole_corpus.py`, and the second reading of held permits | **P2** | **OpenSpec change** | A13 | step 8b |
+| A14 | U14 — the last-asked record, the repair of `refresh_whole_corpus.py`, and the second reading of held permits | **P2** | **OpenSpec change** `last-asked-record` | A13 | step 8b |
 | A15 | U14 — one full city refresh by a person | **P2** | measurement, then data entry | A14 | step 8c; it is the measurement that A6 waits for |
 | A16 | U14 — the sweep reads linked national pages again | **P3** | **OpenSpec change** | A13, A14, A6 | step 8d; it needs the publication mode of A6 |
 | A17 | `docs/etl_process.html` describes every scheduled job, as `docs/pipeline/etl_process.md` does | **P3** | **fix only** | — | step 8e; the ETL document rule in `optimization.md` keeps the two level after it |

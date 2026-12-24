@@ -65,11 +65,11 @@ The rewards are not read again (+178 for figures that change with an approval, w
 - A reply with data replaces the held data, as for the review dates. The report names each date that came, changed or went.
 - An empty reply or a block page keeps the held data. The report names it.
 - A failed second reading keeps the held data and does not fail the project: the gazette cycle stops at the first step that ends with an error, and the cache lost nothing. `permits` then gets no time.
-- The second readings share a limit in a run: 3 failures or 5 minutes in the cycle. One stalled request can take 127 s, and the step has 30 minutes.
+- The second readings share a limit: 3 failures or 5 minutes in a run of the cycle, 3 failures in a slice of the whole-corpus refresh, where a project with a permit left out is not finished. One stalled request can take 127 s, and the step has 30 minutes.
 
 ### D5 — The 168 list once in a run
 
-`once_per_run` keeps the first answer that holds rows. An empty list is the known failure of this service (2026-12-04 to 12-06), so it is asked again, three times at most in a run.
+`links.CaseList168` keeps the first answer that holds rows. An empty list is the known failure of this service (2026-12-04 to 12-06), so it is asked again, three times at most in a run.
 
 ### D6 — The delay is between requests
 
@@ -89,6 +89,7 @@ A project is finished when no source that was asked failed. `--reset` moves the 
 
 ## Risks / Trade-offs
 
+- [A full pass is longer than U14 said: 7,822 requests in the replay against 6,530] → the additional parcels (two for each project) were not counted there. With the working delay of 1 s a pass takes 2.5 to 3.6 hours, in slices that each hold the lock for about half an hour.
 - [A module-level listener in `links.py`] → one thread, one process, always inside a `with`; the module has such a value already (`LAST_TAIPEI_API_ERROR`).
 - [After this change the page shows "no record" for most projects] → that is the truth. The first gazette night fills `search`, step 8c fills the rest.
 - [A block page still reads as "no data" in the refresh] → not changed here, because a new error would stop the cycle. The missing time now shows it.

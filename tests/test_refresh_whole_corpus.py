@@ -66,42 +66,14 @@ class TestSlices(unittest.TestCase):
         self.assertEqual([len(s) for s in slices], [100, 50])
 
 
-@unittest.skipIf(rwc is None, "refresh_whole_corpus.py not implemented yet (test-first)")
-class TestPageSignal(unittest.TestCase):
-    """Task 1.3 — the national-page change signal."""
-
-    def test_a_later_date_marks_moved(self):
-        self.assertTrue(rwc.page_moved("本專案資料最後更新於 111.05.01", "111.04.01"))
-        self.assertFalse(rwc.page_moved("本專案資料最後更新於 111.05.01", "111.05.01"))
-        self.assertFalse(rwc.page_moved("", "111.05.01"))  # absent cached date: no signal
+class TestPageDate(unittest.TestCase):
+    """Task 1.3 was a page signal that nothing called: the date moves without the data (last-asked-record D7)."""
 
     def test_the_date_parses_from_the_page_text(self):
+        from urtpe.links import view_page_date
         html = "<html>...本專案資料最後更新於 114.12.31...</html>"
-        self.assertEqual(rwc.page_update_date(html), "114.12.31")
-        self.assertEqual(rwc.page_update_date("<html>no date</html>"), "")
-
-
-@unittest.skipIf(rwc is None, "refresh_whole_corpus.py not implemented yet (test-first)")
-class TestFinishedCaseSkip(unittest.TestCase):
-    """Task 1.4 — a finished case skips its header fetch."""
-
-    def test_finished_by_schedule(self):
-        self.assertTrue(rwc.case_finished(
-            {"schedule": "已完工"}, {}))
-        self.assertTrue(rwc.case_finished(
-            {"schedule": "完成成果備查"}, {}))
-
-    def test_finished_by_ulic(self):
-        self.assertTrue(rwc.case_finished(
-            {}, {"使照核發日期": "2020/01/19"}))
-
-    def test_an_open_case_is_not_finished(self):
-        self.assertFalse(rwc.case_finished(
-            {"schedule": "審查中"}, {"申請核定日期": "2026/07/30"}))
-
-    def test_a_moved_project_overrides_the_skip(self):
-        self.assertFalse(rwc.case_finished(
-            {"schedule": "已完工"}, {}, project_moved=True))
+        self.assertEqual(view_page_date(html), "114.12.31")
+        self.assertEqual(view_page_date("<html>no date</html>"), "")
 
 
 @unittest.skipIf(rwc is None, "refresh_whole_corpus.py not implemented yet (test-first)")
@@ -138,7 +110,7 @@ class TestDriverCalls(unittest.TestCase):
 
             rwc.refresh_slice(
                 cache, ["甲", "乙"], search_keys={},
-                refresh_fn=fake_refresh, page_fetch=None, report=None)
+                refresh_fn=fake_refresh, report=None)
             self.assertEqual(calls, ["甲", "乙"])
 
 

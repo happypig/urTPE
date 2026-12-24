@@ -446,12 +446,44 @@ def _note_answers(cache_dir, project_id: str, heard: dict[str, Heard], since: st
                  [s for s, h in heard.items() if h.complete and s not in left_out], since)
 
 
+_PACE: Optional[dict] = None
+
+
+@contextmanager
+def paced(seconds: float, clock=time.monotonic, sleep=None):
+    """Keep ``seconds`` between the end of one request and the start of the next one, to either portal. It works where
+    the connection is opened, so it covers a retry and every form of a search (last-asked-record D6)."""
+    global _PACE
+    before, _PACE = _PACE, {"seconds": seconds, "clock": clock, "sleep": sleep or time.sleep, "last": None}
+    try:
+        yield
+    finally:
+        _PACE = before
+
+
+@contextmanager
+def _one_request():
+    pace = _PACE
+    if pace and pace["last"] is not None:
+        wait = pace["last"] + pace["seconds"] - pace["clock"]()
+        if wait > 0:
+            pace["sleep"](wait)
+    try:
+        yield
+    finally:
+        if pace:
+            pace["last"] = pace["clock"]()
+
+
+def _url_copy(cache_dir: Path, url: str) -> Path:
+    return Path(cache_dir) / (re.sub(r"[^a-zA-Z0-9]", "_", url) + ".html")
+
+
 def fetch_url(url: str, cache_dir: Optional[Path] = None, fresh: bool = False, max_retries: int = 3) -> str:
     """Fetch URL with optional caching and retry with exponential backoff."""
     if cache_dir:
         cache_dir.mkdir(parents=True, exist_ok=True)
-        safe_name = re.sub(r"[^a-zA-Z0-9]", "_", url)
-        cache_file = cache_dir / f"{safe_name}.html"
+        cache_file = _url_copy(cache_dir, url)
         if not fresh and cache_file.exists():
             return cache_file.read_text(encoding="utf-8")
 
@@ -459,7 +491,7 @@ def fetch_url(url: str, cache_dir: Optional[Path] = None, fresh: bool = False, m
     for attempt in range(max_retries + 1):
         try:
             req = urllib.request.Request(url, headers=BROWSER_HEADERS)
-            with urllib.request.urlopen(req, timeout=30) as resp:
+            with _one_request(), urllib.request.urlopen(req, timeout=30) as resp:
                 raw = resp.read()
                 # Handle gzip/deflate compression (servers honour our
                 # Accept-Encoding header and may reply compressed).
@@ -974,9 +1006,10 @@ def is_view_page(view_html: str) -> bool:
 
 def fetch_view_page(view_id: str, cache_dir: Optional[Path] = None, fresh: bool = False) -> str:
     url = f"{VIEW_URL_BASE}{view_id}"
+    before = _LISTENERS[-1].answered if _LISTENERS else 0
     view_html = fetch_url(url, cache_dir, fresh)
-    if not is_view_page(view_html):
-        count_answer(False)
+    if _LISTENERS and _LISTENERS[-1].answered > before and not is_view_page(view_html):
+        count_answer(False)         # not for a stored copy: nobody was asked
     return view_html
 
 
@@ -1102,7 +1135,7 @@ def _post_taipei_api(url: str, params: dict, max_retries: int = 3) -> str:
         try:
             data = urllib.parse.urlencode(params).encode("utf-8")
             req = urllib.request.Request(url, data=data, headers=BROWSER_HEADERS)
-            with urllib.request.urlopen(req, timeout=30) as resp:
+            with _one_request(), urllib.request.urlopen(req, timeout=30) as resp:
                 raw = resp.read()
                 if raw[:2] == b"\x1f\x8b":  # gzip
                     import gzip
@@ -2316,6 +2349,26 @@ def fetch_taipei_168_list_api(page_size: int = 0) -> list[dict]:
     return rows_out
 
 
+class CaseList168:
+    """The 168 list, once for all projects of a run: ``refresh_project(fetch_list=CaseList168())``.
+
+    One download is three requests, and each project used to make its own (309 of the 1,116 requests of a gazette
+    night). An empty list is the known failure of the service (2026-12-04 to 12-06), so it is not kept as the answer:
+    the next project asks again, three times at most in a run."""
+
+    def __init__(self, attempts: int = 3):
+        self.attempts, self.asked, self.rows = attempts, 0, []
+
+    def __call__(self) -> list[dict]:
+        if not self.rows and self.asked < self.attempts:
+            self.asked += 1
+            self.rows = fetch_taipei_168_list_api()
+        return self.rows
+
+    def summary(self) -> str:
+        return f"168 list: {f'{len(self.rows)} rows' if self.rows else 'not read'}, asked {self.asked} time(s)"
+
+
 _MEMO_DATE_RE = re.compile(r"(\d{4})/(\d{1,2})/(\d{1,2})")
 
 
@@ -2738,7 +2791,7 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
                     fetch_status=None, search=None, search_key=None,
                     fetch_implementation=None, fetch_rewards=None,
                     fetch_list=None, fetch_portal=None, search_extra=None,
-                    parcel_budget=None, held=None, permit_budget=None) -> dict:
+                    parcel_budget=None, held=None, permit_budget=None, fresh_page=False) -> dict:
     """Re-fetch the milestones and status of a cache's cases, in place.
 
     Thin driver over the platform adapters: ``fetch(case_id) -> {label: date}``
@@ -2802,7 +2855,9 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
 
     last-asked-record: every source that answered completely gets a time in the project's record
     (``urtpe/answers.py``), and ``report["not_answered"]`` names the others that were asked. The
-    permit data of a case that can still change is read again, within ``permit_budget``.
+    permit data of a case that can still change is read again, within ``permit_budget``. With
+    ``fresh_page`` the linked national page is asked again and not read from its stored copy; a reply
+    that is no such page changes nothing and is an error of the project.
     """
     if fetch is None:
         fetch = fetch_taipei_milestones_api
@@ -2835,7 +2890,8 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
                     # last-asked-record: the sources that were asked and did not answer every request
                     "not_answered": [],
                     "permit_changes": [], "permits_kept": [], "permits_reread": 0, "permits_left_out": 0,
-                    "permits_finished": 0,
+                    "permits_finished": 0, "headers_read": 0,
+                    "page": "", "page_changes": [], "page_added": [],       # page: "", stored, read
                     "error": ""}
     if cached is None:
         report["error"] = "no cache"
@@ -3244,6 +3300,7 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
             report["view_rejection_lifted"].append(cid)
             changed = True
 
+    live_page = ""
     view_id = cached.twur_view_id or ""
     if not view_id and cached.twur_url:
         m = re.search(r"view/(\d+)", cached.twur_url)
@@ -3263,7 +3320,14 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
     if view_id:
         try:
             with listening(heard["national_page"]):
-                view_html = fetch_view_page(view_id, Path(cache_dir))
+                view_html = fetch_view_page(view_id, None if fresh_page else Path(cache_dir))
+            if fresh_page:
+                if not is_view_page(view_html):
+                    raise ValueError(f"not a page of a project: {view_html.strip()[:60]!r}")
+                live_page = view_html
+                changed = _take_page_dates(cached, view_html, report) or changed
+            report["page"] = "read" if heard["national_page"].complete else "stored"
+            held_ids = set(cached.city_case_ids)
             prior_verified = list(cached.view_verified_case_ids)
             parsed = parse_view_title(view_html)
             if parsed and parsed != cached.twur_name:
@@ -3271,6 +3335,7 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
                 changed = True
             with listening(heard["dates"]):
                 _absorb_view_case_ids(None, cached, view_html, 0.0, {}, {})
+            report["page_added"] = [c for c in cached.city_case_ids if c not in held_ids]
             # Merge, never replace: the absorb overwrites the list with the page
             # order, and an already-complete cache must not lose or reorder its
             # entries (test_refresh_view_absorb pins this). S3a: a previously
@@ -3301,8 +3366,8 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
         labels: dict[str, str] = {}
         view_html_path = Path(cache_dir) / resolve_cache_dir(Path(cache_dir), project_id).name / "view.html"
         try:
-            if view_html_path.is_file():
-                labels = _view_labels_for(view_html_path.read_text(encoding="utf-8"),
+            if live_page or view_html_path.is_file():
+                labels = _view_labels_for(live_page or view_html_path.read_text(encoding="utf-8"),
                                           cached.view_verified_case_ids)
         except OSError:
             labels = {}
@@ -3469,19 +3534,35 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
     # silently would read as a complete dataset)
     report["labelled_wu"] = list(labelled_wu)
 
-    if changed or report["updated"] or cached.view_verified_case_ids:
-        save_project_cache(Path(cache_dir), project_id, cached)
+    if changed or report["updated"] or cached.view_verified_case_ids or live_page:
+        save_project_cache(Path(cache_dir), project_id, cached, view_html=live_page)
+        if live_page:       # the copy by address too, or the next refresh reads the old page
+            _url_copy(cache_dir, f"{VIEW_URL_BASE}{view_id}").write_text(live_page, encoding="utf-8")
     if more_parcels and more_parcels[0]["asked"]:
         save_parcel_record(cache_dir, project_id, more_parcels[1])
     if held is not None:
         for cid in found_under:
             held.add(cid, project_id)
     report["not_answered"] = [s for s, h in heard.items() if h.missed]
+    report["headers_read"] = len(headers_read)
     # A case that the national page or the title search added has no header from this reading.
     _note_answers(cache_dir, project_id, heard, since,
                   left_out=() if set(cached.city_case_ids) <= headers_read else ("headers",))
     report["error"] = report_error
     return report
+
+
+def _take_page_dates(cached, view_html: str, report: dict) -> bool:
+    """Put the 推動歷程 of a live national page in place of the held one. True when a date differs. A page without any
+    date keeps the held ones. The page's own date is no signal: on 2026-12-13 it had moved on 27 of 30 pages, and the
+    data on one."""
+    was, now = cached.national_milestones or {}, extract_tuidui_history_from_view(view_html)
+    if not now or now == was:
+        return False
+    report["page_changes"] = [{"label": k, "was": was.get(k, ""), "now": now.get(k, "")}
+                              for k in dict.fromkeys([*was, *now]) if was.get(k) != now.get(k)]
+    cached.national_milestones = now
+    return True
 
 
 class RereadBudget:

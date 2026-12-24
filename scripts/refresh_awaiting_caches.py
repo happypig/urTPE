@@ -55,6 +55,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from urtpe.links import (  # noqa: E402
+    CaseList168,
     HeldCases,
     ParcelSearchBudget,
     RereadBudget,
@@ -194,6 +195,50 @@ def main(argv: list[str] | None = None) -> int:
         lock.release()
 
 
+def print_changes(pid: str, report: dict) -> None:
+    """One line for each thing that the refresh of a project changed or could not learn."""
+    for u in report.get("updated") or []:
+        print(f"  {pid}\n    {u['case_id']}: {u['was'] or '(none)'} -> {u['核定日期']}")
+    # refresh-case-status-and-drop-withdrawn-fields: each status change names
+    # the header NAME it came from; each dropped date and each kept
+    # approval-date conflict is printed — the effect must be auditable.
+    for c in report.get("status_changes") or []:
+        print(f"  {pid}: status {c['case_id']}: {c['was'] or '(none)'} -> "
+              f"{c['now'] or '(cleared)'}  [NAME {c['name'] or '(empty)'}]")
+    for r in report.get("removed") or []:
+        print(f"  {pid}: removed {r['case_id']} {r['label']} {r['was']} "
+              f"(no longer on the platform)")
+    for r in report.get("conflicts") or []:
+        print(f"  {pid}: CONFLICT {r['case_id']} {r['label']} {r['was']} "
+              f"absent from the platform reply; kept")
+    for c in report.get("page_changes") or []:
+        print(f"  {pid}: national page: {c['label']}: {c['was'] or '(none)'} -> {c['now'] or '(gone)'}")
+    if report.get("page_added"):
+        print(f"  {pid}: ADDED {', '.join(report['page_added'])}, named by the national page")
+    for c in report.get("permit_changes") or []:
+        print(f"  {pid}: permit {c['case_id']}: {c['label']} {c['was'] or '(none)'} -> {c['now'] or '(gone)'}")
+    if report.get("not_answered"):
+        print(f"  {pid}: no complete answer for {', '.join(report['not_answered'])}")
+    if report.get("not_searched"):
+        print(f"  {pid}: not searched (no anchor 地段/地號 in the payload)")
+    for a in report.get("added") or []:
+        under = f" under parcel {a['parcel']}" if a.get("parcel") else ""
+        print(f"  {pid}: ADDED {a['case_id']}{under} [{a['schedule'] or '(no status)'}] "
+              f"[NAME {a['name'] or '(empty)'}]")
+    for sp in report.get("superseded") or []:
+        diff = ", ".join(sp.get("differs") or []) or "none"
+        print(f"  {pid}: superseded {sp['case_id']} -> {sp['by']} "
+              f"(header 無, re-filed; dates that differ: {diff})")
+    if report.get("no_successor"):
+        print(f"  {pid}: header 無, no successor found: {', '.join(report['no_successor'])}")
+    if report.get("ambiguous"):
+        print(f"  {pid}: header 無, ambiguous successor: {', '.join(report['ambiguous'])}")
+    if report.get("closed"):
+        print(f"  {pid}: closed without approval: {', '.join(report['closed'])}")
+    if report.get("still_awaiting"):
+        print(f"  {pid}: still awaiting approval: {', '.join(report['still_awaiting'])}")
+
+
 def _remove_foreign(cache_dir: Path, project_ids) -> None:
     """A case the searches let in although it is another project's leaves on the same run
     (remove-foreign-cases D4). A finding for a person is never a failure of the step."""
@@ -215,13 +260,15 @@ def _refresh(cache_dir: Path, keys: dict, candidates: list[str],
                                 max_seconds=MAX_SECONDS)
     held = HeldCases(cache_dir, keys)
     permits = RereadBudget(max_failures=MAX_FAILURES, max_seconds=PERMIT_SECONDS)
+    list_168 = CaseList168()
     totals = {"updated": 0, "status_changes": 0, "removed": 0, "conflicts": 0,
               "closed": 0, "still_awaiting": 0, "added": 0, "superseded": 0,
               "no_successor": 0, "ambiguous": 0}
     not_searched = 0
     for pid in candidates:
         report = refresh_project(cache_dir, pid, search_key=keys.get(pid),
-                                 parcel_budget=budget, held=held, permit_budget=permits)
+                                 parcel_budget=budget, held=held, permit_budget=permits,
+                                 fetch_list=list_168)
         # Printed before the failure check: what a search did not answer is worth a line
         # even when the project fails afterwards. It is never a failure by itself.
         more = report.get("parcel_search") or {}
@@ -240,43 +287,8 @@ def _refresh(cache_dir: Path, keys: dict, candidates: list[str],
             continue
         for key in totals:
             totals[key] += len(report.get(key) or [])
-        for u in report["updated"]:
-            print(f"  {pid}\n    {u['case_id']}: {u['was'] or '(none)'} -> {u['核定日期']}")
-        # refresh-case-status-and-drop-withdrawn-fields: each status change names
-        # the header NAME it came from; each dropped date and each kept
-        # approval-date conflict is printed — the effect must be auditable.
-        for c in report.get("status_changes") or []:
-            print(f"  {pid}: status {c['case_id']}: {c['was'] or '(none)'} -> "
-                  f"{c['now'] or '(cleared)'}  [NAME {c['name'] or '(empty)'}]")
-        for r in report.get("removed") or []:
-            print(f"  {pid}: removed {r['case_id']} {r['label']} {r['was']} "
-                  f"(no longer on the platform)")
-        for r in report.get("conflicts") or []:
-            print(f"  {pid}: CONFLICT {r['case_id']} {r['label']} {r['was']} "
-                  f"absent from the platform reply; kept")
-        for c in report.get("permit_changes") or []:
-            print(f"  {pid}: permit {c['case_id']}: {c['label']} {c['was'] or '(none)'} -> {c['now'] or '(gone)'}")
-        if report.get("not_answered"):
-            print(f"  {pid}: no complete answer for {', '.join(report['not_answered'])}")
-        if report.get("not_searched"):
-            not_searched += 1
-            print(f"  {pid}: not searched (no anchor 地段/地號 in the payload)")
-        for a in report.get("added") or []:
-            under = f" under parcel {a['parcel']}" if a.get("parcel") else ""
-            print(f"  {pid}: ADDED {a['case_id']}{under} [{a['schedule'] or '(no status)'}] "
-                  f"[NAME {a['name'] or '(empty)'}]")
-        for sp in report.get("superseded") or []:
-            diff = ", ".join(sp.get("differs") or []) or "none"
-            print(f"  {pid}: superseded {sp['case_id']} -> {sp['by']} "
-                  f"(header 無, re-filed; dates that differ: {diff})")
-        if report.get("no_successor"):
-            print(f"  {pid}: header 無, no successor found: {', '.join(report['no_successor'])}")
-        if report.get("ambiguous"):
-            print(f"  {pid}: header 無, ambiguous successor: {', '.join(report['ambiguous'])}")
-        if report.get("closed"):
-            print(f"  {pid}: closed without approval: {', '.join(report['closed'])}")
-        if report["still_awaiting"]:
-            print(f"  {pid}: still awaiting approval: {', '.join(report['still_awaiting'])}")
+        print_changes(pid, report)
+        not_searched += bool(report.get("not_searched"))
 
     print(f"\n{len(candidates)} project(s); {totals['updated']} approval date(s) updated; "
           f"{totals['status_changes']} status change(s); {totals['removed']} date(s) removed; "
@@ -288,6 +300,7 @@ def _refresh(cache_dir: Path, keys: dict, candidates: list[str],
     print(budget.summary() if extra_parcels else
           "additional parcels: off (first parcel only; --extra-parcels N asks for more)")
     print(permits.summary())
+    print(list_168.summary())
     _remove_foreign(cache_dir, keys)
     return 1 if failures else 0
 

@@ -34,8 +34,8 @@
 
 ## 6. Goal 3: the whole-corpus tool
 
-- [ ] 6.1 The 168 list once in a run, in both tools; `--reset`, `--delay`, `--national`, the guard, finished projects, exit codes, the report
-- [ ] 6.2 Replay the gazette night (988 requests) and a full pass, with and without `--national`
+- [x] 6.1 The 168 list once in a run, in both tools; `--reset`, `--delay`, `--national`, the guard, finished projects, exit codes, the report
+- [x] 6.2 Replay the gazette night and a full pass, with and without `--national` *(988 requests to the city and 1 national page; 7,822; 8,452. The full pass wrote the times of all 681 projects)*
 
 ## 7. Proof and documents
 

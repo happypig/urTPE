@@ -151,7 +151,7 @@ keeps a late start away from the cycle of 00:30. The pending lane does not wait.
 | `python -m urtpe.cli <pdf> … --links --recover-truncated` | 1–8 | PDF | Full ingest: run all eight stages from an archived PDF (§11). | yes | `data/*`, `viewer/projects.data.js`, the archive index |
 | `refresh_awaiting_caches.py` [3] | 6 | Taipei platform | Refresh the caches whose cases were awaiting approval when last written. | yes | `data/.link_cache/` |
 | `find_new_cases.py` [10] | 6 | District case pages, Taipei platform | Look for cases that no project holds. Join the clear ones, list the others. The cycle runs it after the refresh of a new gazette. | yes, with `--apply` | `data/.link_cache/` (also `new_cases.json`), a dated backup |
-| `refresh_whole_corpus.py` [3] | 6 | Taipei platform | Whole-corpus refresh, in resumable slices. | per slice | `data/.link_cache/`, a checkpoint |
+| `refresh_whole_corpus.py` [3] | 6 | Taipei platform, with `--national` also the national portal | Whole-corpus refresh, in resumable slices. | per slice | `data/.link_cache/`, a checkpoint |
 | `python -m urtpe.cli --from-js viewer/projects.data.js … --links` | 6–8 | Payload | Rebuild: reload the payload and re-emit links, graph and viewer. | yes | `data/*`, `viewer/projects.data.js` |
 | `post_ingest_check.py` [4] | after 8 | Checks | Verify an emission, apply bounded existing repairs, then update the reports. | — | The documentation pages and reports |
 | `check_deploy.py` | after 8 | Served site | Compare the published site against the build this repository holds. | — | nothing |
@@ -196,7 +196,15 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
 3. `--dry-run` and a run with no candidate (or no slice left) take no lock.
    `refresh_whole_corpus.py` gives the lock back between slices and writes its
    checkpoint inside each slice. On exit 5 the checkpoint keeps the finished
-   slices, and a re-run resumes.
+   slices, and a re-run resumes. To start a new pass, give `--reset` once: it keeps
+   the old checkpoint under a dated name. A re-run of an interrupted pass goes
+   without it. `--delay` is the pause between any two requests (1 s). `--national`
+   asks for each linked national page again; a reply that is no such page changes
+   nothing. A project that failed is named, is not finished, and gives exit 1. Each
+   slice runs under the coverage guard: a loss stops the run with exit 1 and the
+   slice gets no checkpoint. A replay without a network made 7,822 requests for a
+   full pass and 8,452 with `--national` (2026-12-24). Run it by day, not between
+   00:30 and 06:00. It and `refresh_awaiting_caches.py` read the 168 list once in a run.
 4. `post_ingest_check.py` takes no lock of its own; its repairs call the CLI.
    `--check-only` is read-only. After a clean recheck it runs
    `sync_etl_process.py`, `sync_domain_model.py`, `release_diff_report.py` and

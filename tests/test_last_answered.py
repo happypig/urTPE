@@ -137,6 +137,14 @@ def test_a_stored_page_is_no_answer_and_an_asked_one_is(tmp_path, portals):
     assert first and portals.count("page") == 1 and "national_page" not in A.read(folder)
 
 
+def test_a_damaged_stored_page_is_not_a_portal_that_failed(tmp_path, portals):
+    """1 of the 654 stored copies has no title (2026-12-24). Nobody was asked, so the project can still be finished."""
+    folder = make(tmp_path, twur_view_id="77")
+    (tmp_path / "https___twur_nlma_gov_tw_zh_urban_rebuild_view_77.html").write_text(BLOCK, encoding="utf-8")
+    rep = L.refresh_project(tmp_path, PID)
+    assert rep["not_answered"] == [] and rep["page"] == "stored" and "national_page" not in A.read(folder)
+
+
 def test_a_refresh_without_a_search_key_records_no_search(tmp_path, portals):
     folder = make(tmp_path)
     L.refresh_project(tmp_path, PID)

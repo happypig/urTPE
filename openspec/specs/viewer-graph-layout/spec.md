@@ -62,8 +62,9 @@ On narrow viewports the project list SHALL cap its visible height (fewer items, 
 
 Implementation callout boxes SHALL be placed in a reserved gutter column left of the leftmost track
 column, one per callout row, in timeline order. Each box starts at its record's row and moves down only
-when it would overlap the box above it; boxes never move up. A leader connects each box to its own node
-circle. No callout box SHALL overlap any node label, badge strip, event row, other callout box, ghost
+when it would overlap the box above it; boxes never move up. A dashed line that a reader can see SHALL connect
+each box to its own node: it starts at the right edge of the box and ends at the circle of the node, also when
+the box had to move down. The line SHALL cross no box, label or event of another row. No callout box SHALL overlap any node label, badge strip, event row, other callout box, ghost
 anchor, or stage-band chip; stage bands/count chips are not drawn (see the stage-bands removal below),
 so nothing else occupies the gutter.
 
@@ -102,6 +103,17 @@ and never tested lines. Moving callouts out of the graph area removes all four g
 #### Scenario: Node label boxes include their full visual footprint
 - **WHEN** collision boxes are computed for placement
 - **THEN** each node's box covers its label lines and the badge strip above it, and each event/ghost anchor contributes its own box
+
+#### Scenario: The line of a moved box ends at its node
+
+- **WHEN** a box moved down because of the box above it, and its middle is lower than its node
+- **THEN** its line starts at the box, inside its height, and ends at the circle of its own node
+
+#### Scenario: The line has a style
+
+- **WHEN** `scripts/viewer_smoke.js` draws a project that has a callout
+- **THEN** it fails when a box has no line, or when the style sheet gives the line no stroke
+- **AND** a dataset without any callout passes this check
 
 ### Requirement: The version graph interleaves approvals and execution events chronologically, ascending top-to-bottom
 
@@ -215,4 +227,21 @@ Every orphan node (named virtual node or nameless 孤 anchor with a date) SHALL 
 
 - **WHEN** a named orphan occupies a track column
 - **THEN** its node renders 32px right of that column's track line, clearing the line
+
+### Requirement: No label leaves the canvas
+
+The graph SHALL be drawn on a canvas that is wide enough for the longest label of a node or of an execution date,
+with its permit number, beside the callout gutter. The gutter SHALL first take the free space of the minimum
+width, so the graph is not made smaller for a box that fits beside it. The gutter and the graph together stay in
+the horizontal middle of the canvas.
+
+#### Scenario: An execution date with a permit number
+
+- **WHEN** a project has a callout gutter and an execution date `使照核發日期：2021/10/28　執照110使字第0203號（2021/10/28）`
+- **THEN** the whole label is inside the canvas
+
+#### Scenario: A box beside a small graph
+
+- **WHEN** the gutter and the graph with its labels fit in the minimum width
+- **THEN** the canvas keeps its minimum width
 

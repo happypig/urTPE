@@ -204,12 +204,16 @@ callouts, user decision 2026-11-12: 在負載中按案例發出)： the payload'
 `implementation_by_case` carries the per-case snapshots keyed by case id,
 the box header names the case's area suffix (`[A區]` — parsed from the case
 name), and the diff marker compares within a section across nodes, never
-across sections. A callout row SHALL render on ONE line whatever the value's
-length: the box width follows the widest row's content, the graph's gutter
-takes the widest box (the former 160 px clamp is retired, along with the
-wrap-height model built to predict wrapping that no longer happens), and the
-SVG width grows with the gutter (the centering rule already handles
-`svgW > W`). Measured 2026-11-13 on the 675-project payload: 1,426 callouts,
+across sections. The boxes of one node SHALL stand side by side in one frame,
+in the order of the payload: the row labels stand once, at the left, and each
+section has one column with its header above its values, so that a reader
+compares two sections along a row. A value that one section has and another
+has not SHALL show as `—` in the column of the other. A callout row SHALL
+render on ONE line whatever the value's length: the box width follows the
+content, the graph's gutter takes the widest frame (the former 160 px clamp
+is retired, along with the wrap-height model built to predict wrapping that
+no longer happens), and the SVG width grows when the gutter and the graph do
+not fit in its minimum width. Measured 2026-11-13 on the 675-project payload: 1,426 callouts,
 739 of which wrapped under the old cap; the widest value needs ~302 px.
 
 #### Scenario: First carrying record renders the baseline callout
@@ -248,6 +252,8 @@ SVG width grows with the gutter (the centering rule already handles
   (敦化363-1 node 537: -A 使照 2025/04/29, -B 2025/05/06)
 - **THEN** the node renders two callout boxes, one per case, each headed
   with the case's area suffix
+- **AND** the two boxes are two columns of one frame, and each row label
+  stands once
 - **AND** the diff marker compares within a section across nodes, not across
   sections
 
@@ -256,7 +262,12 @@ SVG width grows with the gutter (the centering rule already handles
   corpus value needs ~302 px)
 - **THEN** the box grows to the value's natural width and the row renders on
   one line
-- **AND** the graph's gutter and SVG width grow with the box
+- **AND** the graph's gutter grows with the box, and the SVG width when both
+  do not fit in it
+
+#### Scenario: A section without a value that its neighbour has
+- **WHEN** a node holds the sections A and B, and only A states 原戶數
+- **THEN** the row 原戶數 shows the value of A and `—` for B
 
 ### Requirement: Badge rollover tooltips name their target
 

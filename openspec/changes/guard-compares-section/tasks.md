@@ -27,7 +27,7 @@ refuses two held cases, and no name that fits a unit. The table is in `proposal.
 - [x] 4.1 Rehearsal on a scratch copy: removal and rebuild offline; the payload differs in 文林176 only *(two clones, offline: the rebuild equals the committed payload; with the removal only 文林176 differs: 6 of the 8 foreign dates become its own dates, and 2 go away)*
 - [x] 4.2 Full suite, `openspec validate --strict`, the archive on a copy, the board *(on `88ff390`: 3,130 passed, 1 skipped, 2 xfailed; 2 requirements modified, 9 scenarios new, none lost)*
 
-## 5. Data and close (each on the user's word, after step 8c)
+## 5. Data and close (each on the user's word; the live data after step 8c)
 
 - [ ] 5.1 Merge, then the dry run on the live caches after 8c: it selects the two cases and no other
 - [ ] 5.2 The two cases leave (by the refresh of the next gazette night, or by hand), and the page of 文林176 shows none of their dates

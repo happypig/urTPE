@@ -58,4 +58,5 @@ None.
   `docs/pipeline/etl_process.md` and `docs/etl_process.html` change too.
 - The golden table of the membership rules: two verdicts of the search guard move from accept to refuse.
 - `links.foreign_cases` can hold a record with an empty owner. The viewer does not read it.
-- **Merge order:** not before step 8c has finished. Its running pass loads `refresh_awaiting_caches.py` late.
+- **Order with step 8c:** the code can be merged while 8c runs. Its pass has both files in memory, does not run the removal,
+  and a rebuild with the new code equals the committed payload. Only the data step waits until 8c has published.

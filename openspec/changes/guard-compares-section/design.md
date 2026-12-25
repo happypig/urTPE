@@ -62,8 +62,8 @@ another section". When another holder fits as well, the record names it, as befo
 
 ## Migration Plan
 
-1. Tests, then code. Merge after step 8c has finished its pass, its rebuild and its publication.
-2. The two cases leave by themselves at the end of the next refresh after a gazette. Or by hand in one sitting: the dry
+1. Tests, then code. The merge does not wait for step 8c; the data step does, until 8c has published.
+2. The two cases leave by themselves at the end of the next refresh after a new gazette. Or by hand in one sitting: the dry
    run on the caches after 8c, `remove_foreign_cases.py --apply`, one rebuild, one publication. A cache change without the
    publication would stop the explained-diff guard of the weekly sweep.
 3. Compare with the committed payload: 文林176 only.

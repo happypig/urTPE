@@ -760,7 +760,8 @@ a wrong view-verified id would also give a wrong 國 badge.
    - If no project matches, keep the id only in `view_rejected`.
    - If more than one project matches, do not guess: keep it in `view_rejected` with
      the reason "ambiguous owner", the same rule that `data/project_aliases.json` uses
-     for ambiguous pairs.
+     for ambiguous pairs. *(2026-12-25, `offer-pool-payload-only`: no reason is written. The run report
+     names the projects that fit.)*
 4. **Never drop silently.** Every rejected id, and every id offered to another project,
    is named and counted in the run report, the same way truncated records are named
    and counted.

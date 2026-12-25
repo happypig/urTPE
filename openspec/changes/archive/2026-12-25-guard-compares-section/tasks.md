@@ -29,5 +29,5 @@ refuses two held cases, and no name that fits a unit. The table is in `proposal.
 
 ## 5. Data and close (each on the user's word; the live data after step 8c)
 
-- [ ] 5.1 Merge, then the dry run on the live caches after 8c: it selects the two cases and no other
-- [ ] 5.2 The two cases leave (by the refresh of the next gazette night, or by hand), and the page of 文林176 shows none of their dates
+- [x] 5.1 Merge, then the dry run on the live caches after 8c: it selects the two cases and no other *(merged as `76015b0`; dry run of 2026-12-25 12:18: these two)*
+- [x] 5.2 The two cases leave (by the refresh of the next gazette night, or by hand), and the page of 文林176 shows none of their dates *(by hand, `76c8509`, published the same day; the backup is `data/.link_cache_backup_20261225_121811_foreigncases`)*

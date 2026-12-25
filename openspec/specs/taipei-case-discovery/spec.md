@@ -65,14 +65,29 @@ and a count the unit never declared SHALL be refused and named in the rejected
 evidence: it is the shape of the 54 pairs the count rule refuses (measured
 2026-11-24, e.g. 正義段三小段418's neighbour 419等9筆 against the unit's 10).
 
-The name guard SHALL keep the two older forms unchanged: a name that declares
-**the searched parcel itself** needs no count test when the searched parcel is the
+The name guard SHALL keep the two older forms without a count test: a name that declares
+**the searched parcel itself** needs none when the searched parcel is the
 unit's first parcel, and the legacy **stem form**
-(a name carrying the pre-subdivision stem) SHALL keep its current behaviour,
+(a name carrying the pre-subdivision stem) needs none either,
 because a split unit's own older cases carry that name too. A larger neighbour's
 case that it lets in leaves the project again by "A case of another unit leaves
 its wrong holder and stays out". A parcel-less name SHALL still be admitted only by
 corroboration.
+
+The name guard SHALL refuse a name that **stands in another section**, whichever of the
+three parcel forms (the searched parcel, the stem, an own parcel) it has. A parcel number
+names a piece of land only together with its section, and the city's answer to a parcel
+search can hold cases of a wide area: the answer for 文林段四小段176 also held
+`11106281` and `11501007`, which are 振興段四小段176 (measured 2026-12-25: 258 pairs of a
+printed case and a unit of its district had a passing number and another section). A name
+stands in another section when it states at least one land section and none of the
+sections it states is one of the unit's sections. A **land section** is a 段 name that
+stands directly before a parcel number with 地號, so a road (`木新路三段95巷`) is none.
+**The unit's sections** are all the section forms that the search asks for: the 案名's,
+the 地號 cell's, and the other spellings of both. When the caller names none, the
+section of the unit's land core SHALL be the only one. A name that states no land section
+SHALL be decided by the other rules alone. A refused case SHALL be named in the rejected
+evidence with a reason that names the section.
 
 A case returned **only under an additional parcel** SHALL be admitted by the unit
 rule alone: its name's land core matches the unit's at the link threshold, or it
@@ -150,12 +165,13 @@ uses); this state is a named behaviour, not a silent widening.
 - **THEN** the case is kept
 
 #### Scenario: The searched parcel itself needs no count
-- **WHEN** the searched parcel is the unit's first parcel, and a case's name declares it with a count the unit never declared
+- **WHEN** the searched parcel is the unit's first parcel, and a case's name declares it in one of the unit's sections with a count the unit never declared
 - **THEN** the case is kept (the count rule does not widen to the exact form)
 
 #### Scenario: The stem form keeps its behaviour
 - **WHEN** a case's name carries the pre-subdivision stem of the searched parcel (e.g. 大龍段一小段265地號 while the unit is 265-7), with or without a passing count
 - **AND** the searched parcel is the unit's first parcel
+- **AND** the name states one of the unit's sections
 - **THEN** the guard's verdict is the one it gives today, whichever way it falls (a neighbour's case that it lets in is removed over all projects, not refused here)
 
 #### Scenario: No counts passed falls back to the land-core count
@@ -188,6 +204,32 @@ uses); this state is a named behaviour, not a silent widening.
 - **WHEN** the search for an additional parcel returns a case that passes the unit rule and another project holds it
 - **THEN** the case is not added to this unit
 - **AND** the report names the case and the project that holds it
+
+#### Scenario: The same parcel number in another section is refused
+- **WHEN** the search for 文林段四小段 parcel 176 returns `11501007`, whose name declares 振興段四小段176地號等22筆
+- **THEN** the case is refused with a reason naming the section, and is recorded in `search_rejected`
+- **AND** the unit's own case `10601042` (文林段四小段176地號等13筆) of the same answer is kept
+
+#### Scenario: Another section refuses the stem form and the own-parcel form too
+- **WHEN** a unit of 吉林段四小段 has the first parcel 63-1 and the search returns a case of 長安段二小段63地號等14筆
+- **THEN** the case is refused, although 63 is the stem of the searched parcel
+- **AND** a case of another section that names one of the unit's own parcels with a count of the unit is refused as well
+
+#### Scenario: A name in the 地號 cell's section is kept
+- **WHEN** a unit's 案名 says 玉成段二小段 and its 地號 cell says 玉成段一小段, and the search returns a case whose name declares the unit's first parcel in 玉成段一小段
+- **THEN** the case is kept
+
+#### Scenario: A name with two sections is kept when one is the unit's
+- **WHEN** a case's name declares parcels in 中正段一小段 and in 臨沂段二小段, and the unit's section is 中正段一小段
+- **THEN** the section rule does not refuse the case
+
+#### Scenario: A road is not a section
+- **WHEN** a case's name reads 木新路三段95巷南側地區 and states no parcel with 地號
+- **THEN** the section rule does not decide it, and corroboration alone does
+
+#### Scenario: The walk goes on past a body of another section
+- **WHEN** the search under the 案名's section returns only cases that stand in another section, and the search under the 地號 cell's section returns the unit's own case
+- **THEN** the search finds the unit's own case
 
 ### Requirement: Fetch milestone timelines per case via the Taipei JSON API
 
@@ -408,11 +450,16 @@ commit the dataset; it SHALL name the rebuild command when it added a case.
 
 ### Requirement: A case of another unit leaves its wrong holder and stays out
 
-A project SHALL lose a case when all of these hold: another project of the payload holds the case; the case's name fails the unit rule for this project; the name passes the unit rule for that other project; and this project's own national page does not name the case. A case without a name in any store, and a project without a parcel list, SHALL NOT be decided. The removal SHALL take the case's dates, status, execution data and rewards with it, SHALL derive the project's merged dates again, and SHALL be recorded with the case's name and its owner. The other project's data SHALL NOT change, and the time at which the project's cases were last read SHALL NOT change.
+A project SHALL lose a case when the case's name fails the unit rule for this project, this project's own national page does not name the case, and one of these two proofs holds:
+
+- **another holder**: another project of the payload holds the case, and the name passes the unit rule for that other project;
+- **another section**: the name states at least one land section, and none of the sections it states is one of this project's sections, as the search guard reads both. No other project needs to hold the case, because the other place can have no approval yet.
+
+A case without a name in any store, and a project without a parcel list, SHALL NOT be decided. The proof of another section SHALL NOT be used for a project whose section forms the caller does not give. The removal SHALL take the case's dates, status, execution data and rewards with it, SHALL derive the project's merged dates again, and SHALL be recorded with the case's name and its owner. The recorded owner SHALL be empty when the proof is another section and no holder fits, and a report SHALL then say that the case stands in another section. The other project's data SHALL NOT change, and the time at which the project's cases were last read SHALL NOT change.
 
 A recorded case SHALL NOT be added to the project again by a parcel search, the fast-track list, the national page, a sibling walk, an offered case or an older cache directory of the same project. When the city's name for the case passes the unit rule for the project, the record SHALL be lifted and the case SHALL join.
 
-The daily refresh SHALL apply the rule over all projects of the payload after it has read them. When it finds more than ten such cases in one run it SHALL remove none and SHALL say so. The emitted payload SHALL carry the record, and SHALL NOT carry a review flag about a case that the project no longer holds.
+The daily refresh SHALL apply the rule over all projects of the payload after it has read them. When it finds more than ten such cases in one run, by both proofs together, it SHALL remove none and SHALL say so. The emitted payload SHALL carry the record, and SHALL NOT carry a review flag about a case that the project no longer holds.
 
 #### Scenario: A larger neighbour's cases leave the unit that was split from it
 - **WHEN** 大龍段一小段265-7 (2筆, earlier 8筆) and 265地號等30筆 both hold `11411016`, whose name declares 265地號等30筆(原27筆)
@@ -428,7 +475,7 @@ The daily refresh SHALL apply the rule over all projects of the payload after it
 - **THEN** the case stays with both projects
 
 #### Scenario: A case without a fitting owner stays
-- **WHEN** a case's name does not fit its holder, and no other project holds it or the name does not fit that project either
+- **WHEN** a case's name does not fit its holder, the name does not stand in another section, and no other project holds the case or the name does not fit that project either
 - **THEN** nothing is removed
 
 #### Scenario: A renamed case returns
@@ -438,6 +485,19 @@ The daily refresh SHALL apply the rule over all projects of the payload after it
 #### Scenario: Too many at once is a fault, not a finding
 - **WHEN** the rule selects eleven cases at the end of one refresh
 - **THEN** none is removed, and the run names the count and the command that shows them
+
+#### Scenario: A case of another section leaves without a second holder
+- **WHEN** 文林段四小段176 holds `11106281` and `11501007`, whose names declare 振興段四小段176地號等22筆, and no other project holds them
+- **THEN** both cases leave the project, and the records hold their names and no owner
+- **AND** no merged date of the project comes from either case
+
+#### Scenario: A case in the 地號 cell's section stays
+- **WHEN** the 案名 and the 地號 cell of a project name different sections, and the project holds a case whose name states the cell's section
+- **THEN** the proof of another section does not hold
+
+#### Scenario: Unknown sections decide nothing
+- **WHEN** the caller gives no section forms for a project, and the project holds a case whose name states another section than its land core
+- **THEN** the case leaves only by the proof of another holder
 
 ### Requirement: A person can name a case that no search returns
 

@@ -273,6 +273,7 @@ def run(cache_dir: Path, projects: dict, *, apply: bool, now: str, backup_dir: P
     if apply:
         joins, failed = _join(r, joins, Path(backup_dir))
         foreign = links.remove_foreign_cases(cache_dir, projects, limit=MAX_FOREIGN, today=now[:10],
+                                             search_keys={pid: p["key"] for pid, p in projects.items()},
                                              backup_dir=Path(backup_dir) / "foreign")
     review += [e for cid, e in listed.items() if r.wanted_again(cid)]    # not read: it stays
     entry = {"case_id", "name", "project_id", "reason", "status", "applied", "latest_row"}

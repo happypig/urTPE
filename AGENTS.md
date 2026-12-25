@@ -87,8 +87,11 @@ help text for a reason.
   costs searches, never a case. Its `last_answered.json` says when each source last answered every request for it
   (`urtpe/answers.py`, `last-asked-record`). A new job that asks a portal for a whole project must write it, inside
   `links.listening(...)`; `tests/test_last_answered.py` names every asker. Never read a file time as that proof. `foreign_cases` in `result.json` names the cases that left a
-  project because another project owns them (`remove-foreign-cases`); without it the parcel search
-  of 大龍265-7 adds six neighbour cases again. `new_cases.json` there holds the runs, the review list
+  project because another project owns them (`remove-foreign-cases`), or because their name stands in another
+  section (`guard-compares-section`; `owner` is then empty); without it the parcel search
+  of 大龍265-7 adds six neighbour cases again. A parcel number names a place only together with its section: the
+  city's answer for 文林段四小段176 holds 振興段四小段176 too. The search guard and the removal compare with the same list,
+  `links.section_forms()`, and a new caller of `remove_foreign_cases` must give `search_keys`. `new_cases.json` there holds the runs, the review list
   and the search order of `find_new_cases.py`; losing it costs an order and the first-seen days.
   The CLI and the sweep scripts both write into it;
   whoever runs second must respect the single-writer rule. The `data/.link_cache_backup_*`

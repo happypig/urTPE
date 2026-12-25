@@ -3,24 +3,24 @@ refuses two held cases, and no name that fits a unit. The table is in `proposal.
 
 ## 1. Tests first (offline; red before any implementation)
 
-- [ ] 1.1 Fixture: the cache of 文林段四小段176 and its search key, frozen from the copy of 2026-12-24
-- [ ] 1.2 The guard: the two cases are refused with `other_section`, the two own cases stay; stem and own-parcel form; the cell's section, a name with two sections, a road, no section; the fallback to the land core
-- [ ] 1.3 The search: the city's answer of 文林176 keeps two cases and names the refused ones; the walk goes on past a body of another section
-- [ ] 1.4 The removal: the two cases leave every layer without an owner, the merged dates are derived again, the next search does not bring them back
-- [ ] 1.5 What stays: a case in the cell's section, a case that the national page names, a case in the unit's own section without an owner, a project without section forms; the limit of ten counts both proofs
-- [ ] 1.6 The three callers give the section forms, and print a removal without an owner
-- [ ] 1.7 Confirm that 1.2 to 1.6 are red for the right reason
+- [x] 1.1 Fixture: the cache of 文林段四小段176 and its search key, frozen from the copy of 2026-12-24
+- [x] 1.2 The guard: the two cases are refused with `other_section`, the two own cases stay; stem and own-parcel form; the cell's section, a name with two sections, a road, no section; the fallback to the land core
+- [x] 1.3 The search: the city's answer of 文林176 keeps two cases and names the refused ones; the walk goes on past a body of another section
+- [x] 1.4 The removal: the two cases leave every layer without an owner, the merged dates are derived again, the next search does not bring them back
+- [x] 1.5 What stays: a case in the cell's section, a case that the national page names, a case in the unit's own section without an owner, a project without section forms; the limit of ten counts both proofs
+- [x] 1.6 The three callers give the section forms, and print a removal without an owner
+- [x] 1.7 Confirm that 1.2 to 1.6 are red for the right reason
 
 ## 2. Domain (`urtpe/links.py`, no I/O)
 
-- [ ] 2.1 The land sections of a name, the section forms of a unit (one function for the search and the removal), the verdict `other_section`
-- [ ] 2.2 The second proof of the removal, and the record with an empty owner
-- [ ] 2.3 The golden table: exactly two verdicts of the search guard move, both from accept to refuse, and no other column
+- [x] 2.1 The land sections of a name, the section forms of a unit (one function for the search and the removal), the verdict `other_section`
+- [x] 2.2 The second proof of the removal, and the record with an empty owner
+- [x] 2.3 The golden table: exactly two verdicts of the search guard move, both from accept to refuse, and no other column
 
 ## 3. Adapters and documents
 
-- [ ] 3.1 The search and the three callers
-- [ ] 3.2 `docs/pipeline/etl_process.md`, `docs/etl_process.html` (English and zh_TW), `AGENTS.md`, and the docstrings that say the search needs no section test
+- [x] 3.1 The search and the three callers
+- [x] 3.2 `docs/pipeline/etl_process.md`, `docs/etl_process.html` (English and zh_TW), `AGENTS.md`, and the docstrings that say the search needs no section test
 
 ## 4. Checks
 

@@ -13,7 +13,7 @@ Pipeline: PDF -> positional parse -> `raw.tsv` -> cleanse -> `clean.tsv` -> simi
 | Fields that the full refresh of 8c changed (`290d2aa` against `bb1a789`, 115 projects) | `implementation`, `rewards`, eight `links` fields, four node fields. No project order, no node list, no top-level field |
 | Case lists that 8c changed; cases that newly read 無; dates that the city withdrew | 0; 0; 1 |
 | A rebuild on an unchanged cache | both payload files byte for byte equal to the committed ones; 12.7 s; no connection; no cache file changed |
-| A copy of the link cache | 3,373 files, 88 MB; 5 s on the drive of the repository, 76 s into the temporary folder of Windows on drive C |
+| A copy of the link cache | 3,373 files, 88 MB; between 5 s and 96 s in three tries (76 s and 96 s for files that had not been read shortly before) |
 | Requests for one project without a search for new cases | 8.1 on average, 37 at most; 5,507 for all 681 |
 | `refresh_project` without a search key, 57 projects, doubles for the city | dates, headers, permits; no parcel search, no 168 list; no case list changed |
 | Time of one project in the pass of 8c (with search and national page) | median 15 s, 99th percentile 45 s, longest 278 s; 1.37 s for one request |
@@ -156,7 +156,7 @@ On time, no two jobs overlap. After a late start Windows starts the missed ones 
 - **The pending lane** does not wait and is not waited for. A line that it is just writing is skipped, and the next night reads it.
 - **A cycle that starts during a run** of this job finds `data/` held and keeps its gazette for the next night, as with the sweep. `--deadline 00:15` keeps the questions away from 00:30.
 
-**The 30 minutes** run from the lock to the record. No new project is asked after 25 minutes; the project in hand is finished. The two rebuilds of the copy, the rebuild of the tree, the check and the push need about one minute. A normal night takes about 7 minutes: 233 requests in 5.3 minutes (99th percentile 6.7). A night of 69 projects takes about 14. In 25 minutes the job reaches about 110 projects. The waiting time is not part of it. The Windows limit is 2 h 30: 1 + 90 + 30 minutes and a reserve.
+**The 30 minutes** run from the lock to the record. No new project is asked after 25 minutes; the project in hand is finished. The two rebuilds of the copy, the rebuild of the tree, the check and the push need about one minute. The copy of the cache comes before the questions and inside the 25 minutes; it can take a minute and a half. A normal night takes 7 to 9 minutes: 233 requests in 5.3 minutes (99th percentile 6.7). A night of 69 projects takes about 14. In 25 minutes the job reaches about 110 projects. The waiting time is not part of it. The Windows limit is 2 h 30: 1 + 90 + 30 minutes and a reserve.
 
 ### D9. A night on which the city is slow
 

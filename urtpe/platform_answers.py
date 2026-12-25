@@ -1,0 +1,198 @@
+"""What the city's case platform (審議平台) answered about the open cases, and which question is due today. No I/O.
+
+openspec change applications-publication, part A (optimization board, step 14b). The district pages have no application
+date and are often behind the platform, so `scripts/pending_applications.py daily` also asks the platform about the newest
+open case of each unit. This module decides what to ask; the script asks, and appends each answer to
+`pending/platform_answers.jsonl`.
+
+The platform knows one case for each number. So the number is the key of an answer, here and nowhere else: the district
+pages print four numbers for two cases each. `same_case` decides whether an answer belongs to an application.
+
+Everything that is due comes from stored times and never from a comparison inside one run. A run can stop between two
+questions, and the next one must still see what is open.
+"""
+from __future__ import annotations
+
+import json
+import re
+from collections import defaultdict
+from datetime import datetime
+from typing import NamedTuple
+
+from urtpe import applications, identity, links
+
+#: The first gives the case row with its dates and its present step. The others give the dates of the process, the plan
+#: and the rewards. The words are those of the file that was recorded on 2026-12-25 and became the first store.
+QUESTIONS = ("top", "second", "third", "fourth")
+#: Each case is asked once in this many days (the user's decision, O-D15). About 473 cases are 68 a day.
+ROUND_DAYS = 7
+MAX_FAILURES = 5
+
+
+class NotAnAnswer(ValueError):
+    """The body says nothing about the case: a block page, or another number."""
+
+
+class Answer(NamedTuple):
+    row: dict | list            # the row of the city as it gave it; [] when it knows nothing
+    at: str
+
+
+# ── one answer ───────────────────────────────────────────────────────────────
+
+def _number(value) -> str:
+    return str(value or "").zfill(8)
+
+
+def _is_row(what: str, case_id: str, row) -> bool:
+    """[] is an answer. Only the first question names its case, so only there another number can be seen."""
+    return row == [] or isinstance(row, dict) and (what != "top" or _number(row.get("CASE_ID")) == case_id)
+
+
+def answer_of(body: str, what: str, case_id: str) -> tuple[dict | list, list]:
+    """(the first row, further rows) of an answer, or NotAnAnswer."""
+    try:
+        found = json.loads(body)
+    except ValueError:
+        raise NotAnAnswer(f"not an answer of the case platform: {body.strip()[:60]!r}") from None
+    rows = found if isinstance(found, list) else [found]
+    row = rows[0] if rows else []
+    if not _is_row(what, case_id, row) or rows and row == []:
+        raise NotAnAnswer(f"not an answer about {case_id}: {body.strip()[:80]!r}")
+    return row, rows[1:]
+
+
+def record(case_id: str, what: str, row, at: str, more=()) -> dict:
+    """One line of the store."""
+    return {"id": case_id, "what": what, "at": at, "row": row, **({"more": list(more)} if more else {})}
+
+
+def _usable(line: str) -> dict | None:
+    try:
+        r = json.loads(line)
+        good = (re.fullmatch(r"\d{8}", r["id"]) and r["what"] in QUESTIONS and _time(r["at"]).tzinfo
+                and _is_row(r["what"], r["id"], r["row"]))
+    except (ValueError, KeyError, TypeError):
+        return None
+    return r if good else None
+
+
+def _time(at: str) -> datetime:
+    return datetime.fromisoformat(at)
+
+
+# ── the store ────────────────────────────────────────────────────────────────
+
+class Store:
+    """The kept answers. `unreadable` counts the lines that say nothing; they hide no other line."""
+
+    def __init__(self, lines=()):
+        self._newest, self._changed = {}, {}
+        found = []
+        for line in lines:
+            if line.strip():
+                found.append(_usable(line))
+        self.unreadable = found.count(None)
+        for r in sorted(filter(None, found), key=lambda r: _time(r["at"])):       # stable: the later line of one second counts
+            self.add(r)
+
+    def add(self, r: dict) -> None:
+        """An answer that is newer than the kept ones of its question."""
+        key = r["id"], r["what"]
+        before = self._newest.get(key)
+        if r["what"] == "top" and (before is None or before.row != r["row"]):
+            self._changed[r["id"]] = r["at"]
+        self._newest[key] = Answer(r["row"], r["at"])
+
+    def newest(self, case_id: str, what: str) -> Answer | None:
+        return self._newest.get((case_id, what))
+
+    def changed_at(self, case_id: str) -> str:
+        """When the first answer became what it is now, or "" without an answer."""
+        return self._changed.get(case_id, "")
+
+    def follow_ups(self, case_id: str) -> tuple[str, ...]:
+        """The other questions that are open: never read, or read before the first answer changed."""
+        top = self.newest(case_id, "top")
+        if top is None or top.row == []:
+            return ()
+        changed = _time(self.changed_at(case_id))
+        return tuple(w for w in QUESTIONS[1:] if (a := self.newest(case_id, w)) is None or _time(a.at) < changed)
+
+
+# ── the cases ────────────────────────────────────────────────────────────────
+
+def case_order(case_id: str) -> int:
+    """The order of case numbers, 0 for a number of another form (20120612). An order only, never a date."""
+    return int(case_id) if re.fullmatch(r"(08|09|1\d)\d{6}", case_id or "") else 0
+
+
+def _on_a_gazette_row(project) -> set[str]:
+    return {c for n in project["nodes"] for c in (n.get("links") or {}).get("taipei") or []}
+
+
+def wanted(dataset, projects, cached: dict[str, set[str]]) -> dict[str, set[str]]:
+    """The numbers to ask about, the newest first, each with the ids of its applications.
+
+    The newest case under review of each pending unit, and each open case that waits for a person. Of a project, the
+    newest one that no gazette row holds, but only when the link cache (`cached`: project_id -> numbers) does not have
+    it: the gazette night reads those again."""
+    apps = {a["application_id"]: a for a in dataset["applications"] if a["under_review"]}
+    groups = [[apps[i] for i in u["members"] if i in apps] for u in dataset["pending_units"]]
+    groups += [[a] for a in apps.values() if a["placement"]["action"] == "person"]
+    of_project = defaultdict(list)
+    for a in apps.values():
+        if a["placement"]["action"] == "unit":
+            of_project[a["placement"]["project_id"]].append(a)
+    for p in projects:
+        if mine := of_project.get(p["project_id"]):
+            approved = _on_a_gazette_row(p)
+            groups.append([a for a in mine if a["case_id"] not in approved])
+    found = defaultdict(set)
+    for group in groups:
+        if group:
+            newest = max(group, key=lambda a: case_order(a["case_id"]))
+            if newest["case_id"] not in cached.get(newest["placement"]["project_id"], ()):
+                found[newest["case_id"]].add(newest["application_id"])
+    return {c: found[c] for c in sorted(found, key=lambda c: (-case_order(c), c))}
+
+
+def last_changes(batches) -> dict[str, str]:
+    """application_id -> when a reading last showed a change of it, from the lines of `pending/changes.jsonl`."""
+    out = {}
+    for b in batches:
+        at = b.get("to_observed_at")
+        for c in (b.get("changes") or ()) if at else ():
+            if isinstance(c, dict) and c.get("application_id"):
+                out[c["application_id"]] = max(out.get(c["application_id"], at), at, key=_time)
+    return out
+
+
+def due(wanted: dict[str, set[str]], store: Store, changed: dict[str, str]) -> list[str]:
+    """The cases of today in their order: never answered or with an open question; changed on the district pages since the
+    last answer; then one seventh of all, the oldest answers first.
+
+    No answer expires at an age: all answers of the first store have one date, and they would come due on one day."""
+    top = {c: store.newest(c, "top") for c in wanted}
+
+    def moved(c):
+        return any(_time(changed[i]) > _time(top[c].at) for i in wanted[c] if i in changed)
+    first = [c for c in wanted if top[c] is None or store.follow_ups(c)]
+    then = [c for c in wanted if c not in first and moved(c)]
+    rest = sorted((c for c in wanted if c not in first and c not in then), key=lambda c: _time(top[c].at))
+    return first + then + rest[:-(-len(wanted) // ROUND_DAYS)]
+
+
+# ── whose answer it is ───────────────────────────────────────────────────────
+
+def same_case(printed: str, answered: str) -> bool:
+    """Is the case that the platform names the one that the district page prints under this number?
+
+    Yes when the names are equal, or when the section and the first parcel of the printed name stand in the answered one,
+    also as a 原 parcel. `applications.same_land` asks for the present land core and refused two right answers of 474
+    (57 for 原60, 413 for 原404; design D2)."""
+    if identity.normal_name(printed) == identity.normal_name(answered):
+        return bool(identity.normal_name(printed))
+    core = links.extract_landcore_from_case_name(applications.land_name(printed))
+    parsed = links._parse_landcore_at_last_segment(core) if core else None
+    return bool(parsed) and links._names_a_full_own_parcel(links.Unit(core, own_parcels=(parsed[2],)), applications.land_name(answered))

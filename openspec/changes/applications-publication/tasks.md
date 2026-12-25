@@ -7,18 +7,18 @@ The parts go to `main` one by one (`design.md`, point 1). So the test-first gate
 
 ## 2. Part A, tests first (offline; red before 3)
 
-- [ ] 2.1 Domain: which cases are due (new, changed, the quota with the oldest first, all answers of one date), which question follows, a run that stops between two questions, a changed case that was not reached, the newest answer of a question, "unknown" as an answer, a damaged line
-- [ ] 2.2 Domain: the name rule: equal, renumbered (原60, 原404), one number for two cases, a name without a parcel, and a check of foreign names from fixtures, because the recorded file holds only three
-- [ ] 2.3 Domain: the clock: each row of the table in `design.md` with a false clock and a slow city; a page that starts at 419 seconds
-- [ ] 2.4 Adapter: a stubbed platform: not JSON, another number in the answer, a broken connection, five failures in a row; the reading stays good in each case
-- [ ] 2.5 Acceptance: one daily run with a stubbed city and a copy of the recorded store writes only under `pending/`
-- [ ] 2.6 Confirm that 2.1 to 2.5 are red for the right reason
+- [x] 2.1 Domain: which cases are due (new, changed, the quota with the oldest first, all answers of one date), which question follows, a run that stops between two questions, a changed case that was not reached, the newest answer of a question, "unknown" as an answer, a damaged line
+- [x] 2.2 Domain: the name rule: equal, renumbered (原60, 原404), one number for two cases, a name without a parcel, and a check of foreign names from fixtures, because the recorded file holds only three
+- [x] 2.3 Domain: the clock: each row of the table in `design.md` with a false clock and a slow city; a page that starts at 419 seconds
+- [x] 2.4 Adapter: a stubbed platform: not JSON, another number in the answer, a broken connection, five failures in a row; the reading stays good in each case
+- [x] 2.5 Acceptance: one daily run with a stubbed city and a copy of the recorded store writes only under `pending/`
+- [x] 2.6 Confirm that 2.1 to 2.5 are red for the right reason
 
 ## 3. Part A, implementation
 
-- [ ] 3.1 Domain: `urtpe/platform_answers.py`
-- [ ] 3.2 Adapters: `scripts/pending_applications.py` (the questions after the build, one clock), with a page reader of its own that takes the time that is left, and one request function without a repeat for the platform. `scripts/find_new_cases.py` stays as it is
-- [ ] 3.3 `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html` (both languages), `docs/portals/facts_2_portals.md`, the board, in the same commit
+- [x] 3.1 Domain: `urtpe/platform_answers.py`
+- [x] 3.2 Adapters: `scripts/pending_applications.py` (the questions after the build, one clock), with a page reader of its own that takes the time that is left, and one request function without a repeat for the platform. `scripts/find_new_cases.py` stays as it is
+- [x] 3.3 `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html` (both languages), `docs/portals/facts_2_portals.md`, the board, in the same commit
 - [ ] 3.4 Full suite, `openspec validate --strict`; the operator: copy the recorded file to `D:\project\urTPE\pending\platform_answers.jsonl`, under the lock of the pending tree and before the merge
 - [ ] 3.5 The operator: merge part A
 - [ ] 3.6 Observe one scheduled run: its length, the number of questions, the cases that were missing

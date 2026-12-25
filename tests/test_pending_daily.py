@@ -207,10 +207,16 @@ def test_the_reasons_to_build():
 
 # ── the command ──────────────────────────────────────────────────────────────
 
+def _silent_platform(_what, _case_id, _seconds):
+    """The case platform is down. `test_pending_platform.py` tests what the lane asks it."""
+    raise OSError("no platform in this test")
+
+
 @pytest.fixture
 def day(tmp_path, monkeypatch, capsys):
     """`day(pages)` is one run; the clock moves a day before each."""
     monkeypatch.setattr(CLI, "PAUSE", 0)
+    monkeypatch.setattr(CLI, "ASK_PAUSE", 0)
     payload = tmp_path / "data" / "projects.json"
     payload.parent.mkdir()
     ledger = tmp_path / "ledger" / "identities.jsonl"
@@ -220,10 +226,10 @@ def day(tmp_path, monkeypatch, capsys):
     def emit(date):
         payload.write_text(json.dumps({"published_date": date, "projects": PROJECTS}, ensure_ascii=False), encoding="utf-8")
 
-    def go(pages=BASE, *args, command="daily", fetch=None):
+    def go(pages=BASE, *args, command="daily", fetch=None, ask=_silent_platform):
         clock["now"] += timedelta(days=1)
         code = CLI.main(["--payload", str(payload), "--ledger", str(ledger), "--out", str(tmp_path / "pending"), command, *args],
-                        fetch=fetch or City(pages))
+                        fetch=fetch or City(pages), ask=ask)
         go.said = capsys.readouterr()
         return code
 

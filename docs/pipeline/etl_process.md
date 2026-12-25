@@ -105,7 +105,7 @@ The jobs run one after the other. Each starts after the limit of the job before 
 | Task | Start | Limit | Order |
 | --- | --- | --- | --- |
 | `urtpe-cycle` | daily 00:30 | 2 h (02:30) | 1. writes the payload |
-| `urtpe-pending` | daily 03:00 | 10 min; the read stops itself after 7 | 2. places the pending cases on the payload |
+| `urtpe-pending` | daily 03:00 | 10 min; the city part stops itself after 7 | 2. places the pending cases on the payload |
 | `urtpe-nightly-sweep` | Wednesday 03:30 | at most 90 min of waiting and 2 h of crawling, never past 00:15; Windows ends it after 4 h (07:30) | 3. looks for the national links that the payload lacks |
 
 The name `urtpe-nightly-sweep` stayed when the task became weekly, because logs and tests name it.
@@ -141,7 +141,7 @@ keeps a late start away from the cycle of 00:30. The pending lane does not wait.
 
 | Script | Stage | Source | Purpose | Lock | Writes |
 | --- | --- | --- | --- | --- | --- |
-| `pending_applications.py daily` | apart from 1–8 | District case pages, the payload and the identity ledger (read only) | Read the 12 pages, compare them with the last kept reading, build the pending dataset when an input changed, record the run. | its own, `pending/.pipeline.lock` | `pending/` only: `readings/`, `changes.jsonl`, `projects.pending.json`, `runs.jsonl` |
+| `pending_applications.py daily` | apart from 1–8 | District case pages and the case platform; the payload, the link cache and the identity ledger (read only) | Read the 12 pages, compare them with the last kept reading, build the pending dataset when an input changed, ask the case platform about the open cases that are due, record the run. | its own, `pending/.pipeline.lock` | `pending/` only: `readings/`, `changes.jsonl`, `projects.pending.json`, `platform_answers.jsonl`, `runs.jsonl` |
 | `cycle_status.py` | — | The run records | Write the status page again, so that it knows the run of the day. | — | The archive root: `cycle_status.html` |
 
 **By hand: routine steps.**
@@ -1123,7 +1123,7 @@ sweep, then the caches. Each run table holds the newest 60 runs, and every table
 ### 11.6 The pending lane: one run a day
 
 `python scripts/pending_applications.py daily` reads the 12 district pages, compares them with the last kept reading, builds
-`pending/projects.pending.json` when the reading, the payload or the identity ledger changed, and records the run. It writes only under
+`pending/projects.pending.json` when the reading, the payload or the identity ledger changed, asks the case platform about some open cases, and records the run. It writes only under
 `pending/`. It never publishes (board, O9 part 2). A failure stops this lane only: the old dataset stays, and the gazette cycle runs as before.
 
 An application is named by its case number and the 行政區 of the page that prints it (`application-key`, 2026-12-25). A corrected case name is a change of the same
@@ -1139,7 +1139,20 @@ The run compares the input files and not the code. **After a change of the code 
 | --- | --- |
 | `readings/<time>.json` | a reading that differs from the one before it |
 | `changes.jsonl` | one line for each pair of kept readings: new, gone and changed applications, by `application_id`. `other_land` marks a new case name that states other land |
-| `runs.jsonl` | one line for each run: result, exit code, cause, counts, and the age of the data |
+| `platform_answers.jsonl` | one line for each answer of the case platform: the number, the question, the time, and the row as the city gave it. Do not delete it: it is not a cache |
+| `runs.jsonl` | one line for each run: result, exit code, cause, counts, the age of the data, and what the run asked the case platform (`platform`) |
+
+**The case platform** (審議平台, `gis.uro.taipei`; `applications-publication` part A). The district pages give no application date, and they are often behind the platform. So after the
+build the run asks the platform about the newest case under review of each pending unit. For a project it asks only when the link cache does not hold that case.
+
+- The first question of a case gives its row, its dates and its present step. The run asks the other three (dates of the process, plan, rewards) only when they were never read or when the first answer changed after them.
+- The order of a day is: cases without an answer or with an open question, cases that changed on the district pages since their last answer, then one seventh of all cases with the oldest answers first. A normal day
+  has about 68 questions, one a second.
+- The run has one clock. No question starts after 300 seconds. A question waits 20 seconds at most and is not repeated. After five failures in a row the run asks no more on that day.
+- The reading of the 12 pages ends at 420 seconds. Each try for a page gets only the time that is left.
+- A failure of the platform never makes the run bad. The old answers stay with their old times, and the next run goes on. `platform` in `runs.jsonl` holds the numbers: `due`, `requests`, `answers`, `not_reached`,
+  `unreadable_lines` and `stopped` (the cause, or empty).
+- The platform knows one case for each number, and the district pages print four numbers for two cases each. An answer counts for an application only when the names state the same land (`platform_answers.same_case`).
 
 | Result | Exit code | Meaning |
 | --- | --- | --- |
@@ -1147,7 +1160,7 @@ The run compares the input files and not the code. **After a change of the code 
 | `rebuilt` | 0 | the pages did not change; the payload or the identity ledger did, or the last build failed |
 | `unchanged` | 0 | nothing changed; only the run record is written |
 | `refused` | 1 | a check said no: a page that is not whole, a page that lost more than 5 applications, or a ledger line that cannot be read |
-| `failed` | 1 | something broke, for example a request, or the read passed its limit of 7 minutes |
+| `failed` | 1 | something broke, for example a request, or the read passed its limit of 7 minutes. A case platform that does not answer is no failure of the run |
 | `locked` | 5 | another run holds the lock of `pending/` |
 
 Bad usage gives exit code 2 and no record.

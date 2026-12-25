@@ -18,6 +18,11 @@ from urtpe import applications, identity
 #: 2026-12-24, and the city can correct the three conflicting numbers of 松山區 at once. The smallest page has 210 rows.
 #: A starting point; the review of the interval (O-D6) checks it.
 MAX_GONE = 5
+#: The limits of one run, in seconds from its start (applications-publication, design point 2). The task has ten minutes,
+#: and Windows ends it then with no record. No question to the case platform starts after the first; the city part ends at
+#: the second.
+ASK_SECONDS = 5 * 60
+READ_SECONDS = 7 * 60
 KINDS = ("new", "gone", "changed")
 #: The results of a good run. `refused` (a check said no), `failed` (something broke) and `locked` are not good.
 GOOD = ("updated", "rebuilt", "unchanged")

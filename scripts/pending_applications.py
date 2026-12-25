@@ -1,13 +1,16 @@
 """The pending applications of the city's district pages: read the pages, build the dataset (openspec pending-dataset, O6).
 
-    python scripts/pending_applications.py daily      # one day: read, compare, build when needed, record the run
+    python scripts/pending_applications.py daily      # one day: read, compare, build when needed, ask the platform, record
     python scripts/pending_applications.py read       # 12 public pages, about a minute
     python scripts/pending_applications.py build      # offline, from the newest reading
 
 The task `urtpe-pending` runs `daily` (openspec pending-daily-run, O9 part 1); a person runs the others. No gazette cycle
 and no sweep calls it. It writes only under pending/ (git-ignored), under a lock of its own: readings/<time>.json,
-changes.jsonl, projects.pending.json and runs.jsonl. It reads data/projects.json and the identity ledger and changes
-neither. A page or a reading that is not complete is not kept, and the old files stay.
+changes.jsonl, projects.pending.json, platform_answers.jsonl and runs.jsonl. It reads data/projects.json, the link cache
+and the identity ledger and changes none of them. A page or a reading that is not complete is not kept, and the old files stay.
+
+After the build, `daily` asks the city's case platform (gis.uro.taipei) about the open cases that are due: about 68
+questions, one a second (openspec applications-publication, part A). An answer that does not come leaves the reading good.
 
 A reading is kept only when an application differs from the last kept one. A page that lost more than a few applications is
 refused; `--accept-drop 大安區:8` accepts a real drop for one run. Never put that option in the task.
@@ -18,28 +21,47 @@ record of every run, also of a bad one.
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
+import http.client
 import json
 import os
 import subprocess
 import sys
 import time
+import urllib.parse
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from urtpe import identity, new_cases, pending_daily, pending_dataset  # noqa: E402
+from urtpe import identity, links, new_cases, pending_daily, pending_dataset, platform_answers  # noqa: E402
 from urtpe.identity_store import IdentityLedger  # noqa: E402
 from urtpe.lock import LockHeld, SingleWriterLock  # noqa: E402
 
 DATASET = "projects.pending.json"
 CHANGES = "changes.jsonl"
 RUNS = "runs.jsonl"
+ANSWERS = "platform_answers.jsonl"
 EXIT_LOCK_HELD = 5
 PAUSE = 3.0
-READ_SECONDS = 7 * 60    # the task has ten minutes; Windows would end it with no record (weekly-sweep-paged-status D8)
+PAGE_SECONDS, PAGE_TRIES = 40, 3
+ASK_PAUSE = 1.0
+ANSWER_SECONDS = 20
+QUESTION_URLS = dict(zip(platform_answers.QUESTIONS, (
+    links.TAIPEI_TOP_API, links.TAIPEI_STAGE_API, links.TAIPEI_THIRD_API, links.TAIPEI_FOURTH_API), strict=True))
+
+
+class Clock:
+    """One clock for the whole run. Every limit counts from its start."""
+
+    def __init__(self):
+        self.start = time.monotonic()
+
+    def left(self, limit: float) -> float:
+        return self.start + limit - time.monotonic()
 
 
 def _now() -> str:
@@ -93,9 +115,51 @@ def payload_commit(path: Path) -> str:
     return (git("log", "-1", "--format=%H") or "") if git("status", "--porcelain") == "" else ""
 
 
-def read_pages(fetch) -> dict:
+def _body(request, seconds: float) -> str:
+    """The text of an answer, or TimeoutError after `seconds`. The timeout of a socket counts from one piece to the next,
+    so a server that sends a byte at a time would never pass it."""
+    end = time.monotonic() + seconds
+    parts = []
+    with urllib.request.urlopen(request, timeout=seconds) as resp:
+        while part := resp.read1(1 << 16):
+            parts.append(part)
+            if time.monotonic() > end:
+                raise TimeoutError(f"the answer was not complete after {seconds:.0f} seconds")
+        if missing := getattr(resp, "length", 0):           # read1 ends without an error when the connection breaks off
+            raise http.client.IncompleteRead(b"".join(parts), missing)
+    raw = b"".join(parts)
+    return (gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw).decode("utf-8", "replace")
+
+
+def read_page(url: str, clock: Clock) -> str:
+    """One district page. Each try gets only the time that the city part of the run has left.
+
+    A reader of its own: the cycle's search for new cases has another one without a clock, and it runs in the gazette night."""
+    request = urllib.request.Request(url, headers=links.BROWSER_HEADERS)
+    for attempt in range(PAGE_TRIES):
+        left = clock.left(pending_daily.READ_SECONDS)
+        if left <= 0:
+            break
+        try:
+            return _body(request, min(PAGE_SECONDS, left))
+        except OSError:
+            if clock.left(pending_daily.READ_SECONDS) <= 0:
+                break
+            if attempt == PAGE_TRIES - 1:
+                raise
+            time.sleep(2 ** attempt)
+    raise TimeoutError(f"the read passed its limit of {pending_daily.READ_SECONDS // 60} minutes at {url}")
+
+
+def ask_platform(what: str, case_id: str, seconds: float) -> str:
+    """One question to the case platform, one request and no repeat: what does not come today is asked tomorrow."""
+    data = urllib.parse.urlencode({"case_id": case_id}).encode("ascii")
+    return _body(urllib.request.Request(QUESTION_URLS[what], data=data, headers=links.BROWSER_HEADERS), seconds)
+
+
+def read_pages(fetch, clock: Clock) -> dict:
     """One reading of the 12 pages. The entry page is one of them and names the others."""
-    observed, started = _now(), time.monotonic()
+    observed = _now()
     entry = fetch(new_cases.DISTRICT_PAGE)
     _rows, found = new_cases.parse_district_page(entry)
     first = pending_dataset.district_of(entry)
@@ -106,8 +170,8 @@ def read_pages(fetch) -> dict:
         if district not in found:
             raise pending_dataset.ReadingError(f"the entry page has no link to {district}")
         time.sleep(PAUSE)
-        if time.monotonic() - started > READ_SECONDS:
-            raise TimeoutError(f"the read passed its limit of {READ_SECONDS // 60} minutes after {len(pages)} of 12 pages")
+        if clock.left(pending_daily.READ_SECONDS) <= 0:
+            raise TimeoutError(f"the read passed its limit of {pending_daily.READ_SECONDS // 60} minutes after {len(pages)} of 12 pages")
         pages[district] = pending_dataset.parse_page(district, fetch(found[district]))
     return pending_dataset.make_reading(pages, observed)
 
@@ -137,12 +201,11 @@ def _log_missing(out: Path) -> None:
 
 def acquire(args, run: dict) -> None:
     """Read the pages, and keep the reading when an application differs from the last kept one. `run` is the record."""
-    from scripts.find_new_cases import fetch_page
     payload, _ = _load(args.payload)
     _log_missing(args.out)
     kept = _kept(args.out)
     earlier, before = _kept_rows(kept[-1]) if kept else (None, ())
-    reading = read_pages(args.fetch or fetch_page)
+    reading = read_pages(args.fetch or (lambda url: read_page(url, args.clock)), args.clock)
     rows = pending_dataset.rows_of(reading, payload["projects"])
     changes = pending_daily.compare(before, rows) if kept else []
     run.update(rows=len(rows), changes=pending_daily.counts(changes), confirmed_at=reading["observed_at"])
@@ -227,6 +290,65 @@ def _dataset(out: Path):
         return None
 
 
+def _cached(payload: Path, project_id: str) -> set[str]:
+    """The numbers whose header and dates the link cache of a project holds."""
+    try:
+        held, _ = _load(payload.parent / ".link_cache" / project_id / "result.json")
+        return set(held["case_headers"]) & set(held["case_milestones"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return set()
+
+
+def _questions(args, said: dict) -> None:
+    """Ask what is due today. Each answer is kept at once, because a run can be stopped."""
+    data, projects = _dataset(args.out), _load(args.payload)[0]["projects"]
+    path = args.out / ANSWERS
+    store = platform_answers.Store(path.read_text(encoding="utf-8", errors="replace").splitlines() if path.exists() else ())
+    said["unreadable_lines"] = store.unreadable
+    open_in = {a["placement"]["project_id"] for a in data["applications"] if a["under_review"]} - {""}
+    wanted = platform_answers.wanted(data, projects, {pid: _cached(args.payload, pid) for pid in open_in})
+    cases = platform_answers.due(wanted, store, platform_answers.last_changes(_records(args.out / CHANGES)))
+    said["due"] = said["not_reached"] = len(cases)
+    failures = 0
+    for case_id in cases:
+        questions, complete = ["top"], True
+        for what in questions:                              # the others join the list after the first answer
+            if said["requests"]:
+                time.sleep(ASK_PAUSE)
+            if args.clock.left(pending_daily.ASK_SECONDS) < 0:
+                said["stopped"] = f"the limit of {pending_daily.ASK_SECONDS // 60} minutes"
+                return
+            said["requests"] += 1
+            try:
+                row, more = platform_answers.answer_of(args.ask(what, case_id, ANSWER_SECONDS), what, case_id)
+            except (OSError, http.client.HTTPException, platform_answers.NotAnAnswer) as exc:
+                complete, failures = False, failures + 1
+                if failures == platform_answers.MAX_FAILURES:
+                    said["stopped"] = f"{failures} failures in a row; the last: {type(exc).__name__}: {exc}"[:300]
+                    return
+                continue
+            failures = 0
+            answer = platform_answers.record(case_id, what, row, _now(), more)
+            _append(path, answer)
+            store.add(answer)
+            said["answers"] += 1
+            if what == "top":
+                questions += store.follow_ups(case_id)
+        said["not_reached"] -= complete
+
+
+def _platform(args) -> dict:
+    """What the run says about its questions. Whatever goes wrong with them, the reading of the pages stays good."""
+    said = {"due": 0, "requests": 0, "answers": 0, "not_reached": 0, "unreadable_lines": 0, "stopped": ""}
+    try:
+        _questions(args, said)
+    except Exception as exc:  # noqa: BLE001 - a fault here is a line in the record and no failed day
+        said["stopped"] = f"{type(exc).__name__}: {exc}"[:300]
+    print(f"case platform: {said['answers']} answers to {said['requests']} questions; {said['due']} cases were due, "
+          f"{said['not_reached']} were not completed" + (f"; stopped: {said['stopped']}" if said["stopped"] else ""))
+    return said
+
+
 def _one_day(args, run: dict) -> None:
     acquire(args, run)
     print(_said(run))
@@ -239,6 +361,7 @@ def _one_day(args, run: dict) -> None:
     else:
         run["dataset"] = "unchanged"
     run["result"] = "updated" if run["reading"] == "kept" else "rebuilt" if reasons else "unchanged"
+    run["platform"] = _platform(args)
 
 
 def do_daily(args) -> int:
@@ -278,7 +401,7 @@ def _drop(text: str) -> tuple[str, int]:
     return district, int(number)
 
 
-def main(argv: list[str] | None = None, fetch=None) -> int:
+def main(argv: list[str] | None = None, fetch=None, ask=None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
@@ -287,7 +410,7 @@ def main(argv: list[str] | None = None, fetch=None) -> int:
     ap.add_argument("--ledger", type=Path, help="the identity ledger to read (default: the live one)")
     ap.add_argument("--out", type=Path, default=ROOT / "pending")
     sub = ap.add_subparsers(dest="command", required=True)
-    d = sub.add_parser("daily", help="one day: read, compare, build when needed, record the run")
+    d = sub.add_parser("daily", help="one day: read, compare, build when needed, ask the case platform, record the run")
     r = sub.add_parser("read", help="read the 12 district pages once and keep the reading when it differs")
     for p in (d, r):
         p.add_argument("--accept-drop", type=_drop, action="append", default=[], metavar="區:N",
@@ -295,7 +418,8 @@ def main(argv: list[str] | None = None, fetch=None) -> int:
     b = sub.add_parser("build", help="build the dataset from a reading; no request")
     b.add_argument("--reading", type=Path, help="default: the newest one")
     args = ap.parse_args(argv)
-    args.fetch, args.accept_drop = fetch, dict(getattr(args, "accept_drop", ()))
+    args.clock, args.fetch, args.ask = Clock(), fetch, ask or ask_platform
+    args.accept_drop = dict(getattr(args, "accept_drop", ()))
     args.reading = getattr(args, "reading", None)
     if args.command == "daily":
         try:

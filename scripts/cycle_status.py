@@ -50,6 +50,8 @@ from `p168_state.json` in the archive root, which every good poll writes, also o
 A correction of the ledger that matched no row at the last PDF ingest is named in the part of the cycle (openspec change
 unmatched-ledger-warning). The ingest prints it, and nobody reads the output of a night that ended well. The page only reads
 `data/ledger_outcome.json`, which every PDF ingest writes and no rebuild touches. No file is "no record", never "all matched".
+The page also reads the ledger itself, and names a line that cannot be read: such a line stops the next ingest, and a person can
+repair it before a gazette has to wait (openspec change stop-on-unreadable-ledger-line).
 
 The sections follow the order of the schedule: cycle, pending lane, sweep (openspec change weekly-sweep-paged-status). The
 file holds every row, and the script shows PAGE_SIZE of them at a time, so a page without a script hides nothing.
@@ -87,6 +89,7 @@ SWEEP_LOG_REL = Path("data/.link_cache/sweep_runs.jsonl")
 SWEEP_LOG = ROOT / SWEEP_LOG_REL
 NEW_CASES = ROOT / "data" / ".link_cache" / "new_cases.json"
 LEDGER_RECORD = ROOT / "data" / ledger.OUTCOME_FILENAME
+LEDGER = ledger.DEFAULT_LEDGER_PATH
 
 #: The run record of the pending lane and its good results. Copies of `RUNS` in `scripts/pending_applications.py` and of
 #: `GOOD` in `urtpe/pending_daily.py`, which load the network adapters; `tests/test_cycle_status.py` pins them.
@@ -239,6 +242,23 @@ def read_ledger_record(path: Path | str) -> dict | None:
     if isinstance(record, dict) and isinstance(record.get("ledger_applied"), bool) and isinstance(record.get("unmatched"), list):
         return record
     return None
+
+
+def read_ledger_faults(path: Path | str) -> list:
+    """The lines of the correction ledger that cannot be read, as (number, reason). READ ONLY."""
+    try:
+        return ledger.read_ledger(path)[1]
+    except OSError as exc:
+        return [(0, "%s: %s" % (type(exc).__name__, exc))]
+
+
+def _render_ledger_faults(faults) -> str:
+    """Nothing when every line can be read."""
+    if not faults:
+        return ""
+    lines = "；".join("%s（<code>%s</code>）" % ("第 %d 行" % n if n else "整個檔案", _html.escape(cycle.one_line(why))) for n, why in faults)
+    return ('<div id="ledger-lines" class="warn show">人工修正帳本無法讀取：%s。修好之前不會匯入新公報。請直接改正原檔；'
+            '若有公報因此停止，修好後執行 <code>run_cycle.py --resume</code>。</div>\n' % lines)
 
 
 def _ledger_entry(entry) -> str:
@@ -645,7 +665,8 @@ def _render_freshness(freshness: dict | None) -> str:
 
 def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None = None,
            freshness: dict | None = None, new_cases: dict | None = None, pending: list[dict] | None = None,
-           p168_state: dict | None = None, ledger_record: dict | None = None) -> str:
+           p168_state: dict | None = None, ledger_record: dict | None = None,
+           ledger_faults=()) -> str:
     """The page as one HTML string. Pure: records, the sweep's records, the cache ages and a clock
     in, text out. Without `sweep_records` the sweep table is empty and its warning is on. Without
     `freshness` the cache section says no reading is available."""
@@ -684,7 +705,7 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
 <div id="stale" class="warn%(show)s">超過 %(hours)d 小時沒有新的執行紀錄，排程可能已停止。</div>
 <p class="newest">最新紀錄：<span id="newest" data-newest="%(newest)s">%(newest_text)s</span></p>
 %(p168)s
-%(ledger)s
+%(ledger_faults)s%(ledger)s
 <div class="wrap">
 <table class="run-table paged">
 <thead><tr><th>時間</th><th>結果</th><th>最後階段</th><th>失敗階段</th><th>結束碼</th><th>公報</th><th>說明</th></tr></thead>
@@ -700,6 +721,7 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
 """ % {"css": _CSS, "show": " show" if stale_now else "", "hours": STALE_HOURS,
        "newest": esc(newest), "newest_text": newest_text, "rows": body_rows, "script": _SCRIPT,
        "p168": _render_p168(records, p168_state), "ledger": _render_ledger(ledger_record),
+       "ledger_faults": _render_ledger_faults(ledger_faults),
        "sweep": _render_sweep(sweep_records or [], now_iso), "fresh": _render_freshness(freshness),
        "new": _render_new_cases(new_cases), "pending": _render_pending(pending or [], now_iso)}
 
@@ -708,9 +730,9 @@ def write_page(archive_root: Path | str, now_iso: str | None = None,
                out: Path | str | None = None, sweep_log: Path | str | None = None,
                cache_dir: Path | str | None = None, payload: Path | str | None = None,
                new_cases: Path | str | None = None, pending_log: Path | str | None = None,
-               ledger_record: Path | str | None = None) -> Path:
+               ledger_record: Path | str | None = None, ledger_path: Path | str | None = None) -> Path:
     """Read the records, write the page. The only file written is the page itself: the cycle record, the
-    sweep record, the pending record, the ledger record, the link caches and the payload are read, never written."""
+    sweep record, the pending record, the ledger and its record, the link caches and the payload are read, never written."""
     root = Path(archive_root)
     target = Path(out) if out else default_output_path(root)
     assert_outside_repo(target)
@@ -721,7 +743,8 @@ def write_page(archive_root: Path | str, now_iso: str | None = None,
                   read_new_cases(new_cases or NEW_CASES),
                   _read_pending_records(pending_log or PENDING_LOG),
                   _read_p168_state(root),
-                  read_ledger_record(ledger_record or LEDGER_RECORD))
+                  read_ledger_record(ledger_record or LEDGER_RECORD),
+                  read_ledger_faults(ledger_path or LEDGER))
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name(target.name + ".tmp")
     tmp.write_text(page, encoding="utf-8")

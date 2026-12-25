@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from urtpe.ledger import Correction, CorrectionLedger, key_from_raw, normalize_land
+from urtpe.ledger import Correction, CorrectionLedger, UnreadableLedgerError, key_from_raw, normalize_land
 
 
 @pytest.fixture
@@ -162,11 +162,13 @@ def test_key_from_raw_normalizes_the_land_cell():
     assert key_from_raw(raw) == ("臺北市X段一小段12地號等2筆土地", "2026-08-27")
 
 
-def test_malformed_ledger_line_is_skipped_not_fatal(ledger):
+def test_malformed_ledger_line_stops_the_reader(ledger):
+    """It was skipped until 2026-12-25, and the correction was lost without a word."""
     ledger.append(_entry())
     with ledger.path.open("a", encoding="utf-8") as fh:
         fh.write("{oops\n")
-    assert len(ledger.entries()) == 1
+    with pytest.raises(UnreadableLedgerError, match="line 2 cannot be read"):
+        ledger.entries()
 
 
 # --------------------------------------------------------------------------

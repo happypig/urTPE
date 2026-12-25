@@ -479,6 +479,12 @@ the confirmed merge of 萬隆519 and 萬隆623 was lost from 2026-12-16 on, and 
 a week. So each PDF ingest writes what the ledger did to `data/ledger_outcome.json` (§9), and
 the status page names each entry that was not applied (§11.5).
 
+**A line that cannot be read stops the ingest** (`stop-on-unreadable-ledger-line`, 2026-12-25). Before that the
+reader went on to the next line. The correction was lost without a word, and when the lost line superseded an older
+entry, the older and wrong value came back. The ingest now checks the ledger before it reads the PDF, names each such
+line by its number, writes nothing and exits 8. The release-diff report refuses too and keeps the old report. A
+rebuild with `--from-js` reads no ledger and goes on.
+
 The ledger runs **before** the tripwire report and the census gate, because
 both must speak about the partition that is actually emitted (`urtpe/cli.py:388`).
 
@@ -595,6 +601,7 @@ as they were. A check that runs after the damage is not a check.
 | Order | Gate | Module | Refusal |
 | --- | --- | --- | --- |
 | pre-read | single-writer lock | `urtpe/lock.py` | exit 5 |
+| pre-read | every line of the correction ledger can be read | `urtpe/ledger.py` | exit 8 |
 | after read | structural faults | `urtpe/extract.py` | exit 3 |
 | after read | completeness tripwire: 編號 contiguity (minus explained exclusions), unparsed dates, pages with no table | `urtpe/tripwire.py:38` | exit 4 |
 | after merge | census partition: total, disjoint, counts agree | `urtpe/tripwire.py:202` | exit 4 |
@@ -610,6 +617,7 @@ Exit codes are a contract (`AGENTS.md`):
 | 3 | `TableStructureError` | nothing written |
 | 4 | `TripwireFailure` (incl. census) | nothing written |
 | 5 | `LockHeld` | nothing written |
+| 8 | `UnreadableLedgerError` (6 and 7 are codes of the cycle) | nothing written |
 | 1 | anything else | not a contract — diagnose before retrying |
 
 Reconciliation compares the new gazette against its archived predecessor.
@@ -913,7 +921,7 @@ between the ingest (11.2) and the checks (11.3), in this order: `python scripts/
 2. Read the tripwire, reconcile, ledger, recovery and exclusion output. Any
    `[CENSUS]` or `[EMISSION]` line names a real defect. Unmatched ledger entries
    need investigation, not an assumed successful correction.
-3. Stop on CLI exit 2, 3, 4 or 5. These are refusals, not transient failures.
+3. Stop on CLI exit 2, 3, 4, 5 or 8. These are refusals, not transient failures.
    Diagnose the named cause; never pass `--allow-reconcile-block` or
    `--no-archive` to get past it. Exit 0 means the CLI wrote its output; it
    does not mean that git committed it.
@@ -1005,6 +1013,13 @@ with the number of rows that it matched, and its reason. It is no stop, so the c
 entry with the new text that supersedes the old one. The warning ends at the next ingest of a gazette, because
 the payload has no correction before that either. The page also warns when the last ingest ran without the
 ledger. "No record" means that no ingest has written the file yet, and never that every entry matched.
+
+**A line of the ledger that cannot be read** stands in a warning above that one
+(`stop-on-unreadable-ledger-line`). The page reads the ledger itself each time it is written, so the warning comes
+before a gazette has to wait. With a new gazette the cycle stops at the ingest as `refused` with exit 8, and the reason
+names the lines. Nothing is written. Repair the line in `corrections.jsonl` by hand, and change no other line: an
+appended entry cannot supersede a line that nobody can read. Then use `--resume` (step 3 below). Do not go around the
+stop with `--ledger ""`.
 
 The page also shows the newest runs of the sweep, read from
 `data/.link_cache/sweep_runs.jsonl` (A10). It never writes that file. A night with

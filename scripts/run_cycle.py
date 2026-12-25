@@ -377,12 +377,11 @@ def _cycle(opts: Options, deps: Deps) -> int:
                               reason="%s exited %s: a lock was held" % (name, res.exit_code))
             cycle.mark_stopped(state, sha, gazette_id, name, res.exit_code, _now(deps))
             deps.store.save_state(state)
-            refused = name == "ingest" and res.exit_code in (2, 3, 4)
+            refused = name == "ingest" and res.exit_code in cycle.INGEST_REFUSALS
             return finish("refused" if refused else "stopped", sha256=sha,
                           gazette_id=gazette_id, last_stage=last_stage, failed_stage=name,
                           exit_code=res.exit_code,
-                          reason=("%s timed out" % name) if res.timed_out
-                          else "%s exited %s" % (name, res.exit_code))
+                          reason=cycle.step_reason(name, res.exit_code, res.stderr, res.timed_out))
 
         # Finished FIRST, then published: a failed push must never bring the ingest back.
         cycle.mark_finished(state, sha, gazette_id, _now(deps))

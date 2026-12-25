@@ -283,6 +283,12 @@ def _ingest_pdf(pdf: str, outdir: str, *, archive_root=None, use_archive: bool =
     result["gazette_id"] = gazette_id
     print(f"[INFO] gazette_id: {gazette_id}")
 
+    # A line of the ledger that cannot be read stops the ingest (stop-on-unreadable-ledger-line).
+    # First of all, so a stop costs seconds and no recovery request. `apply` reads the file again
+    # and raises in the same way, also before the first write.
+    if ledger_path:
+        ledger_mod.CorrectionLedger(ledger_path).entries()
+
     # Archive damage is reported, never fatal. `verify()` had no production caller
     # until 2026-10-07, so a member that went missing, was replaced, or appeared with
     # no index entry produced a normal-looking run and exit 0 — which is how the loss
@@ -845,6 +851,10 @@ def main(argv: list[str] | None = None) -> int:
     except lock_mod.LockHeld as exc:
         print(f"[ERROR] {exc}", file=sys.stderr)
         return 5
+    except ledger_mod.UnreadableLedgerError as exc:
+        # A person must repair the line; nothing was written. The cycle records this message, the last one.
+        print(f"[ERROR] {exc}", file=sys.stderr)
+        return 8
     return 0
 
 

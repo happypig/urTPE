@@ -76,6 +76,9 @@ EXIT_USAGE = 2
 EXIT_LOCKED = 5      # the code urtpe.cli returns for LockHeld
 EXIT_DIRTY = 6
 EXIT_CITY = 7        # the city host gave no answer before the ingest
+EXIT_LEDGER = 8      # the code urtpe.cli returns for a ledger line that cannot be read
+#: The ingest wrote nothing and says why: a person must act, and a second try gives the same.
+INGEST_REFUSALS = (2, 3, 4, EXIT_LEDGER)
 
 OUTCOMES = ("nothing_new", "ingested", "already_done", "refused", "stopped",
             "awaiting_diagnosis", "locked", "another_cycle", "dirty_tree", "publish_failed",
@@ -265,6 +268,17 @@ def one_line(text: str) -> str:
     surrogate in an answer would make the append of the record raise)."""
     flat = " ".join(str(text).split())[:CAUSE_LIMIT]
     return flat.encode("utf-8", "replace").decode("utf-8")
+
+
+def step_reason(name: str, exit_code: int, stderr: str = "", timed_out: bool = False) -> str:
+    """Why a step stopped the cycle. A refusal over the correction ledger names its lines, because the page shows this
+    text and nobody reads the output of the night (stop-on-unreadable-ledger-line)."""
+    if timed_out:
+        return "%s timed out" % name
+    said = [line for line in (stderr or "").splitlines() if line.strip()]
+    if name == "ingest" and exit_code == EXIT_LEDGER and said:
+        return "%s exited %s: %s" % (name, exit_code, one_line(said[-1]))
+    return "%s exited %s" % (name, exit_code)
 
 
 def read_p168_poll(exit_code: int, stdout: str, stderr: str = "", timed_out: bool = False,

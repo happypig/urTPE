@@ -947,6 +947,16 @@ def main(argv: list[str] | None = None) -> int:
         print("[ERROR] archive root not found: %s" % archive_root, file=sys.stderr)
         return 2
 
+    # Before any gazette is read: without one of its lines the ledger gives other families for every release, so the
+    # old report stays (stop-on-unreadable-ledger-line).
+    ledger_path = pathlib.Path(
+        __import__("os").environ.get("URTPE_LEDGER")
+        or (archive_root / "corrections.jsonl"))
+    faults = ledger_mod.read_ledger(ledger_path)[1]
+    if faults:
+        print("[ERROR] %s" % ledger_mod.UnreadableLedgerError(ledger_path, faults), file=sys.stderr)
+        return 2
+
     releases, members = discover_releases(archive_root)
     if not releases:
         print("[ERROR] no archived publications found in %s" % archive_root, file=sys.stderr)
@@ -964,9 +974,6 @@ def main(argv: list[str] | None = None) -> int:
     print("[INFO] building the completion corpus over %d publication(s)"
           % len(members), file=sys.stderr)
     corpus = build_corpus(members)
-    ledger_path = pathlib.Path(
-        __import__("os").environ.get("URTPE_LEDGER")
-        or (archive_root / "corrections.jsonl"))
     for r in releases:
         print("[INFO] reading %s (%s)" % (r.gazette_id, r.path.name), file=sys.stderr)
         read_release(r, corpus, ledger_path)

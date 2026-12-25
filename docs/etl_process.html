@@ -657,13 +657,15 @@
     land core + approval date, never 編號. <code>data/patched_values.json</code> keeps what the
     gazette gave for each value that a fix, the ledger, the API recovery or a completion from another gazette changed.
     An entry whose 地號 cell the city now prints in another way matches no row and is not applied. The ingest goes on, keeps the
-    entry in <code>data/ledger_outcome.json</code>, and the status page names it.</span><span class="zh">淨化把已知錯誤正規化並記入 <code>auto_fixes</code>，衍生
+    entry in <code>data/ledger_outcome.json</code>, and the status page names it.
+    A line of the ledger that cannot be read stops the ingest before it reads the PDF (exit 8), and the status page names the line.</span><span class="zh">淨化把已知錯誤正規化並記入 <code>auto_fixes</code>，衍生
     身分欄位，並把歧義送進 <code>review_flags</code> — 現行語料有 <span data-doc-field="flagged-nodes-zh">320</span> 個
     帶旗標的節點。帳本以地號核心 + 核定日期為鍵套用人工更正，
     絕不用 編號。凡經自動修正、帳本、API 復原或依他期公報補全而變更的值，
     <code>data/patched_values.json</code> 都保留公報原本的值。
     若市府改變了某個地號欄的印法，對應的帳本條目就對不到任何列，因而不會套用。匯入照常完成，
-    並把該條目記在 <code>data/ledger_outcome.json</code>，由狀態頁逐筆指名。</span></p>
+    並把該條目記在 <code>data/ledger_outcome.json</code>，由狀態頁逐筆指名。
+    帳本若有無法讀取的一行，匯入會在讀取 PDF 之前停止（exit 8），狀態頁也會指出是第幾行。</span></p>
 
   <div class="regimes">
     <div class="regime">
@@ -791,6 +793,9 @@
       <tr class="block"><td class="gorder"><span class="en">pre-read</span><span class="zh">讀取前</span></td>
         <td><span class="en">single-writer lock — one run per output tree; stale after 6 h or a dead PID</span><span class="zh">單一寫入者鎖 — 每個輸出樹一次執行；6 小時後或 PID 已死即過期</span></td>
         <td><code>urtpe/lock.py</code></td><td class="gex">exit 5</td></tr>
+      <tr class="block"><td class="gorder"><span class="en">pre-read</span><span class="zh">讀取前</span></td>
+        <td><span class="en">correction ledger — every line can be read</span><span class="zh">人工修正帳本 — 每一行都能讀取</span></td>
+        <td><code>urtpe/ledger.py</code></td><td class="gex">exit 8</td></tr>
       <tr class="block"><td class="gorder"><span class="en">after read</span><span class="zh">讀取後</span></td>
         <td><span class="en">structural faults — merged cell, ragged grid, page with no table</span><span class="zh">結構故障 — 合併儲存格、不齊的格線、無表格的頁面</span></td>
         <td><code>urtpe/extract.py</code></td><td class="gex">exit 3</td></tr>
@@ -827,6 +832,7 @@
         <td><span class="en">nothing written</span><span class="zh">未寫入任何東西</span></td></tr>
       <tr><td>4</td><td><span class="en"><code>TripwireFailure</code> (incl. the census gate)</span><span class="zh"><code>TripwireFailure</code>（含普查關卡）</span></td><td><span class="en">nothing written</span><span class="zh">未寫入任何東西</span></td></tr>
       <tr><td>5</td><td><span class="en"><code>LockHeld</code> — another run owns this output tree</span><span class="zh"><code>LockHeld</code> — 另一次執行持有此輸出樹</span></td><td><span class="en">nothing written</span><span class="zh">未寫入任何東西</span></td></tr>
+      <tr><td>8</td><td><span class="en"><code>UnreadableLedgerError</code> — a line of the correction ledger cannot be read; the message names it</span><span class="zh"><code>UnreadableLedgerError</code> — 人工修正帳本有一行無法讀取；訊息會指出是第幾行</span></td><td><span class="en">nothing written</span><span class="zh">未寫入任何東西</span></td></tr>
       <tr><td>1</td><td><span class="en">anything else</span><span class="zh">其他一切</span></td><td><span class="en">not a contract — diagnose before retrying</span><span class="zh">不是合約 — 重試前先診斷</span></td></tr>
     </tbody>
   </table>
@@ -1035,7 +1041,7 @@
     <tbody>
       <tr><td class="num">1.</td><td><span class="en">Check <code>git status --short</code> and confirm no other writer owns the output tree. Run <code>python scripts/poll_gazette.py</code> and <code>python scripts/poll_p168.py</code>. Only <code>new_gazette</code> archives a new PDF, and a later poll then reports the page unchanged. So read the archive, not only the status word: the newest gazette there must be newer than the dataset.</span><span class="zh">檢查 <code>git status --short</code>，確認沒有其他寫入者占用輸出樹。執行 <code>python scripts/poll_gazette.py</code> 與 <code>python scripts/poll_p168.py</code>。只有 <code>new_gazette</code> 會封存新的 PDF，之後再輪詢就會回報頁面未變。所以要看封存，而不只是狀態字：那裡最新的公報必須比資料集新。</span></td></tr>
       <tr><td class="num">2.</td><td><span class="en">Ingest the dated archived PDF, not the repointed live link: <code>python -m urtpe.cli "D:\project\urtpe-gazettes\核定案件-YYYY-MM-DD.pdf" -o data --viewer viewer --links --recover-truncated</code>. Without recovery, publisher-truncated rows remain excluded.</span><span class="zh">匯入有日期的封存 PDF，不使用重新指向的即時連結：<code>python -m urtpe.cli "D:\project\urtpe-gazettes\核定案件-YYYY-MM-DD.pdf" -o data --viewer viewer --links --recover-truncated</code>。不復原時，發布者截斷的紀錄仍會被排除。</span></td></tr>
-      <tr><td class="num">3.</td><td><span class="en">Read the tripwire, reconcile, ledger, recovery and exclusion output. Exit 0 means the CLI wrote output, not that git committed it. Exit 2/3/4/5 is a refusal: diagnose it and never use a bypass flag.</span><span class="zh">閱讀絆線、對帳、帳本、復原與排除輸出。exit 0 表示 CLI 已寫入輸出，不表示 git 已 commit。exit 2/3/4/5 是拒絕：診斷原因，絕不用繞過旗標。</span></td></tr>
+      <tr><td class="num">3.</td><td><span class="en">Read the tripwire, reconcile, ledger, recovery and exclusion output. Exit 0 means the CLI wrote output, not that git committed it. Exit 2/3/4/5/8 is a refusal: diagnose it and never use a bypass flag.</span><span class="zh">閱讀絆線、對帳、帳本、復原與排除輸出。exit 0 表示 CLI 已寫入輸出，不表示 git 已 commit。exit 2/3/4/5/8 是拒絕：診斷原因，絕不用繞過旗標。</span></td></tr>
       <tr><td class="num">4.</td><td><span class="en">Run <code>python scripts/post_ingest_check.py</code>. It compares recnos across all five layers, runs standing checks, permits only the named bounded recovery or rebuild, and rechecks. Only then does it refresh both documentation pages, both dependent reports and the configured dataset count.</span><span class="zh">執行 <code>python scripts/post_ingest_check.py</code>。它比較五層 recno、執行既定檢查，只允許指名的有界復原或重建，然後重新檢查。全部通過後才更新兩份文件、兩份附屬報告與設定的資料集計數。</span></td></tr>
       <tr><td class="num">5.</td><td><span class="en">Use <code>python scripts/post_ingest_check.py --check-only</code> for later read-only verification. Run <code>python -m pytest</code> when code or tests changed; the post-ingest command runs focused tests, not the full suite.</span><span class="zh">後續唯讀驗證使用 <code>python scripts/post_ingest_check.py --check-only</code>。程式或測試改變時執行 <code>python -m pytest</code>；post-ingest 命令執行指定測試，不是完整測試套件。</span></td></tr>
       <tr><td class="num">6.</td><td><span class="en">Review the generated pages and the large dataset diff. Commit only this run's owned paths with a path-limited commit. <code>publish_release_diff.py</code> is not a substitute: it publishes only the four generated pages (<code>docs/release-diff.html</code>, <code>docs/coverage-report.html</code>, <code>docs/domain-model.html</code>, <code>docs/etl_process.html</code>).</span><span class="zh">複核產生的頁面與大型資料集差異。以路徑限定 commit 只提交本次執行擁有的路徑。<code>publish_release_diff.py</code> 不能替代此步驟：它只發布四份產生的頁面（<code>docs/release-diff.html</code>、<code>docs/coverage-report.html</code>、<code>docs/domain-model.html</code>、<code>docs/etl_process.html</code>）。</span></td></tr>

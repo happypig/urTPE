@@ -48,6 +48,7 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 | 3 | `TableStructureError` — reader refused the document | **nothing written** |
 | 4 | `TripwireFailure` (incl. the census gate) — not provably complete | **nothing written** |
 | 5 | `LockHeld` — another run owns this output tree | **nothing written** |
+| 8 | `UnreadableLedgerError` — a line of the correction ledger cannot be read; the message names it (6 and 7 are codes of `run_cycle.py`) | **nothing written** |
 | 1 | anything else: "no records parsed", an unhandled exception | **not a contract** — diagnose before retrying |
 
 A non-zero exit is a refusal, not a flake. Don't retry past it, don't pass a flag to get
@@ -108,6 +109,10 @@ help text for a reason.
   must never write or empty it, and `CorrectionLedger.apply` must not write it
   either: the release-diff report applies the ledger to every old gazette. No file
   means "no record", and never "every entry matched".
+  **A line that cannot be read stops every reader** (`stop-on-unreadable-ledger-line`): the ingest ends with 8 before it
+  reads the PDF, the release-diff report writes nothing, and the status page names the line each time it is written. Repair
+  the line itself, by hand: an appended entry cannot supersede a line that nobody can read. Then `run_cycle.py --resume`.
+  Never use `--ledger ""` to get past it. A new reader calls `entries()`, or `read_ledger()` when it shows the faults.
 - **`data/patched_values.json` holds the value that the gazette gave for each patched field** (`urtpe/patched_values.py`, `patched-value-sidecar`, board
   item O11 part 1): a cut 地號 cell that the reader completes from another gazette, the API recovery, an `auto_fixes` note, a field correction of the ledger. The key is the land core of the 案名 and the approval date **as the
   payload shows them** (`identity.approval`), so 德惠813-1 stands under the corrected 2018-05-10 and not under the printed 2017-05-10 of its ledger entry. It is git-ignored, and only a PDF

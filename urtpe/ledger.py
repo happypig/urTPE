@@ -8,6 +8,10 @@ written against 編號 621 lands on a different row once approvals are prepended
 Entries here are keyed on content — land core plus approval date — so a correction
 travels with its case across publications. Entries are only ever appended; fixing a
 wrong correction means appending one that supersedes it, which keeps the history.
+
+A line that cannot be read stops every reader (stop-on-unreadable-ledger-line). To
+go on without it loses a correction, and when the line superseded another entry, it
+brings the wrong value back. Only a person can repair the line.
 """
 
 from __future__ import annotations
@@ -180,6 +184,58 @@ def normalize_land(land: str) -> str:
     return re.sub(r"[、,，]", "", text)
 
 
+class UnreadableLedgerError(Exception):
+    """The ledger has lines that cannot be read. The message is one line and names each of them."""
+
+    def __init__(self, path: Path | str, faults: list[tuple[int, str]]):
+        self.faults = faults
+        super().__init__("correction ledger %s: %s" % (path, "; ".join(
+            "line %d cannot be read (%s)" % (number, " ".join(why.split())) for number, why in faults)))
+
+
+# What an entry holds beside `to`, which may be of any type. A wrong type would fail later and without a line number,
+# and the text "false" would count as a true flag.
+_TEXTS = ("match_land_core", "match_iso_date", "field", "why", "by", "at", "gazette_id", "with_land_core", "with_iso_date")
+_FLAGS = ("accept_removal", "confirm_merge")
+
+
+def _entry_of(line: bytes) -> Correction:
+    data = json.loads(line.decode("utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("it is not an object")
+    if data.get("at", "") is None:
+        del data["at"]
+    for names, kind, word in ((_TEXTS, str, "a text"), (_FLAGS, bool, "true or false")):
+        for name in names:
+            if name in data and not isinstance(data[name], kind):
+                raise ValueError(f"{name} must be {word}, got {data[name]!r}")
+    if not isinstance(data.get("supersedes"), (str, type(None))):
+        raise ValueError(f"supersedes must be a text or null, got {data['supersedes']!r}")
+    return Correction(**data)
+
+
+def read_ledger(path: Path | str) -> tuple[list[Correction], list[tuple[int, str]]]:
+    """The entries, oldest first, and the number and the reason of each line that cannot be read. READ ONLY.
+
+    The file is split at the line feed only: `append` writes a character such as U+2028 inside a text as it is, and
+    `str.splitlines` would cut the entry there. The numbers count blank lines too, as an editor does."""
+    path = Path(path)
+    entries: list[Correction] = []
+    faults: list[tuple[int, str]] = []
+    if not path.exists():
+        return entries, faults
+    for number, line in enumerate(path.read_bytes().split(b"\n"), 1):
+        if not line.strip():
+            continue
+        try:
+            entries.append(_entry_of(line))
+        except json.JSONDecodeError as exc:         # its text names "line 1", a second and wrong number
+            faults.append((number, f"character {exc.colno}: {exc.msg}"))
+        except (TypeError, ValueError) as exc:      # bad UTF-8 is a ValueError
+            faults.append((number, str(exc)))
+    return entries, faults
+
+
 class CorrectionLedger:
     """An append-only JSONL file of :class:`Correction` entries."""
 
@@ -188,26 +244,18 @@ class CorrectionLedger:
         self.path.parent.mkdir(parents=True, exist_ok=True)
 
     def append(self, correction: Correction) -> None:
-        """Append one entry. Never reads or rewrites existing lines."""
+        """Append one entry on a line of its own. Never changes existing lines."""
+        # a hand edit can leave the last line without its end, and two entries on one line are none
+        torn = self.path.exists() and self.path.read_bytes()[-1:] not in (b"", b"\n")
         with self.path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(asdict(correction), ensure_ascii=False) + "\n")
+            fh.write(("\n" if torn else "") + json.dumps(asdict(correction), ensure_ascii=False) + "\n")
 
     def entries(self) -> list[Correction]:
-        """Every entry, oldest first. Malformed lines are skipped, not fatal."""
-        if not self.path.exists():
-            return []
-        out: list[Correction] = []
-        for line in self.path.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                data = json.loads(line)
-                data.pop("at", None) if data.get("at") is None else None
-                out.append(Correction(**data))
-            except (json.JSONDecodeError, TypeError, ValueError):
-                continue
-        return out
+        """Every entry, oldest first. Raises `UnreadableLedgerError` when a line cannot be read."""
+        entries, faults = read_ledger(self.path)
+        if faults:
+            raise UnreadableLedgerError(self.path, faults)
+        return entries
 
     def effective(self) -> list[Correction]:
         """Entries that are not superseded by a later one."""

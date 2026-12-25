@@ -26,7 +26,7 @@
 
 - [x] 5.1 On copies: the live ledger is read whole; the page of today does not change *(2026-12-25: 15 lines, 15 entries; the page is byte-for-byte the same as without a ledger; with line 4 cut it gains the warning and nothing else)*
 - [x] 5.2 `AGENTS.md` (exit codes), `docs/pipeline/etl_process.md` and `docs/etl_process.html` (both languages), the board
-- [ ] 5.3 Full suite; both `sync_*.py --check`; `check_board.py --check`; `openspec validate --all --strict`; rehearse the archive on a copy
+- [x] 5.3 Full suite; both `sync_*.py --check`; `check_board.py --check`; `openspec validate --all --strict`; rehearse the archive on a copy *(2026-12-25: 3,197 passed, 1 skipped, 2 xfailed; 46 OpenSpec items valid; the rehearsal adds 4 requirements, alone and after the open changes; only the two test counts of `docs/etl_process.html` are stale, and the merge sets them)*
 
 ## 6. After the merge
 

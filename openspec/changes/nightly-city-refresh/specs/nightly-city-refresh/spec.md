@@ -107,7 +107,7 @@ The job SHALL wait, for a time that its caller gives, until no gazette cycle run
 
 ### Requirement: A change of somebody else stops the job before its first request
 
-Before it asks anybody, the job SHALL compare the committed payload with the one that the present caches and the present code give. When they differ in a project that the job itself did not ask, it SHALL ask nobody, SHALL leave every file as it was, SHALL name the projects, and SHALL end as `foreign_change` with exit 1. When an emitted file or a tracked file of the code has an uncommitted change, it SHALL end as `dirty_tree` with exit 6. The comparison SHALL NOT change the payload in the working tree.
+Before it asks anybody, the job SHALL compare the committed payload with the one that the present caches and the present code give. When they differ in a project that the job itself did not ask, it SHALL ask nobody, SHALL leave every file as it was, SHALL name the projects, and SHALL end as `foreign_change` with exit 1. When an emitted file or a tracked file of the code has an uncommitted change, it SHALL end as `dirty_tree` with exit 6, unless that change is the rest of the job's own broken night: only the two payload files differ, and the difference passes the rule of the publication for the projects that the job noted. When the branch is ahead of the remote with a commit that touches a path other than the two payload files, it SHALL end as `unpushed_work` with exit 1. The comparison SHALL NOT change the payload in the working tree.
 
 #### Scenario: New code is merged and its data step is missing
 
@@ -119,9 +119,19 @@ Before it asks anybody, the job SHALL compare the committed payload with the one
 - **WHEN** the seven projects were published during the day
 - **THEN** the next night runs as usual without any action by a person
 
+#### Scenario: A merge waits for a word
+
+- **WHEN** `main` holds a merge commit that was not pushed
+- **THEN** the job asks nobody, names the commit, and ends as `unpushed_work`
+
+#### Scenario: Somebody else changed the payload by hand
+
+- **WHEN** a payload file has an uncommitted change in a project that the job did not note
+- **THEN** the job asks nobody, leaves the file as it is, and ends as `dirty_tree`
+
 ### Requirement: A project whose change breaks the rule waits for a person and holds up nobody
 
-The job SHALL test the new payload against the rule of the publication before it publishes. A project that it asked and whose change breaks the rule SHALL get its earlier data back, SHALL be named in the record with the reason, and SHALL keep the time of tonight's answer. The other projects SHALL be published. When more than 5 projects break the rule in one night, the job SHALL publish nothing.
+The job SHALL test the new payload against the rule of the publication before it publishes. A project that it asked and whose change breaks the rule SHALL get its earlier data back, SHALL be named in the record with the reason, and SHALL keep the time of tonight's answer when the night is not refused. The other projects SHALL be published. When more than 5 projects break the rule in one night, the job SHALL publish nothing.
 
 #### Scenario: One project would lose a case
 
@@ -140,7 +150,7 @@ The job SHALL test the new payload against the rule of the publication before it
 
 ### Requirement: No ending leaves an uncommitted payload
 
-When nothing changed for a reader, the job SHALL NOT write the payload and SHALL NOT publish. When the publication is refused, the job SHALL put back the data of the projects it asked and the committed payload, except the times of the answers, SHALL record `refused`, and SHALL exit 1. When only the push fails, the commit SHALL stay, and the next run SHALL push it, also when it has nothing new. The job SHALL commit and push nothing itself and SHALL run no command that discards changes of the working tree.
+When nothing changed for a reader, the job SHALL NOT write the payload and SHALL NOT publish. When the publication is refused, the job SHALL put back the data of the projects it asked, the times of their answers and the committed payload, SHALL record `refused`, and SHALL exit 1. It SHALL write to the data of a project only while it holds the lock of the output tree. When only the push fails, the commit SHALL stay, and the next run SHALL push it, also when it has nothing new. The job SHALL commit and push nothing itself and SHALL run no command that discards changes of the working tree.
 
 #### Scenario: A quiet night
 
@@ -151,6 +161,11 @@ When nothing changed for a reader, the job SHALL NOT write the payload and SHALL
 
 - **WHEN** the publisher refuses the payload of the night
 - **THEN** the emitted files equal the committed ones, and a gazette of the next night does not meet a dirty tree
+
+#### Scenario: The projects of a refused night are asked again
+
+- **WHEN** a night of 29 projects was refused, and one of them had come first because of the change log
+- **THEN** the next run chooses the same projects, and that one comes first again
 
 #### Scenario: The push fails
 
@@ -165,6 +180,11 @@ The job SHALL note each project and what was asked of it before it first writes 
 
 - **WHEN** Windows ends the job after 12 projects, before the payload was rebuilt
 - **THEN** the next run does not end as `foreign_change`, and it publishes the changes of the 12
+
+#### Scenario: The computer goes off between the rebuild and the commit
+
+- **WHEN** the payload in the working tree holds the changes of the broken night and no commit was made
+- **THEN** the next run does not end as `dirty_tree`, and it publishes these changes with its own
 
 #### Scenario: A gazette came in between
 

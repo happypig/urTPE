@@ -22,7 +22,7 @@ Adapters:
 - [ ] 1.6 `publish_emission.py --asked`: both files; an empty, missing and damaged list; an unpushed commit of others; an own commit ahead; the message; dry run; both options at once. The tests of `--sweep-triggered` stay unchanged and green, and one new test gives it a list on disk that it must not read
 - [ ] 1.7 Real pairs: a frozen, reduced fixture of `290d2aa` and `bb1a789` (the 115 projects and ten others, both files) passes; with one project left out, with the scope `city` only, and with an empty list it is refused. A reduced `76c8509` and `6a67faf` are refused. No test pins a count of live data (U-D12)
 - [ ] 1.8 The questions: `refresh_project` without a search key sends no parcel search and no request for the 168 list; it writes the times of dates, headers and permits, and none for `search`
-- [ ] 1.9 The night, with doubles for the city, the rebuild and the publisher: quiet; published; one held back; six held back; refused, and the tree equals `HEAD`; a failed push and the next run; `foreign_change` with an unchanged tree; `dirty_tree`; `city_unavailable`; 25 minutes; three failures; a stop after 12 projects and the next run; a stop between rebuild and commit and the next run
+- [ ] 1.9 The night, with doubles for the city, the rebuild and the publisher: quiet; published; one held back; six held back; refused: the tree equals `HEAD`, the times are the old ones, and the next run chooses the same projects; a failed push and the next run; `foreign_change` with an unchanged tree; `unpushed_work` before any request; `dirty_tree` (a file of the code, a payload change in a project that is not noted, a payload file cut in the middle); `city_unavailable`; 25 minutes; three failures; a stop after 12 projects and the next run; a stop between rebuild and commit and the next run, also with only one of the two payload files written; each write to the cache happens under the lock of `data/`; the lock is not free for a restore
 - [ ] 1.10 Turns: the job waits for the cycle; the job and the sweep exclude each other for the whole run, in both orders; a dead holder; `lock_held` writes the record only
 - [ ] 1.11 The status page: each scenario of the delta; the order of the sections; the 60 hours are computed at opening; no record; a damaged line
 - [ ] 1.12 Acceptance: in a temporary tree with a copy of a small cache and a bare remote, three processes start together (cycle, sweep, job, with stub commands). The remote then holds one payload commit of the job, the tree is clean, and no guard refused
@@ -37,13 +37,13 @@ Adapters:
 
 - [ ] 3.1 `scripts/publish_emission.py --asked FILE`
 - [ ] 3.2 The question to the city host in a module that `run_cycle.py` and the job share; the tests of the cycle stay unchanged
-- [ ] 3.3 `scripts/refresh_nightly.py`: options `--wait-minutes`, `--max-minutes`, `--deadline`, `--max-projects`, `--publish` (default off), `--dry-run`; the list, the backup, the copy in `data/.nightly_copy/`, the record
+- [ ] 3.3 `scripts/refresh_nightly.py`: options `--wait-minutes`, `--max-minutes`, `--deadline`, `--max-projects`, `--publish` (default off), `--dry-run`; the list, the backup in `data/.nightly_backup/`, the copy in `data/.nightly_copy/`, the record
 - [ ] 3.4 The shared lock in `scripts/fetch_remaining_national_portal.py`, taken before the lock of `data/`
 - [ ] 3.5 `scripts/cycle_status.py`: the section and the two warnings
 
 ## 4. Documents (in the same commit as the code)
 
-- [ ] 4.1 `docs/pipeline/etl_process.md`: the table of tasks, a section for the job, the results and exit codes, what a person does for `foreign_change`, `refused` and a held-back project, and the rule for a change of the code that changes a rebuild (one sitting, not between 03:00 and 04:00)
+- [ ] 4.1 `docs/pipeline/etl_process.md`: the table of tasks, a section for the job, the results and exit codes, what a person does for `foreign_change`, `unpushed_work`, `refused` and a held-back project, and the rule for a change of the code that changes a rebuild (one sitting, not between 03:00 and 04:00)
 - [ ] 4.2 `docs/etl_process.html`, English and zh_TW, the same content
 - [ ] 4.3 `AGENTS.md`: the job, the mode, the lock, the exit codes, the test counts
 - [ ] 4.4 The board: rows 8, A6 and U7; then `python scripts/check_board.py --check`

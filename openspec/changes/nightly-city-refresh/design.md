@@ -62,10 +62,13 @@ It calls `refresh_project` without a search key. That path exists: the refresh t
 ### D3. One night
 
 ```
- turn ─► tree and code clean? ─► does the city answer? ─► lock of data/ ─► copy the cache
-      ─► rebuild the copy: equal to the committed payload? ─► write the list, ask, note ─► free the lock
-      ─► rebuild the copy ─► the rule (D4) ─► hold back (D5) ─► rebuild the tree ─► viewer check ─► publish ─► clear the list ─► record
+ turn ─► tree and code clean? no unpushed work of others? ─► does the city answer?
+      ─► LOCK data/ ─► copy the cache ─► rebuild the copy: equal to the committed payload?
+      ─► write the list, back up, ask, note ─► rebuild the copy ─► the rule (D4) ─► hold back (D5) ─► FREE data/
+      ─► rebuild the tree ─► viewer check ─► publish ─► clear the list ─► record
 ```
+
+The job holds the lock of `data/` for every write to the cache, so also while it holds a project back. The copy is an output tree of its own, and its rebuild takes the lock there. The lock of `data/` is free only for the rebuild of the tree, which takes it itself.
 
 A night whose copy still equals the committed payload ends after the first rebuild that follows the questions, as `unchanged`: no commit. The payload in the tree is uncommitted for about 20 seconds only. `urtpe.cli` stays the one writer of the payload; the job copies no payload file into the tree. The copy lies in `data/.nightly_copy/` (git-ignored), on the drive of the repository, and goes at the end of the run. The viewer check is `node scripts/viewer_smoke.js` (5 s). The full test suite does not run: it takes 4 to 7 minutes and much memory, and the cycle runs it before each gazette. A failed viewer check is a refusal (D6).
 
@@ -112,7 +115,7 @@ So the two modes do not overlap. **The guard of the sweep stays closed** because
 
 8c needed a hand: the gate dropped `09611281` from 萬隆623, and it was put back from the backup. On a night with no person, such a project must not block 28 others.
 
-The job applies the rule of D4 to the rebuilt copy, before the publisher does. An asked project that breaks it is **held back**: its cache files return to the state of before the night, except `last_answered.json`, and the copy is rebuilt once more. The record and the page name the project and the reason until a later run asks it without a violation or a person settles it. Its time stays, because the city did answer. Otherwise the project would stand first every night.
+The job applies the rule of D4 to the rebuilt copy, before the publisher does. An asked project that breaks it is **held back**: its cache files return to the state of before the night, except `last_answered.json`, and the copy is rebuilt once more. The record and the page name the project and the reason until a later run asks it without a violation or a person settles it. Its time stays, because the city did answer and a person knows of it. Otherwise the project would stand first every night. This holds only on a night that is not refused (D6).
 
 More than 5 held back in one night is a fault of a rule or of the city, not a finding: the run is refused (D6). A stop at the first one would be wrong too: the city can empty one case because it moved it to a new number.
 
@@ -120,7 +123,12 @@ More than 5 held back in one night is a fault of a rule or of the city, not a fi
 
 **Before:** the job rebuilds the copy with no new data. If the result differs from the committed payload in a project that is not in the list, somebody's change is not published: a code change, a refresh by hand, a new permit file. The job asks nobody, writes nothing, names the projects and ends as `foreign_change`. So the next night after such a mistake costs no request and leaves a clean tree. The next run after the publication goes on by itself.
 
-**After:** when the publisher or the viewer check refuses, or more than 5 projects are held back, the job puts back the cache files of all asked projects, except `last_answered.json`, and rebuilds the tree. The payload is then equal to `HEAD` again (measured above), so the next gazette does not stop. The night is lost, the record says `refused`, and exit is 1. When the rebuilt payload does not equal `HEAD`, the job says so and leaves the rest to a person: it runs no `git checkout`.
+Two cheaper questions come before it, and before the city is asked anything:
+
+- **Unpushed work of others** (the last refusal of D4) ends the run as `unpushed_work`. If only the publisher asked, a merge that waits for a word would cost a night of requests, and their result would be thrown away. The publisher asks again, because a commit can arrive during the run.
+- **An uncommitted emitted file** ends the run as `dirty_tree`, with one exception: the rest of this job's own broken night. When only the two payload files differ from `HEAD`, the list of D7 is not empty, and the difference passes the rule of D4 for the listed projects, the run goes on and publishes it. Without the exception a computer that goes off between the rebuild and the commit would stop every later night, and the next gazette too. A payload file that cannot be read passes no rule, so it is `dirty_tree`.
+
+**After:** when the publisher or the viewer check refuses, or more than 5 projects are held back, the job takes the lock of `data/` again, puts back the cache files of all asked projects, **`last_answered.json` too**, frees the lock and rebuilds the tree. The payload is then equal to `HEAD` again (measured above), so the next gazette does not stop. The night is lost, the record says `refused`, and exit is 1. The times go back because the answers are thrown away: a project that kept tonight's time would not be asked again for up to 28 days, and a changed project would lose its place in group 1 (D2). A failed rebuild takes the same way and ends as `rebuild_failed`. When the lock is not free within two minutes, the list and the backup stay, and the next run goes on from them (D7). When the rebuilt payload does not equal `HEAD`, the job says so and leaves the rest to a person: it runs no `git checkout`.
 
 **A failed push** is no refusal. The commit exists, the caches stay, exit is 1, and the next run pushes it, also when it has nothing new.
 
@@ -128,9 +136,9 @@ More than 5 held back in one night is a fault of a rule or of the city, not a fi
 
 ### D7. The list of asked projects survives a stop
 
-`data/.link_cache/asked_projects.json`: project id -> scopes and time. The job adds a project **before** its first cache write, and empties the list only when the commit exists or when a rebuild shows no difference. Windows can end the job, and the computer can go off. Without the list, every later night would find a change that nobody asked for, and refuse. With it, the next run publishes the rest of the broken night together with its own.
+`data/.link_cache/asked_projects.json`: project id -> scopes and time. The job adds a project **before** its first cache write, and empties the list only when the commit exists or when a rebuild shows no difference. Windows can end the job, and the computer can go off. Without the list, every later night would find a change that nobody asked for, and refuse. With it, the next run publishes the rest of the broken night together with its own, also when the payload in the tree was already rebuilt (the exception of D6).
 
-The backup of D5 is written beside it, one folder for each run, and goes when the list is emptied. It never overwrites the copy of an earlier broken night: that one is the older, published state.
+The backup of D5 is in `data/.nightly_backup/`, one folder for each run, and goes when the list is emptied. It is not in `.link_cache/`, because `links.py` and `cycle_status.py` read every folder there as a project. It never overwrites the copy of an earlier broken night: that one is the older, published state.
 
 ### D8. Its place beside the other jobs
 
@@ -138,13 +146,13 @@ The backup of D5 is written beside it, one folder for each run, and goes when th
 |---|---|---|---|---|
 | Start | daily 00:30, 2 h | daily 03:00, 10 min | Wednesday 03:30, 4 h | 03:30, not on Wednesday |
 | Lock of the archive root | holds | — | looks | looks |
-| Lock of `data/` | each step | — | crawl | questions; the child rebuild takes its own |
+| Lock of `data/` | each step | — | crawl | from the copy to the hold-back; again for a restore; the child rebuild takes its own |
 | **New: `data/.portal-job.lock`** | — | — | **whole run** | **whole run** |
 
 On time, no two jobs overlap. After a late start Windows starts the missed ones together:
 
 - **The cycle goes first.** The job uses `take_turn` with `--wait-minutes 90`, as the sweep does: it looks at the lock of the cycle and never takes it.
-- **The sweep and the job exclude each other for their whole run.** The lock of `data/` alone is not enough. It is free between the questions and the rebuild; a sweep that enters there would rebuild the changes of this job, and its guard would refuse them. Both take the new lock first and the lock of `data/` second, so they cannot block each other for ever.
+- **The sweep and the job exclude each other for their whole run.** The lock of `data/` alone is not enough. It is free from the hold-back to the commit; a sweep that enters there would rebuild the changes of this job, and its guard would refuse them. Both take the new lock first and the lock of `data/` second, so they cannot block each other for ever.
 - **The pending lane** does not wait and is not waited for. A line that it is just writing is skipped, and the next night reads it.
 - **A cycle that starts during a run** of this job finds `data/` held and keeps its gazette for the next night, as with the sweep. `--deadline 00:15` keeps the questions away from 00:30.
 
@@ -180,6 +188,8 @@ So the order is: first the pages of projects whose city data changed at least 28
 
 60 is the largest number that stays well inside 25 minutes. 8c read 656 pages in 4 hours, one in about 17 s, with three connection errors and no block, so 60 at that pace are safe. The pause of 60 to 180 seconds of the sweep is for its title searches and stays there. The 60 projects also count as asked at the city, so the other nights need fewer.
 
+**The time limit of the Wednesday task** is 4 h today. 90 minutes of waiting, 120 of crawling and 25 for the pages are 3 h 55, before any rebuild. 8d must raise the limit or shorten the crawl.
+
 ### D11. The effect of 8i and 8j
 
 **8i, finished cases. It changes what the refresh reads and which status it writes.**
@@ -206,7 +216,7 @@ So the order is: first the pages of projects whose city data changed at least 28
 | Result | Exit | Good |
 |---|---:|---|
 | `published`, `unchanged` | 0 | yes |
-| `foreign_change`, `refused`, `rebuild_failed`, `publish_failed` | 1 | no |
+| `foreign_change`, `unpushed_work`, `refused`, `rebuild_failed`, `publish_failed` | 1 | no |
 | wrong usage (no record) | 2 | — |
 | `lock_held` | 5 | no |
 | `dirty_tree` | 6 | no |
@@ -216,7 +226,7 @@ The section stands between the pending lane and the sweep. It warns when no good
 
 ## Risks / Trade-offs
 
-- [The computer goes off in the 20 seconds between the rebuild of the tree and the commit] → the payload stays uncommitted, and a gazette of the next night stops with exit 6. The list survives, the next run of this job publishes the rest, and the cycle takes the gazette the night after.
+- [The computer goes off in the 20 seconds between the rebuild of the tree and the commit] → the payload stays uncommitted, and a gazette of the next night stops with exit 6. The list survives, the next run of this job publishes the rest (the exception of D6), and the cycle takes the gazette the night after.
 - [The computer goes off after the questions, on a Tuesday, and the sweep of Wednesday links a project] → its guard refuses, as today. The sweep checks nothing new here. 8d can give it the list; until then a person publishes. Two productive sweeps came in December.
 - [More commits: up to six a week] → each adds about 3 MB of loose objects, which git later packs to less than 20 KB for each file (measured on the last commits). GitHub Pages builds once for each.
 - [The generated pages lag behind the payload] → the four pages keep the numbers of the last gazette until the next one, as after a sweep today.

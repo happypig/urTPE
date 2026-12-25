@@ -24,5 +24,5 @@ status or none, and no other header holds the two words. The table is in `propos
 
 ## 4. Data and close (each on the user's word, in one sitting by day)
 
-- [ ] 4.1 Merge to `main`, a look on the live caches, then `--apply`, one rebuild, `post_ingest_check.py`
-- [ ] 4.2 The publication, and `check_deploy.py`
+- [x] 4.1 Merge to `main`, a look on the live caches, then `--apply`, one rebuild, `post_ingest_check.py`
+- [x] 4.2 The publication, and `check_deploy.py`

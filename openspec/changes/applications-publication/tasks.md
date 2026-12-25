@@ -37,7 +37,7 @@ The parts go to `main` one by one (`design.md`, point 1). So the test-first gate
 
 - [x] 5.1 Domain: `urtpe/application_records.py`
 - [x] 5.2 Adapters: `scripts/publish_applications.py`, `daily --publish`, the status page
-- [ ] 5.3 Documents and board as in 3.3, for the publisher; full suite. **B1 ends here:** 4.6 needs the switch and belongs to the branch of B2
+- [x] 5.3 Documents and board as in 3.3, for the publisher; full suite. **B1 ends here:** 4.6 needs the switch and belongs to the branch of B2
 - [ ] 5.4 The operator: merge B1; one publication by hand (`--dry-run` first), then `scripts/check_deploy.py`
 - [ ] 5.5 The switch: the loader in `viewer/index.html`, `viewer/deploy.json`, `viewer/about.html`, `python -m urtpe.viewer`; look at the page in a browser with the real files, wide and narrow
 - [ ] 5.6 Full suite; the operator: merge B2 (after step 24), then add `--publish` to the task `urtpe-pending`

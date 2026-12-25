@@ -379,7 +379,7 @@ the key.
 
 The refresh SHALL verify every id in the cache's `view_verified_case_ids` against the city's own case name for that id (get_project168_top `CASE_NAME`, persisted per case), deciding by the land core at `LINK_THRESHOLD = 0.7` against the unit's land core (the core that the project id spells when the id is a unit id, otherwise the cache's own land core): match → keep; no match → remove the id from `view_verified_case_ids` and record it in `view_rejected` with its reason (shape A / shape B); the 相關連結 label is compared only for the reason text, and a label mismatch with a matching city name SHALL NOT reject. A missing city name SHALL NOT reject. The verification SHALL run on the cache of every payload project that holds `view_verified_case_ids`, whether or not its cases await an approval, because the defect does not depend on the awaiting state. The pass over the caches SHALL skip a folder that belongs to no project of the payload, and its run report SHALL give the number of the folders that it skipped.
 
-A city name whose land core does not match SHALL still be kept when it declares the **same district and section** as the unit's land core, one of the unit's **own parcels** (the parcels of the unit's 地號 cell and the former parcels that its latest 案名 names, see `taipei-case-discovery`), **and** a declared parcel count that passes the count rule below. The gazette prints two parcel lists for one unit and they can start with different parcels, so the land core, which keys on the first parcel, can differ while the case belongs to the unit. A name in the same section that declares none of the unit's own parcels is another unit and SHALL still be rejected. When the refresh has no list of the unit's own parcels, the land-core rule alone decides, as before.
+A city name whose land core does not match SHALL still be kept when it declares the **same district and section** as the unit's land core, one of the unit's **own parcels** (the parcels of the unit's 地號 cell, the former parcels that its latest 案名 names, and the first parcels of its earlier approvals, see `taipei-case-discovery`), **and** a declared parcel count that passes the count rule below. The gazette prints two parcel lists for one unit and they can start with different parcels, so the land core, which keys on the first parcel, can differ while the case belongs to the unit. A name in the same section that declares none of the unit's own parcels is another unit and SHALL still be rejected. When the refresh has no list of the unit's own parcels, the land-core rule alone decides, as before.
 
 The **count rule**: a name passes when its declared count (`等N筆`), or one of its `原N筆` values, equals the unit's count at any approval of the unit. The unit's counts are the cache's `own_counts` together with the unit's own land-core count. The count rule guards the own-parcel form only; a name whose land core matches the unit's at `LINK_THRESHOLD` is kept without it. When the cache holds no `own_counts`, the unit's land-core count is the only count, so the narrower rule decides, and the refresh SHALL name the ids it decided that way.
 
@@ -459,6 +459,12 @@ The **count rule**: a name passes when its declared count (`等N筆`), or one of
 
 - **WHEN** the project 文山區-萬隆段二小段-623地號等1筆, whose latest 案名 reads `623地號1筆(原519地號等23筆)`, holds the view-verified id 10303241 and the city names it `…萬隆段二小段519地號等23筆…`
 - **THEN** the id stays in `view_verified_case_ids`, because 519 is a former parcel of the unit and 23 is one of its counts
+
+#### Scenario: A rejection ends when the unit's earlier first parcel is known
+
+- **WHEN** the cache of 信義區-犁和段一小段-102地號等3筆 holds the case 09608220 and a `view_rejected` record of the gate for it, the city names the case `…犁和段一小段165地號等20筆…`, and the unit's approval of 2009 was `165地號等20筆`
+- **THEN** the refresh removes the record and names the id as lifted
+- **AND** the project keeps the case and its dates
 
 ### Requirement: The refresh records CASE_NAME per case
 

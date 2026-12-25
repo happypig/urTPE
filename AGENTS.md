@@ -182,7 +182,7 @@ Violating any of these corrupts output silently rather than raising.
   `--allow-reconcile-block` or `--no-archive`, stops at the first non-zero exit (**except the 168
   poll**: the list decides nothing about a gazette, so a failure goes into `poll_causes` of the record,
   the status page marks the row, and the cycle goes on with the last good snapshot; a failed *gazette*
-  poll still stops it; `poll-168-not-fatal`), refuses
+  poll still stops it, after up to three tries of its own in 240 seconds; `poll-168-not-fatal`, `gazette-poll-retry`), refuses
   when its owned paths are dirty, waits (`city_unavailable`, exit 7, hash not marked) when `gis.uro.taipei` gives no answer about a
   known case just before an ingest, because the refresh after it needs that host (never make this question ask for the 168 list; a
   host that fails later still stops the hash), and runs git read-only (`git status`). Its own git use is

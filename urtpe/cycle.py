@@ -282,6 +282,21 @@ def step_reason(name: str, exit_code: int, stderr: str = "", timed_out: bool = F
     return "%s exited %s" % (name, exit_code)
 
 
+def gazette_poll_reason(word: str, stdout: str) -> str:
+    """Why the poll of the gazette page stopped the cycle: how often it asked, and its last cause.
+
+    The number is what the poll said. After a timeout, an unreadable answer or an answer without the
+    number nobody knows it, so the text gives none (gazette-poll-retry)."""
+    text = "poll_gazette: %s" % word
+    if word != "failed":
+        return text
+    body = json.loads(stdout)
+    tries, cause = body.get("tries"), one_line(body.get("error") or "")
+    if isinstance(tries, int) and tries > 0:
+        text += " after %d %s" % (tries, "try" if tries == 1 else "tries")
+    return "%s: %s" % (text, cause) if cause else text
+
+
 def read_p168_poll(exit_code: int, stdout: str, stderr: str = "", timed_out: bool = False,
                    limit: int = 0) -> tuple[str, str]:
     """(the word for the record, the cause). A good poll has no cause, a failed one always has.

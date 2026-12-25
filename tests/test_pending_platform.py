@@ -4,6 +4,7 @@
 The city is a stub. The live `pending/` is never read: the gazette cycle runs this suite (O-D4)."""
 from __future__ import annotations
 
+import gzip
 import http.client
 import io
 import json
@@ -84,8 +85,8 @@ def test_a_changed_row_and_a_changed_answer(day):  # noqa: F811
 
 
 @pytest.mark.parametrize("bad,cause", [
-    (urllib.error.URLError("refused"), "refused"), (TimeoutError("timed out"), "timed out"), (http.client.IncompleteRead(b""), "IncompleteRead"),
-    ("<html>Request Rejected</html>", "not an answer"), ('[{"CASE_ID": "00000000"}]', "00000000")])
+    (urllib.error.URLError("refused"), "refused"), (TimeoutError("timed out"), "timed out"), (ConnectionError("broke off"), "broke off"),
+    ("<html>Request Rejected</html>", "not an answer"), ("<html>系統維護中</html>", "系統維護中"), ('[{"CASE_ID": "00000000"}]', "00000000")])
 def test_a_platform_that_does_not_answer_leaves_the_reading_good(day, bad, cause):  # noqa: F811
     city = Platform(broken=lambda what, cid: bad)
     assert day(MOVED, ask=city) == 0
@@ -327,14 +328,16 @@ def test_an_answer_that_comes_byte_by_byte_ends_at_the_limit(web, clock):
     assert clock["s"] - 1000 <= 24
 
 
-def test_a_cut_answer_is_no_answer(web, clock):
-    web.do = lambda: Answer(b'[{"a": 1}]', length=7)
-    with pytest.raises(http.client.IncompleteRead):
+@pytest.mark.parametrize("cut", [lambda: Answer(b'[{"a": 1}]', length=7), lambda: Answer(gzip.compress(b"[]" * 99)[:-9]),
+                                 lambda: Answer(b"\x1f\x8b\x08\x00" + b"\xff" * 30)])
+def test_a_cut_answer_is_a_failed_request(web, clock, cut):
+    """One kind of error for every caller: the reader of the pages tries again, and `read` prints a refusal."""
+    web.do = cut
+    with pytest.raises(OSError):
         CLI.ask_platform("top", "11512009", 20)
 
 
 def test_a_compressed_answer(web, clock):
-    import gzip
     web.do = lambda: Answer(gzip.compress(b"[]"))
     assert CLI.ask_platform("top", "11512009", 20) == "[]"
 
@@ -349,6 +352,19 @@ def test_a_page_is_tried_three_times(web, clock):
         return found
     web.do = do
     assert CLI.read_page("https://x", CLI.Clock()) == "<html>頁</html>" and [t for _, t in web.asked] == [40, 40, 40]
+
+
+def test_a_page_that_breaks_off_is_tried_again(web, clock):
+    tries = iter([Answer(b"<html>", length=9), Answer("<html>頁</html>".encode())])
+    web.do = lambda: next(tries)
+    assert CLI.read_page("https://x", CLI.Clock()) == "<html>頁</html>"
+
+
+@pytest.mark.parametrize("command", ["daily", "read"])
+def test_a_page_that_always_breaks_off_is_a_failed_reading(day, web, clock, command):  # noqa: F811
+    web.do = lambda: Answer(b"<html>", length=9)
+    assert day(command=command, fetch=lambda url: CLI.read_page(url, CLI.Clock())) == 1 and len(web.asked) == 3
+    assert day.kept() == [] and "broke off" in (day.runs()[-1]["reason"] if command == "daily" else day.said.err)
 
 
 def test_a_page_that_starts_at_419_seconds_ends_at_420(web, clock):
@@ -382,6 +398,16 @@ def server(monkeypatch):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
+        def do_GET(self):
+            body = httpd.page
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.wfile.write(body)
+            httpd.seen.append(sorted(self.headers.items()))
+            self.close_connection = True
+
         def do_POST(self):
             found = urllib.parse.parse_qs(self.rfile.read(int(self.headers["Content-Length"])).decode())["case_id"][0]
             body = json.dumps([{"CASE_ID": found, "text": "字" * 60000}], ensure_ascii=False).encode()
@@ -404,7 +430,8 @@ def server(monkeypatch):
             pass
     httpd = HTTPServer(("127.0.0.1", 0), Handler)
     Thread(target=httpd.serve_forever, daemon=True).start()
-    monkeypatch.setitem(CLI.QUESTION_URLS, "top", f"http://127.0.0.1:{httpd.server_port}/top")
+    httpd.url, httpd.seen = f"http://127.0.0.1:{httpd.server_port}/top", []
+    monkeypatch.setitem(CLI.QUESTION_URLS, "top", httpd.url)
     yield httpd
     httpd.shutdown()
     httpd.server_close()
@@ -416,8 +443,17 @@ def test_a_real_answer_of_a_server(server):
         assert row["CASE_ID"] == case_id and len(row["text"]) == 60000 and more == []
 
 
+def test_the_lane_and_the_cycle_read_the_same_page(server):
+    """Two readers, one city: the same request, and the same text to the last character."""
+    from scripts.find_new_cases import fetch_page
+    page = "\ufeff<html>\r\n<td>擬訂臺北市&nbsp;某案</td>\n".encode() + b"\xe6\x93 cut \xff" + "字".encode() * 90000
+    for server.page in (page, gzip.compress(page), b""):
+        assert CLI.read_page(server.url, CLI.Clock()) == fetch_page(server.url)
+    assert len(server.seen) == 6 and all(h == server.seen[0] for h in server.seen)
+
+
 def test_a_server_that_breaks_off_gives_no_answer(server):
-    with pytest.raises(http.client.IncompleteRead):
+    with pytest.raises(OSError, match="broke off"):
         CLI.ask_platform("top", "11500003", 20)
 
 

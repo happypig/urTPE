@@ -31,6 +31,7 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+import zlib
 from datetime import datetime
 from pathlib import Path
 
@@ -117,18 +118,22 @@ def payload_commit(path: Path) -> str:
 
 def _body(request, seconds: float) -> str:
     """The text of an answer, or TimeoutError after `seconds`. The timeout of a socket counts from one piece to the next,
-    so a server that sends a byte at a time would never pass it."""
+    so a server that sends a byte at a time would never pass it. Every failure is an OSError, also an answer that is cut."""
     end = time.monotonic() + seconds
     parts = []
-    with urllib.request.urlopen(request, timeout=seconds) as resp:
-        while part := resp.read1(1 << 16):
-            parts.append(part)
-            if time.monotonic() > end:
-                raise TimeoutError(f"the answer was not complete after {seconds:.0f} seconds")
-        if missing := getattr(resp, "length", 0):           # read1 ends without an error when the connection breaks off
-            raise http.client.IncompleteRead(b"".join(parts), missing)
-    raw = b"".join(parts)
-    return (gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw).decode("utf-8", "replace")
+    try:
+        with urllib.request.urlopen(request, timeout=seconds) as resp:
+            while part := resp.read1(1 << 16):
+                parts.append(part)
+                if time.monotonic() > end:
+                    raise TimeoutError(f"the answer was not complete after {seconds:.0f} seconds")
+            missing = getattr(resp, "length", 0)            # read1 ends without an error when the connection breaks off
+        raw = b"".join(parts)
+        if missing:
+            raise ConnectionError(f"the connection broke off after {len(raw)} bytes; {missing} are missing")
+        return (gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw).decode("utf-8", "replace")
+    except (http.client.HTTPException, EOFError, zlib.error) as exc:
+        raise ConnectionError(f"the answer broke off: {type(exc).__name__}: {exc}") from exc
 
 
 def read_page(url: str, clock: Clock) -> str:
@@ -321,7 +326,7 @@ def _questions(args, said: dict) -> None:
             said["requests"] += 1
             try:
                 row, more = platform_answers.answer_of(args.ask(what, case_id, ANSWER_SECONDS), what, case_id)
-            except (OSError, http.client.HTTPException, platform_answers.NotAnAnswer) as exc:
+            except (OSError, platform_answers.NotAnAnswer) as exc:
                 complete, failures = False, failures + 1
                 if failures == platform_answers.MAX_FAILURES:
                     said["stopped"] = f"{failures} failures in a row; the last: {type(exc).__name__}: {exc}"[:300]

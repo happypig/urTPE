@@ -1,0 +1,116 @@
+project	cause	city	national	gap filled	derived fields
+中山區-北安段一小段-165地號等3筆	city	permit: Ulic_Date (10506011)			
+中山區-吉林段四小段-508地號等17筆	city	permit: Eng_Start_Date (11011241); permit: Eng_Start_Date (11011242)			
+中山區-正義段三小段-114地號等10筆	city	permit: Eng_Start_Date (10401131)			
+中山區-長安段四小段-140地號等22筆	city	permit: Ulic_Date (10212210)			
+中山區-長春段一小段-12-1地號等15筆	city	permit: Eng_Start_Date (11010291)			
+中山區-長春段一小段-764地號等2筆	city+national	permit: 15 values (11503011)	cases named by the page; dates: 第一次變更事業計畫核定日期; dates: 第一次變更權利變換計畫核定日期		
+中正區-中正段一小段-68地號等12筆	city+national	permit: Bui_Owners_Legal (10406283); permit: Land_Owners_Pir (10406283); permit: Sidewalk_Area (10406283); permit: Urban_Renew_Fee (10406283)	dates: 權利變換計畫核定日期; dates: 權利變換計畫申請日期		
+中正區-南海段一小段-529-1地號等22筆	city	status text (10411101)			
+中正區-南海段一小段-684地號等7筆	city	permit: Eng_Start_Date (11102081); status text (11102081)			
+中正區-南海段二小段-164-2地號等6筆	city	dates: 建照核發日期 (09912121)			
+中正區-永昌段五小段-142-1地號等38筆	city	permit: Ulic_Date (10105045)			
+中正區-永昌段五小段-248地號等47筆	city+gap	permit: 11 values (11509030)		dates: 14 values (09607081)	
+中正區-福和段一小段-436地號等5筆	city	dates: 建照核發日期 (11107261)			
+中正區-臨沂段三小段-318地號等4筆	gap			dates: 權變核定日期 (10409104); dates: 申請權變日期 (10409104)	
+中正區-臨沂段三小段-412地號等12筆	city	dates: 權變申請幹事會日期 (11410026); dates: 申請幹事會日期 (11410026); status text (11410026)			
+信義區-吳興段二小段-163-2地號等2筆	correction			national dates of two neighbours removed	
+信義區-永春段二小段-15地號等19筆	city	status text (10203171)			
+信義區-犁和段一小段-102地號等3筆	city+national	permit: 18 values (11507028)	dates: 第二次變更權利變換計畫核定日期		
+信義區-犁和段二小段-261-4地號等8筆	city	permit: Eng_Start_Date (11409012)			
+信義區-虎林段四小段-38地號等138筆	city+gap+national	permit: 16 values (11510017); status text (11510017)	dates: 權利變換計畫核定日期	dates: 7 values (09403313)	
+信義區-逸仙段三小段-34地號等6筆	city	permit: 10 values (11506019); permit: Ulic_Date (09105031); status text (09105031)			
+信義區-雅祥段一小段-31-4地號等18筆	city	permit: Eng_Start_Date (11208101)			
+信義區-雅祥段一小段-492地號等13筆	city+national	permit: 14 values (11405022)	cases named by the page; dates: 第一次變更事業計畫核定日期		
+信義區-雅祥段一小段-599地號等22筆	city+gap	permit: 16 values (11509029)		dates: 22 values (11410008); dates: 24 values (11110171)	
+信義區-雅祥段四小段-224地號等12筆	gap			dates: 申請計畫日期 (11404016)	
+信義區-雅祥段四小段-97地號等16筆	city+gap	permit: 19 values (11507026)		status text (11507026)	
+內湖區-康寧段三小段-420地號等8筆	city	permit: Eng_Start_Date (10712071)			
+內湖區-康寧段三小段-811地號等4筆	derived				links.view_verified_case_ids
+內湖區-文德段二小段-231-3地號等4筆	derived				links.view_verified_case_ids
+內湖區-文德段二小段-615地號等1筆	city	permit: Ulic_Date (10410272); status text (10410272)			
+內湖區-潭美段四小段-242地號等1筆	city	dates: 建照核發日期 (11105281)			
+內湖區-潭美段四小段-579-2地號等21筆	derived				links.case_schedules; links.orphan_nodes
+北投區-大業段三小段-184-1地號等10筆	city	permit: Eng_Start_Date (10501282)			
+北投區-大業段三小段-314地號等21筆	city+national	permit: 13 values (11507024)	cases named by the page; dates: 第一次變更權利變換計畫核定日期; dates: 第二次變更事業計畫核定日期; dates: 第二次變更權利變換計畫核定日期		
+北投區-大業段四小段-574地號等1筆	national		cases named by the page; dates: 第一次變更事業計畫核定日期		
+北投區-奇岩段五小段-615地號等5筆	derived				links.view_verified_case_ids
+北投區-振興段一小段-128地號等1筆	city	dates: 核定日期 (10304127); dates: 權變核定日期 (10304127); status text (10304127)			
+北投區-振興段三小段-707地號等57筆	gap			dates: 權變公聽會日期 (09803273); dates: 申請權變日期 (09803273); dates: 申請計畫日期 (09803273); dates: 計畫公聽會日期 (09803273)	
+北投區-振興段四小段-166地號等7筆	derived				links.view_verified_case_ids
+北投區-桃源段四小段-111地號等2筆	derived				links.view_verified_case_ids
+北投區-桃源段四小段-424-8地號等15筆	city+gap+national	permit: 10 values (11410019)	cases named by the page; dates: 第一次變更事業計畫核定日期; dates: 第一次變更權利變換計畫核定日期	dates: 申請計畫日期 (10510182)	
+北投區-溫泉段四小段-559地號等36筆	derived				links.case_schedules; links.orphan_nodes
+北投區-立農段五小段-163-2地號等4筆	derived				links.view_verified_case_ids
+北投區-關渡段二小段-303地號等5筆	city+national	permit: 14 values (11505020)	cases named by the page; dates: 第一次變更權利變換計畫核定日期		
+南港區-南港段一小段-384地號等11筆	derived				links.view_verified_case_ids
+南港區-南港段一小段-412-2地號等48筆	derived				links.view_verified_case_ids
+南港區-南港段一小段-520-2地號等18筆	derived				links.view_verified_case_ids
+南港區-南港段一小段-522地號等45筆	city	dates: 建照核發日期 (09407111)			
+南港區-南港段一小段-527地號等4筆	derived				links.view_verified_case_ids
+南港區-南港段一小段-531-4地號等2筆	derived				links.view_verified_case_ids; nodes.national_badges
+南港區-南港段一小段-560地號等16筆	derived				links.view_verified_case_ids
+南港區-南港段一小段-619地號等6筆	derived				links.view_verified_case_ids
+南港區-南港段二小段-528地號等16筆	city	dates: 建照核發日期 (09908253)			
+南港區-南港段四小段-566地號等1筆	derived				links.view_verified_case_ids
+士林區-三玉段二小段-482地號等2筆	derived				links.view_verified_case_ids
+士林區-光華段三小段-4地號等2筆	city	permit: Ulic_Date (10208052); status text (10208052)			
+士林區-光華段二小段-761地號等2筆	derived				links.view_verified_case_ids
+士林區-光華段二小段-956地號等26筆	derived				links.view_verified_case_ids
+士林區-百齡段五小段-395-1地號等31筆	city	permit: Ulic_Date (10212091)			
+士林區-蘭雅段一小段-571地號等9筆	gap			dates: 12 values (11407009)	
+大同區-大龍段一小段-265地號等30筆	city+gap+national	dates: 6 values (11411017); dates: 權變申請核定日期 (11411016); dates: 申請核定日期 (11411016); permit: Exe_Way (11411016); permit: New_Parkings (11411016); permit: New_Parkings2 (11411016); permit: Urban_Renew_Fee (11411016); permit: Urban_Renew_Fee (11411017)	cases named by the page; dates: 第一次變更權利變換計畫核定日期; dates: 第二次變更事業計畫核定日期	status text (10908271); status text (10908272); status text (10908273); status text (10908274); status text (11411016); status text (11411017)	
+大同區-大龍段二小段-15地號等2筆	derived				links.view_verified_case_ids
+大同區-市府段三小段-331地號等45筆	gap			dates: 概要公聽會日期 (11307222); dates: 概要核准日期 (11307222); dates: 申請概要日期 (11307222)	
+大同區-玉泉段二小段-452-2地號等83筆	city+gap	permit: Exe_Way (11409014); permit: New_Parkings (11409014); permit: New_Parkings2 (11409014); permit: Urban_Renew_Fee (11409014)		status text (10205301); status text (11409014)	
+大同區-雙連段一小段-197地號等72筆	derived				links.case_schedules; links.orphan_nodes
+大同區-雙連段一小段-407地號等13筆	derived				links.case_schedules; links.orphan_nodes
+大同區-雙連段二小段-517地號等31筆	city	permit: Eng_Start_Date (10408241)			
+大安區-仁愛段一小段-92地號等11筆	city	dates: 申請權變日期 (11510009); status text (11510009)			
+大安區-仁愛段二小段-687地號等2筆	city+national	permit: 20 values (11502016)	cases named by the page; dates: 第一次變更事業計畫核定日期		
+大安區-仁愛段六小段-244地號等10筆	city	status text (10208071)			
+大安區-仁愛段六小段-418-1地號等5筆	city	permit: Ulic_Date (10106073)			
+大安區-大安段一小段-590地號等18筆	derived				links.case_schedules; links.orphan_nodes
+大安區-學府段四小段-125地號等3筆	gap			dates: 核定日期 (10611122); dates: 權變核定日期 (10611122); dates: 申請權變日期 (10611122); dates: 申請計畫日期 (10611122)	
+大安區-復興段三小段-3地號等2筆	city	permit: Ulic_Date (10610301); status text (10610301)			
+大安區-懷生段一小段-121-4地號等19筆	city	permit: Eng_Start_Date (10901031); status text (10901031)			
+大安區-懷生段二小段-5-4地號等8筆	city	permit: Eng_Start_Date (10904141)			
+大安區-懷生段四小段-4地號等19筆	city	permit: New_Parkings (09610034); permit: Urban_Renew_Fee (09610034)			
+大安區-瑞安段三小段-224-1地號等18筆	city+gap	permit: Exe_Way (11409007); permit: New_Parkings (11409007); permit: New_Parkings2 (11409007); permit: Urban_Renew_Fee (11409007)		status text (09902052); status text (09902053); status text (11409007)	
+大安區-通化段一小段-812地號等6筆	city+national	permit: Bui_Owners_Legal (10609183); permit: Old_Doors (10609183); permit: Urban_Renew_Fee (10609183); permit: pc_afterUpdTotalValue (10609183)	cases named by the page; dates: 第一次變更權利變換計畫核定日期; dates: 第二次變更事業計畫核定日期		
+大安區-通化段五小段-191-4地號等24筆	city+national	permit: 5 values (11402005)	cases named by the page; dates: 權利變換計畫核定日期; dates: 權利變換計畫申請日期		
+大安區-通化段五小段-242地號等10筆	gap			dates: 申請權變日期 (11410017); dates: 申請計畫日期 (11410017)	
+大安區-通化段五小段-447地號等5筆	derived				links.view_verified_case_ids
+大安區-通化段六小段-202地號等7筆	derived				links.view_verified_case_ids
+大安區-通化段四小段-336地號等26筆	city+national	permit: 17 values (11501034)	cases named by the page; dates: 第二次變更事業計畫核定日期		
+大安區-龍泉段一小段-217-7地號等21筆	derived				links.view_verified_case_ids
+大安區-龍泉段二小段-745地號等6筆	city	permit: Ulic_Date (10309301)			
+文山區-實踐段二小段-641地號等1筆	derived				links.case_schedules
+文山區-木柵段三小段-623地號等39筆	city+national	permit: 5 values (11509004); permit: 7 values (11509002); permit: Eng_Start_Date (09907223); permit: Exe_Way (11509003); permit: Landkind1 (11509003); permit: Landkind1_Area (11509003)	cases named by the page; dates: 第一次變更權利變換計畫核定日期; dates: 第二次變更事業計畫核定日期; dates: 第二次變更權利變換計畫核定日期		
+文山區-興泰段二小段-205地號等35筆	gap			dates: 申請權變日期 (11509021); dates: 申請計畫日期 (11509021)	
+文山區-萬隆段一小段-188地號等12筆	city	permit: Eng_Start_Date (09901283)			
+文山區-萬隆段一小段-53-20地號等60筆	city	permit: Eng_Start_Date (09308101)			
+文山區-萬隆段二小段-461地號等1筆	gap			permit: 12 values (09506160); permit: 31 values (09506161); rewards: 14 values (09506160); rewards: 20 values (09506161)	
+文山區-萬隆段二小段-623地號等1筆	gap			permit: 22 values (10303241); permit: 23 values (10303242); permit: 30 values (09611281); rewards: 20 values (09611281); rewards: 20 values (10303241)	
+松山區-寶清段一小段-51-13地號等1筆	derived				links.view_verified_case_ids; nodes.national_badges
+松山區-寶清段二小段-155地號等24筆	city	dates: 建照核發日期 (10612011)			
+松山區-延吉段一小段-85地號等37筆	city	permit: Eng_Start_Date (10811021)			
+松山區-敦化段一小段-28地號等2筆	city	status text (10410151)			
+松山區-敦化段一小段-510地號等1筆	gap			dates: 26 values (10906301)	
+松山區-敦化段二小段-449-12地號等28筆	derived				links.view_verified_case_ids
+松山區-敦化段五小段-2地號等4筆	city	permit: Ulic_Date (10412251)			
+松山區-敦化段四小段-363-1地號等5筆	city	dates: 建照核發日期 (10906101); status text (10906101); status text (10906102)			
+松山區-民生段-77地號等10筆	city	permit: Eng_Start_Date (10612033); status text (10612033)			
+松山區-美仁段一小段-800地號等9筆	gap			dates: 5 values (09707190)	
+松山區-美仁段二小段-694地號等74筆	city	permit: Eng_Start_Date (10110131)			
+松山區-美仁段二小段-831-3地號等14筆	city	permit: Ulic_Date (10812201); status text (10812201)			
+松山區-西松段二小段-426地號等2筆	city	dates: 權變召開審議會日期 (11505009); status text (11505009)			
+松山區-西松段二小段-54地號等9筆	city	permit: 11 values (11505015)			
+萬華區-直興段一小段-373地號等12筆	gap			dates: 權變核定日期 (10405293); dates: 申請權變日期 (10405293)	
+萬華區-福星段四小段-393-1地號等18筆	derived				links.view_verified_case_ids
+萬華區-華中段一小段-247地號等26筆	gap+national		cases named by the page; dates: 權利變換計畫核定日期; dates: 權利變換計畫申請日期; dates: 第二次變更事業計畫核定日期	permit: 26 values (09305081); permit: 32 values (09407302); rewards: 20 values (09305081); rewards: 20 values (09407302)	
+萬華區-華江段三小段-274地號等1筆	gap			permit: 27 values (10104272); rewards: 20 values (10104272)	
+萬華區-萬大段一小段-519-2地號等35筆	gap			permit: 10 values (09809101); rewards: name_reward_no (09809101)	
+萬華區-萬華段二小段-268-2地號等35筆	city	permit: 23 values (11411013)			
+萬華區-萬華段二小段-894地號等22筆	derived				links.view_verified_case_ids
+萬華區-雙園段二小段-505地號等77筆	gap			permit: 39 values (09610232); rewards: 20 values (09610232)	

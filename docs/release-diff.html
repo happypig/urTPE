@@ -100,57 +100,61 @@
 <header>
 <div>
 <h1>公報發布間差異 — 專案總數變化說明</h1>
-<p class="sub">每一版公報的核定案件重新讀取、比對，說明專案總數為何不同。所有數字於 2026-12-23T04:25:27+08:00 由 <code>scripts/release_diff_report.py</code> 重新產出，不抄寫前一次結果。</p>
+<p class="sub">每一版公報的核定案件重新讀取、比對，說明專案總數為何不同。所有數字於 2026-12-25T11:48:13+08:00 由 <code>scripts/release_diff_report.py</code> 重新產出，不抄寫前一次結果。</p>
 </div>
 <a class="navlink" href="../viewer/about.html">關於</a>
 </header>
 <main>
+<section id="chain">
+<h2><span class="n">1</span>從公報到 viewer</h2>
+<p class="lead">viewer 目前的資料來自 2026-12-17 的公報。下表說明那份 PDF 的列如何成為 viewer 的兩個數字。每一步都由它自己的來源重新量測，並逐一比對專案的成員；對不上時不畫，改寫原因。</p>
+<div class="card warn"><div class="ttl">沒有畫出步驟：本頁與 viewer 對不上</div><ul style="margin:4px 0 0 18px;font-size:13.5px"><li>本頁重讀 2026-12-17 得到 680 個專案 / 1457 筆核定案件，viewer 顯示 681 個專案 / 1457 筆。</li><li>差距中有專案 +1、案件 +0 無法以復原說明。</li><li>逐一比對成員：1 個專案只在本頁，2 個只在 viewer。</li><li>原因是匯入之後新增的 1 筆人工修正：確認合併 臺北市文山區萬隆段二小段519（核定日 2017-08-01）與 臺北市文山區萬隆段二小段519（核定日 2013-02-07），2026-12-23 新增。不套用時，同一份 PDF 的專案與 viewer 完全相同。下一次匯入公報時，viewer 會套用。</li></ul></div>
+</section>
 <section id="releases">
-<h2><span class="n">1</span>各版公報</h2>
+<h2><span class="n">2</span>各版公報</h2>
 <p class="lead">以內容雜湊區分版本：同一份 PDF 被重新上傳時，檔名會變但位元組相同，那不是一次新的發布。</p>
 <table><thead><tr><th>統計至</th><th>檔案</th><th>原始檔</th><th class='num'>核定案件</th><th class='num'>專案</th><th class='num'>排除</th><th>排除的編號</th><th>日曆</th><th>匯入</th><th>狀態</th></tr></thead><tbody>
-<tr><td><b>2026-08-11</b></td><td><code>核定案件-2026-08-11.pdf</code></td><td><span class="muted-cell">未記錄</span></td><td class='num'>1417</td><td class='num'>687</td><td class='num'>2</td><td><code>1202, 1373</code></td><td>roc</td><td>是</td><td>通過</td></tr>
-<tr><td><b>2026-08-20</b></td><td><code>核定案件-2026-08-20.pdf</code></td><td><span class="muted-cell">未記錄</span></td><td class='num'>1420</td><td class='num'>690</td><td class='num'>2</td><td><code>1205, 1376</code></td><td>roc</td><td>是</td><td>通過</td></tr>
-<tr><td><b>2026-08-27</b></td><td><code>核定案件-2026-08-27.pdf</code></td><td><span class="muted-cell">未記錄</span></td><td class='num'>1425</td><td class='num'>692</td><td class='num'>2</td><td><code>1210, 1381</code></td><td>roc</td><td>是</td><td>通過</td></tr>
-<tr><td><b>2026-09-24</b></td><td><code>核定案件-2026-09-24.pdf</code></td><td><span class="muted-cell">未記錄</span></td><td class='num'>1434</td><td class='num'>672</td><td class='num'>2</td><td><code>182, 999</code></td><td>gregorian</td><td>是</td><td>通過</td></tr>
-<tr><td><b>2026-10-01</b></td><td><code>核定案件-2026-10-01.pdf</code></td><td><span class="muted-cell">未記錄</span></td><td class='num'>1438</td><td class='num'>674</td><td class='num'>2</td><td><code>186, 1003</code></td><td>gregorian</td><td>是</td><td>通過</td></tr>
-<tr><td><b>2026-10-06</b></td><td><code>核定案件-2026-10-06.pdf</code></td><td><span class="muted-cell">未記錄</span></td><td class='num'>1439</td><td class='num'>674</td><td class='num'>2</td><td><code>187, 1004</code></td><td>gregorian</td><td>是</td><td>通過</td></tr>
-<tr><td><b>2026-10-15</b></td><td><code>核定案件-2026-10-15.pdf</code></td><td><a class="pdf-link" href="https://www-ws.gov.taipei/001/Upload/459/relfile/18558/10496/1d9657b0-55a3-4bbb-8846-f28eeb1a5a85.pdf" target="_blank" rel="noopener">該版原始檔</a><br><span class="stamp">資料更新 115-10-21 08:34</span></td><td class='num'>1440</td><td class='num'>674</td><td class='num'>2</td><td><code>188, 1005</code></td><td>gregorian</td><td>是</td><td>通過</td></tr>
-<tr><td><b>2026-10-28</b></td><td><code>核定案件-2026-10-28.pdf</code></td><td><a class="pdf-link" href="https://www-ws.gov.taipei/001/Upload/459/relfile/18558/10496/7ea1e7aa-a9a9-4930-9d86-93216499fc83.pdf" target="_blank" rel="noopener">該版原始檔</a><br><span class="stamp">資料更新 115-11-03 13:47</span></td><td class='num'>1441</td><td class='num'>675</td><td class='num'>3</td><td><code>3, 190, 1007</code></td><td>gregorian</td><td>是</td><td>通過</td></tr>
-<tr><td><b>2026-11-12</b></td><td><code>核定案件-2026-11-12.pdf</code></td><td><a class="pdf-link" href="https://www-ws.gov.taipei/001/Upload/459/relfile/18558/10496/03548a5f-cbd0-473e-b004-92b4a41d83e8.pdf" target="_blank" rel="noopener">該版原始檔</a><br><span class="stamp">資料更新 115-11-17 13:44</span></td><td class='num'>1446</td><td class='num'>676</td><td class='num'>2</td><td><code>194, 1011</code></td><td>gregorian</td><td>是</td><td>通過</td></tr>
-<tr><td><b>2026-11-19</b></td><td><code>核定案件-2026-11-19.pdf</code></td><td><a class="pdf-link" href="https://www-ws.gov.taipei/001/Upload/459/relfile/18558/10496/9ec349ee-bf39-41c3-ae29-411739a74c40.pdf" target="_blank" rel="noopener">該版原始檔</a><br><span class="stamp">資料更新 115-11-24 13:47</span></td><td class='num'>1448</td><td class='num'>677</td><td class='num'>2</td><td><code>196, 1013</code></td><td>gregorian</td><td>是</td><td>通過</td></tr>
-<tr><td><b>2026-11-25</b></td><td><code>核定案件-2026-11-25.pdf</code></td><td><a class="pdf-link" href="https://www-ws.gov.taipei/001/Upload/459/relfile/18558/10496/998b1040-ca6b-4256-ac85-d3236caf2ada.pdf" target="_blank" rel="noopener">該版原始檔</a><br><span class="stamp">資料更新 115-12-03 08:43</span></td><td class='num'>1451</td><td class='num'>677</td><td class='num'>2</td><td><code>199, 1016</code></td><td>gregorian</td><td>是</td><td>通過</td></tr>
-<tr><td><b>2026-12-09</b></td><td><code>核定案件-2026-12-09.pdf</code></td><td><a class="pdf-link" href="https://www-ws.gov.taipei/001/Upload/459/relfile/18558/10496/a5202ec7-a9b9-4a12-abed-df15ac95d98f.pdf" target="_blank" rel="noopener">該版原始檔</a><br><span class="stamp">資料更新 115-12-15 13:52</span></td><td class='num'>1455</td><td class='num'>680</td><td class='num'>0</td><td><code>—</code></td><td>gregorian</td><td>是</td><td>通過</td></tr>
-<tr><td><b>2026-12-17</b></td><td><code>核定案件-2026-12-17.pdf</code></td><td><a class="pdf-link" href="https://www-ws.gov.taipei/001/Upload/459/relfile/18558/10496/f5f6dd9e-4e5a-43f3-838b-113d8b74ba80.pdf" target="_blank" rel="noopener">該版原始檔</a><br><span class="stamp">資料更新 115-12-22 14:14</span></td><td class='num'>1457</td><td class='num'>681</td><td class='num'>0</td><td><code>—</code></td><td>gregorian</td><td>是</td><td>通過</td></tr>
+<tr><td><b>2026-08-11</b></td><td><code>核定案件-2026-08-11.pdf</code></td><td><span class="muted-cell">未記錄</span></td><td class='num'>1417</td><td class='num'>686</td><td class='num'>2</td><td><code>1202, 1373</code></td><td>roc</td><td>是</td><td>通過</td></tr>
+<tr><td><b>2026-08-20</b></td><td><code>核定案件-2026-08-20.pdf</code></td><td><span class="muted-cell">未記錄</span></td><td class='num'>1420</td><td class='num'>689</td><td class='num'>2</td><td><code>1205, 1376</code></td><td>roc</td><td>是</td><td>通過</td></tr>
+<tr><td><b>2026-08-27</b></td><td><code>核定案件-2026-08-27.pdf</code></td><td><span class="muted-cell">未記錄</span></td><td class='num'>1425</td><td class='num'>691</td><td class='num'>2</td><td><code>1210, 1381</code></td><td>roc</td><td>是</td><td>通過</td></tr>
+<tr><td><b>2026-09-24</b></td><td><code>核定案件-2026-09-24.pdf</code></td><td><span class="muted-cell">未記錄</span></td><td class='num'>1434</td><td class='num'>671</td><td class='num'>2</td><td><code>182, 999</code></td><td>gregorian</td><td>是</td><td>通過</td></tr>
+<tr><td><b>2026-10-01</b></td><td><code>核定案件-2026-10-01.pdf</code></td><td><span class="muted-cell">未記錄</span></td><td class='num'>1438</td><td class='num'>673</td><td class='num'>2</td><td><code>186, 1003</code></td><td>gregorian</td><td>是</td><td>通過</td></tr>
+<tr><td><b>2026-10-06</b></td><td><code>核定案件-2026-10-06.pdf</code></td><td><span class="muted-cell">未記錄</span></td><td class='num'>1439</td><td class='num'>673</td><td class='num'>2</td><td><code>187, 1004</code></td><td>gregorian</td><td>是</td><td>通過</td></tr>
+<tr><td><b>2026-10-15</b></td><td><code>核定案件-2026-10-15.pdf</code></td><td><a class="pdf-link" href="https://www-ws.gov.taipei/001/Upload/459/relfile/18558/10496/1d9657b0-55a3-4bbb-8846-f28eeb1a5a85.pdf" target="_blank" rel="noopener">該版原始檔</a><br><span class="stamp">資料更新 115-10-21 08:34</span></td><td class='num'>1440</td><td class='num'>673</td><td class='num'>2</td><td><code>188, 1005</code></td><td>gregorian</td><td>是</td><td>通過</td></tr>
+<tr><td><b>2026-10-28</b></td><td><code>核定案件-2026-10-28.pdf</code></td><td><a class="pdf-link" href="https://www-ws.gov.taipei/001/Upload/459/relfile/18558/10496/7ea1e7aa-a9a9-4930-9d86-93216499fc83.pdf" target="_blank" rel="noopener">該版原始檔</a><br><span class="stamp">資料更新 115-11-03 13:47</span></td><td class='num'>1441</td><td class='num'>674</td><td class='num'>3</td><td><code>3, 190, 1007</code></td><td>gregorian</td><td>是</td><td>通過</td></tr>
+<tr><td><b>2026-11-12</b></td><td><code>核定案件-2026-11-12.pdf</code></td><td><a class="pdf-link" href="https://www-ws.gov.taipei/001/Upload/459/relfile/18558/10496/03548a5f-cbd0-473e-b004-92b4a41d83e8.pdf" target="_blank" rel="noopener">該版原始檔</a><br><span class="stamp">資料更新 115-11-17 13:44</span></td><td class='num'>1446</td><td class='num'>675</td><td class='num'>2</td><td><code>194, 1011</code></td><td>gregorian</td><td>是</td><td>通過</td></tr>
+<tr><td><b>2026-11-19</b></td><td><code>核定案件-2026-11-19.pdf</code></td><td><a class="pdf-link" href="https://www-ws.gov.taipei/001/Upload/459/relfile/18558/10496/9ec349ee-bf39-41c3-ae29-411739a74c40.pdf" target="_blank" rel="noopener">該版原始檔</a><br><span class="stamp">資料更新 115-11-24 13:47</span></td><td class='num'>1448</td><td class='num'>676</td><td class='num'>2</td><td><code>196, 1013</code></td><td>gregorian</td><td>是</td><td>通過</td></tr>
+<tr><td><b>2026-11-25</b></td><td><code>核定案件-2026-11-25.pdf</code></td><td><a class="pdf-link" href="https://www-ws.gov.taipei/001/Upload/459/relfile/18558/10496/998b1040-ca6b-4256-ac85-d3236caf2ada.pdf" target="_blank" rel="noopener">該版原始檔</a><br><span class="stamp">資料更新 115-12-03 08:43</span></td><td class='num'>1451</td><td class='num'>676</td><td class='num'>2</td><td><code>199, 1016</code></td><td>gregorian</td><td>是</td><td>通過</td></tr>
+<tr><td><b>2026-12-09</b></td><td><code>核定案件-2026-12-09.pdf</code></td><td><a class="pdf-link" href="https://www-ws.gov.taipei/001/Upload/459/relfile/18558/10496/a5202ec7-a9b9-4a12-abed-df15ac95d98f.pdf" target="_blank" rel="noopener">該版原始檔</a><br><span class="stamp">資料更新 115-12-15 13:52</span></td><td class='num'>1455</td><td class='num'>679</td><td class='num'>0</td><td><code>—</code></td><td>gregorian</td><td>是</td><td>通過</td></tr>
+<tr><td><b>2026-12-17</b></td><td><code>核定案件-2026-12-17.pdf</code></td><td><a class="pdf-link" href="https://www-ws.gov.taipei/001/Upload/459/relfile/18558/10496/f5f6dd9e-4e5a-43f3-838b-113d8b74ba80.pdf" target="_blank" rel="noopener">該版原始檔</a><br><span class="stamp">資料更新 115-12-22 14:14</span></td><td class='num'>1457</td><td class='num'>680</td><td class='num'>0</td><td><code>—</code></td><td>gregorian</td><td>是</td><td>通過</td></tr>
 </tbody></table>
-<p class='lead'>「核定案件」是本次讀取後進入合併的筆數；「專案」是合併後的家族數。「排除」是出版方截斷地號或核定日期欄位而無法信任的筆數，該版不是該公報的忠實副本。每一版都套用同一本人工修正 ledger，所以本表的專案數與管線匯入該版時的數字一致。「匯入」為「否」者表示該版已封存但沒有成為資料集的來源。</p>
+<p class='lead'>「核定案件」是本次讀取後進入合併的筆數；「專案」是合併後的家族數。「排除」是出版方截斷地號或核定日期欄位而無法信任的筆數，該版不是該公報的忠實副本。每一版都套用目前的人工修正 ledger。匯入之後才新增的修正，本表已經套用，viewer 要到下一次匯入公報才會套用。「匯入」為「否」者表示該版已封存但沒有成為資料集的來源。</p>
 <p class="lead">「出版方最新檔」指向出版方頁面上唯一的一個 PDF 連結，該連結每次發布都會改指向，所以它只對最新一版成立（出版方資料更新 115-12-22 14:14）。「該版原始檔」是該版當初被下載時的版本專屬網址；這種網址一旦知道就長期有效（實測 2026-10-15 的網址至今仍指向該版）。封存索引自本次變更起會記錄下載網址，所以之後每一版都會有屬於自己的連結；在本變更之前封存的各版沒有留下網址，該欄位顯示「未記錄」而不是指向別版。</p>
 </section>
 <section id="headline">
-<h2><span class="n">2</span>總數怎麼變的</h2>
+<h2><span class="n">3</span>總數怎麼變的</h2>
 <p class="lead">每一段相鄰版本之間的差異。淨變化由「新生家族」與「消失家族」組成，兩者都列在下方，數字可以自行驗算。</p>
 <table><thead><tr><th>版本</th><th class='num'>核定案件</th><th class='num'>Δ案件</th><th class='num'>專案</th><th class='num'>Δ專案</th><th class='num'>新生家族</th><th class='num'>消失家族</th><th>新核定</th></tr></thead><tbody>
 <tr class='total'><td><b></b></td><td class='num'>0</td><td class='num zero'>—</td><td class='num'>0</td><td class='num zero'>—</td><td class='num zero'>—</td><td class='num zero'>—</td><td>—</td></tr>
-<tr><td><b>2026-08-20</b></td><td class='num'>1420</td><td class='num add'>+3</td><td class='num'>690</td><td class='num add'>+3</td><td class='num'>3</td><td class='num'>0</td><td>3</td></tr>
-<tr><td><b>2026-08-27</b></td><td class='num'>1425</td><td class='num add'>+5</td><td class='num'>692</td><td class='num add'>+2</td><td class='num'>2</td><td class='num'>0</td><td>5</td></tr>
-<tr><td><b>2026-09-24</b></td><td class='num'>1434</td><td class='num add'>+9</td><td class='num'>672</td><td class='num drop'>-20</td><td class='num'>5</td><td class='num'>25</td><td>8</td></tr>
-<tr><td><b>2026-10-01</b></td><td class='num'>1438</td><td class='num add'>+4</td><td class='num'>674</td><td class='num add'>+2</td><td class='num'>2</td><td class='num'>0</td><td>4</td></tr>
-<tr><td><b>2026-10-06</b></td><td class='num'>1439</td><td class='num add'>+1</td><td class='num'>674</td><td class='num zero'>+0</td><td class='num'>0</td><td class='num'>0</td><td>1</td></tr>
-<tr><td><b>2026-10-15</b></td><td class='num'>1440</td><td class='num add'>+1</td><td class='num'>674</td><td class='num zero'>+0</td><td class='num'>0</td><td class='num'>0</td><td>1</td></tr>
-<tr><td><b>2026-10-28</b></td><td class='num'>1441</td><td class='num add'>+1</td><td class='num'>675</td><td class='num add'>+1</td><td class='num'>1</td><td class='num'>0</td><td>2</td></tr>
-<tr><td><b>2026-11-12</b></td><td class='num'>1446</td><td class='num add'>+5</td><td class='num'>676</td><td class='num add'>+1</td><td class='num'>1</td><td class='num'>0</td><td>4</td></tr>
-<tr><td><b>2026-11-19</b></td><td class='num'>1448</td><td class='num add'>+2</td><td class='num'>677</td><td class='num add'>+1</td><td class='num'>1</td><td class='num'>0</td><td>2</td></tr>
-<tr><td><b>2026-11-25</b></td><td class='num'>1451</td><td class='num add'>+3</td><td class='num'>677</td><td class='num zero'>+0</td><td class='num'>0</td><td class='num'>0</td><td>3</td></tr>
-<tr><td><b>2026-12-09</b></td><td class='num'>1455</td><td class='num add'>+4</td><td class='num'>680</td><td class='num add'>+3</td><td class='num'>3</td><td class='num'>0</td><td>2</td></tr>
-<tr><td><b>2026-12-17</b></td><td class='num'>1457</td><td class='num add'>+2</td><td class='num'>681</td><td class='num add'>+1</td><td class='num'>1</td><td class='num'>0</td><td>2</td></tr>
+<tr><td><b>2026-08-20</b></td><td class='num'>1420</td><td class='num add'>+3</td><td class='num'>689</td><td class='num add'>+3</td><td class='num'>3</td><td class='num'>0</td><td>3</td></tr>
+<tr><td><b>2026-08-27</b></td><td class='num'>1425</td><td class='num add'>+5</td><td class='num'>691</td><td class='num add'>+2</td><td class='num'>2</td><td class='num'>0</td><td>5</td></tr>
+<tr><td><b>2026-09-24</b></td><td class='num'>1434</td><td class='num add'>+9</td><td class='num'>671</td><td class='num drop'>-20</td><td class='num'>5</td><td class='num'>25</td><td>8</td></tr>
+<tr><td><b>2026-10-01</b></td><td class='num'>1438</td><td class='num add'>+4</td><td class='num'>673</td><td class='num add'>+2</td><td class='num'>2</td><td class='num'>0</td><td>4</td></tr>
+<tr><td><b>2026-10-06</b></td><td class='num'>1439</td><td class='num add'>+1</td><td class='num'>673</td><td class='num zero'>+0</td><td class='num'>0</td><td class='num'>0</td><td>1</td></tr>
+<tr><td><b>2026-10-15</b></td><td class='num'>1440</td><td class='num add'>+1</td><td class='num'>673</td><td class='num zero'>+0</td><td class='num'>0</td><td class='num'>0</td><td>1</td></tr>
+<tr><td><b>2026-10-28</b></td><td class='num'>1441</td><td class='num add'>+1</td><td class='num'>674</td><td class='num add'>+1</td><td class='num'>1</td><td class='num'>0</td><td>2</td></tr>
+<tr><td><b>2026-11-12</b></td><td class='num'>1446</td><td class='num add'>+5</td><td class='num'>675</td><td class='num add'>+1</td><td class='num'>1</td><td class='num'>0</td><td>4</td></tr>
+<tr><td><b>2026-11-19</b></td><td class='num'>1448</td><td class='num add'>+2</td><td class='num'>676</td><td class='num add'>+1</td><td class='num'>1</td><td class='num'>0</td><td>2</td></tr>
+<tr><td><b>2026-11-25</b></td><td class='num'>1451</td><td class='num add'>+3</td><td class='num'>676</td><td class='num zero'>+0</td><td class='num'>0</td><td class='num'>0</td><td>3</td></tr>
+<tr><td><b>2026-12-09</b></td><td class='num'>1455</td><td class='num add'>+4</td><td class='num'>679</td><td class='num add'>+3</td><td class='num'>3</td><td class='num'>0</td><td>2</td></tr>
+<tr><td><b>2026-12-17</b></td><td class='num'>1457</td><td class='num add'>+2</td><td class='num'>680</td><td class='num add'>+1</td><td class='num'>1</td><td class='num'>0</td><td>2</td></tr>
 </tbody></table>
-
 </section>
 <section id="transitions">
-<h2><span class="n">3</span>逐版說明</h2>
+<h2><span class="n">4</span>逐版說明</h2>
 <h3 id="t-2026-08-20">2026-08-11 → 2026-08-20</h3>
 <div class="card add">
-<div class="ttl">專案數 687 → 690（+3）<small>家族新生 3、消失 0、擴張 0、縮小 0</small></div>
+<div class="ttl">專案數 686 → 689（+3）<small>家族新生 3、消失 0、擴張 0、縮小 0</small></div>
 <dl class="kv">
 <dt>核定案件</dt><dd>1417 → 1420（+3）</dd>
 <dt>新核定</dt><dd>3 筆</dd>
@@ -180,7 +184,7 @@
 </div>
 <h3 id="t-2026-08-27">2026-08-20 → 2026-08-27</h3>
 <div class="card add">
-<div class="ttl">專案數 690 → 692（+2）<small>家族新生 2、消失 0、擴張 3、縮小 0</small></div>
+<div class="ttl">專案數 689 → 691（+2）<small>家族新生 2、消失 0、擴張 3、縮小 0</small></div>
 <dl class="kv">
 <dt>核定案件</dt><dd>1420 → 1425（+5）</dd>
 <dt>新核定</dt><dd>5 筆</dd>
@@ -225,7 +229,7 @@
 </div>
 <h3 id="t-2026-09-24">2026-08-27 → 2026-09-24</h3>
 <div class="card stop">
-<div class="ttl">專案數 692 → 672（-20）<small>家族新生 5、消失 25、擴張 39、縮小 12</small></div>
+<div class="ttl">專案數 691 → 671（-20）<small>家族新生 5、消失 25、擴張 39、縮小 12</small></div>
 <dl class="kv">
 <dt>核定案件</dt><dd>1425 → 1434（+9）</dd>
 <dt>新核定</dt><dd>8 筆</dd>
@@ -680,7 +684,7 @@
 </div>
 <h3 id="t-2026-10-01">2026-09-24 → 2026-10-01</h3>
 <div class="card add">
-<div class="ttl">專案數 672 → 674（+2）<small>家族新生 2、消失 0、擴張 2、縮小 0</small></div>
+<div class="ttl">專案數 671 → 673（+2）<small>家族新生 2、消失 0、擴張 2、縮小 0</small></div>
 <dl class="kv">
 <dt>核定案件</dt><dd>1434 → 1438（+4）</dd>
 <dt>新核定</dt><dd>4 筆</dd>
@@ -719,7 +723,7 @@
 </div>
 <h3 id="t-2026-10-06">2026-10-01 → 2026-10-06</h3>
 <div class="card info">
-<div class="ttl">專案數 674 → 674（+0）<small>家族新生 0、消失 0、擴張 1、縮小 0</small></div>
+<div class="ttl">專案數 673 → 673（+0）<small>家族新生 0、消失 0、擴張 1、縮小 0</small></div>
 <dl class="kv">
 <dt>核定案件</dt><dd>1438 → 1439（+1）</dd>
 <dt>新核定</dt><dd>1 筆</dd>
@@ -741,7 +745,7 @@
 </div>
 <h3 id="t-2026-10-15">2026-10-06 → 2026-10-15</h3>
 <div class="card info">
-<div class="ttl">專案數 674 → 674（+0）<small>家族新生 0、消失 0、擴張 1、縮小 0</small></div>
+<div class="ttl">專案數 673 → 673（+0）<small>家族新生 0、消失 0、擴張 1、縮小 0</small></div>
 <dl class="kv">
 <dt>核定案件</dt><dd>1439 → 1440（+1）</dd>
 <dt>新核定</dt><dd>1 筆</dd>
@@ -763,7 +767,7 @@
 </div>
 <h3 id="t-2026-10-28">2026-10-15 → 2026-10-28</h3>
 <div class="card add">
-<div class="ttl">專案數 674 → 675（+1）<small>家族新生 1、消失 0、擴張 1、縮小 1</small></div>
+<div class="ttl">專案數 673 → 674（+1）<small>家族新生 1、消失 0、擴張 1、縮小 1</small></div>
 <dl class="kv">
 <dt>核定案件</dt><dd>1440 → 1441（+1）</dd>
 <dt>新核定</dt><dd>2 筆</dd>
@@ -803,7 +807,7 @@
 </div>
 <h3 id="t-2026-11-12">2026-10-28 → 2026-11-12</h3>
 <div class="card add">
-<div class="ttl">專案數 675 → 676（+1）<small>家族新生 1、消失 0、擴張 4、縮小 0</small></div>
+<div class="ttl">專案數 674 → 675（+1）<small>家族新生 1、消失 0、擴張 4、縮小 0</small></div>
 <dl class="kv">
 <dt>核定案件</dt><dd>1441 → 1446（+5）</dd>
 <dt>新核定</dt><dd>4 筆</dd>
@@ -850,7 +854,7 @@
 </div>
 <h3 id="t-2026-11-19">2026-11-12 → 2026-11-19</h3>
 <div class="card add">
-<div class="ttl">專案數 676 → 677（+1）<small>家族新生 1、消失 0、擴張 1、縮小 0</small></div>
+<div class="ttl">專案數 675 → 676（+1）<small>家族新生 1、消失 0、擴張 1、縮小 0</small></div>
 <dl class="kv">
 <dt>核定案件</dt><dd>1446 → 1448（+2）</dd>
 <dt>新核定</dt><dd>2 筆</dd>
@@ -879,7 +883,7 @@
 </div>
 <h3 id="t-2026-11-25">2026-11-19 → 2026-11-25</h3>
 <div class="card info">
-<div class="ttl">專案數 677 → 677（+0）<small>家族新生 0、消失 0、擴張 3、縮小 0</small></div>
+<div class="ttl">專案數 676 → 676（+0）<small>家族新生 0、消失 0、擴張 3、縮小 0</small></div>
 <dl class="kv">
 <dt>核定案件</dt><dd>1448 → 1451（+3）</dd>
 <dt>新核定</dt><dd>3 筆</dd>
@@ -913,7 +917,7 @@
 </div>
 <h3 id="t-2026-12-09">2026-11-25 → 2026-12-09</h3>
 <div class="card add">
-<div class="ttl">專案數 677 → 680（+3）<small>家族新生 3、消失 0、擴張 1、縮小 0</small></div>
+<div class="ttl">專案數 676 → 679（+3）<small>家族新生 3、消失 0、擴張 1、縮小 0</small></div>
 <dl class="kv">
 <dt>核定案件</dt><dd>1451 → 1455（+4）</dd>
 <dt>新核定</dt><dd>2 筆</dd>
@@ -950,7 +954,7 @@
 </div>
 <h3 id="t-2026-12-17">2026-12-09 → 2026-12-17</h3>
 <div class="card add">
-<div class="ttl">專案數 680 → 681（+1）<small>家族新生 1、消失 0、擴張 1、縮小 0</small></div>
+<div class="ttl">專案數 679 → 680（+1）<small>家族新生 1、消失 0、擴張 1、縮小 0</small></div>
 <dl class="kv">
 <dt>核定案件</dt><dd>1455 → 1457（+2）</dd>
 <dt>新核定</dt><dd>2 筆</dd>
@@ -975,7 +979,7 @@
 </div>
 </section>
 <section id="method">
-<h2><span class="n">4</span>量法與限制</h2>
+<h2><span class="n">5</span>量法與限制</h2>
 <div class="card info">
       <div class="ttl">家族配對依據<small>成員內容，不是 project_id</small></div>
       <p style="margin:0;font-size:13.5px">同一個家族的識別鍵是

@@ -13,7 +13,7 @@
 
 - [x] 3.1 The real `build` on copies of the payload, the reading and the identity ledger: the code of `main` gives the live dataset; the new code moves the four cases and nothing else; `identity.draft` before and after *(2026-12-25: 18 to 14 for a person, 2,101 to 2,105 in a project; the draft 28 to 25)*
 - [x] 3.2 `AGENTS.md`, the board
-- [ ] 3.3 Full suite; `check_board.py --check`; `openspec validate --all --strict`; a rehearsal of the archive on a copy, after `application-key`
+- [x] 3.3 Full suite; `check_board.py --check`; `openspec validate --all --strict`; a rehearsal of the archive on a copy, after `application-key` *(2026-12-25: 3,362 passed, 1 skipped, 2 xfailed, in two processes; after `application-key` the rehearsal modified 2 requirements, lost no scenario, and changed only the intended lines)*
 
 ## 4. Observed
 

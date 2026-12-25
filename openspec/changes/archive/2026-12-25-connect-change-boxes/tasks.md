@@ -22,4 +22,4 @@
 
 ## 4. Observation
 
-- [ ] 4.1 After the push of `main`: the public page shows the lines. Then archive
+- [x] 4.1 After the push of `main`: the public page shows the lines. Then archive *(2026-12-25, `ee13529`: `check_deploy.py` read all 14 artifacts fresh; in Chrome all lines of the two projects that were opened on the public page are visible. The same files with the same payload, all 681 projects: 967 of 967 lines visible and at their node, no label cut off, 40 of 40 boxes with sections side by side)*

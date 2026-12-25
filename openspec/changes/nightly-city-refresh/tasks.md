@@ -3,7 +3,7 @@
 - [ ] 0.1 The first weekly sweep (2026-12-30 03:30) is observed: `waited_s`, `stop_at`, `errors`
 - [ ] 0.2 The next gazette night with the code of 8a, 8b and 8f is observed
 - [x] 0.3 8i is merged, and its offline pass, rebuild and publication are done *(2026-12-25, payload `649b3a4`)*
-- [ ] 0.4 8j is merged, rebuilt and published. Then a rebuild on an unchanged cache gives the committed bytes again (design D6)
+- [x] 0.4 8j is merged, rebuilt and published. Then a rebuild on an unchanged cache gives the committed bytes again (design D6) *(2026-12-25, payload `00a239b`: both files equal, 10.2 s, no connection, no cache file changed)*
 - [x] 0.5 The three open questions of the design are answered *(2026-12-25: 8d is a change of its own, the faster start, stop at unpushed work; the specs say the same already)*
 - [ ] 0.6 Measure again on the live tree of that day, offline: requests for one project, the simulation of D2 with the real start date, and the lines of `pending/changes.jsonl` for one day (the limit of 30)
 

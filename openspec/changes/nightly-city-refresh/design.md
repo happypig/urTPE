@@ -70,7 +70,7 @@ It calls `refresh_project` without a search key. That path exists: the refresh t
 
 The job holds the lock of `data/` for every write to the cache, so also while it holds a project back. The copy is an output tree of its own, and its rebuild takes the lock there. The lock of `data/` is free only for the rebuild of the tree, which takes it itself.
 
-A night whose copy still equals the committed payload ends after the first rebuild that follows the questions, as `unchanged`: no commit. The payload in the tree is uncommitted for about 20 seconds only. `urtpe.cli` stays the one writer of the payload; the job copies no payload file into the tree. The copy lies in `data/.nightly_copy/` (git-ignored), on the drive of the repository, and goes at the end of the run. The viewer check is `node scripts/viewer_smoke.js` (5 s). The full test suite does not run: it takes 4 to 7 minutes and much memory, and the cycle runs it before each gazette. A failed viewer check is a refusal (D6).
+A night whose copy still equals the committed payload ends after the first rebuild that follows the questions, as `unchanged`: no commit. The payload in the tree is uncommitted for about 20 seconds only. `urtpe.cli` stays the one writer of the payload; the job copies no payload file into the tree. The rebuild of the copy reads the live archive root and writes nothing there. The copy lies in `data/.nightly_copy/` (git-ignored), on the drive of the repository, and goes at the end of the run. The viewer check is `node scripts/viewer_smoke.js` (5 s). The full test suite does not run: it takes 4 to 7 minutes and much memory, and the cycle runs it before each gazette. A failed viewer check is a refusal (D6).
 
 *Alternative:* rebuild in the tree at once, as the sweep does. Then every refusal leaves the payload uncommitted, and the next gazette stops with exit 6 (U10). The sweep runs once a week, this job six times.
 
@@ -97,9 +97,11 @@ The kept refusals of the publisher stay: uncommitted code, an unreadable record 
 | Pair | What it is | `--asked`, all projects named | `--sweep-triggered` |
 |---|---|---|---|
 | `bb1a789` | the full refresh of 8c, 115 projects | passes with `city` and `page` | 413 violations |
-| the same, scope `city` only | | refuses 17 projects, all for `links.milestones_national` | |
-| the same, one changed project not in the list | | refuses, and names it (tried for 6) | |
-| the same, an empty list | | 115 violations | |
+| `649b3a4` | 8i, 342 projects with other statuses | passes | — |
+| `00a239b` | 8j, 19 split units with two new fields | passes; the first draft refused all 19 | — |
+| `bb1a789`, scope `city` only | | refuses 17 projects, all for `links.milestones_national` | |
+| `bb1a789`, one changed project not in the list | | refuses, and names it (tried for 6) | |
+| `bb1a789`, an empty list | | 115 violations | |
 | `a7fa683` | the refresh of 犁和102 | passes | 3 violations |
 | `76c8509`, `40c555b` | cases that a person took out | refuses: lost cases | 11 and 10 violations |
 | `959d0fe` | a change of the reader | refuses: node parcels | 11 violations |
@@ -121,7 +123,7 @@ More than 5 held back in one night is a fault of a rule or of the city, not a fi
 
 ### D6. The check before the first request, and what a refusal leaves
 
-**Before:** the job rebuilds the copy with no new data. If the result differs from the committed payload in a project that is not in the list, somebody's change is not published: a code change, a refresh by hand, a new permit file. The job asks nobody, writes nothing, names the projects and ends as `foreign_change`. So the next night after such a mistake costs no request and leaves a clean tree. The next run after the publication goes on by itself.
+**Before:** the job rebuilds the copy with no new data. If the result differs from the committed payload in a project that is not in the list, somebody's change is not published: a code change, a refresh by hand, a new permit file. A lost permit file counts too: the rebuild reads the building permits in the `permits/` folder of the archive root, and without them 334 projects lose `links.permit` (tried on a copy). The rule of D4 would accept that loss for the asked ones, so this check must come first. The job asks nobody, writes nothing, names the projects and ends as `foreign_change`. So the next night after such a mistake costs no request and leaves a clean tree. The next run after the publication goes on by itself.
 
 Two cheaper questions come before it, and before the city is asked anything:
 

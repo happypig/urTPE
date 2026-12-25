@@ -22,9 +22,9 @@
 - [x] 3.1 Without application data: equal to the commit before in header, filters, 36 states of the list and the detail and layout of every project, and pixel by pixel in Chrome *(2026-12-25: all equal to `8e388f1`; 34 states of the page equal pixel by pixel, at 1500 and 390 pixels. Chrome itself varies at 390 pixels: one row of the list differs by 2 of 255 in some runs, also when the old page is compared with itself)*
 - [x] 3.2 With the data blocks of the mock: each application once, each circle with one table row, no overlap, the counts of the design *(2026-12-25: 1,762 rows; 3,667 applications once each; 3,620 circles and as many table rows; 1,457 solid circles for 1,457 records; no overlap, no cut-off label or mark; 591 rows with 621 applications under review; 50 new circles in 45 projects; 222 marks 公報沒有找到)*
 - [x] 3.3 The board, `docs/pipeline/etl_process.md`, `docs/etl_process.html` (both languages), the design document
-- [ ] 3.4 Full suite; `openspec validate --all --strict`; rehearse the archive on a copy, after `connect-change-boxes`
+- [x] 3.4 Full suite; `openspec validate --all --strict`; rehearse the archive on a copy, after `connect-change-boxes` *(2026-12-25, `ee13529`: 3,217 passed, 1 skipped, 2 xfailed; 47 items valid; the rehearsal applied + 10)*
 
 ## 4. Observation
 
-- [ ] 4.1 After the push of this change: the public page is as before
+- [x] 4.1 After the push of this change: the public page is as before *(2026-12-25: `check_deploy.py` read all 14 artifacts fresh; Chrome shows the header of before, no application and no error)*
 - [ ] 4.2 After step 14b: the public page shows the applications. Then archive

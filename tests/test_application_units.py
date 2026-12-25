@@ -54,7 +54,8 @@ N531, N5314 = "南港區-南港段一小段-531地號等2筆", "南港區-南港
     ("09406101", N5314, True, "land_core"), ("09406101", N531, False, "refused"),
     ("10406071", B57, True, "land_core"), ("10406071", B572, True, "short_parcel"),
     ("10406071", B5713, True, "short_parcel"), ("10108251", B57, False, "refused"),
-    ("10212172", "中正區-福和段一小段-165地號等34筆", True, "full_parcel"),
+    ("10212172", "中正區-福和段一小段-10-1地號等26筆", True, "land_core"),
+    ("10303242", "文山區-萬隆段二小段-623地號等1筆", True, "full_parcel"),
 ])
 def test_the_policy_reads_full_parcel_numbers(case_id, pid, gate, reason):
     name, unit = of(case_id).case_name, UNITS[pid]
@@ -104,8 +105,6 @@ def test_one_unit(case_id, pid):
 
 
 @pytest.mark.parametrize("case_id, pids", [
-    ("10212172", {"中正區-福和段一小段-10-1地號等26筆", "中正區-福和段一小段-165地號等34筆"}),
-    ("09908111", {"中正區-福和段一小段-10-1地號等26筆", "中正區-福和段一小段-165地號等34筆"}),
     ("10303242", {"文山區-萬隆段二小段-519地號等56筆", "文山區-萬隆段二小段-623地號等1筆"}),
 ])
 def test_two_units_go_to_a_person(case_id, pids):
@@ -261,7 +260,7 @@ def test_the_draft_takes_wende_232_and_still_asks_about_two_real_owners():
     for r in d.review:
         asked.setdefault(r.project_id, set()).add(r.recno)
     assert not {W232, W231, N531, N5314} & set(asked)
-    assert "中正區-福和段一小段-10-1地號等26筆" in asked and "文山區-萬隆段二小段-623地號等1筆" in asked
+    assert "中正區-福和段一小段-10-1地號等26筆" not in asked and "文山區-萬隆段二小段-623地號等1筆" in asked
     held = {m for e in d.entries for m in e.members}
     (project,) = [p for p in PROJECTS if p["project_id"] == W232]
     assert {I.approval(n) for n in project["nodes"]} <= held

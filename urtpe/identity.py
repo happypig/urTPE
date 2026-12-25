@@ -338,11 +338,18 @@ class Draft:
 
 
 def unit_of(project: dict) -> links.Unit:
-    """A project as the unit rule sees it: the core of its id, its parcels and its counts."""
-    parcels = dict.fromkeys(x for n in project["nodes"] for x in n.get("parcels") or ())
+    """A project as the unit rule sees it: the core of its id, its own parcels and the counts of all its approvals.
+
+    The parcels are the list that every other rule reads (`links.own_parcels_of_node`), and not the parcels of all
+    approvals: 福和165 had 10-1 and the count 26 in 2007, and four cases of its neighbour 福和10-1 waited for a person
+    (pending-reads-own-parcels, 2026-12-25). A project that does not name its latest approval is refused, because a
+    shorter list would make its applications pending without a sign."""
+    anchor = next((n for n in project["nodes"] if n["recno"] == project.get("anchor_recno")), None)
+    if anchor is None:
+        raise IdentityError(f"{project['project_id']}: anchor_recno names none of its approvals")
     counts = dict.fromkeys(n[k] for n in project["nodes"] for k in ("land_count", "orig_count") if n.get(k))
     return links.Unit(links.expected_land_core_of_project_id(project["project_id"]) or "",
-                      tuple(parcels), tuple(counts))
+                      tuple(links.own_parcels_of_node(anchor, project)), tuple(counts))
 
 
 def _doubt(name: str, own: str, units: dict[str, links.Unit]) -> str:

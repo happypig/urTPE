@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 3444 collected, ~4-7min, fully offline
+python -m pytest                      # 3480 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3444 collected**;
-  the full run reports **3441 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3480 collected**;
+  the full run reports **3477 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -295,6 +295,7 @@ Violating any of these corrupts output silently rather than raising.
   232-4 is not 232 there; the gate and the parcel searches still read it so. **Never place by `case_id` or by the applicant.** Two units, a number that is
   printed for two cases, a match by the number before the hyphen only, and a held case whose name does not fit all go to a person. Applications that fit
   no project form pending units by land core. `possible_same()` is a report for a person and joins nothing. `identity.draft` uses the same policy.
+  The parcels of a unit are the list of `links.own_parcels_of_node` here too (`identity.unit_of`, `pending-reads-own-parcels`): never the parcels of all approvals, because 福和165 once had 10-1 of its neighbour.
 - `scripts/pending_applications.py`, `urtpe/pending_dataset.py` — the pending dataset (`pending-dataset`, board item O6). `read` asks the city for the
   12 district pages and keeps `pending/readings/<time>.json`; `build` is offline and writes `pending/projects.pending.json`. A person runs these two;
   `daily` is the one for the task (next entry). `pending/` is git-ignored and has a lock of its own; nothing under `data/` or `viewer/` is written. A reading is used whole or not at

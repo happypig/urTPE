@@ -20,7 +20,7 @@ Measured on 2026-12-25, offline and on copies: 681 projects, each with `anchor_r
 
 **D3. A project without its anchor is an error.** Every emitted project names its latest approval in `anchor_recno`. A fallback would give a shorter list in silence, and an application would become pending without a sign.
 
-**D4. The scenarios keep their names and get another pair.** 萬隆519 and 萬隆623 both own 519 under the new list too, because the latest name of 萬隆623 states it as its former parcel. So the rule "two owners go to a person" keeps an example from the real data.
+**D4. The scenarios keep their names and get another pair.** 萬隆519 and 萬隆623 both own 519 under the new list too, because the latest name of 萬隆623 states it as its former parcel. So the rule "two owners go to a person" keeps an example from the real data of today. **It is an example of one payload.** The two are one unit, and the ledger entry of 2026-12-23 joins them at the next ingest of a gazette. After it, no pair of projects owns the same full parcel, and the cases for a person fall by two more (`10303241`, `10303242`; tried with a joined copy in memory: 12). The scenarios name the payload of 2026-12-17 for this reason, and the tests read a frozen fixture. *Alternative:* two invented units. The specs of this project use real cases, and the rule must hold for a pair that a later gazette parts.
 
 ## Risks / Trade-offs
 

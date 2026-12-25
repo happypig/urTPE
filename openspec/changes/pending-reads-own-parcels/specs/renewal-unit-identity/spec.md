@@ -37,7 +37,7 @@ no emitted project SHALL be refused.
 
 #### Scenario: Named units only
 
-- **WHEN** a person drafts 萬隆段二小段623 only, and its approvals of 2017 and 2022 also fit 萬隆519, which is not named
+- **WHEN** 萬隆519 and 萬隆623 are two projects, as in the payload of 2026-12-17, a person drafts 萬隆623 only, and its approvals of 2017 and 2022 also fit 萬隆519
 - **THEN** no other project has an entry, and those approvals are listed for a person with 萬隆519
 
 #### Scenario: A neighbour had the parcel in an earlier approval
@@ -76,7 +76,7 @@ holds as a case and whose name does not fit that project; and one without a land
 
 #### Scenario: Two units own the parcel
 
-- **WHEN** an application names 萬隆段二小段519地號等23筆, the project 萬隆519 has that parcel, and the latest 案名 of 萬隆623 states `(原519地號等23筆)`
+- **WHEN** 萬隆519 and 萬隆623 are two projects, as in the payload of 2026-12-17, and an application names 萬隆段二小段519地號等23筆, which is a parcel of the first and the `(原519地號等23筆)` of the latest 案名 of the second
 - **THEN** it is listed for a person with both projects
 
 #### Scenario: A number that is printed for two cases

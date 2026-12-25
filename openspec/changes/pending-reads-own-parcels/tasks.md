@@ -17,4 +17,4 @@
 
 ## 4. Observed
 
-- [ ] 4.1 After the merge, a person runs `python scripts/pending_applications.py build` in the main folder: 14 for a person on the reading of 2026-12-24, or the same four fewer on a newer one. Then archive, after `application-key`
+- [ ] 4.1 After the merge, a person runs `python scripts/pending_applications.py build` in the main folder: 14 for a person on the reading of 2026-12-24 and the payload of 2026-12-17. After the ingest that joins 萬隆519 and 萬隆623 it is 12. A newer reading can differ; the four must stand in 福和10-1. Then archive, after `application-key`

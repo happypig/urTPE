@@ -23,6 +23,8 @@ MAX_GONE = 5
 #: the second.
 ASK_SECONDS = 5 * 60
 READ_SECONDS = 7 * 60
+#: The publisher starts before READ_SECONDS or not at all, and ends here. The record and the status page follow.
+PUBLISH_END = READ_SECONDS + 90
 KINDS = ("new", "gone", "changed")
 #: The results of a good run. `refused` (a check said no), `failed` (something broke) and `locked` are not good.
 GOOD = ("updated", "rebuilt", "unchanged")

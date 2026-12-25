@@ -63,7 +63,7 @@ One clock counts from the start of the run. The limits of today do not hold ten 
 | 300 | no new question to the 審議平台. A question waits 20 s at most and is not repeated |
 | 420 | the city part ends. Each try for a page gets only the time that is left (new, in the lane's own code: the cycle uses `fetch_page` too, and it stays as it is) |
 | 420 | the publisher does not start later. The day is recorded as `skipped`, and the old files stay |
-| +90 | the publisher's own limits: checks 10, `ls-remote` 10, commit 15, push 45, `ls-remote` 10 |
+| 510 | the publisher ends. Its Git steps have 80 seconds: `ls-remote` 10, commit 15, push 45, `ls-remote` 10. Its checks have the time before them: 10 seconds after the latest start, and some minutes on a normal day. *Changed while B1 was built (2026-12-25):* a fixed limit of 10 seconds failed in the first run at real size, because the checks read about 700 cache files from a cold disk |
 | +60 | record and status page |
 
 | The city needs for one answer | The 12 pages | Questions asked (68 wanted) | Usual end | Worst end |

@@ -1,0 +1,333 @@
+"""The published record of each application, and the two files that the viewer loads. No I/O.
+
+openspec change applications-publication, part B (optimization board, step 14b). `records()` is the one place that makes
+a record, so two files cannot disagree about a group, a stage or a mark. The viewer (`viewer/applications.js`) says what
+each field means on the page.
+
+The list of the district pages and the case platform are two observations. Each has its own time, and neither is ever
+shown as the other. A record does not say which circle of the graph draws it: the page finds that by itself.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from collections import Counter, defaultdict
+from datetime import date
+
+from urtpe import applications, identity, links, pending, platform_answers
+
+SCHEMA_VERSION = 1
+
+#: The kind of plan in the case name selects the application date (the user's rule, O-D12): (its label, the field of the
+#: platform's first answer, the approval dates of that kind). It is never the date of another kind: the earliest of the
+#: three was another one in 530 of 1,560 held cases.
+KINDS = {"事業計畫": ("申請計畫日期", "plan_app_date", ("核定日期",)),
+         "事業計畫、權利變換": ("申請計畫日期", "plan_app_date", ("核定日期", "權變核定日期")),
+         "權利變換": ("申請權變日期", "plan_app_date2", ("權變核定日期",)),
+         "事業概要": ("申請概要日期", "outline_app_date", ("概要核准日期",))}
+_APPLIED = {label: field for label, field, _ in KINDS.values()}
+#: A gazette row this many days from an approval date of the platform can be the same case under another number.
+NEAR_DAYS = 10
+
+WHY_OTHER = "需要人工判斷"
+_WHY = (("is printed with two case names", "這個編號在同一行政區印出兩個案名"), ("is printed for two cases", "這個編號印在兩件不同的案件上"),
+        ("the case name has no land core", "案名沒有地號，無法依地號歸戶"), ("only the number before the hyphen fits", "只有母號相符，子號不同"),
+        ("a project holds this case, and its name does not fit", "有專案收錄這個編號，但案名的地號與該專案不符"),
+        ("the identity ledger holds this number for other land", "身分帳本中的這個編號是另一塊土地"))
+
+
+def why(reason: str) -> str:
+    """The reason of a placement in the words of the page. A new reason of the code never shows its English."""
+    if m := re.fullmatch(r"it fits (\d+) projects", reason):
+        return f"地號同時符合 {m[1]} 個專案"
+    return next((said for part, said in _WHY if part in reason), WHY_OTHER)
+
+
+# ── small readings ───────────────────────────────────────────────────────────
+
+def _group(entry) -> str:
+    status = entry["status"]
+    if entry["under_review"]:
+        return "review"
+    for word, group in (("撤銷", "revoked"), ("撤回", "withdrawn"), ("駁回", "rejected"), ("失效", "expired")):
+        if word in status:
+            return group
+    return "execution" if status.startswith("執行階段") else "approved" if "核定" in status or "核准" in status else "none"
+
+
+def _plain(text: str) -> str:
+    return re.sub(r"\s", "", text).replace("事事業", "事業")          # the platform prints 事事業計畫 for some cases
+
+
+def _header(text: str, status: str, group: str, at: str = "", compare: bool = True) -> dict:
+    out = {"state": "phrase" if text else "none", **({"text": text} if text else {}), **({"at": at} if at else {})}
+    if compare and text not in ("", "無", "其他") and group != "none" and _plain(text) != _plain(status):
+        out["differs"] = True
+    return out
+
+
+def _day(value) -> str:
+    return str(value or "").split("T")[0].replace("/", "-")
+
+
+def _stated(row) -> dict | None:
+    """The fields that say something. None = nobody asked; {} = the city holds nothing."""
+    return None if row is None else {k: v for k, v in (row or {}).items() if k.lower() != "case_id" and str(v or "").strip() not in ("", "0", "0.0")}
+
+
+def _detail(dates, plan, rewards, times: dict[str, str]) -> dict:
+    """What the platform holds of the newest open case. `at` is the oldest time of its parts, and `read` gives each one
+    when they differ: a run can stop between two questions."""
+    times = {k: t for k, t in times.items() if t}
+    return {**({"at": min(times.values())} if times else {}), "dates": dates, "plan": _stated(plan), "rewards": _stated(rewards),
+            **({"read": times} if len({t[:16] for t in times.values()}) > 1 else {})}
+
+
+# ── the two sources of the platform's data ───────────────────────────────────
+
+class _Cache:
+    """What the link cache holds of a case: {project_id: result.json, with the times of `last_answered.json`}."""
+
+    def __init__(self, held):
+        self._held = held
+
+    def _of(self, pid, field, cid):
+        return (self._held.get(pid, {}).get(field) or {}).get(cid)
+
+    def time(self, pid, source) -> str:
+        return (self._held.get(pid, {}).get("last_answered") or {}).get(source, "")
+
+    def dates(self, pid, cid) -> dict[str, str] | None:
+        found = self._of(pid, "case_milestones", cid)
+        return None if found is None else {k: _day(v) for k, v in found.items() if v}
+
+    def header(self, pid, cid, status, group) -> dict:
+        found, word = self._of(pid, "case_headers", cid), self._of(pid, "case_schedules", cid)
+        text = (found.get("NAME") if isinstance(found, dict) else found) or ""
+        if not text and word:
+            return {"state": "word_only", "text": word}
+        return _header(text, status, group, self.time(pid, "headers") if text else "")
+
+    def holds(self, pid, cid) -> bool:
+        return self._of(pid, "case_headers", cid) is not None and self._of(pid, "case_milestones", cid) is not None
+
+    def detail(self, pid, cid) -> dict:
+        plan, rewards = self._of(pid, "implementation", cid), self._of(pid, "rewards", cid)
+        return _detail(self.dates(pid, cid), plan, rewards, {"dates": self.time(pid, "dates"), "plan": self.time(pid, "permits") if plan else ""})
+
+
+def _from_answers(rec: dict, cid: str, store: platform_answers.Store, leads: bool) -> None:
+    """Add what the platform answered to the lane. A case that is not the newest open one of its row was asked at an
+    earlier time, so its old header is not compared with the list of today."""
+    top = store.newest(cid, "top")
+    if top is None:
+        return
+    if top.row == []:
+        rec.update(header={"state": "none", "at": top.at}, platform_note="unknown")
+        return
+    theirs = top.row.get("CASE_NAME") or ""
+    if not platform_answers.same_case(rec["case_name"], theirs):
+        rec["platform_note"] = "other_case"
+        return
+    if identity.normal_name(theirs) != identity.normal_name(rec["case_name"]):
+        rec["platform_name"] = theirs
+    rec["header"] = _header(top.row.get("NAME") or "", rec["status"], rec["group"], top.at, compare=leads)
+    applied = {label: day for label, field in _APPLIED.items() if (day := _day(top.row.get(field)))}
+    rec["applied"] = applied.get(_label(rec), "")
+    if leads:
+        second, third, fourth = (store.newest(cid, w) for w in platform_answers.QUESTIONS[1:])
+        dates = {label: day for field, label in links.STAGE_FIELD_MAP if (day := _day((second.row or {}).get(field)))} if second else {}
+        rec["detail"] = _detail({**dates, **applied}, third and third.row, fourth and fourth.row,
+                                {"dates": (second or top).at, "plan": third.at if third else "", "rewards": fourth.at if fourth else ""})
+
+
+def _label(rec) -> str:
+    return KINDS.get(rec["track"], ("",))[0]
+
+
+# ── the records ──────────────────────────────────────────────────────────────
+
+def _key(rec) -> tuple[str, str]:
+    """As the page compares two applications: by the number that is shown and the 行政區 (O-D14)."""
+    return rec["case_id"], rec["district"]
+
+
+def _drawn(project, cid: str) -> bool:
+    """Does the graph of the payload draw this case, on a gazette row or beside them? As `drawnBy` in the viewer."""
+    return any(cid in ((n.get("links") or {}).get("taipei") or ()) for n in project["nodes"]) or any(
+        o["case_id"] == cid and o.get("case_name") and o.get("stage") and o.get("track")
+        for o in (project.get("links") or {}).get("orphan_nodes") or ())
+
+
+def _old_numbers(entries, holders) -> dict[str, str]:
+    """{application_id: the number that its project holds} when the city corrected a number: the project has the same name
+    under a number that this district does not print any more. Not when two applications could take it."""
+    printed = {(a["case_id"], a["district"]) for a in entries}
+    found = {}
+    for a in entries:
+        place = a["placement"]
+        if place["action"] == "unit" and place["project_id"] and place["project_id"] not in holders[a["application_id"]]:
+            gone = [k for k in place["known_as"] if (k, a["district"]) not in printed]
+            if gone:
+                found[a["application_id"]] = (gone[0], a["district"])
+    taken = Counter(found.values())
+    return {i: key[0] for i, key in found.items() if taken[key] == 1}
+
+
+def _maybe(a, project, entries, printed: set[str]) -> str:
+    """A number of two cases: one case of the project that the list does not print, on the same land, may be this one."""
+    names = (project.get("links") or {}).get("candidate_names") or {}
+    core = links.extract_landcore_from_case_name(a["case_name"])
+    known = {k for x in entries for k in x["placement"]["known_as"]}
+    near = [o["case_id"] for o in (project.get("links") or {}).get("orphan_nodes") or ()
+            if o["case_id"] not in printed | known and core and links.extract_landcore_from_case_name(names.get(o["case_id"], "")) == core]
+    return near[0] if len(near) == 1 else ""
+
+
+def _rows(entry) -> list[applications.DistrictRow]:
+    return [applications.DistrictRow(**r) for r in entry.get("printed", ())] or [applications.DistrictRow(
+        district=entry["district"], case_id=entry["case_id"], case_name=entry["case_name"], place=entry["place"],
+        implementer=entry["applicant"], status=entry["status"])]
+
+
+def records(dataset, projects, held, store: platform_answers.Store) -> list[dict]:
+    """One record for each application of the dataset, in the order of the printed number and the 行政區."""
+    entries = sorted(dataset["applications"], key=lambda a: (a["case_id"], a["district"]))
+    by_id = {p["project_id"]: p for p in projects}
+    places, cache = pending.Places(projects), _Cache(held)
+    holders = {app.application_id: places.holders(app) for app in applications.applications([r for a in entries for r in _rows(a)])}
+    same_number = defaultdict(list)
+    for a in entries:
+        same_number[a["case_id"]].append(a)
+    old, leading = _old_numbers(entries, holders), platform_answers.leads(dataset, projects)
+    return [_record(a, by_id, holders[a["application_id"]], old.get(a["application_id"], ""), a["application_id"] in leading,
+                    same_number, entries, cache, store) for a in entries]
+
+
+def _record(a, by_id, holders, old: str, lead: bool, same_number, entries, cache: _Cache, store) -> dict:
+    place, cid = a["placement"], old or a["case_id"]
+    pid = place["project_id"] if place["action"] == "unit" else ""
+    if place["action"] == "person":
+        drawing = [h for h in holders if _drawn(by_id[h], cid)]
+        pid = drawing[0] if len(drawing) == 1 else ""       # it stands where the graph has it already, with its mark
+    project = by_id.get(pid)
+    inside = project is not None and (pid in holders or bool(old))
+    group = _group(a)
+    rec = {"id": a["application_id"], "case_id": cid, "case_name": a["case_name"], "district": a["district"], "place": a["place"],
+           "applicant": a["applicant"], "applied": "", "status": a["status"], "group": group,
+           "step": next((s for s in applications.UNDER_REVIEW if s in a["status"]), "") if group == "review" else "",
+           "stage": links.derive_stage_from_case_name(a["case_name"]), "track": links.derive_track_from_case_name(a["case_name"]),
+           "header": {"state": "not_held"}}
+    sources = ([pid] if inside else []) + [h for h in holders if h != pid]
+    if sources:
+        rec["header"] = cache.header(sources[0], cid, a["status"], group)
+        dates = next((d for h in sources if (d := cache.dates(h, cid))), {})
+        rec["applied"] = dates.get(_label(rec), "")
+    if inside and cache.holds(pid, cid):
+        if lead:
+            rec["detail"] = cache.detail(pid, cid)
+    else:
+        _from_answers(rec, a["case_id"], store, lead)
+    if lead and "detail" in rec:
+        _add_approval(rec, project)
+    if project is not None:
+        rec["project_id"] = pid
+        if not inside and place["known_as"]:
+            rec["known_as"] = place["known_as"]
+    if old:
+        rec["printed_as"] = a["case_id"]
+    if others := [o["case_name"] for o in same_number[a["case_id"]] if o is not a]:
+        rec["conflict"] = others
+        if project is not None and not inside and (near := _maybe(a, project, entries, set(same_number))):
+            rec["maybe"] = near
+    if place["action"] == "person":
+        rec.update(why=why(place["reason"]), fits=place["fits"])
+        if not inside and holders:
+            rec["held_by"] = list(holders)
+    return rec
+
+
+def _add_approval(rec: dict, project) -> None:
+    """The platform can state an approval that the list and the gazette do not have yet, also under another number."""
+    approved = {k: v for k in KINDS.get(rec["track"], ("", "", ()))[2] if (v := rec["detail"]["dates"].get(k))}
+    if not approved:
+        return
+    rec["platform_approval"] = approved
+    try:
+        day = date.fromisoformat(max(approved.values()))
+        near = [n for n in (project or {}).get("nodes", ()) if n.get("date") and abs((date.fromisoformat(n["date"]) - day).days) <= NEAR_DAYS]
+    except ValueError:                                      # a date of the city that is no date
+        return
+    if near:
+        rec["gazette_near"] = {"date": near[-1]["date"], "cases": (near[-1].get("links") or {}).get("taipei") or []}
+
+
+# ── the two files ────────────────────────────────────────────────────────────
+
+def _held_by_payload(projects) -> list[tuple[str, str]]:
+    return [_key(a) for p in projects for a in (p.get("links") or {}).get("applications") or ()]
+
+
+def document(dataset, projects, recs) -> dict:
+    """The data file: every application that the payload does not hold, and the units of those without a project. A unit
+    has no identifier, because it has no durable one yet."""
+    held = set(_held_by_payload(projects))
+    own = [r for r in recs if _key(r) not in held]
+    alone = {r["id"]: r for r in own if "project_id" not in r}
+    same = defaultdict(list)
+    for pair in dataset["possible_same_unit"]:
+        for side, other in (("earlier", "later"), ("later", "earlier")):
+            same[pair[side]["members"][-1]].append({"id": pair[other]["members"][-1], "name": pair[other]["name"], "place": pair[other]["place"]})
+    units = []
+    for u in dataset["pending_units"]:
+        if members := [i for i in u["members"] if i in alone]:
+            units.append({"name": u["name"], "district": alone[members[-1]]["district"], "members": members,
+                          **({"applicant_changes": u["applicant_changes"]} if u["applicant_changes"] else {}),
+                          **({"possible_same": same[members[-1]]} if members[-1] in same else {})})
+    in_a_unit = {i for u in units for i in u["members"]}
+    units += [{"name": links.extract_landcore_from_case_name(applications.land_name(r["case_name"])) or r["case_name"], "district": r["district"],
+               "members": [i]} for i, r in alone.items() if i not in in_a_unit]
+    return {"schema_version": SCHEMA_VERSION, "observed_at": dataset["observed_at"],
+            "payload": {"commit": dataset["source"].get("payload_commit", "")}, "counts": dataset["counts"],
+            "steps": list(applications.UNDER_REVIEW), "units": units, "applications": own}
+
+
+def problems(dataset, projects, recs, doc) -> list[str]:
+    """Why these files must not be published: an application of the dataset is missing, or it stands twice."""
+    out = []
+    made = Counter(r["id"] for r in recs)
+    for a in dataset["applications"]:
+        if made[a["application_id"]] != 1:
+            out.append(f"{a['case_id']} ({a['district']}) has {made[a['application_id']]} records")
+    found = Counter(_key(r) for r in doc["applications"]) + Counter(_held_by_payload(projects))
+    out += [f"{cid} ({district}) stands twice" for (cid, district), n in found.items() if n > 1]
+    out += [f"{cid} ({district}) is missing" for cid, district in map(_key, recs) if (cid, district) not in found]
+    in_units = Counter(i for u in doc["units"] for i in u["members"])
+    alone = {r["id"] for r in doc["applications"] if "project_id" not in r}
+    out += [f"{i} stands in {in_units[i]} units" for i in sorted(alone | set(in_units)) if in_units[i] != (i in alone)]
+    return out
+
+
+_PREFIX = "window.APPLICATIONS = "
+
+
+def data_file(doc) -> str:
+    """One application on each line, so that a day with few changes is a small commit."""
+    def dense(value) -> str:
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    head = {k: v for k, v in doc.items() if k not in ("units", "applications")}
+    return (_PREFIX + dense(head)[:-1] + ',\n"units":[\n' + ",\n".join(map(dense, doc["units"])) + '\n],\n"applications":[\n'
+            + ",\n".join(map(dense, doc["applications"])) + "\n]};\n")
+
+
+def parse(text: str) -> dict:
+    return json.loads(text.removeprefix(_PREFIX).rstrip().removesuffix(";"))
+
+
+def stamp_file(data: str, *, observed_at: str, confirmed_at: str) -> str:
+    """The file that the page loads first. It names the data file by its digest, so that a new time never stands over
+    older data, and it changes after each good day: only the reader's clock can say that a job has stopped."""
+    return "window.APPLICATIONS_STAMP = " + json.dumps(
+        {"schema_version": SCHEMA_VERSION, "confirmed_at": confirmed_at, "observed_at": observed_at,
+         "data_sha256": hashlib.sha256(data.encode("utf-8")).hexdigest()}) + ";\n"

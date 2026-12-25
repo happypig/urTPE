@@ -98,6 +98,8 @@ PENDING_GOOD = ("updated", "rebuilt", "unchanged")
 #: result -> (style, label), the same four styles as above. An unknown word is `stopped`, so it is never hidden.
 PENDING_STYLE = {"updated": ("finished", "已更新"), "rebuilt": ("finished", "已重建"), "unchanged": ("quiet", "沒有變動"),
                  "refused": ("stopped", "被拒絕"), "failed": ("stopped", "失敗"), "locked": ("waiting", "鎖被占用")}
+#: What became of the publication of a good run (openspec applications-publication): (style of the row or "", label).
+PUBLISH_STYLE = {"published": ("", "已發布"), "skipped": ("waiting", "略過"), "refused": ("stopped", "未發布（被拒絕）"), "failed": ("stopped", "發布失敗")}
 
 #: The link caches and the emitted payload, read (never written) for the freshness section
 #: (openspec change a12-cache-age-on-status-page). `CACHE_DIR` is the sweep's `ROOT` and the payload
@@ -492,6 +494,12 @@ _SCRIPT = """
 """ % (STALE_HOURS, SWEEP_STALE_HOURS, STALE_HOURS, PAGE_SIZE)
 
 
+def _script(pending: list[dict]) -> str:
+    """The script of the page, with the check of the publication only while publication is in use."""
+    lane = "['newest-pending', 'stale-pending', %d]" % STALE_HOURS
+    return _SCRIPT.replace(lane, lane + ", ['newest-publish', 'stale-publish', %d]" % STALE_HOURS) if _publishing(pending) else _SCRIPT
+
+
 def _render_sweep(sweep_records: list[dict], now_iso: str) -> str:
     """The sweep section: heading, its own warning, its newest good run, and the newest runs."""
     esc = _html.escape
@@ -549,32 +557,63 @@ def _render_pending(records: list[dict], now_iso: str) -> str:
             hours, esc(str(known["data_confirmed_at"])), hours, esc(str(known.get("data_observed_at", ""))))
     else:
         data = '<p id="pending-data" class="newest">沒有可用的資料時間。</p>'
+    shown = ordered[:SHOW_RUNS]
+    column = any(r.get("publish") for r in shown)           # with publication off, the section says nothing about it
     rows = []
-    for r in ordered[:SHOW_RUNS]:
+    for r in shown:
         result = str(r.get("result", ""))
         klass, label = PENDING_STYLE.get(result, ("stopped", result))
+        word, reasons = str(r.get("publish") or ""), [str(r.get("reason", ""))]
+        if word:                                            # a good reading that was not published is no quiet row
+            style, published = PUBLISH_STYLE.get(word, ("stopped", word))
+            klass = style or klass
+            reasons.append(str(r.get("publish_reason", "")))
         found = r.get("changes") if isinstance(r.get("changes"), dict) else {}
         numbers = "".join('<td class="num">%s</td>' % esc(str(v)) for v in (
             r.get("exit_code", ""), *(found.get(k, "") for k in ("new", "gone", "changed"))))
         rows.append('<tr class="pending %s" data-result="%s"><td class="nowrap">%s</td><td class="out">%s <code>%s</code></td>'
-                    '%s<td>%s</td><td>%s</td></tr>' % (klass, esc(result), esc(str(r.get("time", ""))), esc(label), esc(result),
-                                                      numbers, "已建立" if r.get("dataset") == "built" else "", esc(str(r.get("reason", "")))))
+                    '%s<td>%s</td>%s<td>%s</td></tr>' % (
+                        klass, esc(result), esc(str(r.get("time", ""))), esc(label), esc(result), numbers,
+                        "已建立" if r.get("dataset") == "built" else "",
+                        '<td class="publish">%s</td>' % (esc(published) if word else "") if column else "", esc(" ".join(filter(None, reasons)))))
     body = "\n".join(rows) or '<tr class="pending-empty"><td colspan="8">沒有任何執行紀錄。</td></tr>'
     return """<h2 id="pending">審議中案件</h2>
 <p class="sub">每日讀取 12 個行政區案件頁的執行紀錄。資料來自 <code>pending/runs.jsonl</code>；本頁只讀取，不寫入。</p>
 <div id="stale-pending" class="warn%(show)s">超過 %(hours)d 小時沒有成功的執行，資料可能已過時。</div>
 <p class="newest">最新成功執行：<span id="newest-pending" data-newest="%(newest)s">%(newest_text)s</span></p>
-%(data)s
+%(data)s%(publication)s
 <div class="wrap">
 <table class="pending-table paged">
-<thead><tr><th>時間</th><th>結果</th><th>結束碼</th><th>新增</th><th>消失</th><th>變更</th><th>資料集</th><th>說明</th></tr></thead>
+<thead><tr><th>時間</th><th>結果</th><th>結束碼</th><th>新增</th><th>消失</th><th>變更</th><th>資料集</th>%(column)s<th>說明</th></tr></thead>
 <tbody>
 %(rows)s
 </tbody>
 </table>
 </div>
 """ % {"show": " show" if age is None or age > STALE_HOURS else "", "hours": STALE_HOURS, "newest": esc(newest),
-       "newest_text": esc(newest) or "沒有成功的執行", "data": data, "rows": body}
+       "newest_text": esc(newest) or "沒有成功的執行", "data": data, "rows": body,
+       "publication": _render_publication(ordered, now_iso), "column": "<th>發布</th>" if column else ""}
+
+
+def _publishing(records: list[dict]) -> bool:
+    """Is publication in use? The newest good run says it: a failed reading was never asked, and a task from which
+    `--publish` was taken away must not warn for ever."""
+    good = [r for r in records if r.get("result") in PENDING_GOOD]
+    return bool(good) and bool(max(good, key=lambda r: str(r.get("time", ""))).get("publish"))
+
+
+def _render_publication(ordered: list[dict], now_iso: str) -> str:
+    """The newest publication and its own warning: the lane can be good for days and still give way to the cycle."""
+    esc = _html.escape
+    if not any(r.get("publish") for r in ordered):
+        return ""
+    newest = next((str(r["time"]) for r in ordered if r.get("publish") == "published" and _hours(r.get("time"), now_iso) is not None), "")
+    age = _hours(newest, now_iso)
+    line = '\n<p class="newest">最近一次由排程發布：<span id="newest-publish" data-newest="%s">%s</span></p>' % (esc(newest), esc(newest) or "沒有")
+    if not _publishing(ordered):
+        return line
+    return line + '\n<div id="stale-publish" class="warn%s">超過 %d 小時沒有發布申請資料，公開頁面上的申請可能已過時。</div>' % (
+        " show" if age is None or age > STALE_HOURS else "", STALE_HOURS)
 
 
 def read_new_cases(path: Path | str) -> dict | None:
@@ -719,7 +758,7 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
 </body>
 </html>
 """ % {"css": _CSS, "show": " show" if stale_now else "", "hours": STALE_HOURS,
-       "newest": esc(newest), "newest_text": newest_text, "rows": body_rows, "script": _SCRIPT,
+       "newest": esc(newest), "newest_text": newest_text, "rows": body_rows, "script": _script(pending or []),
        "p168": _render_p168(records, p168_state), "ledger": _render_ledger(ledger_record),
        "ledger_faults": _render_ledger_faults(ledger_faults),
        "sweep": _render_sweep(sweep_records or [], now_iso), "fresh": _render_freshness(freshness),

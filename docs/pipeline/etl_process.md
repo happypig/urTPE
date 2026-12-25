@@ -154,6 +154,7 @@ keeps a late start away from the cycle of 00:30. The pending lane does not wait.
 | `refresh_whole_corpus.py` [3] | 6 | Taipei platform, with `--national` also the national portal | Whole-corpus refresh, in resumable slices. | per slice | `data/.link_cache/`, a checkpoint |
 | `python -m urtpe.cli --from-js viewer/projects.data.js … --links` | 6–8 | Payload | Rebuild: reload the payload and re-emit links, graph and viewer. | yes | `data/*`, `viewer/projects.data.js` |
 | `post_ingest_check.py` [4] | after 8 | Checks | Verify an emission, apply bounded existing repairs, then update the reports. | — | The documentation pages and reports |
+| `publish_applications.py` | apart from 1–8 | The pending dataset, the committed payload, the link cache and the answers of the case platform (read only) | Publish the applications: one commit of two files and one push (§11.6). `daily --publish` starts it too. `--dry-run` makes every check and writes nothing. | looks at the locks of the cycle, `data/` and `pending/`, and takes none | `viewer/applications.data.js`, `viewer/applications.stamp.js` (commit and push) |
 | `check_deploy.py` | after 8 | Served site | Compare the published site against the build this repository holds. | — | nothing |
 
 **By hand: one-off passes and repair tools. Read the script's docstring before running one.**
@@ -1124,7 +1125,7 @@ sweep, then the caches. Each run table holds the newest 60 runs, and every table
 
 `python scripts/pending_applications.py daily` reads the 12 district pages, compares them with the last kept reading, builds
 `pending/projects.pending.json` when the reading, the payload or the identity ledger changed, asks the case platform about some open cases, and records the run. It writes only under
-`pending/`. It never publishes (board, O9 part 2). A failure stops this lane only: the old dataset stays, and the gazette cycle runs as before.
+`pending/`. It publishes only with `--publish`, and the Windows task does not have that option yet (board, O9 part 2). A failure stops this lane only: the old dataset stays, and the gazette cycle runs as before.
 
 An application is named by its case number and the 行政區 of the page that prints it (`application-key`, 2026-12-25). A corrected case name is a change of the same
 application. Three things go to a person and are never decided by the run:
@@ -1140,7 +1141,7 @@ The run compares the input files and not the code. **After a change of the code 
 | `readings/<time>.json` | a reading that differs from the one before it |
 | `changes.jsonl` | one line for each pair of kept readings: new, gone and changed applications, by `application_id`. `other_land` marks a new case name that states other land |
 | `platform_answers.jsonl` | one line for each answer of the case platform: the number, the question, the time, and the row as the city gave it. Do not delete it: it is not a cache |
-| `runs.jsonl` | one line for each run: result, exit code, cause, counts, the age of the data, and what the run asked the case platform (`platform`) |
+| `runs.jsonl` | one line for each run: result, exit code, cause, counts, the age of the data, what the run asked the case platform (`platform`), and with `--publish` what became of the publication (`publish`, `publish_reason`) |
 
 **The case platform** (審議平台, `gis.uro.taipei`; `applications-publication` part A). The district pages give no application date, and they are often behind the platform. So after the
 build the run asks the platform about the newest case under review of each pending unit. For a project it asks only when the link cache does not hold that case.
@@ -1164,6 +1165,29 @@ build the run asks the platform about the newest case under review of each pendi
 | `locked` | 5 | another run holds the lock of `pending/` |
 
 Bad usage gives exit code 2 and no record.
+
+**The publication** (`scripts/publish_applications.py`, `applications-publication` part B1). `daily --publish` starts it after a good day. It is off until part B2: the page does not load the two files yet.
+
+- `viewer/applications.data.js` holds each application that the payload does not hold, one on each line. Today the payload holds none, so all of them are in this file.
+- `viewer/applications.stamp.js` holds the time at which the pages last confirmed the data, and the digest of the data file. It changes on each good day, also when no application changed.
+
+| `publish` in `runs.jsonl` | Exit code of `daily` | Meaning |
+| --- | --- | --- |
+| no such field | as before | the run was not asked to publish, or its reading was not good |
+| `published` | 0 | the remote holds the two files |
+| `skipped` | 0 | the dataset was ready later than 420 seconds after the start. The files of the day before stay |
+| `refused` | 1 | a check said no, and no file was changed. `publish_reason` names the check |
+| `failed` | 1 | the commit or the push did not land. The next good day publishes the newest state |
+
+`refused` and `failed` never change the result of the reading. The status page marks such a row, and warns when no publication is newer than 36 hours.
+
+**When a publication was refused:**
+
+1. Read `publish_reason` on the status page or in `runs.jsonl`.
+2. If the gazette cycle or a writer of `data/` held its lock, do nothing. The next run publishes.
+3. If local `main` holds a commit that is not pushed, find its owner. Push it only when it may be public.
+4. If the payload or the code has an uncommitted change, commit it or ask its owner. Never discard it.
+5. Run `python scripts/publish_applications.py --dry-run`. If it passes, wait for the next run, or run it without the option.
 
 The task was registered on 2026-12-24. **To register it again**, run this in PowerShell:
 

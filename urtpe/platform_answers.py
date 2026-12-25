@@ -131,12 +131,12 @@ def _on_a_gazette_row(project) -> set[str]:
     return {c for n in project["nodes"] for c in (n.get("links") or {}).get("taipei") or []}
 
 
-def wanted(dataset, projects, cached: dict[str, set[str]]) -> dict[str, set[str]]:
-    """The numbers to ask about, the newest first, each with the ids of its applications.
+def leads(dataset, projects) -> dict[str, dict]:
+    """{application_id: its entry} of the newest open case of each row of the list. These are the cases that are asked
+    about, and the page shows their data.
 
-    The newest case under review of each pending unit, and each open case that waits for a person. Of a project, the
-    newest one that no gazette row holds, but only when the link cache (`cached`: project_id -> numbers) does not have
-    it: the gazette night reads those again."""
+    One for each pending unit, each open case that waits for a person, and for a project the newest one that no gazette
+    row holds."""
     apps = {a["application_id"]: a for a in dataset["applications"] if a["under_review"]}
     groups = [[apps[i] for i in u["members"] if i in apps] for u in dataset["pending_units"]]
     groups += [[a] for a in apps.values() if a["placement"]["action"] == "person"]
@@ -148,12 +148,17 @@ def wanted(dataset, projects, cached: dict[str, set[str]]) -> dict[str, set[str]
         if mine := of_project.get(p["project_id"]):
             approved = _on_a_gazette_row(p)
             groups.append([a for a in mine if a["case_id"] not in approved])
+    newest = [max(g, key=lambda a: case_order(a["case_id"])) for g in groups if g]
+    return {a["application_id"]: a for a in newest}
+
+
+def wanted(dataset, projects, cached: dict[str, set[str]]) -> dict[str, set[str]]:
+    """The numbers to ask about, the newest first, each with the ids of its applications. Not the case of a project that
+    the link cache (`cached`: project_id -> numbers) holds: the gazette night reads those again."""
     found = defaultdict(set)
-    for group in groups:
-        if group:
-            newest = max(group, key=lambda a: case_order(a["case_id"]))
-            if newest["case_id"] not in cached.get(newest["placement"]["project_id"], ()):
-                found[newest["case_id"]].add(newest["application_id"])
+    for i, a in leads(dataset, projects).items():
+        if a["case_id"] not in cached.get(a["placement"]["project_id"], ()):
+            found[a["case_id"]].add(i)
     return {c: found[c] for c in sorted(found, key=lambda c: (-case_order(c), c))}
 
 

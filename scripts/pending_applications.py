@@ -38,6 +38,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from scripts.publish_applications import GRACE, run_bounded  # noqa: E402
 from urtpe import identity, links, new_cases, pending_daily, pending_dataset, platform_answers  # noqa: E402
 from urtpe.identity_store import IdentityLedger  # noqa: E402
 from urtpe.lock import LockHeld, SingleWriterLock  # noqa: E402
@@ -50,6 +51,7 @@ EXIT_LOCK_HELD = 5
 PAUSE = 3.0
 PAGE_SECONDS, PAGE_TRIES = 40, 3
 ASK_PAUSE = 1.0
+PUBLISHER = ROOT / "scripts" / "publish_applications.py"
 ANSWER_SECONDS = 20
 QUESTION_URLS = dict(zip(platform_answers.QUESTIONS, (
     links.TAIPEI_TOP_API, links.TAIPEI_STAGE_API, links.TAIPEI_THIRD_API, links.TAIPEI_FOURTH_API), strict=True))
@@ -369,6 +371,26 @@ def _one_day(args, run: dict) -> None:
     run["platform"] = _platform(args)
 
 
+def _publish(args, run: dict) -> int:
+    """Start the publisher for this good day. What it says goes into the record and never changes the result."""
+    if args.clock.left(pending_daily.READ_SECONDS) <= 0:
+        run.update(publish="skipped", publish_reason=f"the publication cannot start later than {pending_daily.READ_SECONDS // 60} minutes after the start")
+        return 0
+    out = ""
+    try:
+        seconds = int(args.clock.left(pending_daily.PUBLISH_END))
+        command = [sys.executable, PUBLISHER, "--pending", args.out, "--confirmed-at", run["confirmed_at"], "--seconds", seconds]
+        code, out, said = run_bounded([*command, *(["--ledger", args.ledger] if args.ledger else [])], seconds + GRACE, cwd=str(ROOT))
+    except subprocess.TimeoutExpired:
+        code, said = 1, f"the publisher did not end in {seconds + GRACE} seconds"
+    except Exception as exc:  # noqa: BLE001 - every ending is recorded
+        code, said = 1, f"the publisher did not start: {type(exc).__name__}: {exc}"
+    said = said.strip().removeprefix("[ERROR] ")[:600]
+    run.update(publish={0: "published", 2: "refused"}.get(code, "failed"), publish_reason=said if code else "")
+    print(out.strip() or f"publication {run['publish']}: {said}")
+    return 1 if code else 0
+
+
 def do_daily(args) -> int:
     """One day, and one record of it, however it ends. `changes` stays None when nothing was compared. A fixed list of exceptions would miss a broken answer:
     http.client.IncompleteRead is no OSError."""
@@ -376,8 +398,9 @@ def do_daily(args) -> int:
            "dataset": "", "build_reasons": [], "changes": None}
 
     def close(result: str = "", code: int = 0, exc: Exception | None = None) -> int:
+        run["exit_code"] = code
         if exc is not None:
-            run.update(result=result, exit_code=code, reason=f"{type(exc).__name__}: {exc}"[:600])
+            run.update(result=result, reason=f"{type(exc).__name__}: {exc}"[:600])
             print(f"{result}, the old files stay: {run['reason']}", file=sys.stderr)
         run["finished_at"] = _now()
         run.update(pending_daily.data_state(_dataset(args.out), _records(args.out / RUNS),
@@ -394,7 +417,7 @@ def do_daily(args) -> int:
                 return close("refused", 1, exc)
             except Exception as exc:  # noqa: BLE001 - every ending is recorded
                 return close("failed", 1, exc)
-            return close()
+            return close(code=_publish(args, run) if args.publish else 0)
     except LockHeld as exc:
         return close("locked", EXIT_LOCK_HELD, exc)      # one short line without the lock; nothing else is written
 
@@ -417,6 +440,8 @@ def main(argv: list[str] | None = None, fetch=None, ask=None) -> int:
     sub = ap.add_subparsers(dest="command", required=True)
     d = sub.add_parser("daily", help="one day: read, compare, build when needed, ask the case platform, record the run")
     r = sub.add_parser("read", help="read the 12 district pages once and keep the reading when it differs")
+    d.add_argument("--publish", action="store_true",
+                   help="after a good day, publish the applications to viewer/ and push main (scripts/publish_applications.py)")
     for p in (d, r):
         p.add_argument("--accept-drop", type=_drop, action="append", default=[], metavar="區:N",
                        help="accept for this run that up to N applications of a district are gone; never in a task")

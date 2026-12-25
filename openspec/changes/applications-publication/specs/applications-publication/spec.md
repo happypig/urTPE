@@ -83,7 +83,7 @@ Otherwise the application SHALL be marked as "another case", and no date, step o
 ### Requirement: Keep the whole run inside one clock
 
 All limits of the daily run SHALL count from one start. No question to the platform SHALL start after 300 seconds, and none SHALL wait longer than 20 seconds or be repeated. The reading of the district pages SHALL end at 420 seconds, and each try for a page SHALL get only the time that is left.
-The publication SHALL NOT start after 420 seconds, and its checks and Git commands SHALL have limits that add up to 90 seconds at most. A publication that has no time left SHALL be recorded as skipped, and the published files SHALL stay as they are.
+The publication SHALL NOT start after 420 seconds and SHALL end at 510 seconds. Its Git commands SHALL have limits that add up to 80 seconds at most, and its checks SHALL get the time that is left before them, 10 seconds at least. A publication that has no time left SHALL be recorded as skipped, and the published files SHALL stay as they are.
 
 #### Scenario: The city is slow
 
@@ -94,6 +94,11 @@ The publication SHALL NOT start after 420 seconds, and its checks and Git comman
 
 - **WHEN** the last page is asked for at 419 seconds and the city does not answer
 - **THEN** the reading ends as failed at 420 seconds and not after three more tries
+
+#### Scenario: The link cache is on a cold disk
+
+- **WHEN** the reading and the questions took two minutes, and the checks of the publisher need 25 seconds
+- **THEN** the applications are published
 
 #### Scenario: No time for the publication
 

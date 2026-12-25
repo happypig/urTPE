@@ -25,19 +25,19 @@ The parts go to `main` one by one (`design.md`, point 1). So the test-first gate
 
 ## 4. Part B, tests first (offline; red before 5)
 
-- [ ] 4.1 Domain: the record: the date of the plan kind, each time with its offset, the group, "another case", a corrected name, a corrected number, a unit without an identifier, no field `on`; fixtures for a payload with and without applications
-- [ ] 4.2 Domain: each application once: none missing, none twice; all of them in the daily file while the payload has none; a fixed order and one application on each line
-- [ ] 4.3 Adapter: the publisher in a temporary repository with a remote: each refusal of D7, a staged file of another session, a failed push and the next day, an unpushed commit of the nightly refresh, a push that does not land, no time left, `--dry-run`
-- [ ] 4.4 Adapter: the daily command without `--publish` writes nothing outside `pending/`; the record says published, skipped, refused or failed
-- [ ] 4.5 The two files are in `viewer/deploy.json` and not in `cycle.OWNED_PATHS`; the status page shows the publication and its warning, is the same when publication is off, and its other sections never change
-- [ ] 4.6 Acceptance: the smoke check loads the page with both files, without them, with the stamp only, and with a damaged data file; the about page names four sources and both populations
-- [ ] 4.7 Confirm that 4.1 to 4.6 are red for the right reason
+- [x] 4.1 Domain: the record: the date of the plan kind, each time with its offset, the group, "another case", a corrected name, a corrected number, a unit without an identifier, no field `on`; fixtures for a payload with and without applications
+- [x] 4.2 Domain: each application once: none missing, none twice; all of them in the daily file while the payload has none; a fixed order and one application on each line
+- [x] 4.3 Adapter: the publisher in a temporary repository with a remote: each refusal of D7, a staged file of another session, a failed push and the next day, an unpushed commit of the nightly refresh, a push that does not land, no time left, `--dry-run`
+- [x] 4.4 Adapter: the daily command without `--publish` writes nothing outside `pending/`; the record says published, skipped, refused or failed
+- [x] 4.5 B1: the two files are not in `cycle.OWNED_PATHS`; the status page shows the publication and its warning, is the same when publication is off, and its other sections never change
+- [ ] 4.6 B2: the two files are in `viewer/deploy.json`. Acceptance: the smoke check loads the page with both files, without them, with the stamp only, and with a damaged data file; the about page names four sources and both populations
+- [x] 4.7 B1: confirm that 4.1 to 4.5 are red for the right reason (B2 does the same with 4.6)
 
 ## 5. Part B, implementation
 
-- [ ] 5.1 Domain: `urtpe/application_records.py`
-- [ ] 5.2 Adapters: `scripts/publish_applications.py`, `daily --publish`, the status page
-- [ ] 5.3 Documents and board as in 3.3, for the publisher; full suite. **B1 ends here:** the parts of 4.5 and 4.6 that need the switch stay on the branch of B2
+- [x] 5.1 Domain: `urtpe/application_records.py`
+- [x] 5.2 Adapters: `scripts/publish_applications.py`, `daily --publish`, the status page
+- [ ] 5.3 Documents and board as in 3.3, for the publisher; full suite. **B1 ends here:** 4.6 needs the switch and belongs to the branch of B2
 - [ ] 5.4 The operator: merge B1; one publication by hand (`--dry-run` first), then `scripts/check_deploy.py`
 - [ ] 5.5 The switch: the loader in `viewer/index.html`, `viewer/deploy.json`, `viewer/about.html`, `python -m urtpe.viewer`; look at the page in a browser with the real files, wide and narrow
 - [ ] 5.6 Full suite; the operator: merge B2 (after step 24), then add `--publish` to the task `urtpe-pending`

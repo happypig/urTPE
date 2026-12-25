@@ -450,7 +450,10 @@ the first plan case, 14 on a later plan case of an area split, 16 echoed). In
 an area split each area's 擬訂 plan case SHALL supply its own building's dates
 (榮星53: 北區 09001120, 南區 09001123). The one-payload statistics rule (D5)
 SHALL keep governing the statistics fields — the emitted `implementation`
-object stays the best-populated payload with its own `case_id`. A date field
+object is one payload, never a merge, with its own `case_id`: the best-populated
+payload, or the record of the whole unit where a split unit has one
+(`taipei-implementation-data`). The choice of that record SHALL NOT change a date
+of `milestones_taipei` or its source. A date field
 no plan case carries SHALL fall back to the best-populated payload's value
 with a review flag naming the carrier (3 cases corpus-wide); a field carried
 by 2+ plan cases with differing values SHALL surface a conflict flag.

@@ -78,13 +78,20 @@ The dashboard SHALL place every project in exactly one stage, decided in this
 order from the project's own records as a whole:
 
 1. 已完工 — the project carries a completion date: a 使照核發日期 among its
-   case milestones, the implementation record's use-permit date (`Ulic_Date`),
+   case milestones or its own city milestones (`links.milestones_taipei`), the
+   implementation record's use-permit date (`Ulic_Date`),
    the national portal's 使用核發日期, or the date of the use-permit witness
    the pipeline selected for it (`links.permit.date`).
 2. 施工中 — no completion date, but a construction-start date: a 開工日期
-   among its case milestones or the implementation record's `Eng_Start_Date`.
+   among its case milestones or its own city milestones, or the implementation
+   record's `Eng_Start_Date`.
 3. 已領建照未開工 — neither, but a 建照核發日期 among its case milestones.
 4. 已核定未領建照 — none of the above.
+
+The project's own city milestones are the dates that its page shows. They hold
+the date of a plan case also when another case supplies the statistics, so the
+dashboard and the page SHALL NOT disagree on whether a project has started or is
+completed.
 
 When the city's use-permit dates (使照核發日期 and `Ulic_Date`) and the national
 portal's 使用核發日期 all state the same day, that day is the project's
@@ -138,6 +145,16 @@ permit", "Permit issued, not started", "Under construction", "Completed".
 
 - **WHEN** one portal states a use-permit day, the other states none, and the use-permit witness is later
 - **THEN** the completion date is the latest of all the project's completion dates, the use-permit witness included
+
+#### Scenario: The start stands only in the project's own milestones
+
+- **WHEN** a project's `links.milestones_taipei` holds a 開工日期, no case milestone and no implementation record holds one, and no completion date exists
+- **THEN** its stage is 施工中, and the start counts as recorded activity
+
+#### Scenario: The statistics come from a record without dates
+
+- **WHEN** a split unit's implementation record is the one of the whole unit and holds no `Eng_Start_Date`, and its `links.milestones_taipei` holds the 開工日期 of an area
+- **THEN** its stage is 施工中
 
 ### Requirement: Idle time is measured from the last recorded progress to the gazette's own date
 

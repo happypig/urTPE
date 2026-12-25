@@ -92,7 +92,9 @@ help text for a reason.
   section (`guard-compares-section`; `owner` is then empty); without it the parcel search
   of 大龍265-7 adds six neighbour cases again. A parcel number names a place only together with its section: the
   city's answer for 文林段四小段176 holds 振興段四小段176 too. The search guard and the removal compare with the same list,
-  `links.section_forms()`, and a new caller of `remove_foreign_cases` must give `search_keys`. `new_cases.json` there holds the runs, the review list
+  `links.section_forms()`, and a new caller of `remove_foreign_cases` must give `search_keys`. `case_schedules` holds the word of the city's header
+  (`links.schedule_from_top`): a finished case reads 已完工 or 完成成果備查, no refresh reads its permit data again, and the graph writes `[已完工]` for both (`finished-case-status`; `scripts/correct_finished_statuses.py`
+  corrects held statuses offline, by hand). `new_cases.json` there holds the runs, the review list
   and the search order of `find_new_cases.py`; losing it costs an order and the first-seen days.
   The CLI and the sweep scripts both write into it;
   whoever runs second must respect the single-writer rule. The `data/.link_cache_backup_*`
@@ -365,7 +367,7 @@ Violating any of these corrupts output silently rather than raising.
   A failed push is reported, and the committed pages are then ahead of the served ones —
   which `check_deploy.py` reports as stale. A push sends every commit that is ahead of
   `origin/main`, not only these pages.
-- `scripts/` — 195 files, of which 117 are `probe_*.py`. Undated ones (`poll_gazette.py`,
+- `scripts/` — 198 files, of which 117 are `probe_*.py`. Undated ones (`poll_gazette.py`,
   `fetch_remaining_national_portal.py`, `build_project_aliases.py`, `stranded_report.py`)
   are durable tools; dated ones (`*_2026MMDD`) and `probe_*.py` are one-shot archaeology.
   `post_ingest_check.py` validates all emitted layers, runs standing checks, and uses

@@ -25,5 +25,5 @@ The measurement that a POC would give is done (2026-12-25, offline, 681 projects
 
 ## 4. Data and close (each on the user's word, in one sitting by day)
 
-- [ ] 4.1 Merge to `main`, one rebuild, `post_ingest_check.py`
-- [ ] 4.2 The publication, and `check_deploy.py`
+- [x] 4.1 Merge to `main`, one rebuild, `post_ingest_check.py`
+- [x] 4.2 The publication, and `check_deploy.py`

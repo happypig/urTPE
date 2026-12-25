@@ -41,7 +41,8 @@ def node(recno, name, day, land="", parcels=(), count=None):
 
 
 def project(pid, *nodes):
-    return {"project_id": pid, "nodes": list(nodes)}
+    latest = max(nodes, key=lambda n: n["date"])["recno"] if nodes else None
+    return {"project_id": pid, "nodes": list(nodes), "anchor_recno": latest}
 
 
 def name(core):

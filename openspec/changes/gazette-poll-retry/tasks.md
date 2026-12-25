@@ -21,7 +21,7 @@
 ## 4. Proof and documents
 
 - [x] 4.1 `docs/pipeline/etl_process.md` and `docs/etl_process.html` (English and zh_TW), in the same commit as the code; `AGENTS.md`; the board
-- [ ] 4.2 Full suite; both `sync_*.py --check`; `check_board.py --check`; `openspec validate --all --strict`; a rehearsal of the archive on a copy
+- [x] 4.2 Full suite; both `sync_*.py --check`; `check_board.py --check`; `openspec validate --all --strict`; a rehearsal of the archive on a copy *(2026-12-25: 3,367 passed, 1 skipped, 2 xfailed, in two processes; the rehearsal added 2 requirements and changed no line of the live text)*
 
 ## 5. Observed
 

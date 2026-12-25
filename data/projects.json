@@ -77007,7 +77007,8 @@
             "StateLand2_Area": "3130.0",
             "StateLand3_Area": "1173.0",
             "case_id": "09608220"
-          }
+          },
+          "national_badges": true
         },
         {
           "recno": 864,
@@ -77449,15 +77450,9 @@
           "09608220": "施工中"
         },
         "twur_name": "擬訂臺北市信義區犁和段一小段102地號等3筆(原165地號等20筆)土地都市更新事業計畫案",
-        "view_verified_case_ids": [],
-        "view_rejected": {
-          "09608220": {
-            "reason": "label and city name name another project (shape A)",
-            "shape": "A",
-            "label_ok": false,
-            "city_ok": false
-          }
-        },
+        "view_verified_case_ids": [
+          "09608220"
+        ],
         "orphan_nodes": [
           {
             "case_id": "09608224",

@@ -216,6 +216,8 @@ each good run, because only the clock of the reader can say that a job has stopp
 
 - [After a gazette and before 03:00, an application can be in neither file] → only with part C, for about two hours, when a project of the old payload is gone. The lane corrects it at 03:00.
 - [`main` moves at 03:01 while another session merges] → the publisher refuses during a merge, and a session merges with `--ff-only`, which stops without damage.
+- [The nightly refresh of step 8 (`nightly-city-refresh`, 03:30, designed 2026-12-25) pushes the same `main`] → each of the two jobs refuses when the other has an unpushed commit, and each looks before its own commit. So only one of them can be ahead, and it sends that commit on its next night. A failed push of one costs the other at most one publication.
+  That job also finds "a foreign change" when a rebuild gives other projects than the committed payload. D8 prevents this for part C, because every rebuild outside the gazette cycle carries the fields.
 - [The status page of the operator and the public page can both warn on one day] → true, and both name the lane.
 - [The file grows with the list] → 15 new rows in 35 days.
 - [The platform prints data of applications that are not approved] → each card says 「申請中」 and names the source and its time (step 16).

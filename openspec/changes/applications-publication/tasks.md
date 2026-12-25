@@ -27,7 +27,7 @@ The parts go to `main` one by one (`design.md`, point 1). So the test-first gate
 
 - [ ] 4.1 Domain: the record: the date of the plan kind, each time with its offset, the group, "another case", a corrected name, a corrected number, a unit without an identifier, no field `on`; fixtures for a payload with and without applications
 - [ ] 4.2 Domain: each application once: none missing, none twice; all of them in the daily file while the payload has none; a fixed order and one application on each line
-- [ ] 4.3 Adapter: the publisher in a temporary repository with a remote: each refusal of D7, a staged file of another session, a failed push and the next day, a push that does not land, no time left, `--dry-run`
+- [ ] 4.3 Adapter: the publisher in a temporary repository with a remote: each refusal of D7, a staged file of another session, a failed push and the next day, an unpushed commit of the nightly refresh, a push that does not land, no time left, `--dry-run`
 - [ ] 4.4 Adapter: the daily command without `--publish` writes nothing outside `pending/`; the record says published, skipped, refused or failed
 - [ ] 4.5 The two files are in `viewer/deploy.json` and not in `cycle.OWNED_PATHS`; the status page shows the publication and its warning, is the same when publication is off, and its other sections never change
 - [ ] 4.6 Acceptance: the smoke check loads the page with both files, without them, with the stamp only, and with a damaged data file; the about page names four sources and both populations

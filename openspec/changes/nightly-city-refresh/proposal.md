@@ -18,7 +18,7 @@ A refresh that only writes the cache would do harm. The next productive sweep re
 - **The status page** shows the runs of the job, the projects that wait for a person, and the oldest answer of the city.
 - **A Windows task `urtpe-refresh`**, 03:30 on every day but Wednesday. This step needs the user's word.
 
-**Step 8d (A16, the national pages) is not in this change.** The design recommends a change of its own (design D10) and fixes what it needs from here: the job takes a source, and the publication mode already knows the scope `page`.
+**Step 8d (A16, the national pages) is not in this change.** The user decided on 2026-12-25 that it is a change of its own (design D10). This one fixes what it needs from here: the job takes a source, and the publication mode already knows the scope `page`.
 
 ## Capabilities
 

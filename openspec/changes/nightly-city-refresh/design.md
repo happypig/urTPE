@@ -168,7 +168,7 @@ On time, no two jobs overlap. After a late start Windows starts the missed ones 
 
 ### D10. Step 8d: 60 linked pages each Wednesday, in a change of its own
 
-**Recommendation: a change of its own, after this one.** This change closes when its first nights are observed; 8d can be observed only on Wednesdays, over four weeks (its "Done when"). It has another priority (P3 beside P2), another portal and another risk (the WAF of `twur.nlma.gov.tw`). It would hold the archive of step 8 open for a month and add nothing to it: the mode of D4 and the scope `page` are built and tested here, with the 16 real pages of 8c.
+**Decided 2026-12-25: a change of its own, after this one.** This change closes when its first nights are observed; 8d can be observed only on Wednesdays, over four weeks (its "Done when"). It has another priority (P3 beside P2), another portal and another risk (the WAF of `twur.nlma.gov.tw`). It would hold the archive of step 8 open for a month and add nothing to it: the mode of D4 and the scope `page` are built and tested here, with the 16 real pages of 8c.
 
 **How it fits.** 8d is this job with another source: `refresh_nightly.py --source page`, started as the second action of the Wednesday task, after the sweep. The sweep then stays as it is, one crawl and one publication in its own mode, and the pages follow with a list and `--asked`. A single publication could not work: a night with a new link and a changed page passes neither mode. `refresh_project` reads the live page with `fresh_page=True` and asks the city about the same project too, so its scopes are `city` and `page`.
 
@@ -243,10 +243,10 @@ The section stands between the pending lane and the sweep. It warns when no good
 
 Rollback: disable the task. `git revert` takes back a served payload commit; the caches keep the newer data, so the next rebuild would bring it again: revert the code too, or restore the caches from the backup.
 
-## Open Questions
+## Decided by the user on 2026-12-25
 
-These wait for the user; the text above holds the recommendation.
+1. **8d is a change of its own** (D10). It is opened on a word of its own, after this change is observed.
+2. **The first nights ask more projects** (D2): as many as the 28 days need, about 70 with a start on 2027-01-11. *Not chosen:* 29 from the first night, with a first round that ends 44 days after 8c.
+3. **The job stops when `main` holds an unpushed commit of somebody else** (D4, D6): it asks nobody and ends as `unpushed_work`. The price is the refresh of each night on which one waits. *Not chosen:* a commit without a push, which would lie on top of the waiting work; and a push of everything, as the gazette cycle does today.
 
-1. 8d as a change of its own (D10), or as a second part of this one? If it becomes a part, one requirement and four tasks join this change.
-2. The first nights ask about 70 projects and not 29 (D2). Or 29 from the start, with a first round that ends up to 45 days after 8c?
-3. The mode refuses when `main` holds an unpushed commit of somebody else (D4). It protects a merge that waits for a word, and it costs the refresh of each night on which one waits.
+No question is open.

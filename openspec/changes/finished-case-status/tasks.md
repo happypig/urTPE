@@ -20,7 +20,7 @@ status or none, and no other header holds the two words. The table is in `propos
 
 - [x] 3.1 Rehearsal on scratch copies: the command and a rebuild, offline. Every finished case has the right word; the payload differs in statuses only; no stage or figure of the dashboard moves; 09611281 is still in 萬隆623 *(557 cases in 342 projects; 563 of 563 right; no other field of the payload, no file time and no dashboard row moved; 206 permit requests less)*
 - [x] 3.2 The smoke tests of the viewer and of the dashboard over the payload with the new statuses
-- [ ] 3.3 Merge of the current `main`, full suite, `openspec validate --strict`, the archive on a copy, the board
+- [x] 3.3 Merge of the current `main`, full suite, `openspec validate --strict`, the archive on a copy, the board
 
 ## 4. Data and close (each on the user's word, in one sitting by day)
 

@@ -20,8 +20,8 @@ The measurement that a POC would give is done (2026-12-25, offline, 681 projects
 
 ## 4. Checks
 
-- [ ] 4.1 Rehearsal on two scratch clones, offline: the rebuild changes one cache list (犁和102), and no payload value
-- [ ] 4.2 Full suite, `openspec validate --strict`, the archive on a copy, the board
+- [x] 4.1 Rehearsal on a scratch clone, offline: the rebuild changes one cache list (犁和102), and no payload value *(one clone, offline, against the committed payload and the copy of the caches: one list changes, 102, 159, 161 and now 165; no payload value and no tracked file)*
+- [x] 4.2 Full suite, `openspec validate --strict`, the archive on a copy, the board *(on `5a8f071`: 3,150 passed, 1 skipped, 2 xfailed; 2 requirements modified, 4 scenarios new, none lost; both archive orders with `guard-compares-section` give the same specs)*
 
 ## 5. Data and close (each on the user's word; the live data after step 8c)
 

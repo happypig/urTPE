@@ -125576,10 +125576,7 @@
           "area_section": "",
           "implementer": "士林開發股份有限公司",
           "planner": "弘傑城市開發股份有限公司",
-          "review_flags": [
-            "孤兒案件未達相似度門檻(案11106281:0.00<0.70:擬訂臺北市北投區振興段四小段176地號等22筆土地都市更新事業計畫案)",
-            "孤兒案件未達相似度門檻(案11501007:0.00<0.70:擬訂臺北市北投區振興段四小段176地號等22筆土地都市更新事業計畫及權利變換計畫)"
-          ],
+          "review_flags": [],
           "auto_fixes": [],
           "district": "北投區",
           "district_land": "北投區",
@@ -125643,9 +125640,7 @@
         "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/740",
         "taipei": [
           "10601041",
-          "10601042",
-          "11106281",
-          "11501007"
+          "10601042"
         ],
         "milestones_national": {
           "事業計畫申請日期": "106.03.27",
@@ -125654,36 +125649,32 @@
           "使用核發日期": "113.08.01"
         },
         "milestones_taipei": {
-          "計畫公聽會日期": "2022/06/12",
-          "申請計畫日期": "2025/12/30",
-          "公告公展日期": "2026/04/17",
-          "公展公聽會日期": "2026/04/29",
+          "計畫公聽會日期": "2017/01/04",
+          "申請計畫日期": "2021/07/29",
+          "公告公展日期": "2019/01/28",
+          "公展公聽會日期": "2019/02/13",
           "審議通過日期": "2022/02/21",
-          "申請幹事會日期": "2026/06/30",
-          "召開幹事會日期": "2026/10/08",
+          "申請幹事會日期": "2019/03/06",
+          "召開幹事會日期": "2019/06/28",
           "召開審議會日期": "2022/02/21",
           "申請核定日期": "2022/03/30",
           "核定日期": "2022/06/21",
           "建照核發日期": "2020/10/13",
-          "申請幹事複審日期": "2026/11/04",
-          "召開幹事複審日期": "2027/01/07",
           "開工日期": "2021/05/27",
           "使照核發日期": "2024/08/01"
         },
         "milestones_source": {
-          "計畫公聽會日期": "11106281",
-          "申請計畫日期": "11501007",
-          "公告公展日期": "11501007",
-          "公展公聽會日期": "11501007",
+          "計畫公聽會日期": "10601041",
+          "申請計畫日期": "10601042",
+          "公告公展日期": "10601041",
+          "公展公聽會日期": "10601041",
           "審議通過日期": "10601042",
-          "申請幹事會日期": "11501007",
-          "召開幹事會日期": "11501007",
+          "申請幹事會日期": "10601041",
+          "召開幹事會日期": "10601041",
           "召開審議會日期": "10601042",
           "申請核定日期": "10601042",
           "核定日期": "10601042",
           "建照核發日期": "10601041",
-          "申請幹事複審日期": "11501007",
-          "召開幹事複審日期": "11501007",
           "開工日期": "10601041",
           "使照核發日期": "10601041"
         },
@@ -125707,21 +125698,6 @@
             "召開審議會日期": "2022/02/21",
             "申請核定日期": "2022/03/30",
             "核定日期": "2022/06/21"
-          },
-          "11106281": {
-            "計畫公聽會日期": "2022/06/12",
-            "申請計畫日期": "2022/06/24",
-            "公告公展日期": "2024/12/30",
-            "公展公聽會日期": "2025/01/09"
-          },
-          "11501007": {
-            "申請計畫日期": "2025/12/30",
-            "公告公展日期": "2026/04/17",
-            "公展公聽會日期": "2026/04/29",
-            "申請幹事會日期": "2026/06/30",
-            "召開幹事會日期": "2026/10/08",
-            "申請幹事複審日期": "2026/11/04",
-            "召開幹事複審日期": "2027/01/07"
           }
         },
         "search_rejected": {
@@ -125740,19 +125716,27 @@
         },
         "candidate_names": {
           "10601041": "擬訂臺北市北投區文林段四小段176地號等14筆土地都市更新事業計畫案",
-          "10601042": "變更臺北市北投區文林段四小段176地號等13筆土地都市更新事業計畫案",
-          "11106281": "擬訂臺北市北投區振興段四小段176地號等22筆土地都市更新事業計畫案",
-          "11501007": "擬訂臺北市北投區振興段四小段176地號等22筆土地都市更新事業計畫及權利變換計畫案"
+          "10601042": "變更臺北市北投區文林段四小段176地號等13筆土地都市更新事業計畫案"
         },
         "case_schedules": {
-          "10601042": "已核准",
-          "11106281": "自行撤回",
-          "11501007": "審查中"
+          "10601042": "已核准"
         },
         "twur_name": "擬訂臺北市北投區文林段四小段176地號等13筆土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "10601041"
         ],
+        "foreign_cases": {
+          "11106281": {
+            "name": "擬訂臺北市北投區振興段四小段176地號等22筆土地都市更新事業計畫案",
+            "owner": "",
+            "removed": "2026-12-25"
+          },
+          "11501007": {
+            "name": "擬訂臺北市北投區振興段四小段176地號等22筆土地都市更新事業計畫及權利變換計畫案",
+            "owner": "",
+            "removed": "2026-12-25"
+          }
+        },
         "permit": {
           "permit_no": "113使字第0143號",
           "date": "2024-08-01",
@@ -125790,63 +125774,11 @@
         "Landkind2_Area": "32.77",
         "case_id": "10601041",
         "review_flags": [
-          "payload Exe_Way conflicts across cases: 10601041=協議合建 vs 11106281=權利變換",
-          "payload Exe_Way conflicts across cases: 10601041=協議合建 vs 11501007=事業計畫",
-          "payload Base_Area conflicts across cases: 10601041=1613.0 vs 11106281=3004.0",
-          "payload Base_Area conflicts across cases: 10601041=1613.0 vs 11501007=3007.0",
-          "payload Old_Doors conflicts across cases: 10601041=10.0 vs 11106281=84.0",
-          "payload Old_Doors conflicts across cases: 10601041=10.0 vs 11501007=84.0",
-          "payload Settle_Old_Doors conflicts across cases: 10601041=10.0 vs 11106281=84.0",
-          "payload Settle_Old_Doors conflicts across cases: 10601041=10.0 vs 11501007=84.0",
           "payload New_Parkings2 conflicts across cases: 10601041=67.0 vs 10601042=65.0",
-          "payload New_Parkings2 conflicts across cases: 10601041=67.0 vs 11106281=307.0",
-          "payload New_Parkings conflicts across cases: 10601041=62.0 vs 11106281=333.0",
-          "payload Sidewalk_Area conflicts across cases: 10601041=355.17 vs 11106281=530.93",
-          "payload Sidewalk_Area conflicts across cases: 10601041=355.17 vs 11501007=524.51",
-          "payload Urban_Renew_Fee conflicts across cases: 10601041=691875344.0 vs 11106281=7731769663.0",
-          "payload Urban_Renew_Fee conflicts across cases: 10601041=691875344.0 vs 11501007=9580673003.0",
-          "payload pc_afterUpdTotalValue conflicts across cases: 10601041=2112261464.0 vs 11106281=14197718230.0",
-          "payload pc_afterUpdTotalValue conflicts across cases: 10601041=2112261464.0 vs 11501007=17534266670.0",
-          "payload Private_Area conflicts across cases: 10601041=1616.0 vs 11106281=3007.0",
-          "payload Private_Area conflicts across cases: 10601041=1616.0 vs 11501007=3007.0",
-          "payload Land_Owners_Pir conflicts across cases: 10601041=8.0 vs 11106281=107.0",
-          "payload Land_Owners_Pir conflicts across cases: 10601041=8.0 vs 11501007=111.0",
-          "payload Bui_Owners_Legal conflicts across cases: 10601041=8.0 vs 11106281=97.0",
-          "payload Bui_Owners_Legal conflicts across cases: 10601041=8.0 vs 11501007=101.0",
-          "payload Landkind1 conflicts across cases: 10601041=第三種住宅區 vs 11106281=第三種商業區",
-          "payload Landkind1 conflicts across cases: 10601041=第三種住宅區 vs 11501007=第三種商業區",
           "payload Landkind1_Area conflicts across cases: 10601041=1580.23 vs 10601042=1440.0",
-          "payload Landkind1_Area conflicts across cases: 10601041=1580.23 vs 11106281=3007.0",
-          "payload Landkind1_Area conflicts across cases: 10601041=1580.23 vs 11501007=3007.0",
           "payload Landkind2_Area conflicts across cases: 10601041=32.77 vs 10601042=173.0",
-          "payload Exe_Way conflicts across cases: 10601041=協議合建 vs 11106281=權利變換",
-          "payload Exe_Way conflicts across cases: 10601041=協議合建 vs 11501007=事業計畫",
-          "payload Base_Area conflicts across cases: 10601041=1613.0 vs 11106281=3004.0",
-          "payload Base_Area conflicts across cases: 10601041=1613.0 vs 11501007=3007.0",
-          "payload Old_Doors conflicts across cases: 10601041=10.0 vs 11106281=84.0",
-          "payload Old_Doors conflicts across cases: 10601041=10.0 vs 11501007=84.0",
-          "payload Settle_Old_Doors conflicts across cases: 10601041=10.0 vs 11106281=84.0",
-          "payload Settle_Old_Doors conflicts across cases: 10601041=10.0 vs 11501007=84.0",
           "payload New_Parkings2 conflicts across cases: 10601041=67.0 vs 10601042=65.0",
-          "payload New_Parkings2 conflicts across cases: 10601041=67.0 vs 11106281=307.0",
-          "payload New_Parkings conflicts across cases: 10601041=62.0 vs 11106281=333.0",
-          "payload Sidewalk_Area conflicts across cases: 10601041=355.17 vs 11106281=530.93",
-          "payload Sidewalk_Area conflicts across cases: 10601041=355.17 vs 11501007=524.51",
-          "payload Urban_Renew_Fee conflicts across cases: 10601041=691875344.0 vs 11106281=7731769663.0",
-          "payload Urban_Renew_Fee conflicts across cases: 10601041=691875344.0 vs 11501007=9580673003.0",
-          "payload pc_afterUpdTotalValue conflicts across cases: 10601041=2112261464.0 vs 11106281=14197718230.0",
-          "payload pc_afterUpdTotalValue conflicts across cases: 10601041=2112261464.0 vs 11501007=17534266670.0",
-          "payload Private_Area conflicts across cases: 10601041=1616.0 vs 11106281=3007.0",
-          "payload Private_Area conflicts across cases: 10601041=1616.0 vs 11501007=3007.0",
-          "payload Land_Owners_Pir conflicts across cases: 10601041=8.0 vs 11106281=107.0",
-          "payload Land_Owners_Pir conflicts across cases: 10601041=8.0 vs 11501007=111.0",
-          "payload Bui_Owners_Legal conflicts across cases: 10601041=8.0 vs 11106281=97.0",
-          "payload Bui_Owners_Legal conflicts across cases: 10601041=8.0 vs 11501007=101.0",
-          "payload Landkind1 conflicts across cases: 10601041=第三種住宅區 vs 11106281=第三種商業區",
-          "payload Landkind1 conflicts across cases: 10601041=第三種住宅區 vs 11501007=第三種商業區",
           "payload Landkind1_Area conflicts across cases: 10601041=1580.23 vs 10601042=1440.0",
-          "payload Landkind1_Area conflicts across cases: 10601041=1580.23 vs 11106281=3007.0",
-          "payload Landkind1_Area conflicts across cases: 10601041=1580.23 vs 11501007=3007.0",
           "payload Landkind2_Area conflicts across cases: 10601041=32.77 vs 10601042=173.0"
         ]
       },
@@ -125871,13 +125803,7 @@
         "F5_5": "0.0",
         "F5_6": "217.76",
         "F6": "0.0",
-        "case_id": "10601041",
-        "review_flags": [
-          "payload F conflicts across cases: 10601041=4819.16 vs 11106281=16839.2",
-          "payload F conflicts across cases: 10601041=4819.16 vs 11501007=4229.47",
-          "payload F0 conflicts across cases: 10601041=3629.25 vs 11106281=16839.2",
-          "payload F0 conflicts across cases: 10601041=3629.25 vs 11501007=8333.23"
-        ]
+        "case_id": "10601041"
       }
     },
     {

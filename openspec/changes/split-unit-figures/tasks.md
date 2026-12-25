@@ -21,7 +21,7 @@ The measurement that a POC would give is done (2026-12-25, offline, 681 projects
 - [x] 3.1 Rehearsal on a scratch copy: a rebuild, offline. `implementation` differs in the 7 split units only, the new fields stand in the 19 projects with areas only, no date, reward or node moves
 - [x] 3.2 The dashboard on the new payload: the 7 split units and the projects of 8k only; 龍泉771 and 玉成166 read 施工中
 - [x] 3.3 The construction chain of every project page, before and after; both smoke tests; a look at the page in the browser
-- [ ] 3.4 Merge of the current `main`, full suite, `openspec validate --strict`, the archive on a copy, the board
+- [x] 3.4 Merge of the current `main`, full suite, `openspec validate --strict`, the archive on a copy, the board
 
 ## 4. Data and close (each on the user's word, in one sitting by day)
 

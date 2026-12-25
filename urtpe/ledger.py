@@ -185,12 +185,14 @@ def normalize_land(land: str) -> str:
 
 
 class UnreadableLedgerError(Exception):
-    """The ledger has lines that cannot be read. The message is one line and names each of them."""
+    """The ledger has lines that cannot be read. The message is one line, and all numbers come first: the record of the
+    cycle cuts a long reason."""
 
     def __init__(self, path: Path | str, faults: list[tuple[int, str]]):
         self.faults = faults
-        super().__init__("correction ledger %s: %s" % (path, "; ".join(
-            "line %d cannot be read (%s)" % (number, " ".join(why.split())) for number, why in faults)))
+        super().__init__("line%s %s of the correction ledger %s cannot be read: %s" % (
+            "s" if len(faults) > 1 else "", ", ".join(str(number) for number, _ in faults), path,
+            "; ".join("%d (%s)" % (number, " ".join(why.split())) for number, why in faults)))
 
 
 # What an entry holds beside `to`, which may be of any type. A wrong type would fail later and without a line number,

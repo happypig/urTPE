@@ -27,7 +27,7 @@ The readers are the ingest (twice: the corrections and the accepted removals), t
 
 **D6. Exit 8.** The code needs a name of its own: 1 is no contract, and 3 and 4 speak about the PDF. 6 and 7 are free for the CLI, but they mean a dirty tree and a silent city host in the records of the cycle, where the code of the ingest stands too. 8 means one thing in both.
 
-**D7. The record names the lines.** The cycle holds only `ingest exited N` today. For exit 8 it takes the last line that the ingest wrote to stderr, through `one_line()`. The outcome is `refused`, as for 2, 3 and 4. The hash is marked as stopped and waits for `--resume` after the repair.
+**D7. The record names the lines.** The cycle holds only `ingest exited N` today. For exit 8 it takes the last line that the ingest wrote to stderr, through `one_line()`. That function cuts at 300 characters, so the message gives the numbers of all lines first and the reasons after them. The outcome is `refused`, as for 2, 3 and 4. The hash is marked as stopped and waits for `--resume` after the repair.
 
 **D8. The page reads the ledger itself.** The board asks that the page names the line too. A record of the ingest would show the fault only after a gazette had to wait. The page is written at least once a day, so it shows the fault first. It never writes the ledger, and a readable ledger adds nothing to the page.
 

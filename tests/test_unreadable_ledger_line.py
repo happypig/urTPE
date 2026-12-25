@@ -53,7 +53,8 @@ def book(tmp_path):
 
 def named(text):
     """The numbers of the lines that a message names."""
-    return [int(n) for n in re.findall(r"line (\d+)", text)]
+    found = re.search(r"\blines? (\d+(?:, \d+)*) of the correction ledger", text)
+    return [int(n) for n in found.group(1).split(", ")] if found else []
 
 
 # ── the reader ───────────────────────────────────────────────────────────────
@@ -213,7 +214,7 @@ def test_the_report_refuses_and_keeps_the_old_one(tmp_path, book, monkeypatch, c
 
 # ── the cycle ────────────────────────────────────────────────────────────────
 
-MESSAGE = r"[ERROR] correction ledger D:\x\corrections.jsonl: line 4 cannot be read (Expecting ',' delimiter)"
+MESSAGE = r"[ERROR] line 4 of the correction ledger D:\x\corrections.jsonl cannot be read: 4 (character 9: Expecting ',' delimiter)"
 
 
 def test_the_record_names_the_line(h, rc):  # noqa: F811
@@ -224,6 +225,14 @@ def test_the_record_names_the_line(h, rc):  # noqa: F811
     assert (rec["outcome"], rec["failed_stage"], rec["exit_code"]) == ("refused", "ingest", 8)
     assert named(rec["reason"]) == [4] and "ingest exited 8" in rec["reason"] and "something" not in rec["reason"]
     assert h.state()["hashes"][NEW.sha256]["status"] == "stopped"
+
+
+def test_the_record_keeps_the_number_of_every_line(book):
+    """The record cuts a long reason. A file that was saved in another encoding damages every line at once."""
+    with pytest.raises(ledger_mod.UnreadableLedgerError) as stop:
+        book(line(field="recno"), *[CUT] * 14).entries()
+    reason = cycle.step_reason("ingest", 8, "[ERROR] %s" % stop.value)
+    assert len(str(stop.value)) > cycle.CAUSE_LIMIT and named(reason) == list(range(1, 16))
 
 
 def test_after_the_repair_the_hash_starts_at_the_ingest(h, rc):  # noqa: F811

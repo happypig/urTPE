@@ -77,7 +77,8 @@ EXIT_LOCKED = 5      # the code urtpe.cli returns for LockHeld
 EXIT_DIRTY = 6
 EXIT_CITY = 7        # the city host gave no answer before the ingest
 EXIT_LEDGER = 8      # the code urtpe.cli returns for a ledger line that cannot be read
-#: The ingest wrote nothing and says why: a person must act, and a second try gives the same.
+#: The ingest refused and says why. The dataset is not written (exit 2 writes the archive and its index), a person must
+#: act, and a second try gives the same.
 INGEST_REFUSALS = (2, 3, 4, EXIT_LEDGER)
 
 OUTCOMES = ("nothing_new", "ingested", "already_done", "refused", "stopped",

@@ -167,7 +167,7 @@ def test_malformed_ledger_line_stops_the_reader(ledger):
     ledger.append(_entry())
     with ledger.path.open("a", encoding="utf-8") as fh:
         fh.write("{oops\n")
-    with pytest.raises(UnreadableLedgerError, match="line 2 cannot be read"):
+    with pytest.raises(UnreadableLedgerError, match="line 2 of the correction ledger .* cannot be read"):
         ledger.entries()
 
 

@@ -1722,8 +1722,10 @@ def _names_an_own_parcel_in_the_own_section(own_land_core: str, city_name: str,
     The parcel test is the one the city search already trusts
     (``_case_name_carries_parcel``, own_parcels). The section test is new: the
     search gets it from its query, the gate has none. The parcel test cannot be
-    dropped either: 09608220 sits in 犁和段一小段, the same section as its
-    project, and names parcel 165, which is not the unit's.
+    dropped either: 09611231 is a case of 中南段二小段859, and the unit 861 has
+    the same section and the same count. (Until 2026-12-24 this named 09608220 as
+    foreign. It is 犁和102's own case under its former parcel 165; the test
+    refuses it because the latest 地號 cell does not list 165. Board, M7.)
     """
     parcels = [str(p) for p in (own_parcels or ()) if str(p)]
     if not parcels or not city_lc:
@@ -2000,24 +2002,41 @@ def verify_view_verified_ids(own_land_core: str, ids: list[str],
     return out
 
 
-def offer_rejected_ids(cache_dir: Path, rejected: dict[str, dict[str, str]]) -> list[tuple[str, str, str]]:
+def offer_rejected_ids(cache_dir: Path, rejected: dict[str, dict[str, str]], project_ids, *,
+                       outside_out: Optional[dict] = None,
+                       ambiguous_out: Optional[dict] = None) -> list[tuple[str, str, str]]:
     """§8 decision 2 (docs/viewer/viewer-UX.md §8): offer a rejected id to its own project.
 
     ``rejected`` maps {source_project_id: {case_id: city_case_name}}. For each
-    rejected id, the land core of its city case name is matched against every
-    cache's stored ``land_core`` at LINK_THRESHOLD:
-    - exactly one other cache matches → append the id to that cache's
+    rejected id, the land core of its city case name is matched against the
+    stored ``land_core`` of the payload's projects (``project_ids``) at
+    LINK_THRESHOLD:
+    - exactly one other project matches → append the id to that cache's
       ``city_case_ids`` (append-only: the positional fallback binds by index),
       record ``adopted_from_view[cid] = source_project_id`` on the target,
       fetch its milestones when absent, and report the move;
     - zero matches → no move (the id stays only in ``view_rejected``);
     - more than one → no guess, the same rule data/project_aliases.json
-      applies to ambiguous pairs.
+      applies to ambiguous pairs. Nothing is written: ``view_rejected`` is in the
+      payload, so ``ambiguous_out`` gets {(source, case_id): [the projects that fit]}.
+      The source is one of them when its own former identity fits (09611281, 萬隆623).
+
+    offer-pool-payload-only: a folder of no payload project (52 of 733 on
+    2026-12-24) never receives an id. As the former identity of a payload project
+    it still counts as that project when the owner is ambiguous: on that day
+    10303242 (519地號等23筆) fitted 萬隆519地號等56筆 and the former text of 萬隆623,
+    two projects of the payload, although the ledger confirms that they are one unit.
+    When only such folders match, nothing is written and ``outside_out`` gets
+    {(source, case_id): {folder: the project whose former identity it is, or ""}}.
 
     Matching uses the land core, never 編號 or project_id (both churn).
     Returns the moves as (source, target, case_id).
     """
     cache_dir = Path(cache_dir)
+    owner_of = {resolve_cache_dir(cache_dir, pid).name: pid for pid in project_ids}
+    payload = set(owner_of.values())
+    renamed_to = {_project_cache_dir(cache_dir, former).name: pid
+                  for pid, former in load_alias_table(cache_dir).items() if pid in payload}
     cores: dict[str, str] = {}
     for entry in sorted(cache_dir.iterdir()):
         rf = entry / "result.json"
@@ -2028,20 +2047,28 @@ def offer_rejected_ids(cache_dir: Path, rejected: dict[str, dict[str, str]]) -> 
         except (OSError, ValueError):
             continue
         if data.get("land_core"):
-            cores[str(data.get("project_id") or entry.name)] = data["land_core"]
+            cores[entry.name] = data["land_core"]
 
     moves: list[tuple[str, str, str]] = []
     for src_pid, cases in rejected.items():
+        src_folder = resolve_cache_dir(cache_dir, src_pid).name
         for cid, city_name in cases.items():
             lc = extract_landcore_from_case_name(city_name or "")
             if not lc:
                 continue  # parcel-less name: not decidable, no offer
-            hits = [pid for pid, core in cores.items()
-                    if pid != src_pid
+            hits = [folder for folder, core in cores.items()
+                    if folder != src_folder
                     and membership_verdict(city_name or "", Unit(core), "offer").accept]
-            if len(hits) != 1:
-                continue  # zero or ambiguous: never guess
-            target_pid = hits[0]
+            if not any(folder in owner_of for folder in hits):
+                if hits and outside_out is not None:
+                    outside_out[(src_pid, cid)] = {f: renamed_to.get(f, "") for f in hits}
+                continue
+            fitting = {owner_of.get(f) or renamed_to.get(f) for f in hits} - {None}
+            if len(fitting) != 1:  # ambiguous: never guess
+                if ambiguous_out is not None:
+                    ambiguous_out[(src_pid, cid)] = sorted(fitting)
+                continue
+            target_pid = fitting.pop()
             target = load_project_cache(cache_dir, target_pid)
             if target is None:
                 continue
@@ -2076,7 +2103,8 @@ def offer_rejected_ids(cache_dir: Path, rejected: dict[str, dict[str, str]]) -> 
                 }
                 save_project_cache(cache_dir, src_pid, source)
             if changed:
-                save_project_cache(cache_dir, target_pid, target)
+                # into the folder it was read from: a new one would hide the old one's other files
+                save_project_cache(cache_dir, resolve_cache_dir(cache_dir, target_pid).name, target)
             moves.append((src_pid, target_pid, cid))
     return moves
 

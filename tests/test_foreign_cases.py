@@ -212,7 +212,7 @@ def test_an_offer_does_not_bring_it_back(cache, monkeypatch):
     data = _saved(cache, SPLIT) | {"city_case_ids": sorted(FIVE), "foreign_cases": {"1": {"name": "n", "owner": LARGE, "removed": "d"}}}
     (cache / SPLIT / "result.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     name = "擬訂臺北市大同區大龍段一小段265-7地號等2筆土地都市更新事業計畫案"
-    assert L.offer_rejected_ids(cache, {YC166: {"1": name}}) == []
+    assert L.offer_rejected_ids(cache, {YC166: {"1": name}}, FIX["caches"]) == []
     assert "1" not in _saved(cache, SPLIT)["city_case_ids"]
 
 

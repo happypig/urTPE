@@ -14,9 +14,11 @@ decided which ids it saw.
 The rule under test: a view-named id whose land core does not match is KEPT
 when its city name declares the same district+section as the project AND one
 of the unit's own parcels. The section test is needed because the search gets
-it from its query; the gate has none. 09608220 (犁和段一小段-102) is the
-refusal that proves it: same section as its project, names parcel 165, which
-is not the unit's.
+it from its query; the gate has none. The parcel test is needed too: 09611231
+is a case of 中南段二小段859, and the unit 861 has the same section and the same
+count. (09608220 on 犁和段一小段-102 was the example until 2026-12-24. It is not
+foreign: the ledger confirms since 2026-11-13 that 犁和165 and 犁和102 are one
+unit. The gate refuses it because the latest 地號 cell does not list 165.)
 """
 from __future__ import annotations
 
@@ -74,14 +76,15 @@ class TestTheGate:
         assert out.rejected == {}
 
     def test_a_same_section_case_naming_none_of_the_unit_s_parcels_is_rejected(self):
-        """09608220 on 信義犁和一小段-102: the same 段小段, parcel 165 — a
-        different unit. The section test alone would admit it."""
-        name = "擬訂臺北市信義區犁和段一小段165地號等20筆土地都市更新事業計畫案"
-        out = _decide("信義區犁和段一小段102地號等3筆", {"09608220": name},
-                      own_parcels=["102", "103", "104"])
+        """09611231 on 中南段二小段-861: the same 段小段 and the same count,
+        parcel 859 — the unit of another implementer. The section test alone
+        would admit it."""
+        name = "擬訂臺北市南港區中南段二小段859地號等1筆土地都市更新事業計畫案"
+        out = _decide("南港區中南段二小段861地號等1筆", {"09611231": name},
+                      own_parcels=["861"])
         assert out.kept == []
-        assert out.rejected["09608220"]["shape"] == "A"
-        assert out.rejected["09608220"]["reason"] == (
+        assert out.rejected["09611231"]["shape"] == "A"
+        assert out.rejected["09611231"]["reason"] == (
             "label and city name name another project (shape A)")
 
     def test_the_same_parcel_in_another_district_is_rejected(self):
@@ -374,8 +377,8 @@ def test_the_view_rejected_population_on_the_live_payload():
     # a foreign id on any sweep night, so the count is not a defect measure. What must hold on any
     # payload: the four ids this change returned stay absent from every project's rejected set.
     # ("A rejected id is never held" is NOT an invariant: 09608220 on 犁和段一小段-102 is rejected
-    # and still held on purpose, the refusal this file's header names. Measured 2026-11-29: the
-    # only such case.)
+    # and held. The holding is right and the rejection is stale: the case came back from the folder
+    # of 犁和165, the unit's former identity. Measured 2026-11-29 and 2026-12-24: the only such case.)
     for returned in ("09305081", "09407302", "09102220", "09609301"):
         assert not any(returned in v for v in ids.values()), returned
 

@@ -57,6 +57,8 @@ another section". When another holder fits as well, the record names it, as befo
 - [A right case is refused by a search] → it stands in `search_rejected` with its name, which the payload shows.
 - [The city answers with another area only] → the walk goes on to the next section form, because a refused case is not an
   answer. That can cost one or two more requests for a project.
+- [The pending lane loses two application dates] → rehearsed on 2026-12-25: the two cases move from "for a person" to a
+  pending unit of their own (振興段四小段176). The lane takes the date from the payload, which no longer holds it.
 
 ## Migration Plan
 

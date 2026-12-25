@@ -87,7 +87,7 @@ class _Net:
 
     def fetch_page(self, url):
         self.page_fetches += 1
-        item = self.pages.pop(0) if self.pages else self.pages
+        item = self.pages[0] if len(self.pages) == 1 else self.pages.pop(0)      # the last entry repeats
         if isinstance(item, Exception):
             raise item
         return item
@@ -112,6 +112,7 @@ def _poll(archive, net, emitted=None, dry_run=False):
         net=net,
         emitted_dir=emitted,
         dry_run=dry_run,
+        sleep=lambda seconds: None,          # a check asks again after a pause (gazette-poll-retry)
     ).poll()
 
 

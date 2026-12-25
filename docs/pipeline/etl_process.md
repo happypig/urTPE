@@ -184,7 +184,8 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
    ingests, and neither writes under `data/`. A failed `poll_p168.py` check
    appends a `failed` row to `p168_log.jsonl` and keeps the last good state and
    snapshot, also when a write breaks off. The cycle then goes on (section 11.5).
-   A failed `poll_gazette.py` check stops the cycle.
+   `poll_gazette.py` asks again before it fails (section 2). A check that fails
+   every try stops the cycle.
 2. The sweep takes the lock for the crawl and releases it before the rebuild. It
    starts the rebuild only after a run that updated a project. It writes one
    line per run to `sweep_runs.jsonl`. Exit 1: the rebuild failed, or the
@@ -269,6 +270,13 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
    After 3 failures or 5 minutes, `refresh_awaiting_caches.py` reads no more of them in that run. On a gazette
    night this is 178 more requests (counted offline on 2026-12-24). That script asks only for the projects with a
    case that waits for an approval, so it reaches 51 of the 334 cases under construction with no 使照 date.
+   A case has one of the two finished words when the city's header (目前辦理情形) says so: 更新案已完工 gives 已完工, and
+   更新案完成成果備查 gives 完成成果備查 (`finished-case-status`, board step 8i). Before that change both headers gave 施工中 or
+   no status, and a full refresh asked for the permit data of 206 finished cases. The cost: a 使照 date that the city
+   adds after that word does not arrive. The header itself is read at every refresh, so a later word of the city wins.
+   `scripts/correct_finished_statuses.py` corrects held statuses from the held headers without a request. A person runs
+   it, no job does: a look first, then `--apply` (it takes the lock and makes a backup), then one rebuild and one
+   publication in the same sitting, because the publisher refuses such a change from the sweep.
 
 ---
 
@@ -292,6 +300,14 @@ full list), never ingests, and writes nothing under `data/`.
 - Every check appends a dated record to `poll_log.jsonl` with status
   `new_gazette` / `reuploaded` / `unchanged` / `failed`. A check that found
   nothing must not look like a check that never ran.
+- The check asks again before it fails (`gazette-poll-retry`, 2026-12-25). One
+  try is the page, its link and the PDF. No answer, a page without a PDF link and
+  a web page in place of the PDF are failed tries. The check makes three tries at
+  most, with pauses of 15 and 45 seconds. All tries together end within 240
+  seconds, also when an answer comes slowly, because the cycle ends the poll after
+  300 seconds. One check stays one record: `tries` is the number of tries, and
+  `failed_tries` holds the cause of each failed one, also when a later try was
+  good.
 - The archive lives outside the repo at `D:\project\urtpe-gazettes\`
   (override: `URTPE_ARCHIVE_ROOT`). `index.jsonl` records per publication:
   digest, reader version, record/project counts, `publisher_url`. Never
@@ -1020,6 +1036,11 @@ in `poll_causes.p168`. The run keeps its own outcome, so a quiet day stays `noth
 0. The page marks the row with the cause, and it warns since when no 168 poll was good. A good
 `poll_p168.py` run by hand ends that warning when the page is written again (`cycle_status.py`, or
 the next scheduled job).
+
+A failed poll of the gazette page still stops the cycle, but the poll asks up to three times first
+(section 2). The reason in the record and on the page is then, for example, `poll_gazette: failed after 3
+tries: URLError: …`. No hash is marked, and the next run polls again. When the cycle had to end the poll
+(`poll_gazette: timeout`), nobody knows the number of tries, and `poll_log.jsonl` has no row of that check.
 
 **A gazette waits when the city host does not answer.** The refresh step searches parcels on
 `gis.uro.taipei`, and one failed search makes it exit 1, after the ingest. So the cycle asks that host

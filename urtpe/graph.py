@@ -174,6 +174,11 @@ def build_project_graph(project: Project, implementer: str, name: str, published
         graph["implementation"] = project.implementation
     if getattr(project, "rewards", None):
         graph["rewards"] = project.rewards
+    # split-unit-figures: the record of each area, and what the base area of the project list belongs to
+    if getattr(project, "implementation_by_area", None):
+        graph["implementation_by_area"] = project.implementation_by_area
+    if getattr(project, "base_area", None):
+        graph["base_area"] = project.base_area
     return graph
 
 

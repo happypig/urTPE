@@ -267,7 +267,7 @@ The change of step 23 must answer these points. They are proposals:
 - One reading proves the key only for that day. Two different names under one number **and** one 行政區 are two applications today. With the new key they would become one without a word, so the code must refuse or flag them.
 - When the name under one key changes to other land, a person must look at it. If not, a number that the city uses again would move a UID to another case.
 - The case name stays in each entry as evidence. The check of the platform answers (§6) stays too: `11510016` still opens the other case.
-- `pending_daily.compare` pairs a renamed case today. With the new key only a corrected number needs a pair.
+- `pending_daily.compare` paired a renamed case before this change. Now a renamed case is one changed application, and only a corrected number shows as one gone and one new.
 
 No link breaks, because no `application_id` is published yet. The mock keeps the old ids.
 

@@ -84,7 +84,7 @@ A night whose copy still equals the committed payload ends after the first rebui
 
 | Scope | Project | `links` | Node |
 |---|---|---|---|
-| `city` | `implementation`, `rewards` | `taipei`, `case_milestones`, `case_schedules`, `milestones_taipei`, `milestones_source`, `orphan_nodes`, `superseded_by`, `permit`, `view_verified_case_ids`, `view_rejected` | `links`, `implementation`, `implementation_by_case`, `national_badges`, `review_flags` |
+| `city` | `implementation`, `implementation_by_area`, `base_area`, `rewards` | `taipei`, `case_milestones`, `case_schedules`, `milestones_taipei`, `milestones_source`, `orphan_nodes`, `superseded_by`, `permit`, `view_verified_case_ids`, `view_rejected` | `links`, `implementation`, `implementation_by_case`, `national_badges`, `review_flags` |
 | `page` adds | — | `milestones_national`, `twur_name` | — |
 
 4. Its nodes are the same, in the same order. What the PDF gave (dates, names, parcels, edges) is in no scope, so it cannot differ.
@@ -199,11 +199,12 @@ So the order is: first the pages of projects whose city data changed at least 28
 - A 使照 that the city adds after it calls a case complete does not arrive through this job either (1 of 130 in 8c). That is the decision of 8i, not of this change.
 - The status is derived when a project is asked and not at a rebuild. If this job ran before the data step of 8i, it would publish the new words for 29 projects a night, for four weeks. So 8i must be merged **and** its offline pass published first.
 
-**8j, split units. It changes which case supplies the card, at the rebuild.**
+**8j, split units (`split-unit-figures`). It changes the rebuild: which case supplies the figures of the card, and two new fields.**
 
-- A merged 8j without its data step changes the payload of projects that nobody asked. The check of D6 then stops each night as `foreign_change` until the seven projects are published. That is the wanted effect, and it costs no request.
-- Afterwards a new permit value can still move the card of an asked project to another case. The mode allows it, because `implementation` is in the scope `city`. With the rule of 8j a part can no longer win over the whole unit, which was the harm in 雙園505. The record names each card that moved.
-- The fields of 8i and 8j are inside the scope `city`, so the rule does not change.
+- It went live on 2026-12-25 in one sitting (payload `00a239b`, 19 projects, 7 of them with other figures on the card). A merged 8j without its rebuild would have changed 19 projects that nobody asked, and the check of D6 would have stopped each night as `foreign_change`. That is the wanted effect, and it costs no request.
+- Afterwards a new permit value can still move the card of an asked project to another case. The mode allows it, because `implementation` is in the scope `city`. With the rule of 8j the record of the whole unit goes before one of its areas, which was the harm in 雙園505. The record names each card that moved.
+- 8j gave a project the fields `implementation_by_area` and `base_area`. A rebuild derives both from the permit data of its cases, so an answer of the city can change them, and the scope `city` holds them. The first draft of this rule was older than 8j and did not: it would have held back a split unit at each permit change. So a new field costs a held-back project until a person sorts it, and never a wrong publication. Task 1.5 finds the next one before a night does.
+- The fields of 8i were in the scope already.
 
 **From then on every change of the code that changes a rebuild has one day, not one week.** The merge, the data step, the rebuild and the publication happen in one sitting, and not between 03:00 and 04:00. The runbook says so. A mistake costs a night and a line on the page, never a gazette.
 

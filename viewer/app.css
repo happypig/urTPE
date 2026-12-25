@@ -275,6 +275,13 @@ table.recs tr.current td { background: #fef2f2; }
   border-bottom: 1px solid var(--line);
 }
 .milestone-row:last-child { border-bottom: none; }
+/* split-unit-figures: the execution card of a unit with areas, one column for each area */
+.area-table-scroll { overflow-x: auto; margin-top: 8px; }
+.area-table { border-collapse: collapse; width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
+.area-table th, .area-table td { padding: 6px 0 6px 12px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; font-weight: 500; color: var(--ink); }
+.area-table thead th { font-weight: 700; }
+.area-table tbody th, .area-table thead td { padding: 6px 12px 6px 0; text-align: left; position: sticky; left: 0; background: var(--panel); }
+.area-table tr:last-child th, .area-table tr:last-child td { border-bottom: none; }
 .milestone-label {
   font-weight: 500;
   font-size: 12px;

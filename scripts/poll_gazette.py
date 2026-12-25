@@ -18,6 +18,10 @@ prose (optimization board, A3): the status, the gazette id, the SHA-256, the arc
 and `verified`, which says whether that file still matches the archive index. The text
 output and the exit code do not change with it: 1 for a failed check, 0 for everything else.
 An exception `Poller.poll()` does not catch is recorded as a failed check, not a traceback.
+
+A check asks again before it fails: three tries at most, 240 seconds for all of them (openspec
+gazette-poll-retry). `--json` gives `tries` and `failed_tries`, and the text names the tries when
+there was more than one.
 """
 
 from __future__ import annotations
@@ -52,6 +56,8 @@ def structured_result(outcome, archive) -> dict:
         "ingested": False,              # acquisition is never ingestion (design D4)
         "pending_gazette_id": outcome.pending_gazette_id,
         "dry_run": bool(outcome.dry_run),
+        "tries": outcome.tries,
+        "failed_tries": list(outcome.failed_tries),
         "path": str(path) if path else "",
         "verified": None,
     }
@@ -106,6 +112,9 @@ def main(argv=None) -> int:
         print("  sha256              : %s" % outcome.sha256)
     if outcome.detail:
         print("  detail              : %s" % outcome.detail)
+
+    if outcome.tries > 1:
+        print("  tries               : %d" % outcome.tries)
 
     if outcome.status == "new_gazette" and not args.dry_run:
         print("\n  archived only. Ingesting is a separate, explicit act:")

@@ -344,7 +344,31 @@ function renderObjectCard(title, badgeClass, badgeText, obj, labels) {
   return html;
 }
 
+// A unit whose areas are cases of their own (split-unit-figures): one column for each area, the fields from top to
+// bottom. No column and no total for the whole unit: many figures of the city do not add up (雙園505 states its 56 old
+// doors under both areas). The flags of the payload have no row, because the table shows both values.
+function renderAreaTable(title, badgeClass, badgeText, areas, labels) {
+  const stated = v => v !== "" && v !== null && v !== undefined;
+  const own = ["area", "approved", "case_id", "review_flags"];
+  const keys = [...new Set([...Object.keys(labels), ...areas.flatMap(a => Object.keys(a))])]
+    .filter(k => !own.includes(k) && areas.some(a => stated(a[k])));
+  const row = (label, value) => `<tr><th scope="row">${escapeHtml(label)}</th>` +
+    areas.map(a => `<td>${stated(value(a)) ? escapeHtml(fmtDate(String(value(a)))) : "—"}</td>`).join("") + `</tr>`;
+  return `<details class="milestone-card" open>
+    <summary class="milestone-summary">
+      <span class="milestone-title">${escapeHtml(title)}</span>
+      <span class="milestone-badge ${badgeClass}">${escapeHtml(badgeText)}</span>
+    </summary>
+    <div class="area-table-scroll"><table class="area-table">
+      <thead><tr><td></td>${areas.map(a => `<th scope="col">${escapeHtml(a.area)}</th>`).join("")}</tr></thead>
+      <tbody>${row(labels.case_id, a => a.case_id)}${row("核定日期", a => a.approved)}${keys.map(k => row(labels[k] || k, a => a[k])).join("")}</tbody>
+    </table></div></details>`;
+}
+
 function renderImplementation(project) {
+  if ((project.implementation_by_area || []).length) {
+    return renderAreaTable("執行階段", "taipei", "北", project.implementation_by_area, IMPL_LABELS);
+  }
   if (!project.implementation || Object.keys(project.implementation).length === 0) return "";
   return renderObjectCard("執行階段", "taipei", "北", project.implementation, IMPL_LABELS);
 }
@@ -919,11 +943,13 @@ function init() {
     const makeItem = p => {
       const el = document.createElement("div");
       el.className = "item" + (isUnit(p) ? " unit" : "") + (rowKey(p) === activeKey ? " active" : "");
-      const area = p.implementation?.Base_Area;
+      // split-unit-figures: `base_area` names what the figure belongs to, "5041.0 (A區+B區)"
+      const area = p.base_area?.value ?? p.implementation?.Base_Area;
+      const areaOf = area && p.base_area?.of ? ` (${escapeHtml(p.base_area.of.join("+"))})` : "";
       const areaStyle = area ? getBaseAreaStyle(area) : null;
       const areaHtml = area && areaStyle
-        ? ` · 基地面積 <span style="color:${areaStyle.color};font-weight:${areaStyle.fontWeight}">${escapeHtml(area)}</span>`
-        : area ? ` · 基地面積 ${escapeHtml(area)}` : "";
+        ? ` · 基地面積 <span style="color:${areaStyle.color};font-weight:${areaStyle.fontWeight}">${escapeHtml(area)}</span>${areaOf}`
+        : area ? ` · 基地面積 ${escapeHtml(area)}${areaOf}` : "";
       const orphanCount = ((p.links || {}).orphan_nodes || []).length;
       // viewer-url-writeback-keyboard: the item is focusable and keyboard-
       // activatable (Enter/Space route to the same select as the click), and

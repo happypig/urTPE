@@ -264,12 +264,15 @@
       else endX = eligible.length ? eligible[eligible.length - 1] : null;
       const reviewEnd = endX ? approvalOf(endX) : null;
       const onlyOutline = !eligible.length && nodes.length > 0;
-      const starts = allOf("開工日期").concat(keep([pd(im.Eng_Start_Date)]));
+      // The dates that the project page shows (split-unit-figures, board step 8k). They follow the plan case, and
+      // the statistics can come from a record without dates: 龍泉771 had started on its page and not here.
+      const shown = l.milestones_taipei || {};
+      const starts = allOf("開工日期").concat(keep([pd(im.Eng_Start_Date), pd(shown["開工日期"])]));
       const start = min(starts);
       // The permit is tied to a project by its land only. When both portals state
       // the same day, a permit of another day is another building's (福和165 held
       // the 2021 permit of its neighbour 福和10-1) and is no completion date.
-      const portals = allOf("使照核發日期").concat(keep([pd(im.Ulic_Date)]));
+      const portals = allOf("使照核發日期").concat(keep([pd(im.Ulic_Date), pd(shown["使照核發日期"])]));
       const national = pd(mn["使用核發日期"]);
       const agreed = national != null && portals.length > 0 && portals.every((d) => d === national);
       const comps = portals.concat(keep([national, agreed ? null : pd((l.permit || {}).date)]));

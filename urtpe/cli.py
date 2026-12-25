@@ -250,6 +250,11 @@ def _load_projects_from_js(js_path: str) -> tuple[list[Project], dict]:
             project.implementation = dict(pg["implementation"])
         if pg.get("rewards"):
             project.rewards = dict(pg["rewards"])
+        # split-unit-figures: a reload without a link run keeps them; a link run writes them anew
+        if pg.get("implementation_by_area"):
+            project.implementation_by_area = [dict(a) for a in pg["implementation_by_area"]]
+        if pg.get("base_area"):
+            project.base_area = dict(pg["base_area"])
         projects.append(project)
 
     meta = {

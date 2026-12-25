@@ -11,7 +11,7 @@ The emission publisher SHALL have a mode that takes a list of projects with the 
 - No owned path other than the two payload files differs.
 - The project ids, their order and every top-level field are the same.
 - Each project that differs is in the list.
-- Each field that differs is one that the scope of its project allows. The scope `city` allows, of a project, its `implementation` and `rewards`; of its links, the case list, the case dates and statuses, the merged city dates and their sources, the cases without a node, the successor of a case, the building permit, and the case lists of the national page and its rejections; of a node, its links, its permit data, its national badge and its review flags. The scope `page` allows in addition the dates and the name of the national page.
+- Each field that differs is one that the scope of its project allows. The scope `city` allows, of a project, its permit figures (`implementation`, and for a split unit `implementation_by_area` and `base_area`) and its `rewards`; of its links, the case list, the case dates and statuses, the merged city dates and their sources, the cases without a node, the successor of a case, the building permit, and the case lists of the national page and its rejections; of a node, its links, its permit data, its national badge and its review flags. The scope `page` allows in addition the dates and the name of the national page.
 - Each project that differs has the same nodes in the same order.
 
 The refusal SHALL name the project and the field of the first violations. A missing, empty or unreadable list SHALL allow no change. The list SHALL be read and never written by the publisher.

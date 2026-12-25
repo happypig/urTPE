@@ -12,6 +12,11 @@ Design D3: a check that finds nothing writes a dated record, so a missed publica
            distinguishable from a quiet week.
 Design D4: acquisition is separate from ingestion. Nothing here reads or writes the
            emitted dataset, and no code path in this module ingests.
+
+A check asks again before it fails (openspec gazette-poll-retry, 2026-12-25). 2 of 34 polls had
+failed, on a host name that was not found and on a closed connection, and each one ended the cycle
+of its day. One try is the page, its link and the PDF. All tries share `POLL_LIMIT`, and one check
+stays one record, with `tries` and `failed_tries`.
 """
 
 from __future__ import annotations
@@ -20,6 +25,8 @@ import datetime as dt
 import hashlib
 import json
 import re
+import threading
+import time
 import urllib.request
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
@@ -28,6 +35,15 @@ PAGE_URL = "https://uro.gov.taipei/cp.aspx?n=963B15B39CADB94E"
 STATE_NAME = "poll_state.json"
 RECORD_NAME = "poll_log.jsonl"
 CADENCE_DAYS = 7
+
+#: The pauses between the tries of one check, in seconds: three tries at most. A pause of a second or
+#: two would meet the same fault, and both measured ones were faults of the connection.
+PAUSES = (15, 45)
+#: All tries and pauses of one check, in seconds. The cycle kills the poll after 300, and a killed poll
+#: writes no record; the rest is for the start of Python, the reading of the PDF and the archive.
+POLL_LIMIT = 240
+#: A new try needs this much time after its pause, or the check ends without it.
+LEAST_TRY = 10
 
 # 資料更新：115-09-29 13:55 — the publisher's own stamp, kept as provenance.
 _STAMP_RE = re.compile(r"資料更新[：:]\s*</?[^>]*>?\s*([0-9]{2,4}-[0-9]{1,2}-[0-9]{1,2}[^<]*)")
@@ -84,6 +100,10 @@ class PollOutcome:
     # repointing its link without changing the document is exactly the event
     # that would otherwise lose the association.
     publisher_url: str = ""
+    # How often the check asked, and why each failed try failed. A good check after a failed try has
+    # both: no other sign says that asking again helped (gazette-poll-retry D7).
+    tries: int = 0
+    failed_tries: list = field(default_factory=list)
 
     @property
     def changed(self) -> bool:
@@ -112,6 +132,45 @@ def classify_offer(*, hash_matches_archive: bool) -> PollOutcome:
     return PollOutcome(status="new_gazette", detail="content not previously archived")
 
 
+@dataclass
+class _Offer:
+    """What one try read. A field stays empty when the try ended before it."""
+
+    page: bytes = b""
+    page_hash: str = ""
+    stamp: str = ""
+    href: str = ""
+    body: bytes = b""
+    unchanged: bool = False
+
+
+def _in_time(seconds: float, call, url: str) -> bytes:
+    """`call(url)`, waited for no longer than `seconds`.
+
+    `urlopen(timeout=60)` limits one wait on the socket and not the request: the search for the name, a
+    second address of the host and an answer in small pieces can each take longer. The thread is a
+    daemon, so a request that hangs does not keep the program open. An answer read in pieces against the
+    clock would not do: a read with a size does not report an answer that was cut, and a cut PDF would
+    be archived as a new gazette (gazette-poll-retry D6).
+    """
+    result = {}
+
+    def work():
+        try:
+            result["body"] = call(url)
+        except BaseException as exc:  # noqa: BLE001 - raised again below, in the thread that asked
+            result["error"] = exc
+
+    thread = threading.Thread(target=work, daemon=True)
+    thread.start()
+    thread.join(max(seconds, 0))
+    if thread.is_alive():
+        raise PollerError("no complete answer within the %g s of the whole check" % POLL_LIMIT)
+    if "error" in result:
+        raise result["error"]
+    return result["body"]
+
+
 class _Net:
     """Default network. Injectable so a check can be exercised without the publisher."""
 
@@ -137,7 +196,8 @@ class Poller:
     def __init__(self, archive, *, page_url: str = PAGE_URL, net: _Net | None = None,
                  state_path: Path | str | None = None, log_path: Path | str | None = None,
                  cadence_days: int = CADENCE_DAYS, dry_run: bool = False,
-                 emitted_dir: Path | str | None = None):
+                 emitted_dir: Path | str | None = None,
+                 sleep=time.sleep, clock=time.monotonic):
         self.archive = archive
         self.page_url = page_url
         self.net = net or _Net()
@@ -145,6 +205,9 @@ class Poller:
         self.log_path = Path(log_path) if log_path else archive.root / RECORD_NAME
         self.cadence_days = cadence_days
         self.dry_run = dry_run
+        self._sleep, self._clock = sleep, clock
+        self._tries = 0
+        self._failed_tries: list[str] = []
         # Recorded only so a caller can assert the emitted tree was untouched.
         self.emitted_dir = Path(emitted_dir) if emitted_dir else None
 
@@ -207,33 +270,58 @@ class Poller:
 
     # --- the check ---------------------------------------------------------
 
+    def _try(self, offer: _Offer, known_page: str, deadline: float) -> None:
+        """One try: the page, its link, the PDF. Fills `offer`, decides nothing and writes nothing.
+
+        An answer that cannot be used raises like no answer: a maintenance page comes with status 200.
+        """
+        offer.page = _in_time(deadline - self._clock(), self.net.fetch_page, self.page_url)
+        offer.page_hash = _page_fingerprint(offer.page)
+        offer.stamp = self._extract_stamp(offer.page)
+        # Design D2: page bytes first. The PDF costs 1.9 MB; the page costs 86 KB.
+        if known_page and known_page == offer.page_hash:
+            offer.unchanged = True
+            return
+        offer.href = self._extract_pdf_href(offer.page)
+        if not offer.href:
+            raise PollerError("page carried no PDF link")
+        if self.dry_run:
+            return
+        offer.body = _in_time(deadline - self._clock(), self.net.fetch_pdf, offer.href)
+        if b"%PDF-" not in offer.body[:1024]:
+            raise PollerError("the document at the link is not a PDF: %s" % offer.href)
+
     def poll(self) -> PollOutcome:
         now = dt.datetime.now().astimezone().isoformat()
-        try:
-            page = self.net.fetch_page(self.page_url)
-        except PollerError as exc:
-            outcome = PollOutcome(status="failed", detail=str(exc), dry_run=self.dry_run)
-            self._record(outcome, now)
-            return outcome
-
-        page_hash = _page_fingerprint(page)
-        stamp = self._extract_stamp(page)
         state = self._read_state()
+        deadline = self._clock() + POLL_LIMIT
+        self._tries, self._failed_tries = 0, []
+        while True:
+            self._tries += 1
+            offer = _Offer()
+            try:
+                self._try(offer, state.page_sha256, deadline)
+                break
+            except PollerError as exc:
+                self._failed_tries.append(str(exc))
+                pause = PAUSES[self._tries - 1] if self._tries <= len(PAUSES) else None
+                if pause is None or self._clock() + pause + LEAST_TRY > deadline:
+                    outcome = PollOutcome(status="failed", publisher_stamp=offer.stamp,
+                                          detail=str(exc), dry_run=self.dry_run)
+                    self._record(outcome, now)
+                    return outcome
+                self._sleep(pause)
 
-        # Design D2: page bytes first. The PDF costs 1.9 MB; the page costs 86 KB.
-        if state.page_sha256 and state.page_sha256 == page_hash:
+        # Everything below runs once: it decides and writes, and a second download changes nothing
+        # about a document that cannot be dated or an archive that cannot be written (D4 of the change).
+        page, page_hash, stamp, href, body = (offer.page, offer.page_hash, offer.stamp, offer.href,
+                                              offer.body)
+        if offer.unchanged:
             outcome = PollOutcome(status="unchanged", gazette_id=state.last_gazette_id,
                                   publisher_stamp=stamp, dry_run=self.dry_run,
                                   detail="page bytes unchanged since the last check")
             state.last_checked = now
             self._write_state(state)
-            self._record(outcome, now)
-            return outcome
-
-        href = self._extract_pdf_href(page)
-        if not href:
-            outcome = PollOutcome(status="failed", publisher_stamp=stamp,
-                                  detail="page carried no PDF link", dry_run=self.dry_run)
             self._record(outcome, now)
             return outcome
 
@@ -245,14 +333,6 @@ class Poller:
                 status="would_download", publisher_stamp=stamp, dry_run=True,
                 detail="page bytes changed since the last check; PDF not retrieved",
             )
-            self._record(outcome, now)
-            return outcome
-
-        try:
-            body = self.net.fetch_pdf(href)
-        except PollerError as exc:
-            outcome = PollOutcome(status="failed", publisher_stamp=stamp,
-                                  detail=str(exc), dry_run=self.dry_run)
             self._record(outcome, now)
             return outcome
 
@@ -316,6 +396,7 @@ class Poller:
 
     def _record(self, outcome: PollOutcome, now: str) -> None:
         """Write the outcome of every check, including the ones that find nothing."""
+        outcome.tries, outcome.failed_tries = self._tries, list(self._failed_tries)
         if self.dry_run:
             return
         self.log_path.parent.mkdir(parents=True, exist_ok=True)

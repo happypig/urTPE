@@ -9,6 +9,8 @@
   },
   "artifacts": [
     "viewer/index.html",
+    "viewer/ui.js",
+    "viewer/applications.js",
     "viewer/app.js",
     "viewer/app.css",
     "viewer/projects.data.js",

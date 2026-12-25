@@ -80,11 +80,11 @@ def test_the_dashboard_assets_carry_the_cache_bust():
 
 
 def test_the_dashboard_and_the_viewer_agree_on_the_version():
-    """Both pages read the same dataset, so they must name the same version.
-    A mismatch pairs one page's fresh script with the other's stale data."""
+    """The scripts and styles of both pages carry one version. The payload has its own, and the
+    dashboard reads it out of index.html (tests/test_dashboard_rules.py)."""
     index = (VIEWER / "index.html").read_text(encoding="utf-8")
     dash = DASHBOARD_HTML.read_text(encoding="utf-8")
-    index_v = set(re.findall(r"\?v=([0-9a-zA-Z]+)", index))
+    index_v = set(re.findall(r"app\.(?:js|css)\?v=([0-9a-zA-Z]+)", index))
     dash_v = set(re.findall(r"\?v=([0-9a-zA-Z]+)", dash))
     assert index_v and dash_v, "one of the two pages names no version"
     assert index_v == dash_v, (

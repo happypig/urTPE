@@ -4,12 +4,18 @@ The viewer is a static HTML/JS page; a data file is generated into its
 directory so it can be opened directly without a local web server (script
 tags with relative paths bypass file:// CORS restrictions).
 
-The page loads exactly four files — index.html, app.css, app.js and
-projects.data.js — and only this module writes the last one. Two things then
+The page loads exactly six files — index.html, app.css, ui.js, applications.js, app.js
+and projects.data.js — and only this module writes the last one. Two things then
 have to hold for the page to show the truth: the data file must be rewritten
 whenever the dataset changes, and index.html's asset version must name the
 publication that data carries. Both used to depend on a human remembering an
 optional flag and a hand-edited literal, so both are handled here.
+
+    python -m urtpe.viewer [viewer]
+
+writes the version of the scripts and styles into the pages without a pipeline run.
+A commit that changes one of them needs it: `tests/test_viewer_consistency.py`
+compares the two.
 """
 
 from __future__ import annotations
@@ -20,8 +26,9 @@ import os
 import re
 import sys
 
-# ?v=... on a <script src>. Only the version is rewritten; the paths are left alone.
-_ASSET_VERSION_RE = re.compile(r"(\?v=)([0-9a-zA-Z]+)")
+# ?v=... on a <script src> or a stylesheet. Only the version is rewritten; the paths are
+# left alone. The payload has a version of its own (group 1 tells it from the rest).
+_ASSET_VERSION_RE = re.compile(r"(projects\.data\.js)?\?v=([0-9a-zA-Z]+)")
 # A reference to one of the page's own cacheable assets that carries NO version.
 # Stylesheets are the §41 hole (sync-specs-to-s41-fixes): app.css loaded with no
 # ?v=, the rewrite below had nothing to match, and browsers paired a re-fetched
@@ -29,16 +36,19 @@ _ASSET_VERSION_RE = re.compile(r"(\?v=)([0-9a-zA-Z]+)")
 # cache happened to be empty. The version-rewriting regex cannot see this shape,
 # so it is matched separately and reported.
 _UNVERSIONED_ASSET_RE = re.compile(
-    r'(?:src|href)="(app\.css|app\.js|projects\.data\.js|dashboard\.css|dashboard\.js)"')
+    r'(?:src|href)="(app\.css|ui\.js|applications\.js|app\.js|projects\.data\.js|dashboard\.css|dashboard\.js)"')
 # The pages that carry their own asset references. The viewer has one; the
 # policy dashboard (dashboard.html) is a second, and it loads dashboard.css
 # and dashboard.js. Both are rewritten, so both get the same cache-bust and
 # neither can pair a fresh script with a stale stylesheet.
 _INDEX_PAGES = ("index.html", "dashboard.html")
+# The scripts and styles of both pages. Their content gives one version for all of them.
+_SITE_ASSETS = ("app.css", "ui.js", "applications.js", "app.js", "dashboard.css", "dashboard.js")
 
 
 def _asset_version(doc: dict) -> str:
-    """A cache-bust derived from the dataset itself.
+    """The cache-bust of the payload, derived from the dataset itself. A changed script does
+    not move it: the payload is 10 MB, and a reader must not load it again for that.
 
     The publication date leads, so the version is readable, and a short digest of
     the date and the counts follows so that two datasets sharing a date — or a
@@ -51,20 +61,28 @@ def _asset_version(doc: dict) -> str:
     return f"{published}{hashlib.sha256(fingerprint.encode('utf-8')).hexdigest()[:4]}"
 
 
-def write_projects_js(dirpath: str, doc: dict) -> str:
-    """Write viewer/projects.data.js and return the output path.
+def _scripts_version(dirpath: str, payload_version: str) -> str:
+    """The cache-bust of the scripts and styles: the publication date of the payload, then a digest
+    of their content. Until 2026-12-25 they carried the payload's version, so `app.js` changed several
+    times in one day under one `?v=`, and a browser could pair an old file with a new one.
 
-    When the directory holds a page that references the site's own assets, its
-    asset version is rewritten from the dataset. Without that, a browser keeps
-    serving the previous file however many times the data is regenerated.
+    One version for all, so `dashboard.html` and `index.html` agree (policy-dashboard). Line endings do
+    not count: Git gives a Windows checkout CRLF and the site LF.
     """
-    js = "window.PROJECTS = " + json.dumps(doc, ensure_ascii=False) + ";"
-    os.makedirs(dirpath, exist_ok=True)
-    path = f"{dirpath}/projects.data.js"
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(js)
+    digest, found = hashlib.sha256(), False
+    for name in _SITE_ASSETS:
+        path = f"{dirpath}/{name}"
+        if os.path.exists(path):
+            with open(path, "rb") as fh:
+                digest.update(name.encode() + b"\n" + fh.read().replace(b"\r\n", b"\n") + b"\n")
+            found = True
+    date = re.match(r"\d{8}", payload_version)
+    return (date.group() if date else "") + digest.hexdigest()[:8] if found else payload_version
 
-    version = _asset_version(doc)
+
+def _stamp_pages(dirpath: str, payload_version: str) -> bool:
+    """Write both versions into the pages. Returns whether a page changed."""
+    scripts_version, changed = _scripts_version(dirpath, payload_version), False
     for name in _INDEX_PAGES:
         page = f"{dirpath}/{name}"
         if not os.path.exists(page):
@@ -80,8 +98,39 @@ def write_projects_js(dirpath: str, doc: dict) -> str:
                   + ", ".join(sorted(set(unversioned)))
                   + " — a changed asset would serve stale to cached browsers",
                   file=sys.stderr)
-        with open(page, "w", encoding="utf-8") as fh:
-            fh.write(_ASSET_VERSION_RE.sub(r"\g<1>" + version, html))
+        stamped = _ASSET_VERSION_RE.sub(
+            lambda m: f"{m[1]}?v={payload_version}" if m[1] else f"?v={scripts_version}", html)
+        if stamped != html:
+            with open(page, "w", encoding="utf-8") as fh:
+                fh.write(stamped)
+            changed = True
+    return changed
+
+
+def stamp_assets(dirpath: str) -> bool:
+    """Write the version of the scripts and styles as they are now, and leave the payload's alone."""
+    with open(f"{dirpath}/index.html", encoding="utf-8") as fh:
+        payload = re.search(r"projects\.data\.js\?v=([0-9a-zA-Z]+)", fh.read())
+    if not payload:
+        raise ValueError(f"{dirpath}/index.html names no version of projects.data.js")
+    return _stamp_pages(dirpath, payload.group(1))
+
+
+def write_projects_js(dirpath: str, doc: dict) -> str:
+    """Write viewer/projects.data.js and return the output path.
+
+    When the directory holds a page that references the site's own assets, its
+    asset versions are rewritten from the dataset and from the scripts. Without
+    that, a browser keeps serving the previous file however many times the data
+    is regenerated.
+    """
+    js = "window.PROJECTS = " + json.dumps(doc, ensure_ascii=False) + ";"
+    os.makedirs(dirpath, exist_ok=True)
+    path = f"{dirpath}/projects.data.js"
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(js)
+
+    _stamp_pages(dirpath, _asset_version(doc))
     return path
 
 
@@ -111,3 +160,9 @@ def consistency_faults(doc: dict, js_path: str) -> list[str]:
                 f"{have!r} but this run emitted {want!r}; the page would show a "
                 f"dataset the run did not produce")
     return faults
+
+
+if __name__ == "__main__":
+    target = sys.argv[1] if len(sys.argv) > 1 else "viewer"
+    print("[OK] %s: %s" % (target, "the pages name the scripts as they are now" if stamp_assets(target)
+                           else "nothing to change"))

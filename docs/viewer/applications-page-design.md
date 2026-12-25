@@ -1,6 +1,6 @@
 # One viewer for approvals and applications (gen-2): design
 
-Board step 16 (O8), 2026-12-24, second version. This is a design only. It opens no change, and it publishes nothing.
+Board step 16 (O8), 2026-12-24, second version. Step 16 built the viewer part on 2026-12-25 (`applications-in-the-viewer`); §10 lists the differences from the mock. The data (§6) is step 14b.
 It also gives the form of step 14b (O9 part 2) and the frame for step 17 (O4) and for the pending chain of O10. The board holds the state of each step (`docs/inspections/optimization.md`).
 
 The first version of today proposed a separate page. The user decided against it: applications go into the existing viewer, in one list. This version replaces the first one. The user answered the four questions of §9 on the same day and added four points on 2026-12-25. This text holds all of them.
@@ -72,7 +72,7 @@ The first version said that one time axis is not possible, because 498 of the 62
 
 - A solid circle is a gazette row. A dashed circle is an application. The legend says 「申請（不在核定公報中）」.
 - The label of a dashed circle is the city's own phrase. When it contains 核定, 核准 or 執行階段, it is 「列表記載「業經本府核准」」.
-- 「(未核定)」 stays only on 4 drawn cases without a row of the city's page in that project: 3 that the page does not print, and the second drawing of `09611281`.
+- 「(未核定)」 stays only on 3 drawn cases that the city's page does not print. *(Corrected 2026-12-25: this said 4. The second drawing of `09611281` has a date, so it never had the tag. It links to the other project.)*
 
 **Order.** A row with a date stands at its date. A row without one stands at the place of its case number, after the last dated row with a lower number. No date is calculated from the number.
 Today such a row stands above every approval, also above older ones. The rule moves cases in 9 existing projects. In the other 627 projects with nothing added, no node moves.
@@ -332,3 +332,16 @@ The filters, the search, the keyboard, the links and the four states were checke
 | 10 | The key of an application | **The case number and the 行政區** (§7). Built on 2026-12-25. The user decided it before a second reading could show how often the city corrects a name |
 
 No question of this design is open. The board holds these decisions as `O-D9` to `O-D14`, and the new steps as 21 (`O12`), 22 (`O13`) and 23 (`O14`).
+
+## 10. What step 16 built differently (2026-12-25)
+
+- **One gate.** Without `applications_observed_at` and without `window.APPLICATIONS`, nothing of this design shows. The page is then equal to the page before, pixel by pixel.
+- **The viewer finds the circle of an application itself**, by case number and 行政區 (§6, §7). It does not read `on`, so 14b must not write it. The result is the same for all 2,066 applications of the payload.
+- **The viewer also finds "approved, but still 審議中" itself**: the case stands on a gazette row and its group is 審議中. A `late` in the data is accepted too.
+- **No mark is cut off.** The mock lost 15 warnings at a width of 1280 pixels. Now the name of the row gives way.
+- **「申請報府核定中」** (45 applications) stands in 列表記載「…」 too, because it contains 核定 (§3; the user agreed on 2026-12-25).
+- **The column of the 審議平台 says 「—」** for a drawn case that the 更新處列表 does not print. The mock repeated the text of the other source there.
+- **No UID.** The title, the search and the links do not use `project_uid` yet (§5).
+- **No loader.** The page has no tag for `applications.stamp.js` and `applications.data.js`, because a tag for a missing file is a 404. 14b adds them before `applications.js`, and it must write its times in local time (`2026-12-25T03:04:05+08:00`), because the page prints them as they are.
+- Without the application file, the header does not call the number a total of the city, and no case reads 「未刊載」. The file alone, without applications in the payload, gives the same page as both: this is the first state after 14b (§6).
+- **A platform date such as `2016/09/12` is compared as a date.** The older code compared it as a text, so 13 pairs of circles and execution dates stood the wrong way round. A separate fix of 2026-12-25 corrects the page without applications too.

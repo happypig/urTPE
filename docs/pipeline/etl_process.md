@@ -165,7 +165,7 @@ keeps a late start away from the cycle of 00:30. The pending lane does not wait.
 | `refresh_unplaced_by_cell_section.py` | 6 | Taipei platform | Refresh the 7 projects that carry no city case id. | yes | `data/.link_cache/` |
 | `walk_unit_siblings.py` [5] | 6 | Taipei platform | Walk each unit's held id stems and add the sibling cases found. | yes, with `--apply` | `data/.link_cache/`, a dated backup |
 | `admit_unit_cases.py` [9] | 6 | Taipei platform | Add the cases of a unit that the count rule accepts, or a case that a person names (`--project`, `--case`). | yes, with `--apply` | `data/.link_cache/`, a dated backup |
-| `remove_foreign_cases.py` [9] | 6 | Link caches | Take a case out of a project when its own project holds it too. | yes, with `--apply` | `data/.link_cache/`, a dated backup |
+| `remove_foreign_cases.py` [9] | 6 | Link caches | Take a case out of a project when its own project holds it too, or when its name stands in another section. | yes, with `--apply` | `data/.link_cache/`, a dated backup |
 | `search_unit_parcels.py` [8] | 6 | Taipei platform | Search the parcels of every unit that no refresh asks for, and add the cases found. | yes, with `--apply` | `data/.link_cache/` (also `parcel_search.json`), a dated backup |
 | `harvest_case_names.py` | 6 | Taipei platform | Backfill candidate case names into the per-project caches. | yes | `data/.link_cache/` |
 | `curated_resolve.py`, `resolve_fallback_nodes.py` | 6 | Taipei platform, national portal | Find the cases of a project that is not resolved, and of a node that no date places. | yes (not with `--dry-run`) | `data/.link_cache/` |
@@ -236,9 +236,12 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
 9. A unit that was split from a larger one gets the larger one's cases from the
    parcel search. `remove_foreign_cases.py` lists them (offline, no request) and
    removes them with `--apply`. The removal is recorded in `foreign_cases`, so no
-   later search adds the case again. `refresh_awaiting_caches.py` applies the same
-   rule at its end, to at most ten cases; above ten it removes none and prints the
-   count. `admit_unit_cases.py --project <id> --case <case_id>` adds a case that no
+   later search adds the case again. A case also leaves when its name stands in
+   another section than the unit, although no other project holds it: the city gave
+   two cases of 振興段四小段176 for 文林段四小段176. Since 2026-12-25 the search guard
+   refuses such a case at the search. `refresh_awaiting_caches.py` and
+   `find_new_cases.py --apply` apply the same rule at their end, to at most ten
+   cases; above ten they remove none and print the count. `admit_unit_cases.py --project <id> --case <case_id>` adds a case that no
    search returns; the case's own header must name the unit. Rebuild and commit in
    the same sitting after either one.
 10. `find_new_cases.py` reads the 12 district case pages, then searches the first
@@ -725,13 +728,32 @@ run and a `--from-js` rebuild leave it as it is, and it belongs to the payload w
 
 ## 10. The viewer (stage 8) — `viewer/index.html` + `viewer/app.js`
 
-A static `file://` site. No dev server, no fetch — the page loads exactly
-four files and `<script src="projects.data.js?v=…">` bypasses file:// CORS.
+`viewer/ui.js` holds the parts that know nothing about the data: escape a text, colour a
+district, a long list, the drop-down filters. `index.html` loads it before `app.js`, in
+one scope, so no name may stand in both (since 2026-12-25, board item O4).
 
-`write_projects_js` also rewrites the `?v=` cache-bust on both script tags
-from the dataset itself (`urtpe/viewer.py:26`): publication date + a 4-hex
-digest of date-and-counts. Identical data yields an identical version, so an
-unchanged re-run does not churn index.html. `consistency_faults` then
+`viewer/applications.js` shows the applications of the district pages beside the approvals (since
+2026-12-25, `applications-in-the-viewer`, board item O8). It does so only when the payload has
+`applications_observed_at` or when an application file is loaded. Neither exists before step 14b,
+so until then the page is the same as before. The text below describes the page without them;
+`docs/viewer/applications-page-design.md` describes the page with them. An application is known by
+its case number and its 行政區, and a circle without a gazette row is always dashed.
+
+A static `file://` site. No dev server, no fetch — the page loads exactly
+six files and `<script src="projects.data.js?v=…">` bypasses file:// CORS.
+
+`write_projects_js` also rewrites the `?v=` cache-bust in `index.html` and
+`dashboard.html` (`urtpe/viewer.py`). There are two versions since 2026-12-25:
+
+- the payload: publication date + a 4-hex digest of date-and-counts;
+- the scripts and styles: publication date + an 8-hex digest of their content,
+  one for all of them, without a difference between CRLF and LF.
+
+Identical data and scripts yield identical versions, so an unchanged re-run does
+not churn the pages. Both pages are owned paths of the cycle, so a commit that
+changes a script or style also carries the new version: run `python -m
+urtpe.viewer` before the commit (`tests/test_viewer_consistency.py` compares the
+two). `consistency_faults` then
 verifies the file on disk carries this run's `published_date` and `counts`.
 
 ### Page structure
@@ -823,7 +845,14 @@ against the served bytes.
 
 Render-path regression check (manual, not in pytest):
 `node scripts/viewer_smoke.js` runs the real `init() → renderList() →
-renderDetail()` path against the payload in a stub DOM.
+renderDetail()` path against the payload in a stub DOM. It runs the scripts that
+`index.html` names, so a script without a tag fails. It accepts the header of a payload
+with applications and of one without (since 2026-12-25). The cycle runs it too, after
+the tests, and a failure stops the publication (§11). So it holds only what a fault of
+the code can break. Since 2026-12-25 it also checks that each change box has a line to
+its record and that `viewer/app.css` gives this line a stroke: for months the line was
+drawn and nobody could see it. Whether a label or a box fits depends on the data. That
+is checked on a frozen fixture, in `tests/test_change_boxes.py`.
 
 ---
 

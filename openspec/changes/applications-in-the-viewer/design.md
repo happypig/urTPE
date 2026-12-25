@@ -46,13 +46,13 @@ columns of the record table. The requirement `The page without application data`
 **D10. The name of a row gives way, and never a mark.** The row of the mock cut off what did not fit. Measured on the 1,762 rows: at a width of 1280 pixels 28 rows lost a mark, 15 of them a warning; at 1024 pixels 787 rows. The whole name stands
 in the title of the row and in the detail.
 
-**D11. The words decide, also for a case under review.** 45 applications are 申請報府核定中. The mock printed this phrase alone, and a label with 核定 beside a circle reads like an approval. It now stands in 列表記載「…」, as design §3 says.
+**D11. The words decide, also for a case under review.** 45 applications are 申請報府核定中. The mock printed this phrase alone, and a label with 核定 beside a circle reads like an approval. It now stands in 列表記載「…」, as design §3 says. The user agreed on 2026-12-25.
 
 **D12. The first state after 14b is a file with everything.** No payload holds an application until the next emission, so the daily file holds all 3,667. The viewer needs nothing for it: it finds the circle of each application by its key. The
 file holds what the payload does not hold, so with the file the number is always the total of the city.
 
-**D13. A date is compared as a date.** The platform writes `2016/09/12`, and the older code compares it as a text with `2016-11-03`. So 13 pairs of circles and execution dates stand the wrong way round on the page of today. With application data
-they are right. The page without them keeps its fault, because this change must not alter it; a small change of its own can correct it.
+**D13. A date is compared as a date.** The platform writes `2016/09/12`, and the older code compared it as a text with `2016-11-03`. So 13 pairs of circles and execution dates stood the wrong way round. The user decided on 2026-12-25 to
+correct this for the page without application data too. It is a commit of its own, because it is a fix of the rule in `virtual-milestone-nodes` and no part of this change.
 
 ## Risks / Trade-offs
 

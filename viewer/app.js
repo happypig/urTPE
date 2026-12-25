@@ -616,10 +616,14 @@ function effectiveCaseKey(n) {
 // echoed 概要核准, which the city copies into every descendant case (吉林717:
 // the whole triple carried the 概要's 2007/01/30). Same date or none:
 // case_id ascending keeps the D12 attempt order as the tie-break.
+// The platform writes 2016/09/12 and the gazette 2016-11-03, and as texts the
+// first is the later one ('/' > '-'). So the date is given in the form of the
+// gazette, like the execution dates in renderDetail (2026-12-25: 13 pairs of
+// rows stood the wrong way round, 吉林717 for one).
 function ownEventDate(n, project) {
   const ms = (n.virtual ? (n.milestones_taipei_case || n.milestones_national || {})
     : (((project || {}).links || {}).case_milestones || {})[effectiveCaseKey(n)]) || {};
-  const first = labels => { for (const l of labels) { const v = ms[l]; if (v) return v; } return ""; };
+  const first = labels => { for (const l of labels) { const v = ms[l]; if (v) return String(v).replace(/\//g, "-"); } return ""; };
   const outline = first(["概要核准日期", "申請概要日期", "申請計畫日期"]);
   if ((n.track || "") === "事業概要") return outline;
   const plan = first(["核定日期", "權變核定日期", "申請計畫日期", "申請權變日期", "申請概要日期"]);
@@ -1045,13 +1049,8 @@ function init() {
     // compares node dates ascending first; the recno comparison decides only
     // between equal-or-absent dates. Cross-key order is untouched — the 603
     // pinned interleave and the 336 target never reach this layer.
-    // One key for the order of the rows and for the execution dates between them. The platform writes 2016/09/12, and
-    // as a text that is later than 2016-11-03; with applications it is read as a date. (Without them, 13 pairs of the
-    // payload of 2026-12-17 stand the wrong way round, as before.)
-    const rowDate = m => {
-      const d = m.date || ownEventDate(m, p) || (m.app || {}).applied || "";
-      return withApps ? fmtDate(d) : d;
-    };
+    // One key for the order of the rows and for the execution dates between them.
+    const rowDate = m => m.date || ownEventDate(m, p) || fmtDate((m.app || {}).applied);
     const byRowDate = [...nodes, ...virtualNodes]
       .slice()
       .sort((a, b) => {

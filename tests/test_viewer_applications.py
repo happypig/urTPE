@@ -404,6 +404,18 @@ def test_a_circle_stands_at_its_date_also_among_the_execution_dates(page, dates)
     assert y["10209291"] < events["建照核發日期"] < y["11510011"] < events["開工日期"] < y["10209292"], (y, events)
 
 
+@pytest.mark.parametrize("day, before, after", [("2023/06/01", "建照核發日期", "開工日期"), ("2024/02/01", "開工日期", "10209292")])
+def test_without_application_data_a_platform_date_is_a_date_too(page, day, before, after):
+    """2023/06/01 is a later text than 2023-09-20, and 2024/02/01 than 2024-05-03. 13 pairs of the payload of
+    2026-12-17 stood the wrong way round on the public page."""
+    doc = _split_with("11510011", milestones={"申請計畫日期": day})
+    del doc["applications_observed_at"]
+    detail = page.detail(SPLIT, projects=doc, applications=None)
+    y = {c["body"].split("case_id=")[1][:8]: c["y"] for c in _circles(detail)}
+    y |= {label: float(v) for v, label in re.findall(r'<g class="event-node" transform="translate\([-\d.]+,([-\d.]+)\)">.*?>(\S+?)：', detail, re.S)}
+    assert y[before] < y["11510011"] < y[after], y
+
+
 def test_one_table_row_for_each_circle_in_the_same_order(page):
     for title in [*(p["project_id"] for p in _payload()["projects"]), *(u["name"] for u in _own()["units"])]:
         detail = page.detail(title)

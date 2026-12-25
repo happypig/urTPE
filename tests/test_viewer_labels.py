@@ -511,7 +511,7 @@ class TestConstructionEdgeSemantics:
             "the interleave must use the key of the allMembers sort")
         assert "const da = rowDate(a), db = rowDate(b);" in js, (
             "the allMembers sort must use the key of the interleave")
-        key = re.search(r"const rowDate = m => \{[\s\S]*?\n    \};", js)
+        key = re.search(r"const rowDate = m => [^\n]*;", js)
         assert key, "the row key not found"
         assert re.search(r"m\.date \|\| ownEventDate\(m, p\)", key.group(0)), (
             "the key must fall back to the member's own event key")

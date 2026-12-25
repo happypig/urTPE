@@ -631,6 +631,8 @@ Only a difference between two readings of the pages is one.
    missing or damaged, the job still takes the oldest projects (O-D4). New cases stay under the rules and limits of `find_new_cases.py`.
 4. **A16:** about 30 linked pages in each Wednesday sweep, which is a full round in 22 weeks.
 
+*Decided 2026-12-25:* U-D14, with 30 minutes and not one hour. The design is in `openspec/changes/nightly-city-refresh/design.md`. It differs from items 3 and 4 in three points: the number of a night follows from the 28 days (29 on a normal night), the job looks for no new case, and A16 reads 60 pages a week.
+
 **Publication decides the design of A6.** The guard of the sweep mode (A11) refuses a project that changed without a new `twur` link. A refresh that only writes the cache would therefore make the next productive sweep fail, leave the payload dirty, and
 stop the next gazette with `dirty_tree`. So the job must rebuild, check and publish in the same run, only when the data changed, with a mode of its own: the changed projects are among those that it asked, and no project loses a case or a link.
 

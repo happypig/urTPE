@@ -1,4 +1,4 @@
-The parts go to `main` one by one (`design.md`, point 1). So the test-first gate holds for each part: every test task of a part is checked before the first implementation task of that part. No red test of a later part goes to `main`.
+A goes to `main` with B1 as one merge (the operator's word of 2026-12-26), then B2, then C (`design.md`, point 1). So the test-first gate holds for each part: every test task of a part is checked before the first implementation task of that part. No red test of a later part goes to `main`.
 "The operator" marks a task that needs the operator's word on that day. No test counts live data (U-D12), and no test reads the two published files of the live tree (D10).
 
 ## 1. Measurement (read-only, done before the design)
@@ -20,8 +20,8 @@ The parts go to `main` one by one (`design.md`, point 1). So the test-first gate
 - [x] 3.2 Adapters: `scripts/pending_applications.py` (the questions after the build, one clock), with a page reader of its own that takes the time that is left, and one request function without a repeat for the platform. `scripts/find_new_cases.py` stays as it is
 - [x] 3.3 `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html` (both languages), `docs/portals/facts_2_portals.md`, the board, in the same commit
 - [ ] 3.4 Full suite, `openspec validate --strict`; the operator: copy the recorded file to `D:\project\urTPE\pending\platform_answers.jsonl`, under the lock of the pending tree and before the merge
-- [ ] 3.5 The operator: merge part A
-- [ ] 3.6 Observe one scheduled run: its length, the number of questions, the cases that were missing
+- [ ] 3.5 The operator: merge part A, together with B1 (5.4)
+- [ ] 3.6 Observe one scheduled run, before the first publication by hand: its length, the number of questions, the cases that were missing
 
 ## 4. Part B, tests first (offline; red before 5)
 
@@ -38,7 +38,7 @@ The parts go to `main` one by one (`design.md`, point 1). So the test-first gate
 - [x] 5.1 Domain: `urtpe/application_records.py`
 - [x] 5.2 Adapters: `scripts/publish_applications.py`, `daily --publish`, the status page
 - [x] 5.3 Documents and board as in 3.3, for the publisher; full suite. **B1 ends here:** 4.6 needs the switch and belongs to the branch of B2
-- [ ] 5.4 The operator: merge B1; one publication by hand (`--dry-run` first), then `scripts/check_deploy.py`
+- [ ] 5.4 The operator: merge B1 with A; after one good run of 03:00, one publication by hand (`--dry-run` first), then `scripts/check_deploy.py`
 - [ ] 5.5 The switch: the loader in `viewer/index.html`, `viewer/deploy.json`, `viewer/about.html`, `python -m urtpe.viewer`; look at the page in a browser with the real files, wide and narrow
 - [ ] 5.6 Full suite; the operator: merge B2 (after step 24), then add `--publish` to the task `urtpe-pending`
 - [ ] 5.7 Observe two scheduled publications and one gazette night beside the lane; then `applications-in-the-viewer` can be archived

@@ -44,13 +44,15 @@ The order is A, B, C. The payload fields come last, because the page does not ne
 | **B2** | the switch: loader in `index.html`, `deploy.json`, the about page, the tests that pin the old state | **the applications** | B1, and the first two files on `main` |
 | **C** | the option of the cycle's rebuild, and the fields that every other rebuild carries | nothing until the next gazette | B2, the gazette night of point 5 |
 
-**The switch B2 has a fixed order, in one sitting.** Each act needs the operator's word:
+**The order on `main`, changed by the operator on 2026-12-26: A and B1 go in as one merge, with one full suite.** Each act needs the operator's word on its day:
 
-1. Merge B1.
-2. Run the publisher once by hand in `D:\project\urTPE`. The two files are now on `main`, and no page loads them.
-3. Run `python scripts/check_deploy.py`, and compare the two served files.
-4. Merge B2. The page loads two files that exist.
-5. Add `--publish` to the task `urtpe-pending`.
+1. Copy the first store (point 3).
+2. Merge A with B1.
+3. Look at one good run of 03:00.
+4. Run the publisher once by hand in `D:\project\urTPE`, with `--dry-run` first. The two files are now on `main`, and no page loads them.
+5. Run `python scripts/check_deploy.py`, and compare the two served files.
+6. Take `main` into the branch of B2, run the full suite, look at the page in a browser, and merge B2. The page loads two files that exist.
+7. Add `--publish` to the task `urtpe-pending`.
 
 Another order has a defect. A loader without the files is a 404 on the public page. An entry in `deploy.json` for a file that Git does not know fails `tests/test_deploy_target.py`, and `post_ingest_check` runs that test in the gazette night.
 

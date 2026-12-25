@@ -39,7 +39,7 @@ The order is A, B, C. The payload fields come last, because the page does not ne
 
 | Part | Content | What a reader sees after the merge | Needs |
 |---|---|---|---|
-| **A** | the store of the answers, the choice of the cases, the time limit | nothing | the operator copies the first store (point 3) |
+| **A** | the store of the answers, the choice of the cases, the time limit | nothing | the operator copies the first store **before** the merge (point 3) |
 | **B1** | the records, the daily file, the publisher, the option `--publish`, the status page | nothing: the option is off and the page has no loader | A |
 | **B2** | the switch: loader in `index.html`, `deploy.json`, the about page, the tests that pin the old state | **the applications** | B1, and the first two files on `main` |
 | **C** | the option of the cycle's rebuild, and the fields that every other rebuild carries | nothing until the next gazette | B2, the gazette night of point 5 |
@@ -61,8 +61,8 @@ One clock counts from the start of the run. The limits of today do not hold ten 
 | Limit (seconds from the start) | Rule |
 |---:|---|
 | 300 | no new question to the 審議平台. A question waits 20 s at most and is not repeated |
-| 420 | the city part ends. Each try for a page gets only the time that is left (new) |
-| 440 | the publisher does not start later. The day is recorded as `skipped`, and the old files stay |
+| 420 | the city part ends. Each try for a page gets only the time that is left (new, in the lane's own code: the cycle uses `fetch_page` too, and it stays as it is) |
+| 420 | the publisher does not start later. The day is recorded as `skipped`, and the old files stay |
 | +90 | the publisher's own limits: checks 10, `ls-remote` 10, commit 15, push 45, `ls-remote` 10 |
 | +60 | record and status page |
 
@@ -74,11 +74,12 @@ One clock counts from the start of the run. The limits of today do not hold ten 
 | 2.5 s | 63 s | 67 | 322 s | 478 s |
 | 5 s | 93 s | 34 | 321 s | 477 s |
 | 10 s | 153 s | 13 | 320 s | 476 s |
-| 30 s | 393 s | 0 | 417 s | 573 s |
+| 30 s | 393 s | 0 | 417 s | 570 s |
+| 32 s | 417 s | 0 | 429 s, not published | 570 s |
 | 33 s or more | not finished | 0 | the run fails at 420 s, as today | 481 s |
 
 - The 68 questions fit while the city answers in 2.5 seconds, which is 20 times the measured time. When it is slower, fewer cases are asked, and the list is still published.
-- No row of the table passes 573 seconds, so the limit of the Windows task stays at ten minutes.
+- The limits add up to 420 + 90 + 60 = **570 seconds**, so the limit of the Windows task can stay at ten minutes. The margin is 30 seconds.
 - "Worst" means that the build takes 30 s, the publisher 90 s and the status page 60 s, all on one night.
 - *Not covered:* a server that sends one byte at a time. A socket limit counts from byte to byte. Windows then ends the run, and the next day repeats it.
 
@@ -100,7 +101,7 @@ The simulation is a table of these constants. Part A gets a test with a false cl
 The newest cases of the 101 projects do not come from this file. The link cache holds header and dates for 99 of them and plan data for 84, and `last_answered.json` gives their time since the full refresh of 2026-12-25. The gazette night reads them again.
 The platform is asked for such a case only when the cache does not hold it (2 cases today).
 
-The copy into `D:\project\urTPE\pending\platform_answers.jsonl` is a data step. The operator does it, or gives the word for it.
+The copy into `D:\project\urTPE\pending\platform_answers.jsonl` is a data step. The operator does it, or gives the word for it. It comes before the merge of part A: no code of today reads that file, and a run between the merge and the copy would start an empty store.
 
 ### 4. A sweep changes no new field, and its guard stays closed
 
@@ -119,7 +120,8 @@ So the guard needs no change, if a rebuild keeps the fields exactly. D8 makes th
 
 These seven changes wait for the next gazette: `find-new-cases`, `poll-168-not-fatal`, `last-asked-record`, `stop-on-unreadable-ledger-line`, `gazette-count-chain`, `patched-value-sidecar` and `unmatched-ledger-warning`. The night also joins 萬隆519 and 萬隆623.
 
-1. **Parts A and B do not touch that night.** They change no step of the cycle and no file that the ingest reads. The publisher only looks at the locks, and gives way.
+1. **Part A does not touch that night.** It changes only code that the lane alone runs. `find_new_cases.py` belongs to the seven items, so the lane gets its own time-limited page reader and that script stays as it is.
+   Part B1 changes one file that the night also uses, `cycle_status.py`, and only its pending section. A test compares the other sections with the page of before. The publisher only looks at the locks, and gives way.
 2. **Part C goes to `main` after the night, when the seven are observed.** If the night fails, no one must ask if part C was the cause.
 3. The city uploads most gazettes on Tuesday afternoon, and the last two were ingested on Wednesday 2026-12-16 and 2026-12-23. The next possible night is Wednesday 2026-12-30 at 00:30. The first weekly sweep runs at 03:30 of the same night.
 4. So the earliest day for part C is Wednesday 2026-12-30, by day. It does not go on a Tuesday evening.
@@ -150,7 +152,8 @@ Whether the answer belongs to an application is decided when the record is made.
 (`11510016` of 信義區, `11509014` and `11509011` of 松山區). *Alternative:* `applications.same_land()`. It also refuses two right answers (`11412046`, 57 for 原60; `11212211`, 413 for 原404). A refused answer shows as 「另一件案件」, and none of its data shows.
 
 **D3. A quota for each day, the oldest answer first. No answer "expires".** The first store has one date. A rule "read again after seven days" would ask 473 cases on one day and almost none on the next six. The order of a day is: cases without an answer, cases whose row in the list changed, then
-one seventh of all cases, the oldest answers first. One question gives the date and the 目前辦理情形; the other three follow only when its answer differs from the last one. After five failures in a row the run stops asking.
+one seventh of all cases, the oldest answers first. One question gives the date and the 目前辦理情形; the other three follow only when that answer changed. After five failures in a row the run stops asking.
+"Changed" is read from stored times, and never from a comparison inside one run, because a run can stop between two questions. A case is due when its newest line in `changes.jsonl` is newer than its newest answer. A following question is due when its own answer is older than the last change of the first one. So a stopped run loses nothing.
 
 **D4. An answer that did not come is no answer.** A failed request, a page that is not JSON and a stop at the limit write nothing. The old answer stays with its time. None of them makes the reading of the list bad.
 
@@ -197,14 +200,16 @@ each good run, because only the clock of the reader can say that a job has stopp
 
 ## What the operator must decide
 
-1. **Is part C still wanted after part B runs?** This is new since the decision O-D10. The page is the same without part C. With it, the payload wins, so the 105 open applications of 99 projects would show a status of the last gazette (7 to 12 days old) and not of this morning.
-   Part C gives a complete `data/projects.json`, and a page that shows the applications of projects also when the daily file is missing. *Recommendation:* build A and B now. Decide about C after one gazette with B; C must wait for that night in any case. If C comes, add that the newer reading wins.
+1. **Part C.** O-D10 decided it, and it stays in this change. One fact is new: the page is the same without it. With it the payload wins, so the 105 open applications of 99 projects would show the status of the last gazette night (7 to 12 days old) and not of this morning.
+   Part C gives a complete `data/projects.json`, and a page that shows the applications of projects also when the daily file is missing. *Recommendation:* build A and B now, and decide about C after one gazette with B. C must wait for that night in any case. If C comes, let the newer reading win.
 2. **The regular read of the 審議平台.** About 68 questions each day (475 cases, each once in seven days), and up to three more for each case that changed. *Alternatives:* each case once in 14 days (34 a day), or only new and changed cases (a few a day; the platform is often ahead of the list,
    and that would not show). *Recommendation:* 68 a day, and look at the change rate after four weeks, together with O-D6.
 3. **One unattended commit on `main` each day.** Your other sessions must merge `main` more often before a fast-forward. *Alternative:* a commit only when an application changed. The page then cannot tell a quiet week from a job that stopped. *Recommendation:* each day.
-4. **What waits for step 24?** The board puts step 24 before 14b, because four closed cases of 福和10-1 would read 「待人工確認」 without need. *Recommendation:* only the switch B2 waits for it. A and B1 show nothing, so they do not wait.
+4. **What waits for step 24?** The board puts step 24 before 14b, because four closed cases of 福和10-1 would read 「待人工確認」 without need. Another session builds it now. *Recommendation:* only the switch B2 waits for it. A and B1 show nothing, so they do not wait.
 5. **The new sentence of the about page.** Proposal: 「專案與統計只收已核定的案件。申請中的案件取自更新處的各區案件頁，每日更新，另以虛線標示，不計入核定。」
 6. **The words for the acts:** the copy of the first store, the first publication by hand, the merge of B2, and `--publish` in the Windows task. They are four separate words.
+7. **No snapshot file (D8).** The order of 2026-12-25 and §6 of the page design name a snapshot. D8 replaces it. After a yes, §6 and the note under reason 4 of the board get a dated line "Replaced".
+8. **The test-first gate for each part.** `openspec/config.yaml` states the gate for a whole change. Here the parts go to `main` weeks apart, and red tests of part C cannot stand on `main`. *Alternative:* three changes, with three archives. *Recommendation:* one change, and the gate for each part.
 
 ## Risks / Trade-offs
 

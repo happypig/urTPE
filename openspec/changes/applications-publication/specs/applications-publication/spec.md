@@ -3,7 +3,7 @@
 ### Requirement: Ask the case platform about the newest case under review
 
 After a good reading of the district pages, the daily run of the pending lane SHALL ask the case platform about the newest case under review of each pending unit. For a project it SHALL use the header, the dates and the plan data that the link cache holds, and it SHALL ask the platform only when the cache does not hold the case.
-It SHALL ask for the first answer of a case (the case row with its dates and its present step), and SHALL ask for the other three only when that answer differs from the last one or when one of them was never read. It SHALL NOT ask about a closed case of a unit.
+It SHALL ask for the first answer of a case (the case row with its dates and its present step), and SHALL ask for each of the other three only when it was never read or when its newest answer is older than the last change of the first answer. It SHALL NOT ask about a closed case of a unit.
 
 #### Scenario: A unit with two open cases
 
@@ -14,6 +14,11 @@ It SHALL ask for the first answer of a case (the case row with its dates and its
 
 - **WHEN** the first answer of a case is the same as the last kept one, and the other three are held
 - **THEN** one request was made for that case
+
+#### Scenario: The run stops between the first answer and the other three
+
+- **WHEN** the first answer of a case changed and was kept, and the run ended before the other three were asked for
+- **THEN** the next run asks for the other three, although the first answer is now the same as the kept one
 
 #### Scenario: A project whose case the cache holds
 
@@ -42,7 +47,7 @@ A failed request, an answer that is not JSON, an answer that names another numbe
 
 ### Requirement: Spread the questions over the days
 
-The questions of one day SHALL be, in this order: cases without an answer, cases whose row in the district pages changed since the last kept reading, and then one seventh of all the cases to ask about, the oldest answers first. An answer SHALL NOT expire at a fixed age. After five failures in a row the run SHALL stop asking the platform for that day.
+The questions of one day SHALL be, in this order: cases without an answer, cases whose newest entry in the change log of the district pages is newer than their newest answer, and then one seventh of all the cases to ask about, the oldest answers first. An answer SHALL NOT expire at a fixed age. After five failures in a row the run SHALL stop asking the platform for that day.
 Cases that were not reached SHALL come first by their age on the next day, and SHALL NOT be a failure of the run.
 
 #### Scenario: All answers have the same date
@@ -54,6 +59,11 @@ Cases that were not reached SHALL come first by their age on the next day, and S
 
 - **WHEN** five requests in a row fail
 - **THEN** no more questions are asked, the reading of the district pages is used, and the record of the run says how many cases were not reached
+
+#### Scenario: A changed case was not reached
+
+- **WHEN** the row of a case changed yesterday and the run ended before the platform was asked about it
+- **THEN** the next run asks about it before the quota of the day, although its row did not change again
 
 ### Requirement: Use an answer only for the case that it names
 
@@ -73,7 +83,7 @@ Otherwise the application SHALL be marked as "another case", and no date, step o
 ### Requirement: Keep the whole run inside one clock
 
 All limits of the daily run SHALL count from one start. No question to the platform SHALL start after 300 seconds, and none SHALL wait longer than 20 seconds or be repeated. The reading of the district pages SHALL end at 420 seconds, and each try for a page SHALL get only the time that is left.
-The publication SHALL NOT start after 440 seconds, and its checks and Git commands SHALL have limits that add up to 90 seconds at most. A publication that has no time left SHALL be recorded as skipped, and the published files SHALL stay as they are.
+The publication SHALL NOT start after 420 seconds, and its checks and Git commands SHALL have limits that add up to 90 seconds at most. A publication that has no time left SHALL be recorded as skipped, and the published files SHALL stay as they are.
 
 #### Scenario: The city is slow
 
@@ -87,7 +97,7 @@ The publication SHALL NOT start after 440 seconds, and its checks and Git comman
 
 #### Scenario: No time for the publication
 
-- **WHEN** the dataset is ready after 440 seconds
+- **WHEN** the dataset is ready after 420 seconds
 - **THEN** nothing is published, the run is good, and its record says that the publication was skipped
 
 ### Requirement: Make every published record in one way
@@ -187,12 +197,17 @@ A failure of the publication SHALL NOT stop or change the gazette cycle or the s
 
 ### Requirement: The page loads the time before the data
 
-The viewer SHALL load the stamp first, in a way that a copy in a cache is at most one hour old, and SHALL then load the data file that the stamp names by its digest, so that a new time never stands over older data. When the stamp or the data file is missing or cannot be read, the page SHALL be the page without application data and SHALL still show the projects.
+The viewer SHALL load the stamp first, in a way that a copy in a cache is at most one hour old, and SHALL then load the data file that the stamp names by its digest, so that a new time never stands over older data. When the stamp or the data file is missing or cannot be read, the page SHALL still show the projects, with the applications that the payload holds. When the payload holds none, it SHALL be the page without application data.
 
 #### Scenario: The files are missing
 
-- **WHEN** the page is opened and the two files do not exist
+- **WHEN** the page is opened, the two files do not exist, and the payload holds no applications
 - **THEN** the projects are shown as before, and no part of the page speaks about applications
+
+#### Scenario: The files are missing and the payload holds applications
+
+- **WHEN** the two files do not exist and the payload holds the applications of its projects
+- **THEN** these applications are shown with the time of the payload, and no unit is shown
 
 #### Scenario: A new publication
 

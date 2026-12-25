@@ -34,12 +34,12 @@ Three parts, each with its own tests and its own way to `main`:
 ## Impact
 
 - New: `urtpe/platform_answers.py`, `urtpe/application_records.py`, `scripts/publish_applications.py`, their tests; in the published tree `viewer/applications.data.js` (3.0 MB, 372 KB compressed) and `viewer/applications.stamp.js`.
-- Changed in part A and B: `scripts/pending_applications.py`, `scripts/find_new_cases.py` (one limit for `fetch_page`), `scripts/cycle_status.py`, `viewer/index.html`, `viewer/about.html`, `viewer/deploy.json`, `docs/pipeline/etl_process.md`,
+- Changed in part A and B: `scripts/pending_applications.py`, `scripts/cycle_status.py` (the pending section only), `viewer/index.html`, `viewer/about.html`, `viewer/deploy.json`, `docs/pipeline/etl_process.md`,
   `docs/etl_process.html`, `AGENTS.md`.
 - Changed in part C: `urtpe/cli.py` (one option, and the fields that a rebuild carries), `urtpe/cycle.py` (that option in the step `rebuild`).
 - The Windows task `urtpe-pending` gets one more word, `--publish`. The operator changes it. Its time, its limit of ten minutes and the other two tasks stay.
 - `main` gets one unattended commit each day, also on a day without a change (15 KB a day after Git packs it).
-- Not changed: the nine paths of the emission publisher, `cycle.OWNED_PATHS`, the guard of the sweep's publication, the order of the steps of the cycle, the PDF ingest, the two append-only ledgers.
+- Not changed: `scripts/find_new_cases.py`, which the cycle runs and the next gazette must prove; the nine paths of the emission publisher, `cycle.OWNED_PATHS`, the guard of the sweep's publication, the order of the steps of the cycle, the PDF ingest, the two append-only ledgers.
 - Archive order: after `application-key` and after `applications-in-the-viewer`. `pending-daily-run` is archived since 2026-12-25. No requirement that this change modifies is modified by another open change.
 
 ## Not in this change

@@ -43,8 +43,9 @@ The parts go to `main` one by one (`design.md`, point 1). So the test-first gate
 - [ ] 5.6 Full suite; the operator: merge B2 (after step 24), then add `--publish` to the task `urtpe-pending`
 - [ ] 5.7 Observe two scheduled publications and one gazette night beside the lane; then `applications-in-the-viewer` can be archived
 
-## 6. Part C, tests first (offline; only when the operator still wants part C; red before 7)
+## 6. Part C, tests first (offline; only after the operator's word, which comes after one gazette with part B; red before 7)
 
+- [ ] 6.0 The operator decides about part C. After a yes, first change D6 and the requirement "Publish each application once": the newer reading wins (decision 1)
 - [ ] 6.1 The real `--from-js` path keeps the fields while the pending tree, the identity ledger and a cached header are newer; a payload without the fields stays the same
 - [ ] 6.2 The guard of the sweep: one new national link passes; one changed application, another time and a lost field are refused
 - [ ] 6.3 The rebuild of the cycle with `--take-applications`: a good reading, no reading, a damaged reading, a missing ledger; the cycle goes on in each case, and only this step has the option

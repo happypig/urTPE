@@ -14,8 +14,8 @@ Three parts, each with its own tests and its own way to `main`:
   2026-12-25 are the first store. Nothing is public.
 - **Part B, the daily file.** A publisher commits `viewer/applications.data.js` and `viewer/applications.stamp.js`, and nothing else, after a good day. The page loads them, the about page says so, and the applications are public. Publication is off
   until the task asks for it.
-- **Part C, the payload fields.** The rebuild inside the gazette cycle writes the applications of a project into the payload. Every other rebuild carries them as they are. This part goes to `main` only after the next gazette night, and only if the
-  operator still wants it (design, "What the operator must decide", question 1).
+- **Part C, the payload fields.** The rebuild inside the gazette cycle writes the applications of a project into the payload. Every other rebuild carries them as they are. The operator decides about this part after one gazette with part B
+  (decision 1 of the design). It goes to `main` only after the gazette night that proves the seven waiting changes.
 
 **Different from the design of 2026-12-24, §6:** no snapshot file and no new step of the ingest. The payload itself carries the fields through a rebuild, so there is no second state that can be lost (design D8).
 

@@ -164,7 +164,7 @@ circle itself (step 16). Times are local with `+08:00`. The date is the one of t
 
 - *A corrected name:* the key stays (step 23), so it is the same application.
 - *A corrected number:* the record keeps the number that the project holds, and names the new one in `printed_as`. The page then shows one circle, as for `11509015` in the mock. The check for "once" must therefore use the shown number and not the `application_id`, which changes with the number.
-- *After part C,* the payload already holds such a case, so its new number and its new status show only at the next gazette. This is the cost of "the payload wins" (question 1 of the operator).
+- *After part C,* the payload already holds such a case, so its new number and its new status show only at the next gazette. This is the cost of "the payload wins", and the reason for decision 1: before part C is built, this rule changes so that the newer reading wins.
 
 **D7. The publisher is a command of its own, `scripts/publish_applications.py`.** `daily --publish` starts it as a child after a good day, with its own limits (`publish_emission` waits up to 120 s for each Git command, which is too long here). A person can start it by hand, also with `--dry-run`. It copies the files
 into `viewer/` only after all checks, makes one path-limited commit, and pushes. It refuses, and copies nothing, when one of these is true:
@@ -198,18 +198,19 @@ each good run, because only the clock of the reader can say that a job has stopp
 
 **D12. A publication that fails is not a bad reading.** The run keeps its result. The record gets `publish` (`published`, `skipped`, `refused`, `failed`) and the reason, the command ends with exit 1, and the status page marks the row. The sweep does the same since A9.
 
-## What the operator must decide
+## Decided by the operator (2026-12-25)
 
-1. **Part C.** O-D10 decided it, and it stays in this change. One fact is new: the page is the same without it. With it the payload wins, so the 105 open applications of 99 projects would show the status of the last gazette night (7 to 12 days old) and not of this morning.
-   Part C gives a complete `data/projects.json`, and a page that shows the applications of projects also when the daily file is missing. *Recommendation:* build A and B now, and decide about C after one gazette with B. C must wait for that night in any case. If C comes, let the newer reading win.
-2. **The regular read of the 審議平台.** About 68 questions each day (475 cases, each once in seven days), and up to three more for each case that changed. *Alternatives:* each case once in 14 days (34 a day), or only new and changed cases (a few a day; the platform is often ahead of the list,
-   and that would not show). *Recommendation:* 68 a day, and look at the change rate after four weeks, together with O-D6.
-3. **One unattended commit on `main` each day.** Your other sessions must merge `main` more often before a fast-forward. *Alternative:* a commit only when an application changed. The page then cannot tell a quiet week from a job that stopped. *Recommendation:* each day.
-4. **What waits for step 24?** The board puts step 24 before 14b, because four closed cases of 福和10-1 would read 「待人工確認」 without need. Another session builds it now. *Recommendation:* only the switch B2 waits for it. A and B1 show nothing, so they do not wait.
-5. **The new sentence of the about page.** Proposal: 「專案與統計只收已核定的案件。申請中的案件取自更新處的各區案件頁，每日更新，另以虛線標示，不計入核定。」
-6. **The words for the acts:** the copy of the first store, the first publication by hand, the merge of B2, and `--publish` in the Windows task. They are four separate words.
-7. **No snapshot file (D8).** The order of 2026-12-25 and §6 of the page design name a snapshot. D8 replaces it. After a yes, §6 and the note under reason 4 of the board get a dated line "Replaced".
-8. **The test-first gate for each part.** `openspec/config.yaml` states the gate for a whole change. Here the parts go to `main` weeks apart, and red tests of part C cannot stand on `main`. *Alternative:* three changes, with three archives. *Recommendation:* one change, and the gate for each part.
+| # | Question | Decision | Not chosen, and why |
+|---:|---|---|---|
+| 1 | When does part C come? | **A and B now. The operator decides about C after one gazette with B.** If C comes, the newer reading wins | C at once with "the payload wins": the 105 open applications of 99 projects would show a status that is 7 to 12 days old |
+| 2 | How often is the 審議平台 asked? | **About 68 questions a day, each case once in seven days**, and up to three more for a case that changed. The rhythm is looked at again after four weeks, together with O-D6 | 34 a day, or only new and changed cases: the platform and the list differed for 81 of 494 open cases of units, and a step that only the platform shows would come late or never |
+| 3 | One unattended commit on `main` each day? | **Yes, after each good day**, also without a change | only on a change: the page could not tell a quiet week from a job that stopped |
+| 4 | What waits for step 24? | **Only the switch B2** | all of 14b: A and B1 show nothing to a reader |
+| 5 | The sentence of the about page | 「專案與統計只收已核定的案件。申請中的案件取自更新處的各區案件頁，每日更新，另以虛線標示，不計入核定。」 | a longer and a shorter form |
+| 6 | A snapshot file for part C? | **No (D8)** | a second copy that can be lost or become old |
+| 7 | The test-first gate | **For each part.** In each part all tests are red before its first line of code | the gate for the whole change: red tests of part C would stand on `main` and stop a gazette. Three changes: three archives without a gain |
+
+**Still open, each a word of its own on its day:** the copy of the first store, each merge, the first publication by hand, and `--publish` in the Windows task.
 
 ## Risks / Trade-offs
 

@@ -144,16 +144,18 @@ def test_the_first_parcel_does_not_return_the_three_cases():
     assert not first & {"09503209", "11301131", "09210152"}
 
 
-@pytest.mark.parametrize("pid, parcel, foreign", [
-    (ZHONGZHENG, "21-1", "09703171"), (ZHONGZHENG, "21-1", "10002011"),
-    (LANYA, "170-2", "09701111"),
+@pytest.mark.parametrize("pid, parcel, foreign, guard", [
+    (ZHONGZHENG, "21-1", "09703171", "other_section"), (ZHONGZHENG, "21-1", "10002011", "other_section"),
+    (LANYA, "170-2", "09701111", "stem"),
 ])
-def test_another_application_on_part_of_the_land_is_refused(pid, parcel, foreign):
-    # the search guard admits it on the searched parcel's stem; the unit rule must not
+def test_another_application_on_part_of_the_land_is_refused(pid, parcel, foreign, guard):
+    # Each name carries the searched parcel's stem. The search guard admitted all three by it until
+    # 2026-12-25; two stand in 中正段三小段 and not in 一小段 (guard-compares-section). The unit rule refuses all.
     name = next(r["case_name"] for r in UNITS[pid]["answers"][parcel] if r["case_id"] == foreign)
     d = _disc(pid)
+    assert L._parcel_rule(name, parcel) == "stem"
     assert L.membership_verdict(name, L.Unit(d.land_core, tuple(d.own_parcels), tuple(d.own_counts)),
-                                "search_guard", searched_parcel=parcel).accept
+                                "search_guard", searched_parcel=parcel).reason == guard
     rep = _search(pid, [parcel], disc=d)
     assert foreign not in _ids(rep)
     assert rep["refused"][foreign] == {"name": name, "parcel": parcel}

@@ -1257,6 +1257,36 @@ def _section_form_alternatives(section: str) -> list[str]:
     return [name + "段" + suffix]
 
 
+def section_forms(section: str, anchor_name: str = "", extra_sections=()) -> list[str]:
+    """Every section text that a unit is known under, in the order that the search asks for them.
+
+    The gazette's 案名 and 地號 columns can disagree about the 段小段 (玉成733: 二小段 and 一小段), and the
+    city can spell either in another way. The search guard and the removal of foreign cases read this
+    same list (guard-compares-section D3): with another one, a night could admit a unit's own case
+    under the cell's section and then record it as foreign."""
+    extras = [e for e in (str(x or "").strip() for x in extra_sections or ()) if e]
+    return list(dict.fromkeys([*_section_variants(section, anchor_name), *extras,
+                               *(alt for s in (section, *extras) for alt in _section_form_alternatives(s))]))
+
+
+# A 段 name directly before parcels with 地號. A road is none: 木新路三段95巷 states no parcel.
+_LAND_SECTION = re.compile(r"([^\d區及、,()]+段(?:[一二三四五六七八九十]+小段)?)"
+                           r"(?=\d+(?:-\d+)?(?:[、,]\d+(?:-\d+)?)*地號)")
+
+
+def stands_in_another_section(case_name: str, sections) -> bool:
+    """Does the name state a land section, and none of ``sections``? (guard-compares-section)
+
+    Of the 16 cases that the city gave for 文林段四小段176, two have the number 176 in 振興段四小段. A name
+    without a land section, or a unit without a known one, gives no evidence: False. Of the sections of
+    a name one is enough, because a unit can lie in two."""
+    import unicodedata
+    text = normalize_parcel_token(re.sub(r"\s+", "", unicodedata.normalize("NFKC", case_name or "")))
+    stated = _LAND_SECTION.findall(text)
+    return bool(stated and sections) and not any(
+        landcore_sections_match(a, b) for a in stated for b in sections)
+
+
 def _search_taipei_raw(section: str, parcel: str, guard: bool = True,
                        dropped_out: Optional[dict] = None,
                        anchor_name: str = "",
@@ -1302,18 +1332,7 @@ def _search_taipei_raw(section: str, parcel: str, guard: bool = True,
     # without its trailing 段. Both sides of that pair are tried, so a unit
     # whose section the city spells with the 段 is still reached.
     stem = parcel.partition("-")[0]
-    sections = _section_variants(section, anchor_name)
-    for extra in (extra_sections or ()):
-        extra = str(extra or "").strip()
-        if extra and extra not in sections:
-            sections.append(extra)
-    for alt in _section_form_alternatives(section):
-        if alt not in sections:
-            sections.append(alt)
-    for extra in list(extra_sections or ()):
-        for alt in _section_form_alternatives(str(extra or "").strip()):
-            if alt and alt not in sections:
-                sections.append(alt)
+    sections = section_forms(section, anchor_name, extra_sections)
     parcels = [parcel] if stem == parcel else [parcel, stem]
 
     # The forms are tried in order, and the walk CONTINUES while a form
@@ -1345,7 +1364,7 @@ def _search_taipei_raw(section: str, parcel: str, guard: bool = True,
             if guard and not membership_verdict(
                     case_name,
                     Unit(land_core, tuple(own_parcels or ()),
-                         tuple(own_counts or ()), anchor_name),
+                         tuple(own_counts or ()), anchor_name, tuple(sections)),
                     "search_guard", searched_parcel=parcel).accept:
                 dropped[cid] = case_name
                 continue
@@ -1720,8 +1739,9 @@ def _names_an_own_parcel_in_the_own_section(own_land_core: str, city_name: str,
     different parcels (華中247: the 地號 cell starts 247, the 案名 names
     201-2、352), so the land core, which keys on the first parcel, scores 0.45.
     The parcel test is the one the city search already trusts
-    (``_case_name_carries_parcel``, own_parcels). The section test is new: the
-    search gets it from its query, the gate has none. The parcel test cannot be
+    (``_case_name_carries_parcel``, own_parcels). The section test was new here; the
+    search has one of its own since 2026-12-25 (``stands_in_another_section``), because the
+    city's answer does not keep to the section of the query. The parcel test cannot be
     dropped either: 09611231 is a case of 中南段二小段859, and the unit 861 has
     the same section and the same count. (Until 2026-12-24 this named 09608220 as
     foreign. It is 犁和102's own case under its former parcel 165; the test
@@ -1819,6 +1839,7 @@ class Unit:
     own_parcels: tuple = ()
     own_counts: tuple = ()
     anchor_name: str = ""
+    sections: tuple = ()        # section_forms(); empty: only the land core's section is known
 
 
 @dataclass(frozen=True)
@@ -1845,6 +1866,10 @@ def _names_a_full_own_parcel(unit: Unit, case_name: str) -> bool:
     return any(_parcel_rule(s, p) == "exact" for s in stretches for p in unit.own_parcels)
 
 
+def _sections_of(unit: Unit) -> tuple:
+    return unit.sections or tuple(filter(None, [re.sub(r"^.*?區", "", _section_text(unit.land_core))]))
+
+
 def membership_verdict(case_name: str, unit: Unit, policy: str, *,
                        searched_parcel=None, node_name: str = "",
                        node_landcore: str = "", node_parcels=None,
@@ -1861,7 +1886,9 @@ def membership_verdict(case_name: str, unit: Unit, policy: str, *,
       neighbour's cases, F8) or one of the unit's own parcels (``own_parcel``, which
       since D11 also needs the count rule: a failing count reads
       ``count_refused``), or the anchor name corroborates a parcel-less name
-      (``corroborated_area``); otherwise ``dropped``.
+      (``corroborated_area``); otherwise ``dropped``. None of the three parcel forms
+      passes a name that stands in another section (``other_section``,
+      guard-compares-section, 2026-12-25).
     * ``gate`` (S2, the §8 view-page gate, and since 2026-12-23 S5, the orphan
       place: S5-2, orphan-branch-gate-rule): ``unit_accepts_case_name`` with the
       unit's own parcels and counts: ``land_core`` or ``own_parcel``, else ``refused``.
@@ -1881,6 +1908,10 @@ def membership_verdict(case_name: str, unit: Unit, policy: str, *,
         own = tuple(unit.own_parcels or ())
         parcel = searched_parcel if searched_parcel is not None else (own[0] if own else "")
         rule = _parcel_rule(case_name, parcel, own)
+        # A parcel number names a place only together with its section: 振興段四小段176 is
+        # not 文林段四小段176, and the city returns both for the one.
+        if rule and stands_in_another_section(case_name, _sections_of(unit)):
+            return Verdict(False, "other_section")
         # D11 (user decision 2026-11-15, d11-search-guard-count-rule): the
         # own-parcel form adopts the gate's count rule. A name that declares an
         # own parcel with a count the unit never declared is a neighbour's case
@@ -4780,18 +4811,25 @@ def _fits_unit(disc, case_name: str) -> bool:
                                                       disc.own_parcels, disc.own_counts)
 
 
-def foreign_holdings(discs: dict[str, DiscoveryResult]) -> list[dict]:
-    """The cases a project holds that belong to another project which holds them too. Pure.
+def foreign_holdings(discs: dict[str, DiscoveryResult], search_keys: Optional[dict] = None) -> list[dict]:
+    """The cases a project holds that are not its own. Pure.
 
-    Four conditions (design D1): another of ``discs`` holds the case; its name fails the
-    unit rule here; it passes the unit rule there; and this project's national page does not
-    name it. The second and third together are what makes it safe: an older signal without
-    them would have removed 4 right holdings of 13 (board M12). The fourth keeps the three
-    cases that 萬隆623's page names. A project without a parcel list, or a case that no store
-    names, is not decided: a missing name is no evidence.
+    The name must fail the unit rule here, and this project's national page must not name the
+    case (it names three of 萬隆623). Then one of two proofs is needed:
+
+    - another of ``discs`` holds the case and the name passes the unit rule there (remove-foreign-cases
+      D1). An older signal without the two name tests would have removed 4 right holdings of 13 (board
+      M12);
+    - the name stands in another section (guard-compares-section). The place of the case can have no
+      approval yet, so no project holds it: 振興段四小段176, held by 文林段四小段176. ``owner`` is then "".
+
+    A project without a parcel list, or a case that no store names, is not decided: a missing name is
+    no evidence. ``search_keys`` is {project_id: :func:`anchor_search_key`}. The cache does not hold the
+    section of the 地號 cell, so a project without a key gets the first proof only.
 
     Returns ``[{case_id, holder, owner, name}]`` in the order of ``discs``.
     """
+    sections = {pid: section_forms(key[0], key[2], key[4:5]) for pid, key in (search_keys or {}).items() if key}
     names = {pid: {**{c: n for c, n in (d.search_rejected or {}).items() if str(n or "").strip()},
                    **emission_case_names(d)} for pid, d in discs.items()}
     holders: dict[str, list[str]] = {}
@@ -4803,16 +4841,24 @@ def foreign_holdings(discs: dict[str, DiscoveryResult]) -> list[dict]:
         if not d.own_parcels:
             continue
         for cid in d.city_case_ids:
-            if len(holders[cid]) < 2 or cid in (d.view_verified_case_ids or []):
+            if cid in (d.view_verified_case_ids or []):
                 continue
             name = names[pid].get(cid) or ""
+            elsewhere = stands_in_another_section(name, sections.get(pid))
+            if len(holders[cid]) < 2 and not elsewhere:
+                continue
             if not name or _fits_unit(d, name):
                 continue
             owner = next((o for o in holders[cid]
                           if o != pid and _fits_unit(discs[o], names[o].get(cid) or name)), "")
-            if owner:
+            if owner or elsewhere:
                 found.append({"case_id": cid, "holder": pid, "owner": owner, "name": name})
     return found
+
+
+def foreign_reason(owner: str) -> str:
+    """Why a case left, for a report line. An empty owner: nobody holds the case yet."""
+    return f"is a case of {owner}" if owner else "stands in another section"
 
 
 def _without_foreign(disc: DiscoveryResult, entries: list[dict]) -> tuple[list[dict], list[str]]:
@@ -4832,10 +4878,11 @@ def _without_foreign(disc: DiscoveryResult, entries: list[dict]) -> tuple[list[d
     return kept, skipped
 
 
-def remove_foreign_cases(cache_dir, project_ids, *, apply: bool = True, limit: Optional[int] = None,
-                         backup_dir=None, today: str = "") -> dict:
+def remove_foreign_cases(cache_dir, project_ids, *, search_keys: Optional[dict] = None, apply: bool = True,
+                         limit: Optional[int] = None, backup_dir=None, today: str = "") -> dict:
     """Apply :func:`foreign_holdings` to the caches of ``project_ids``, offline.
 
+    Every caller gives ``search_keys``: without them a case of another section stays.
     Only the payload's projects are read, so a stranded directory of an older identity is
     neither a holder nor an owner. More than ``limit`` selected cases are a fault of the rule
     or of the parcel lists and not a finding: nothing is removed and ``over_limit`` is set.
@@ -4849,7 +4896,7 @@ def remove_foreign_cases(cache_dir, project_ids, *, apply: bool = True, limit: O
         except (OSError, ValueError, TypeError):
             continue
         files[pid] = rf
-    selected = foreign_holdings(discs)
+    selected = foreign_holdings(discs, search_keys)
     report = {"selected": selected, "removed": [],
               "over_limit": limit is not None and len(selected) > limit}
     if not apply or report["over_limit"]:
@@ -4917,7 +4964,8 @@ def admit_named_case(disc: DiscoveryResult, cid: str, *, held: Optional[HeldCase
     if cid in disc.city_case_ids:
         return "the project holds it already"
     if cid in disc.foreign_cases:
-        return f"recorded as foreign, owner {disc.foreign_cases[cid].get('owner', '')}"
+        owner = disc.foreign_cases[cid].get("owner", "")
+        return f"recorded as foreign, owner {owner}" if owner else "recorded as foreign: it stands in another section"
     if cid in disc.view_rejected:
         return "rejected by the project's own view gate"
     others = held.others(cid, disc.project_id) if held is not None else []

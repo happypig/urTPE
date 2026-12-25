@@ -165,7 +165,7 @@ keeps a late start away from the cycle of 00:30. The pending lane does not wait.
 | `refresh_unplaced_by_cell_section.py` | 6 | Taipei platform | Refresh the 7 projects that carry no city case id. | yes | `data/.link_cache/` |
 | `walk_unit_siblings.py` [5] | 6 | Taipei platform | Walk each unit's held id stems and add the sibling cases found. | yes, with `--apply` | `data/.link_cache/`, a dated backup |
 | `admit_unit_cases.py` [9] | 6 | Taipei platform | Add the cases of a unit that the count rule accepts, or a case that a person names (`--project`, `--case`). | yes, with `--apply` | `data/.link_cache/`, a dated backup |
-| `remove_foreign_cases.py` [9] | 6 | Link caches | Take a case out of a project when its own project holds it too. | yes, with `--apply` | `data/.link_cache/`, a dated backup |
+| `remove_foreign_cases.py` [9] | 6 | Link caches | Take a case out of a project when its own project holds it too, or when its name stands in another section. | yes, with `--apply` | `data/.link_cache/`, a dated backup |
 | `search_unit_parcels.py` [8] | 6 | Taipei platform | Search the parcels of every unit that no refresh asks for, and add the cases found. | yes, with `--apply` | `data/.link_cache/` (also `parcel_search.json`), a dated backup |
 | `harvest_case_names.py` | 6 | Taipei platform | Backfill candidate case names into the per-project caches. | yes | `data/.link_cache/` |
 | `curated_resolve.py`, `resolve_fallback_nodes.py` | 6 | Taipei platform, national portal | Find the cases of a project that is not resolved, and of a node that no date places. | yes (not with `--dry-run`) | `data/.link_cache/` |
@@ -236,9 +236,12 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
 9. A unit that was split from a larger one gets the larger one's cases from the
    parcel search. `remove_foreign_cases.py` lists them (offline, no request) and
    removes them with `--apply`. The removal is recorded in `foreign_cases`, so no
-   later search adds the case again. `refresh_awaiting_caches.py` applies the same
-   rule at its end, to at most ten cases; above ten it removes none and prints the
-   count. `admit_unit_cases.py --project <id> --case <case_id>` adds a case that no
+   later search adds the case again. A case also leaves when its name stands in
+   another section than the unit, although no other project holds it: the city gave
+   two cases of 振興段四小段176 for 文林段四小段176. Since 2026-12-25 the search guard
+   refuses such a case at the search. `refresh_awaiting_caches.py` and
+   `find_new_cases.py --apply` apply the same rule at their end, to at most ten
+   cases; above ten they remove none and print the count. `admit_unit_cases.py --project <id> --case <case_id>` adds a case that no
    search returns; the case's own header must name the unit. Rebuild and commit in
    the same sitting after either one.
 10. `find_new_cases.py` reads the 12 district case pages, then searches the first

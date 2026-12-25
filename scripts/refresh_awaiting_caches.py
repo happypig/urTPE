@@ -61,6 +61,7 @@ from urtpe.links import (  # noqa: E402
     RereadBudget,
     anchor_search_key,
     cached_cases_awaiting_approval,
+    foreign_reason,
     refresh_project,
     remove_foreign_cases,
     resolve_cache_dir,
@@ -240,16 +241,17 @@ def print_changes(pid: str, report: dict) -> None:
         print(f"  {pid}: still awaiting approval: {', '.join(report['still_awaiting'])}")
 
 
-def _remove_foreign(cache_dir: Path, project_ids) -> None:
+def _remove_foreign(cache_dir: Path, keys: dict) -> None:
     """A case the searches let in although it is another project's leaves on the same run
-    (remove-foreign-cases D4). A finding for a person is never a failure of the step."""
-    rep = remove_foreign_cases(cache_dir, project_ids, limit=MAX_FOREIGN)
+    (remove-foreign-cases D4), and so does a case of another section (guard-compares-section).
+    A finding for a person is never a failure of the step."""
+    rep = remove_foreign_cases(cache_dir, keys, search_keys=keys, limit=MAX_FOREIGN)
     if rep["over_limit"]:
         print(f"{len(rep['selected'])} foreign case(s) selected, more than {MAX_FOREIGN}: none removed; "
               "look with python scripts/remove_foreign_cases.py")
         return
     for f in rep["removed"]:
-        print(f"  {f['holder']}: {f['case_id']} is a case of {f['owner']}; removed")
+        print(f"  {f['holder']}: {f['case_id']} {foreign_reason(f['owner'])}; removed")
     print(f"{len(rep['removed'])} foreign case(s) removed")
 
 

@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 3112 collected, ~4-7min, fully offline
+python -m pytest                      # 3133 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3112 collected**;
-  the full run reports **3109 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3133 collected**;
+  the full run reports **3130 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -87,8 +87,11 @@ help text for a reason.
   costs searches, never a case. Its `last_answered.json` says when each source last answered every request for it
   (`urtpe/answers.py`, `last-asked-record`). A new job that asks a portal for a whole project must write it, inside
   `links.listening(...)`; `tests/test_last_answered.py` names every asker. Never read a file time as that proof. `foreign_cases` in `result.json` names the cases that left a
-  project because another project owns them (`remove-foreign-cases`); without it the parcel search
-  of 大龍265-7 adds six neighbour cases again. `new_cases.json` there holds the runs, the review list
+  project because another project owns them (`remove-foreign-cases`), or because their name stands in another
+  section (`guard-compares-section`; `owner` is then empty); without it the parcel search
+  of 大龍265-7 adds six neighbour cases again. A parcel number names a place only together with its section: the
+  city's answer for 文林段四小段176 holds 振興段四小段176 too. The search guard and the removal compare with the same list,
+  `links.section_forms()`, and a new caller of `remove_foreign_cases` must give `search_keys`. `new_cases.json` there holds the runs, the review list
   and the search order of `find_new_cases.py`; losing it costs an order and the first-seen days.
   The CLI and the sweep scripts both write into it;
   whoever runs second must respect the single-writer rule. The `data/.link_cache_backup_*`

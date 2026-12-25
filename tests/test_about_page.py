@@ -88,10 +88,21 @@ def test_the_upstream_data_is_covered_by_its_own_terms(about):
 
 # --- the data sources and the processing -------------------------------------
 
-def test_the_three_data_sources_are_named(about):
-    assert "核定案件一覽表" in about, "the gazette is not named as a source"
-    assert "gis.uro.taipei" in about, "the Taipei platform is not named"
-    assert "twur.nlma.gov.tw" in about, "the national portal is not named"
+def test_the_four_data_sources_are_named(about):
+    """The district pages are the fourth one since applications-publication: they name the applications."""
+    sources = re.search(r'<section id="sources">.*?</ul>', about, re.S).group(0)
+    items = re.findall(r"<li>(.*?)</li>", sources, re.S)
+    assert len(items) == 4, items
+    for text, what in (("核定案件一覽表", "the gazette"), ("<code>gis.uro.taipei</code>", "the Taipei platform"),
+                       ("<code>uro.gov.taipei</code>", "the district pages"), ("<code>twur.nlma.gov.tw</code>", "the national portal")):
+        assert sum(text in item for item in items) == 1, what + " is not named as a source"
+    (pages,) = [i for i in items if "<code>uro.gov.taipei</code>" in i]
+    assert "申請" in pages and "每日" in pages, "the item does not say what the district pages give and how often"
+
+
+def test_the_terms_of_the_district_pages_are_those_of_the_city(about):
+    line = re.search(r'<p class="muted">(政府上游資料.*?)</p>', about, re.S).group(1)
+    assert all(w in line for w in ("公報 PDF", "更新處", "兩個入口網站")), line
 
 
 def test_the_etl_abstract_states_the_flow(about):
@@ -107,8 +118,8 @@ def test_the_etl_abstract_states_the_flow(about):
 # --- the corpus's scope (about-page-scope) -----------------------------------
 
 def _scope_sentence(html: str) -> str:
-    """The 資料範圍 paragraph, tags stripped. The sentence pairs the
-    approved-only corpus with the in-review applications, so a naive
+    """The 資料範圍 paragraph, tags stripped. The paragraph pairs the
+    approved cases with the applications, so a naive
     核定.*報核 regex would also hit the flow paragraph; anchor on the
     paragraph's own label instead."""
     m = re.search(r"資料範圍[^<]*(?:<[^>]+>[^<]*)*?(。)", html)
@@ -119,11 +130,11 @@ def _scope_sentence(html: str) -> str:
     return re.sub(r"<[^>]+>", "", html[start:end])
 
 
-def test_the_scope_statement_says_approved_only():
+def test_the_scope_statement_names_both_populations():
     """A reader who opens the national statistics table sees 433 報核中 and
-    asks why this site shows fewer. The answer — the graph holds approved
-    cases only, the in-review pool is absent by design — must sit in the
-    section that names the corpus, not in a footnote."""
+    compares. The projects and the figures count approved cases only; the
+    applications are shown beside them, from another source, and are never
+    counted as approvals. The operator chose this sentence (O-D15)."""
     html = ABOUT.read_text(encoding="utf-8")
     sentence = _scope_sentence(html)
     assert sentence, "the page carries no 資料範圍 paragraph"
@@ -132,9 +143,18 @@ def test_the_scope_statement_says_approved_only():
         % sentence)
     assert re.search(r"報核中|審查中|審議中", sentence), (
         "the scope paragraph does not name the in-review pool: %r" % sentence)
-    assert re.search(r"(本來就)?不在(其|當)?中|不是缺漏|並未缺席|依.{0,4}定義", sentence), (
-        "the scope paragraph does not say the in-review pool is absent by "
-        "design: %r" % sentence)
+    assert ("專案與統計只收已核定的案件。申請中的案件取自更新處的各區案件頁，"
+            "每日更新，另以虛線標示，不計入核定。") in sentence, (
+        "the scope paragraph does not carry the operator's sentence: %r" % sentence)
+    assert "不在其中" not in sentence and "不是缺漏" not in sentence, (
+        "the applications are on the site now: %r" % sentence)
+
+
+def test_the_gazette_rhythm_is_said_of_the_approvals_only():
+    """The page now shows two populations: one moves with each gazette, one each day."""
+    sentence = _scope_sentence(ABOUT.read_text(encoding="utf-8"))
+    (rhythm,) = [s for s in sentence.split("。") if "隨每期公報更新" in s]
+    assert "專案" in rhythm and "核定" in rhythm, rhythm
 
 
 def test_the_scope_statement_links_both_official_statistics_pages():

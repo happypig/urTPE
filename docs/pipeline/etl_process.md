@@ -1166,10 +1166,12 @@ build the run asks the platform about the newest case under review of each pendi
 
 Bad usage gives exit code 2 and no record.
 
-**The publication** (`scripts/publish_applications.py`, `applications-publication` part B1). `daily --publish` starts it after a good day. It is off until part B2: the page does not load the two files yet.
+**The publication** (`scripts/publish_applications.py`, `applications-publication` part B). `daily --publish` starts it after a good day. The Windows task gets this option after the merge of part B2.
 
 - `viewer/applications.data.js` holds each application that the payload does not hold, one on each line. Today the payload holds none, so all of them are in this file.
 - `viewer/applications.stamp.js` holds the time at which the pages last confirmed the data, and the digest of the data file. It changes on each good day, also when no application changed.
+
+`viewer/index.html` loads the stamp first, with the hour in its address, and then the data file with the digest that the stamp names. So a new time never stands over older data, and the time is at most one hour old. When one of the two files is missing or damaged, the page shows the approvals only.
 
 | `publish` in `runs.jsonl` | Exit code of `daily` | Meaning |
 | --- | --- | --- |

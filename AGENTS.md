@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 3702 collected, ~4-7min, fully offline
+python -m pytest                      # 3722 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3702 collected**;
-  the full run reports **3699 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3722 collected**;
+  the full run reports **3719 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -251,7 +251,7 @@ Violating any of these corrupts output silently rather than raising.
   against the `HEAD` blob, reporting **fresh / stale / missing** separately. It reaches the
   network, so it is a command and not a pytest case.
 - `viewer/applications.js` — applications beside approvals (`applications-in-the-viewer`, board item O8). **One gate, `hasApplications()`:** without `applications_observed_at` in the payload and without
-  `window.APPLICATIONS`, the page is the same as before, pixel by pixel; step 14b brings the data. A new style for an old part goes behind `.with-applications`. A solid circle is a gazette row and nothing else;
+  `window.APPLICATIONS`, the page is the same as before, pixel by pixel. The data comes from the daily file: `index.html` loads `applications.stamp.js?t=<hour>`, then `applications.data.js?v=<digest that the stamp names>`, with two inline scripts before `ui.js` (`tests/test_applications_switch.py`). A missing or damaged file leaves the page of the approvals. A new style for an old part goes behind `.with-applications`. A solid circle is a gazette row and nothing else;
   a word of approval from the city's page stands in 列表記載「…」. **Match an application by case number and 行政區**, never by the number or the name alone. `ui.js`, `applications.js` and `app.js` share one scope, so no name stands twice.
 - **A unit whose areas are cases of their own** (`-A區`, `(A1基地)`; `split-unit-figures`, board steps 8j and 8k). `links.unit_figures()` finds the record of the whole unit by its 基地面積 (the sum of two or more different
   areas), never by its name, and that record is the project's `implementation`. `implementation_by_area` holds the newest record of each area, and the 執行階段 card draws one column for each. `base_area` is the figure of the
@@ -321,7 +321,7 @@ Violating any of these corrupts output silently rather than raising.
   The publisher owns `viewer/applications.data.js` and `viewer/applications.stamp.js` and no other path. It refuses (exit 2, nothing written) after a bad run, on a dataset that is not the newest, on an uncommitted payload or code, off `main`,
   during a merge, while the gazette cycle or a writer of `data/` holds its lock (it only looks), when an application is missing or stands twice, and **when local `main` holds a commit of another job that is not pushed**: a push sends every
   commit that is ahead. Exit 1 is a commit or a push that did not land; the next good day repairs it. It must end 510 seconds after the start of the lane's run, so it has limits of its own for each Git step. The two files are **not**
-  in `cycle.OWNED_PATHS`: a failed publication must never stop a gazette. No test reads the published files of the live tree, because the cycle runs the suite in the gazette night. Until part B2 no page loads them.
+  in `cycle.OWNED_PATHS`: a failed publication must never stop a gazette. No test reads the published files of the live tree, because the cycle runs the suite in the gazette night. `node scripts/viewer_smoke.js` reads them only from a folder that is given as its second argument, so the cycle, which gives none, never depends on them. Both are in `viewer/deploy.json`: `check_deploy.py` reports them stale between a push at 03:0x and the end of the Pages build.
 - `scripts/publish_emission.py` — run by `run_cycle.py` after a finished ingest, **before**
   `publish_release_diff.py` (openspec `a5-cycle-emission-publication`). It owns the nine
   emission paths and no other: `data/projects.json`, `data/raw.tsv`, `data/clean.tsv`,

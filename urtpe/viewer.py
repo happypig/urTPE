@@ -4,8 +4,10 @@ The viewer is a static HTML/JS page; a data file is generated into its
 directory so it can be opened directly without a local web server (script
 tags with relative paths bypass file:// CORS restrictions).
 
-The page loads exactly six files — index.html, app.css, ui.js, applications.js, app.js
-and projects.data.js — and only this module writes the last one. Two things then
+The page loads six files — index.html, app.css, ui.js, applications.js, app.js
+and projects.data.js — and only this module writes the last one. It also loads the two
+files of the applications when they are there (scripts/publish_applications.py writes
+them); index.html builds their addresses itself, and nothing here touches those. Two things then
 have to hold for the page to show the truth: the data file must be rewritten
 whenever the dataset changes, and index.html's asset version must name the
 publication that data carries. Both used to depend on a human remembering an

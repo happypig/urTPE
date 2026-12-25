@@ -14,6 +14,8 @@
     "viewer/app.js",
     "viewer/app.css",
     "viewer/projects.data.js",
+    "viewer/applications.stamp.js",
+    "viewer/applications.data.js",
     "viewer/dashboard.html",
     "viewer/dashboard.js",
     "viewer/dashboard.css",

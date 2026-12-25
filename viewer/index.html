@@ -32,6 +32,11 @@
   </div>
 </main>
 <script src="projects.data.js?v=20261217e05c"></script>
+<!-- applications-publication D9: first the time, which is at most one hour old, then the data that it names by its
+     digest, so a new time never stands over older data. Without the two files the page shows the approvals only. They
+     come before applications.js, which asks once if the data is there. scripts/publish_applications.py writes both. -->
+<script>document.write("<script src='applications.stamp.js?t=" + Math.floor(Date.now() / 36e5) + "'><\/script>");</script>
+<script>if (/^[0-9a-f]{64}$/.test((window.APPLICATIONS_STAMP || {}).data_sha256)) document.write("<script src='applications.data.js?v=" + window.APPLICATIONS_STAMP.data_sha256.slice(0, 16) + "'><\/script>");</script>
 <script src="ui.js?v=20261217b9189f5f"></script>
 <script src="applications.js?v=20261217b9189f5f"></script>
 <script src="app.js?v=20261217b9189f5f"></script>

@@ -5,7 +5,10 @@
  * matched while app.js threw before assigning detail.innerHTML. This harness exercises
  * the real init() -> renderList() -> renderDetail() path.
  *
- *   node scripts/viewer_smoke.js
+ *   node scripts/viewer_smoke.js [projects.data.js] [folder]
+ *
+ * `folder` holds applications.stamp.js and applications.data.js. Without it they count as missing, also when
+ * viewer/ has them: the gazette cycle runs this check, and a daily file must never stop a gazette (O-D4).
  */
 "use strict";
 
@@ -14,14 +17,16 @@ const path = require("path");
 const vm = require("vm");
 
 const ROOT = path.resolve(__dirname, "..");
-// the scripts that index.html names, in its order: a script without a tag is missing here too
+// the scripts of index.html, in its order: a script without a tag is missing here too. An inline one has no name.
 const VIEWER = path.join(ROOT, "viewer");
-const SCRIPTS = [...fs.readFileSync(path.join(VIEWER, "index.html"), "utf8").matchAll(/<script src="([\w.-]+\.js)\?v=/g)]
-  .map((m) => m[1]).filter((name) => name !== "projects.data.js");
+const SCRIPTS = [...fs.readFileSync(path.join(VIEWER, "index.html"), "utf8").matchAll(/<script(?: src="([\w.-]+\.js)\?v=\w+")?>(.*?)<\/script>/gs)]
+  .map(([, name, code]) => ({ name, code })).filter(({ name }) => name !== "projects.data.js");
 // an alternate dataset may be passed so the render path can be exercised against a
 // fixture whose records carry no portal data at all
 const DATA = process.argv[2] ? path.resolve(process.argv[2])
                              : path.join(ROOT, "viewer", "projects.data.js");
+
+const FOLDER = process.argv[3] ? path.resolve(process.argv[3]) : null;
 
 const text = fs.readFileSync(DATA, "utf8");
 const doc = JSON.parse(text.slice("window.PROJECTS = ".length).replace(/;\s*$/, ""));
@@ -125,8 +130,21 @@ context.globalThis = context;
 context.window.document = document;
 vm.createContext(context);
 
-for (const name of SCRIPTS) {
-  vm.runInContext(fs.readFileSync(path.join(VIEWER, name), "utf8"), context, { filename: name });
+// The loader writes a script tag into the page. As in a browser, a file that is missing or damaged stops nothing.
+const loaded = { "applications.stamp.js": "no", "applications.data.js": "no" };
+document.write = (tag) => {
+  const name = (String(tag).match(/^<script src='([\w.-]+)\?[tv]=\w+'><\/script>$/) || [])[1];
+  if (!(name in loaded)) throw new Error("the page writes " + tag);
+  if (!FOLDER || !fs.existsSync(path.join(FOLDER, name))) return;
+  try {
+    vm.runInContext(fs.readFileSync(path.join(FOLDER, name), "utf8"), context, { filename: name });
+    loaded[name] = "yes";
+  } catch (e) {
+    loaded[name] = "damaged";
+  }
+};
+for (const { name, code } of SCRIPTS) {
+  vm.runInContext(name ? fs.readFileSync(path.join(VIEWER, name), "utf8") : code, context, { filename: name || "index.html" });
 }
 
 setTimeout(() => {
@@ -140,7 +158,9 @@ setTimeout(() => {
   const metaEl = byId["meta"];
 
   // A payload with applications (applications-in-the-viewer) has a header that names both sources.
-  const withApplications = !!doc.applications_observed_at;
+  const [stampFile, dataFile] = Object.values(loaded);
+  console.log("  applications: " + (stampFile !== "yes" ? `${stampFile} stamp file` : dataFile !== "yes" ? `${dataFile} data file` : "both files loaded"));
+  const withApplications = !!(doc.applications_observed_at || context.window.APPLICATIONS);
   check("header shows the dataset counts",
     withApplications ? (metaEl.textContent || "").includes(`${doc.counts.projects} 個專案、${doc.counts.records} 筆核定`)
       : /\d+ 個專案 \/ \d+ 筆記錄/.test(metaEl.textContent || ""),

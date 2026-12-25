@@ -30,7 +30,7 @@ A goes to `main` with B1 as one merge (the operator's word of 2026-12-26), then 
 - [x] 4.3 Adapter: the publisher in a temporary repository with a remote: each refusal of D7, a staged file of another session, a failed push and the next day, an unpushed commit of the nightly refresh, a push that does not land, no time left, `--dry-run`
 - [x] 4.4 Adapter: the daily command without `--publish` writes nothing outside `pending/`; the record says published, skipped, refused or failed
 - [x] 4.5 B1: the two files are not in `cycle.OWNED_PATHS`; the status page shows the publication and its warning, is the same when publication is off, and its other sections never change
-- [ ] 4.6 B2: the two files are in `viewer/deploy.json`. Acceptance: the smoke check loads the page with both files, without them, with the stamp only, and with a damaged data file; the about page names four sources and both populations
+- [x] 4.6 B2: the two files are in `viewer/deploy.json`. Acceptance: the smoke check loads the page with both files, without them, with the stamp only, and with a damaged data file; the about page names four sources and both populations
 - [x] 4.7 B1: confirm that 4.1 to 4.5 are red for the right reason (B2 does the same with 4.6)
 
 ## 5. Part B, implementation
@@ -39,8 +39,8 @@ A goes to `main` with B1 as one merge (the operator's word of 2026-12-26), then 
 - [x] 5.2 Adapters: `scripts/publish_applications.py`, `daily --publish`, the status page
 - [x] 5.3 Documents and board as in 3.3, for the publisher; full suite. **B1 ends here:** 4.6 needs the switch and belongs to the branch of B2
 - [ ] 5.4 The operator: merge B1 with A; after one good run of 03:00, one publication by hand (`--dry-run` first), then `scripts/check_deploy.py`
-- [ ] 5.5 The switch: the loader in `viewer/index.html`, `viewer/deploy.json`, `viewer/about.html`, `python -m urtpe.viewer`; look at the page in a browser with the real files, wide and narrow
-- [ ] 5.6 Full suite; the operator: merge B2 (after step 24), then add `--publish` to the task `urtpe-pending`
+- [x] 5.5 The switch: the loader in `viewer/index.html`, `viewer/deploy.json`, `viewer/about.html`, `python -m urtpe.viewer`, documents and board. Written on 2026-12-26 before the first publication, so two tests are red on this branch until the two files are on `main` (`tests/test_deploy_target.py` and `tests/test_viewer_dashboard.py` ask if Git knows every file of `deploy.json`)
+- [ ] 5.6 Take `main` with the two files into the branch; full suite; look at the page in a browser with these files, wide and narrow; the operator: merge B2 (after step 24), then add `--publish` to the task `urtpe-pending`
 - [ ] 5.7 Observe two scheduled publications and one gazette night beside the lane; then `applications-in-the-viewer` can be archived
 
 ## 6. Part C, tests first (offline; only after the operator's word, which comes after one gazette with part B; red before 7)

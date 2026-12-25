@@ -734,7 +734,7 @@ def discover_project_links(
             # F3: the anchor's parcel list is the payload's, and the cache's copy
             # can be missing (a cache older than the field) or stale (the anchor
             # changed with a new approval). Follow the anchor; write only on change.
-            anchor_parcels = own_parcels_of(anchor)
+            anchor_parcels = own_parcels_of(anchor, project.members)
             counts = own_counts_of(project)
             moved = False
             if anchor_parcels and cached.own_parcels != anchor_parcels:
@@ -766,7 +766,7 @@ def discover_project_links(
         prior = load_project_cache(cache_dir, project.project_id)
 
     result = DiscoveryResult(project_id=project.project_id, land_core=land_core,
-                             own_parcels=own_parcels_of(anchor),
+                             own_parcels=own_parcels_of(anchor, project.members),
                              own_counts=own_counts_of(project))
     if prior is not None:
         result.case_headers = dict(prior.case_headers)
@@ -806,7 +806,7 @@ def discover_project_links(
                         extra_sections=extra_sections,
                         # F3: the refresh passes the unit's parcels to this same guard;
                         # discovery must too, or one predicate gives two answers.
-                        own_parcels=own_parcels_of(anchor),
+                        own_parcels=own_parcels_of(anchor, project.members),
                         # D11: the own-parcel form adopts the count rule; the gate
                         # already reads these same counts.
                         own_counts=own_counts_of(project),
@@ -1703,24 +1703,45 @@ def former_parcels_of_name(case_name: str, section: str) -> list[str]:
     return out
 
 
-def own_parcel_list(first_parcel, cell_parcels, case_name: str, section: str) -> list[str]:
+def own_parcel_list(first_parcel, cell_parcels, case_name: str, section: str, approvals=()) -> list[str]:
     """The unit's own parcels: first_parcel, the other parcels of its 地號 cell in cell
-    order, then the former parcels its 案名 states. The former ones are last, so the
+    order, the former parcels its 案名 states, then the first parcel of each of its
+    ``approvals`` (section, first parcel, cell parcels). The former ones are last, so the
     first-parcel search does not change and the additional searches ask one of them
-    first (``spread_order``)."""
+    first (``spread_order``).
+
+    Of an earlier approval the FIRST parcel only (former-approval-parcels D1): the city names
+    a case by it. 福和165 also had 10-1 in 2007, and 10-1 is a neighbour today with a count that
+    165 had too. The approval's own cell must hold it: 385 of 木柵389 is a misprint. Sorted,
+    because the order of the records differs between a PDF run and a --from-js run."""
+    renamed = {str(first) for sec, first, cell in approvals
+               if first and sec == section and str(first) in {str(p) for p in cell or ()}}
     parcels = [str(first_parcel or ""), *(str(p) for p in cell_parcels or []),
-               *former_parcels_of_name(case_name, section)]
+               *former_parcels_of_name(case_name, section), *sorted(renamed)]
     return list(dict.fromkeys(p for p in parcels if p))
 
 
-def own_parcels_of(record) -> list[str]:
-    """:func:`own_parcel_list` of a record.
+def own_parcels_of(record, members=()) -> list[str]:
+    """:func:`own_parcel_list` of a unit's latest record and of all its ``members``.
 
     One definition for every writer (discovery, the backfill, the search key and
     the live pin). The cell's own order differs from this in 40 payload projects,
     and a second order flipped their caches on a re-emit (F3 live pin)."""
     return own_parcel_list(getattr(record, "first_parcel", ""), getattr(record, "parcels", None),
-                           getattr(record, "name", "") or "", getattr(record, "section", "") or "")
+                           getattr(record, "name", "") or "", getattr(record, "section", "") or "",
+                           [(getattr(m, "section", ""), getattr(m, "first_parcel", ""), getattr(m, "parcels", None))
+                            for m in members or ()])
+
+
+def own_parcels_of_node(anchor: dict, project: dict) -> list[str]:
+    """:func:`own_parcels_of` for an emitted project. Only the nodes that ``member_recnos`` names
+    are approvals: a node made from a wrongly held city case would prove itself (D6)."""
+    nodes = project.get("nodes") or ()
+    members = project.get("member_recnos") or [n.get("recno") for n in nodes]
+    return own_parcel_list(anchor.get("first_parcel"), anchor.get("parcels"), anchor.get("case_name") or "",
+                           anchor.get("section") or "",
+                           [(n.get("section"), n.get("first_parcel"), n.get("parcels")) for n in nodes
+                            if n.get("recno") in members])
 
 
 def _section_text(land_core: str) -> str:
@@ -4499,9 +4520,7 @@ def anchor_search_key(project: dict) -> Optional[tuple]:
     if not (anchor and anchor.get("section") and anchor.get("first_parcel")):
         return None
     first = str(anchor["first_parcel"])
-    parcels = own_parcel_list(first, anchor.get("parcels"), anchor.get("case_name") or "",
-                              anchor["section"])
-    return (anchor["section"], first, anchor.get("case_name") or "", parcels,
+    return (anchor["section"], first, anchor.get("case_name") or "", own_parcels_of_node(anchor, project),
             cell_section(anchor.get("land") or "") or "")
 
 

@@ -25,5 +25,5 @@ The measurement that a POC would give is done (2026-12-25, offline, 681 projects
 
 ## 5. Data and close (each on the user's word; the live data after step 8c)
 
-- [ ] 5.1 Merge, then one rebuild of the live data
+- [x] 5.1 Merge, then one rebuild of the live data *(2026-12-25: one cache list changed, the payload is equal byte for byte, the time of the file is kept)*
 - [ ] 5.2 A refresh of 犁和102 lifts the record of `09608220`

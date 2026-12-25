@@ -30,5 +30,5 @@
 
 ## 6. Observed (after the merge)
 
-- [ ] 6.1 Observe the first scheduled run of `urtpe-pending`: its record, the page after it, and the cycle of the same day
-- [ ] 6.2 Review the interval and the limit after four weeks of runs (O-D6)
+- [x] 6.1 Observe the first scheduled run of `urtpe-pending`: its record, the page after it, and the cycle of the same day *(2026-12-25, 03:00:05 to 03:00:42: exit 0, 3,670 rows, no change, dataset built for the changed identity ledger; the page of 03:00:45 shows the run and no warning. The cycle of 00:30 ended at the gazette poll, because the city closed the connection, and its run by hand at 01:20 was good; the two jobs did not meet)*
+- [x] 6.2 Review the interval and the limit after four weeks of runs (O-D6) *(not done yet: the review has its own row in the status register, "Interval of the pending lane", so it does not hold the archive; `design.md`)*

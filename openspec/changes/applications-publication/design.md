@@ -100,6 +100,7 @@ The simulation is a table of these constants. Part A gets a test with a false cl
 
 The newest cases of the 101 projects do not come from this file. The link cache holds header and dates for 99 of them and plan data for 84, and `last_answered.json` gives their time since the full refresh of 2026-12-25. The gazette night reads them again.
 The platform is asked for such a case only when the cache does not hold it (2 cases today).
+When the cache holds header and dates but no plan data, a record takes the missing part from an older answer of the lane, if there is one (2 of 17 cases on 2026-12-25). The other 15 cases show 「未讀取」, because the lane does not ask about them.
 
 The copy into `D:\project\urTPE\pending\platform_answers.jsonl` is a data step. The operator does it, or gives the word for it. It comes before the merge of part A: no code of today reads that file, and a run between the merge and the copy would start an empty store.
 

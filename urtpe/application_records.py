@@ -112,9 +112,24 @@ class _Cache:
     def holds(self, pid, cid) -> bool:
         return self._of(pid, "case_headers", cid) is not None and self._of(pid, "case_milestones", cid) is not None
 
-    def detail(self, pid, cid) -> dict:
+    def detail(self, pid, cid, asked: dict) -> dict:
+        """`asked` = what the lane has from the platform for the same case. It fills only what the cache lacks: a refresh
+        of a project reads the header and the dates of an open case, and not always its plan."""
         plan, rewards = self._of(pid, "implementation", cid), self._of(pid, "rewards", cid)
-        return _detail(self.dates(pid, cid), plan, rewards, {"dates": self.time(pid, "dates"), "plan": self.time(pid, "permits") if plan else ""})
+        times = {"dates": self.time(pid, "dates"), "plan": self.time(pid, "permits") if plan else ""}
+        if plan is None and (third := asked.get("third")):
+            plan, times["plan"] = third.row, third.at
+        if rewards is None and (fourth := asked.get("fourth")):
+            rewards, times["rewards"] = fourth.row, fourth.at
+        return _detail(self.dates(pid, cid), plan, rewards, times)
+
+
+def _asked(case_name: str, cid: str, store: platform_answers.Store) -> dict:
+    """The newest answers {question: answer} of this case, or {} when the platform means another case by the number."""
+    top = store.newest(cid, "top")
+    if top is None or not top.row or not platform_answers.same_case(case_name, top.row.get("CASE_NAME") or ""):
+        return {}
+    return {w: a for w in platform_answers.QUESTIONS if (a := store.newest(cid, w))}
 
 
 def _from_answers(rec: dict, cid: str, store: platform_answers.Store, leads: bool) -> None:
@@ -226,7 +241,7 @@ def _record(a, by_id, holders, old: str, lead: bool, same_number, entries, cache
         rec["applied"] = dates.get(_label(rec), "")
     if inside and cache.holds(pid, cid):
         if lead:
-            rec["detail"] = cache.detail(pid, cid)
+            rec["detail"] = cache.detail(pid, cid, _asked(a["case_name"], a["case_id"], store))
     else:
         _from_answers(rec, a["case_id"], store, lead)
     if lead and "detail" in rec:

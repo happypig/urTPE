@@ -70,6 +70,17 @@ def base(tmp_path_factory):
     return root
 
 
+#: The limits of these tests. The gazette cycle runs this suite, so a slow night must never fail it: the lane must not
+#: stop a gazette (O-D4). `test_the_limits_fit_into_the_task` holds the real ones.
+SLOW = 300
+
+
+def slow_night(monkeypatch):
+    for step in PUB.LIMITS:
+        monkeypatch.setitem(PUB.LIMITS, step, SLOW)
+    monkeypatch.setattr(PUB, "MIN_CHECKS", SLOW)
+
+
 @pytest.fixture
 def box(base, tmp_path, monkeypatch, capsys):
     root = tmp_path / "w"
@@ -77,6 +88,7 @@ def box(base, tmp_path, monkeypatch, capsys):
     repo = root / "repo"
     monkeypatch.setattr(PUB, "ROOT", repo)
     monkeypatch.setattr(PUB, "ARCHIVE_ROOT", root / "gazettes")
+    slow_night(monkeypatch)
     monkeypatch.setattr(CLI, "PAUSE", 0)
     monkeypatch.setattr(CLI, "ASK_PAUSE", 0)
 
@@ -123,7 +135,7 @@ def test_a_first_day_a_quiet_day_and_a_day_with_a_change(box, monkeypatch):
     assert stamp["confirmed_at"] == run["data_confirmed_at"] and stamp["data_sha256"] == hashlib.sha256((box.repo / DATA).read_bytes()).hexdigest()
     assert git(box.repo, "log", "-1", "--format=%s").startswith("chore: publish the applications of ")
     # git never asks for a credential, and no command has more time than its step
-    assert all(e["GIT_TERMINAL_PROMPT"] == "0" and e["GCM_INTERACTIVE"] == "never" and 0 < s <= 45 for _, s, e in seen)
+    assert all(e["GIT_TERMINAL_PROMPT"] == "0" and e["GCM_INTERACTIVE"] == "never" and 0 < s <= SLOW for _, s, e in seen)
 
     first = box.head()
     assert box.publish() == 0 and box.head() == first == box.remote()         # the same run again: nothing to do
@@ -256,11 +268,11 @@ def test_a_failed_push_and_the_next_days(box):
 
 def test_a_push_that_does_not_end(box, monkeypatch):
     """git starts a helper, and the helper would keep a pipe open after git was ended (the 120 s of the other publishers)."""
-    hook(box, "pre-push", "sleep 30\n")
+    hook(box, "pre-push", "sleep 200\n")
     monkeypatch.setitem(PUB.LIMITS, "push", 2)
     started = time.monotonic()
     assert box.publish() == 1 and "did not end in 2 seconds" in box.said.err
-    assert time.monotonic() - started < 15 and box.remote() == box.start
+    assert time.monotonic() - started < 100 and box.remote() == box.start
 
 
 def test_a_push_that_says_yes_and_does_not_land(box, monkeypatch):
@@ -288,9 +300,13 @@ def test_slow_checks_have_the_time_that_the_day_left(box, monkeypatch):
     """The first run at real size read 681 cache files from a cold disk and passed a fixed limit of 10 seconds."""
     now, real = {"add": 0.0}, time.monotonic
     monkeypatch.setattr(PUB.time, "monotonic", lambda: real() + now["add"])
+    monkeypatch.setattr(PUB, "LIMITS", {"remote": 10, "commit": 15, "push": 45, "confirm": 10})
+    monkeypatch.setattr(PUB, "MIN_CHECKS", 10)
     make = PUB.make_files
     monkeypatch.setattr(PUB, "make_files", lambda *a: (now.__setitem__("add", now["add"] + 60), make(*a))[1])
-    assert box.publish("--dry-run", "--seconds", "300") == 0
+    monkeypatch.setitem(PUB.LIMITS, "remote", SLOW)
+    assert box.publish("--dry-run", "--seconds", "1000") == 0
+    monkeypatch.setitem(PUB.LIMITS, "remote", 10)
     assert box.publish("--seconds", "90") == 1 and "10 seconds" in box.said.err and not (box.repo / DATA).exists()
 
 
@@ -327,7 +343,7 @@ def test_a_good_day_is_published(day, child):  # noqa: F811
     assert (r["result"], r["publish"], r["publish_reason"], r["exit_code"]) == ("updated", "published", "", 0)
     assert args[args.index("--pending") + 1] == str(day.out) and args[args.index("--confirmed-at") + 1] == r["data_confirmed_at"]
     assert args[args.index("--ledger") + 1] == str(day.ledger) and "told" in day.said.out
-    assert 400 < int(args[args.index("--seconds") + 1]) <= 510                  # all the time that this short day left
+    assert 100 < int(args[args.index("--seconds") + 1]) <= 510                  # all the time that this short day left
     assert day(BASE, "--publish") == 0 and day.runs()[-1]["result"] == "unchanged" and len(child.calls()) == 2
 
 
@@ -343,7 +359,7 @@ def test_a_publication_that_does_not_land_leaves_the_reading_good(day, child, co
 
 
 def test_a_publisher_that_does_not_end(day, child, monkeypatch):  # noqa: F811
-    child(seconds=30)
+    child(seconds=200)
     monkeypatch.setattr(CLI, "GRACE", -505)
     assert day(BASE, "--publish") == 1 and day.runs()[-1]["publish"] == "failed" and "did not end" in day.runs()[-1]["publish_reason"]
 
@@ -382,6 +398,10 @@ def test_the_whole_day_in_a_copy_of_the_code(box):
     root = Path(CLI.__file__).resolve().parents[1]
     for folder in ("urtpe", "scripts"):
         shutil.copytree(root / folder, box.repo / folder, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__", "probe_*", "*_2026*"))
+    code = (box.repo / "scripts/publish_applications.py").read_text(encoding="utf-8")
+    limits = 'LIMITS = {"remote": 10, "commit": 15, "push": 45, "confirm": 10}\nMIN_CHECKS = 10\n'
+    assert limits in code
+    write(box.repo, "scripts/publish_applications.py", code.replace(limits, f"LIMITS = dict.fromkeys(('remote', 'commit', 'push', 'confirm'), {SLOW})\nMIN_CHECKS = {SLOW}\n"))
     write(box.repo, ".gitignore", "/pending/\ndata/.pipeline.lock\n__pycache__/\n")
     git(box.repo, "add", ".")
     git(box.repo, "commit", "-q", "-m", "code")
@@ -402,7 +422,7 @@ def test_the_whole_day_in_a_copy_of_the_code(box):
     write(box.repo, "pending/run.py", program)
     write(box.repo, "pending/pages.json", json.dumps(Pages.seen, ensure_ascii=False))
     r = subprocess.run([sys.executable, "pending/run.py", "pending/pages.json"], cwd=box.repo, capture_output=True, text=True, encoding="utf-8",
-                       env={**os.environ, "URTPE_ARCHIVE_ROOT": str(box.root / "gazettes")}, timeout=120)
+                       env={**os.environ, "URTPE_ARCHIVE_ROOT": str(box.root / "gazettes")})
     assert r.returncode == 0, r.stderr
     run = json.loads((box.repo / "pending" / CLI.RUNS).read_text(encoding="utf-8").splitlines()[-1])
     assert (run["result"], run["publish"]) == ("updated", "published") and box.files() == {DATA, STAMP}

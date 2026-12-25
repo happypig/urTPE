@@ -25,6 +25,11 @@ It SHALL ask for the first answer of a case (the case row with its dates and its
 - **WHEN** the link cache holds the header and the dates of the newest case of a project
 - **THEN** the platform is not asked, and the time shown is the time at which the cache was last answered
 
+#### Scenario: The cache holds no plan data of the case, and the lane has an answer
+
+- **WHEN** the link cache holds the header and the dates of the newest case of a project and not its plan or its rewards, and the lane holds an answer of the platform that names the same case
+- **THEN** the record takes only the missing part from the answer, with the time of the answer
+
 ### Requirement: Keep each answer with its time
 
 The system SHALL keep each answer of the platform as the city gave it, with the number and the question that were asked and with the local time and its offset, in an append-only file of the pending tree. The newest answer of a question SHALL count. "The platform does not know this number" is an answer and SHALL be kept.

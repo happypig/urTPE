@@ -208,6 +208,27 @@ def test_the_newest_open_case_of_a_project_comes_from_the_cache_when_it_is_there
     assert r["applied"] == "2025-01-02" and r["detail"]["dates"]["申請計畫日期"] == "2025-01-02"
 
 
+def test_a_part_that_the_cache_lacks_comes_from_the_store():
+    """The refresh of a project reads header and dates of an open case, and not always its plan. When the platform was
+    asked about it anyway (11510016 of 大安區, 2026-12-25), the page must not say 未讀取."""
+    cid = "11510016"
+    n = "變更(第二次)臺北市大安區仁愛段五小段480地號等2筆(原1筆)土地都市更新權利變換計畫案"
+    p = next(p for p in copy.deepcopy(PROJECTS) if p["project_id"] == "大安區-仁愛段五小段-480地號等2筆")
+    entry = {"case_headers": {cid: {"NAME": "權利變換計畫階段─業已提出申請審查"}}, "case_milestones": {cid: {"申請權變日期": "2026/10/13"}},
+             "last_answered": CACHE_AT}
+    at = {a["what"]: a["at"] for a in frozen(cid)}
+    dataset, _, _ = make([row(cid, n, district="大安區")], [p])
+    dataset["applications"][0]["placement"].update(action="unit", project_id=p["project_id"])
+    store = P.Store([json.dumps(a, ensure_ascii=False) for a in frozen(cid)])
+    (r,) = R.records(dataset, [p], {p["project_id"]: entry}, store)
+    assert r["header"]["at"] == CACHE_AT["headers"] and r["detail"]["dates"] == {"申請權變日期": "2026-10-13"}
+    assert r["detail"]["plan"]["Base_Area"] == 1800.0 and r["detail"]["rewards"]["TIME_REWARD"] == 630.95
+    assert r["detail"]["read"] == {"dates": CACHE_AT["dates"], "plan": at["third"], "rewards": at["fourth"]} and r["detail"]["at"] == CACHE_AT["dates"]
+    other = P.Store([json.dumps(a, ensure_ascii=False).replace("仁愛段五小段480", "仁愛段六小段48") for a in frozen(cid)])
+    (r,) = R.records(dataset, [p], {p["project_id"]: entry}, other)
+    assert r["detail"]["plan"] is None and r["detail"]["rewards"] is None and "platform_note" not in r
+
+
 # ── where it stands ──────────────────────────────────────────────────────────
 
 def test_the_record_does_not_say_which_circle_draws_it():

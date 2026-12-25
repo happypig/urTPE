@@ -40,6 +40,9 @@ wrongly held case would then add its own parcel and prove itself.
 ## Migration Plan
 
 1. Code, then one rebuild: the emission writes the list of 犁和102 and keeps the time of the file. No payload value changes.
-2. The next refresh of 犁和102 lifts the record of `09608220` by itself. Do not clear it by hand.
+2. The next refresh of 犁和102 lifts the record of `09608220`. Do not clear it by hand. The nightly refresh takes only projects with
+   a case that awaits an approval, and 犁和102 has none, so this needs a full refresh or `refresh_project` by hand under the lock.
+   Replayed offline with the stored national page: the record goes, the page confirms the case, a second run changes nothing, and
+   after a rebuild the payload differs in this project only.
 
 Rollback: `git revert`. The next emission writes the shorter list again.

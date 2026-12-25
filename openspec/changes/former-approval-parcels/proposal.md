@@ -44,6 +44,8 @@ None.
 ## Impact
 
 - `urtpe/links.py` (`own_parcel_list`, `own_parcels_of`, `anchor_search_key`), `scripts/backfill_own_parcels.py`.
-- One cache gets a longer `own_parcels` at the next emission (犁和102). Its next refresh lifts the wrong record. One more
-  parcel to ask at the city, once.
+- One cache gets a longer `own_parcels` at the next emission (犁和102), and no payload value changes. One more parcel to ask at
+  the city, once.
+- The next refresh of 犁和102 lifts the wrong record, and the national page then confirms the case. The nightly refresh does
+  not take this project, because none of its cases awaits an approval. It needs a full refresh, or one by hand.
 - No open change modifies one of the two requirements, so the archive order is free.

@@ -344,6 +344,8 @@ table.recs tr.current td { background: #fef2f2; }
 .impl-callout-row b.callout-diff { color: #dc2626; }
 .badge-link { cursor: pointer; }
 .callout-tail { fill: #e2c93b; }
+/* from a box to the circle of its record; without this rule no line is visible (connect-change-boxes) */
+.callout-leader { fill: none; stroke: #b8960c; stroke-width: 1.2; stroke-dasharray: 4 3; }
 
 /* 相關連結 debug toggle (default off) */
 .links-debug { margin-top: 10px; }
@@ -386,6 +388,13 @@ table.recs tr.current td { background: #fef2f2; }
 .impl-callout-row span { color: #57534e; flex-shrink: 0; }
 .impl-callout-row b { font-weight: 600; margin-inline-start: auto; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
+/* the sections of one record side by side: the labels once, one column for each section */
+.impl-callout-grid { display: grid; column-gap: 10px; line-height: 14px; white-space: nowrap; }
+.impl-callout-grid span { color: #57534e; }
+.impl-callout-grid .impl-callout-section { line-height: 14px; color: #64748b; }
+.impl-callout-grid b { font-weight: 600; }
+.impl-callout-grid b.callout-diff { color: #dc2626; }
+
 /* 案名 suffix in the 相關連結 section */
 .link-case-name { color: #52525b; font-size: 12px; }
 .link-schedule { color: #b45309; font-size: 12px; font-weight: 600; }
@@ -427,4 +436,68 @@ table.recs tr.current td { background: #fef2f2; }
   font-size: 11px;
   background: #9ca3af;
   color: #fff;
+}
+
+/* ═══ applications (openspec applications-in-the-viewer) ═══
+   Dashed = an application, solid = a gazette approval. A rule for a part that the page had before is behind
+   .with-applications, so a page without application data does not move by a pixel. */
+body.with-applications { display: flex; flex-direction: column; height: 100vh; }
+.with-applications main { height: auto; min-height: 0; flex: 1; }
+.stale { padding: 9px 20px; background: #fff4d6; border-bottom: 1px solid #e2c93b; font-size: 13px; color: #6b4e00; }
+.mark { display: inline-block; margin-left: 6px; padding: 0 5px; border: 1px dashed currentColor; border-radius: 4px; font-size: 10px; font-weight: 700; line-height: 1.5; vertical-align: middle; white-space: nowrap; }
+.mark.review { color: #6d3fd0; }
+.mark.quiet { color: #6b7280; }
+.mark.doubt { color: #a16207; }
+
+.with-applications #list .item { height: 64px; padding-top: 6px; padding-bottom: 5px; border-left: 3px solid transparent; }
+/* a mark can be a warning, so in a narrow list the name gives way and never a mark */
+.with-applications #list .item .pid { display: flex; align-items: center; white-space: nowrap; }
+.with-applications #list .item .pid > * { flex: none; }
+.with-applications #list .item .pid > .name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.with-applications #list .item .cnt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.with-applications #list .item .cnt { line-height: 1.35; }
+.with-applications #list .item .when { font-variant-numeric: tabular-nums; }
+#list .item.unit { border-left: 3px dashed #8250df; border-top-left-radius: 0; border-bottom-left-radius: 0; background: #fcfaff; }
+#list .item.unit:hover { background: #f5efff; }
+#list .item.unit.active { background: #ebe0ff; }
+#list .item.unit .pid { font-weight: 500; }
+.chip.hollow { box-sizing: border-box; border: 2px dashed; }
+
+.with-applications .filters { align-items: flex-end; gap: 14px; }
+.with-applications .dd-btn.on { border-color: var(--accent); background: var(--tint); }
+.with-applications .dd-panel { min-width: 210px; max-height: 330px; }
+.with-applications .dd-opt span { white-space: nowrap; }
+.with-applications .dd-opt .n { margin-left: auto; padding-left: 12px; color: var(--muted); font-size: 11px; }
+.with-applications .rcount { text-align: right; line-height: 1.5; }
+.fgroup { display: flex; flex-direction: column; gap: 3px; }
+.fgroup > .t { font-size: 11px; color: var(--muted); }
+.fgroup > .r { display: flex; gap: 6px; flex-wrap: wrap; }
+.kind { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.kind[aria-pressed="true"] { color: var(--ink); background: var(--tint-strong); border-color: var(--accent); }
+.kind.unit-kind { border-style: dashed; }
+.kind.unit-kind[aria-pressed="true"] { background: #ebe0ff; border-color: #8250df; }
+.kind:focus-visible, .linkish:focus-visible, .with-applications .dd-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.linkish { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
+.sort { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--panel); color: var(--ink); }
+
+.legend .dot::before { width: 9px; height: 9px; border: 2px solid #94a3b8; border-radius: 50%; background: #fff; }
+.legend .dot.app::before { border: 2px dashed #8250df; }
+.legend .lead-line::before { border-top: 2px dashed #b8960c; }
+.with-applications .node.virtual .title { fill: #4c2fa0; }
+.times { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+.flag-app { font-size: 12.5px; margin: 8px 0 0; }
+.flag-app a, .with-applications table.recs td a { color: var(--accent); }
+/* a row without a gazette approval has the bar of its row in the list */
+table.recs tr.app td { background: #fcfaff; }
+table.recs tr.app td:first-child { border-left: 3px dashed #8250df; }
+.with-applications .milestone-row { grid-template-columns: 1fr auto auto; }
+.lead-app { margin-top: 18px; padding: 10px 14px 14px; border: 1px solid var(--line); border-left: 3px dashed #8250df; background: #fcfaff; border-radius: 0 10px 10px 0; }
+.lead-app h3 { margin: 0 0 4px; font-size: 15px; }
+.lead-app h3 a, .lead-app p a { color: var(--accent); }
+.lead-app p { margin: 3px 0; font-size: 12.5px; }
+.lead-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 0 14px; align-items: start; }
+@media (max-width: 767px) {
+  body.with-applications { height: auto; min-height: 100vh; }
+  .with-applications #filter { min-width: 0; width: 100%; }
+  .with-applications .rcount { text-align: left; margin-left: 0; }
 }

@@ -18,6 +18,8 @@ import re
 
 import pytest
 
+from urtpe import viewer
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 APP = (ROOT / "viewer" / "app.js").read_text(encoding="utf-8")
 DATA = ROOT / "viewer" / "projects.data.js"
@@ -141,14 +143,16 @@ def test_counts_agree_with_the_projects_actually_present():
 
 def test_cache_bust_in_index_html_names_the_publication_the_data_carries():
     """The cache-bust is derived, so it cannot drift — unless something else
-    rewrote index.html after the emit."""
+    rewrote index.html after the emit. The payload's version is the one that a
+    rebuild writes: another one would leave index.html changed after the weekly
+    sweep, and its publisher would refuse (A11)."""
     index = (ROOT / "viewer" / "index.html").read_text(encoding="utf-8")
-    versions = set(re.findall(r"\?v=([0-9a-zA-Z]+)", index))
-    assert len(versions) == 1, f"assets disagree on the version: {versions}"
+    versions = dict(re.findall(r'"([\w.]+)\?v=([0-9a-zA-Z]+)"', index))
     published = _doc().get("published_date") or ""
     assert published, "dataset carries no published_date"
-    assert versions.pop().startswith(published.replace("-", "")), (
-        "index.html cache-bust does not name %s" % published)
+    assert versions["projects.data.js"] == viewer._asset_version(_doc())
+    wrong = {a: v for a, v in versions.items() if not v.startswith(published.replace("-", ""))}
+    assert not wrong, "index.html cache-bust does not name %s: %s" % (published, wrong)
 
 
 def test_index_html_keeps_the_versioned_stylesheet_reference():

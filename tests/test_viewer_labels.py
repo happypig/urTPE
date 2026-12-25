@@ -505,12 +505,17 @@ class TestConstructionEdgeSemantics:
             "the interleave must not read the cluster's effDate — it is a sort "
             "sentinel, and an undated orphan then reads its CLUSTER's date, so "
             "execution events interleave above approvals they post-date")
-        m = re.search(r"const mDate = m\.date[\s\S]{0,200}?;", js)
-        assert m, "the interleave mDate chain not found"
-        body = m.group(0)
-        assert "ownEventDate" in body, (
-            "the interleave key must fall back to the member's own event key — "
-            "the same key the allMembers sort used")
+        # Since 2026-12-25 the key is one function, rowDate, so the two cannot
+        # drift apart again: the sort and the interleave must both call it.
+        assert "const mDate = rowDate(m);" in js, (
+            "the interleave must use the key of the allMembers sort")
+        assert "const da = rowDate(a), db = rowDate(b);" in js, (
+            "the allMembers sort must use the key of the interleave")
+        key = re.search(r"const rowDate = m => [^\n]*;", js)
+        assert key, "the row key not found"
+        assert re.search(r"m\.date \|\| ownEventDate\(m, p\)", key.group(0)), (
+            "the key must fall back to the member's own event key")
+        assert "effDate" not in key.group(0), "the cluster's sort sentinel is no row key"
 
     def test_orphan_shift_and_edge_target_are_row_based(self):
         # §4: "between 2 consecutive recnos" and "nearest recno" mean RENDERED
@@ -948,7 +953,7 @@ def _run_label_js(body: str) -> str:
     node = shutil.which("node")
     if not node:
         pytest.skip("node not available")
-    jsn = _js().replace("\r\n", "\n")
+    jsn = (APP_JS.with_name("ui.js").read_text(encoding="utf-8") + _js()).replace("\r\n", "\n")
     parts = []
     for pat, what in (
         (r"function escapeHtml[\s\S]*?\n\}\n", "escapeHtml"),

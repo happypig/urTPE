@@ -340,9 +340,9 @@
       <div class="rail"><div class="dot">8</div><div class="bar"></div></div>
       <div class="who">Viewer<span class="src"><span class="en">PDF + portals</span><span class="zh">PDF + 網站</span></span><span class="mod">urtpe/viewer.py</span><span class="mod">urtpe.cli --from-js <span class="en">(rebuild, stages 6–8)</span><span class="zh">（重建，第 6–8 階段）</span></span></div>
       <div class="what"><span class="en">The payload <code>window.PROJECTS = {…}</code> for the static
-        <code>file://</code> page, plus the <code>?v=</code> cache-bust on both script tags.</span><span class="zh">靜態
-        <code>file://</code> 頁面的 payload <code>window.PROJECTS = {…}</code>，加上兩個 script 標籤的
-        <code>?v=</code> 快避破除。</span>
+        <code>file://</code> page, plus the <code>?v=</code> cache-bust of the payload, the scripts and the styles.</span><span class="zh">靜態
+        <code>file://</code> 頁面的 payload <code>window.PROJECTS = {…}</code>，加上 payload、程式檔與樣式檔的
+        <code>?v=</code> 快取破除。</span>
         <span class="out">→ <code>viewer/projects.data.js</code></span>
         <span class="out"><span class="en">Runs: the rebuild (<code>--from-js</code>) runs stages 6–8. A person starts it, and the sweep starts it after a run that updated a project.</span><span class="zh">執行：重建（<code>--from-js</code>）跑第 6–8 階段。由人啟動，掃描在有專案更新的執行之後也會啟動它。</span></span></div>
     </div>
@@ -876,7 +876,7 @@
       <div class="file"><span><code>data/review_report.txt</code> — tripwire, reconcile, ledger, flags</span><span class="sz">small</span></div>
       <div class="file"><span><code>data/crawl_log.tsv</code> — per-project discovery status</span><span class="sz">714 KB</span></div>
       <div class="file"><span><code>viewer/projects.data.js</code> — <code>window.PROJECTS</code></span><span class="sz">9.3 MB</span></div>
-      <div class="file"><span><code>viewer/index.html</code> — <code>?v=</code> rewritten from the dataset</span><span class="sz">small</span></div>
+      <div class="file"><span><code>viewer/index.html</code> — <code>?v=</code> rewritten from the dataset and the scripts</span><span class="sz">small</span></div>
     </div>
   </div>
 </section>
@@ -884,9 +884,9 @@
 <!-- ============================================================= -->
 <section>
   <h2><span class="n">8</span><span class="en">The viewer — one static page over one payload</span><span class="zh">檢視器 — 一份靜態頁面對一份 payload</span></h2>
-  <p class="lead"><span class="en">A <code>file://</code> site: no server, no fetch — four files, and the
+  <p class="lead"><span class="en">A <code>file://</code> site: no server, no fetch — six files, and the
     data arrives as a script tag. Layout sketch (not a screenshot): the left list, the
-    right detail with the SVG timeline, and the milestone cards.</span><span class="zh">一個 <code>file://</code> 站：無伺服器、無 fetch — 四個檔案，
+    right detail with the SVG timeline, and the milestone cards.</span><span class="zh">一個 <code>file://</code> 站：無伺服器、無 fetch — 六個檔案，
     資料以 script 標籤送達。版面示意（非截圖）：左側清單、
     右側帶 SVG 時間軸的詳情，與里程碑卡片。</span></p>
 
@@ -1011,19 +1011,32 @@
 
   <div class="callout note">
     <div class="h"><span class="en">Cache-bust and publishing</span><span class="zh">快取破除與發布</span></div>
-    <span class="en"><code>write_projects_js</code> rewrites the <code>?v=</code> on both script tags from
-    the dataset (publication date + 4-hex digest of date-and-counts); identical data
-    yields an identical version. The site publishes to
+    <span class="en"><code>write_projects_js</code> rewrites the <code>?v=</code> in <code>index.html</code> and
+    <code>dashboard.html</code>. The payload has its own version (publication date + 4-hex digest of
+    date-and-counts). The scripts and styles share one (publication date + 8-hex digest of their content),
+    so a changed script gets a new version. Identical input yields identical versions. A commit that changes a
+    script or style also carries the new version: run <code>python -m urtpe.viewer</code> first. The site publishes to
     <code>https://happypig.github.io/urTPE</code> from <code>main</code> — a commit touching
     <code>viewer/</code> leaves the live site stale until pushed
     (<code>python scripts/check_deploy.py</code> reports fresh / stale / missing).
-    Render-path regression check: <code>node scripts/viewer_smoke.js</code> (manual, not pytest).</span><span class="zh"><code>write_projects_js</code> 依資料集重寫兩個 script 標籤的 <code>?v=</code>
-    （發布日期 + 日期與計數的 4 位十六進位摘要）；相同資料得到相同版本。
+    Render-path regression check: <code>node scripts/viewer_smoke.js</code> (not in pytest; run it by hand, and the cycle
+    runs it after the tests). It runs the scripts that <code>index.html</code> names: <code>ui.js</code> (the shared parts),
+    <code>applications.js</code> (the applications of the district pages; without their data, which step 14b will publish, it
+    shows nothing) and <code>app.js</code>. It accepts the header of both forms. It also checks that each change box has a line to its record and that the style sheet gives
+    the line a stroke. Sizes and fit are checked on a frozen fixture (<code>tests/test_change_boxes.py</code>), so new data
+    cannot stop a gazette for a layout question.</span><span class="zh"><code>write_projects_js</code> 重寫 <code>index.html</code> 與 <code>dashboard.html</code> 的 <code>?v=</code>。
+    payload 有自己的版本（發布日期 + 日期與計數的 4 位十六進位摘要）；程式檔與樣式檔共用一個版本
+    （發布日期 + 檔案內容的 8 位十六進位摘要），所以程式檔一改，版本就改。相同輸入得到相同版本。
+    修改程式檔或樣式檔的 commit 必須同時帶上新版本：先執行 <code>python -m urtpe.viewer</code>。
     本站從 <code>main</code> 發布到
     <code>https://happypig.github.io/urTPE</code> — 觸及
     <code>viewer/</code> 的 commit 在推送前會讓線上站停留在舊版
     （<code>python scripts/check_deploy.py</code> 分別回報 fresh / stale / missing）。
-    渲染路徑的迴歸檢查：<code>node scripts/viewer_smoke.js</code>（手動，不進 pytest）。</span>
+    渲染路徑的迴歸檢查：<code>node scripts/viewer_smoke.js</code>（不進 pytest；可手動執行，週期也會在測試之後執行）。
+    它執行 <code>index.html</code> 所列的程式檔：<code>ui.js</code>（共用元件）、<code>applications.js</code>（更新處列表的申請案；
+    資料由步驟 14b 發布，在那之前不顯示任何內容）與 <code>app.js</code>。兩種頁首都接受。
+    它也檢查每個異動摘要框都有連到其紀錄的線，且樣式檔給了這條線筆劃。尺寸與是否放得下則以固定的測試資料檢查
+    （<code>tests/test_change_boxes.py</code>），因此新資料不會因為版面問題而擋下公報。</span>
   </div>
 </section>
 
@@ -1053,12 +1066,12 @@
     before deleting it) · never key anything durable on 編號 · manual corrections go in
     the ledger, not a dated script · <code>data/.link_cache/</code> is durable state —
     five backup dirs from past incidents exist because it was once lost ·
-    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">3,153</span> collected; one deliberate skip at
+    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">3,240</span> collected; one deliberate skip at
     <code>tests/test_idempotent_flags.py:117</code>).</span><span class="zh">每個輸出樹一次執行（鎖在 6 小時後或 PID 已死即過期 — 刪除前先確認 PID）·
     絕不以 編號 作為任何持久鍵 · 人工更正進帳本，不寫日期版的一次性腳本 ·
     <code>data/.link_cache/</code> 是持久狀態 —
     過去事故留下的五個備份目錄就是因為它曾經被清掉 ·
-    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">3,153</span> 項；一項刻意 skip 於
+    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">3,240</span> 項；一項刻意 skip 於
     <code>tests/test_idempotent_flags.py:117</code>）。</span>
   </div>
 </section>

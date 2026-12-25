@@ -56,6 +56,17 @@ def _make(member, virtual=False, cid="", anchored=()):
 class TestClusterOrdering:
     """Task 1.2 — effective case_id ascending; real compared via anchored case."""
 
+    def test_the_own_event_date_has_the_form_of_a_gazette_date(self):
+        """The platform writes 2016/09/12 and the gazette 2016-11-03; as texts they compare the wrong way round."""
+        source = _helpers_source() + """
+const orphan = { virtual: true, case_id: "09506203", track: "事業計畫", date: "", milestones_taipei_case: { "申請計畫日期": "2016/09/12" } };
+console.log(ownEventDate(orphan), ownEventDate({ ...orphan, milestones_taipei_case: {} }) === "");
+"""
+        out = subprocess.run(["node", "-e", source], capture_output=True, text=True, encoding="utf-8")
+        assert out.returncode == 0, out.stderr[-400:]
+        assert out.stdout.split() == ["2016-09-12", "true"]
+
+
     def test_attempt_twins_order_by_case_id(self):
         members = [
             _make({"stage": "擬訂", "date": "2010-09-21", "track": "事業概要", "case_name": "擬訂…概要案B"}, virtual=True, cid="10201171"),

@@ -1,0 +1,385 @@
+// Applications beside approvals (openspec applications-in-the-viewer; docs/viewer/applications-page-design.md).
+// An application is a case that the city prints on a district page. The gazette is the only source of an approval,
+// so every text here names its source, and nothing here computes a date, a state or a membership.
+//
+// index.html loads this file after ui.js and before app.js, in one scope: no name may stand in two of them.
+// app.js asks hasApplications() once. Without application data it calls nothing else of this file.
+//
+// A row of the list is a project of the payload, or a unit: applications without a project ({kind: "unit"}).
+// Both have `apps`. The application itself has the shape of the design, section 7.
+
+const hasApplications = () => !!(window.APPLICATIONS || (window.PROJECTS || {}).applications_observed_at);
+
+const GROUP_LABEL = { review: "審議中", approved: "列表記載核定／核准", execution: "執行階段", withdrawn: "撤回",
+  rejected: "駁回", expired: "失效", revoked: "撤銷核准", none: "未載明" };
+// The words that isDeadEnd() of app.js knows, so that no line of succession leaves a closed application.
+const GROUP_DEAD_END = { withdrawn: "自行撤回", rejected: "已駁回", expired: "已失效", revoked: "已撤銷", none: "無" };
+// The kind in the case name selects the application date (O-D12).
+const APPLIED_FIELD = { "事業計畫": "申請計畫日期", "事業計畫、權利變換": "申請計畫日期", "權利變換": "申請權變日期", "事業概要": "申請概要日期" };
+const STALE_HOURS = 36;   // the limit of the status page for the pending lane
+
+const isUnit = p => p.kind === "unit";
+const appsOf = p => p.apps || [];
+const titleOf = p => isUnit(p) ? p.unit.name : p.project_id;
+const appliedField = a => APPLIED_FIELD[a.track] || "申請日期";
+const lastPart = status => String(status || "").split(/[─－_]/).pop().trim();
+const toMinute = t => String(t || "").slice(0, 16).replace("T", " ");
+// The key (O-D14): four numbers name two cases each, and the two always stand in two districts. Never by the
+// number alone, and never by the name, because the city corrects names.
+const applicationKey = (cid, district) => `${cid}|${district}`;
+// A case number in its order, 0 for a number of another form (20120612). An order only, never a date.
+const caseOrder = cid => /^(08|09|1\d)\d{6}$/.test(cid || "") ? Number(cid) : 0;
+const newestFirst = (a, b) => caseOrder(b.case_id) - caseOrder(a.case_id);
+
+// ---------- rows ----------
+
+const APPLICATION_ROWS = new Map();   // key -> {a, row}, filled by mergeRows
+
+// The circle of the payload that draws an application: "node" a gazette row, "orphan" a dashed one, "" none.
+function drawnBy(p, a) {
+  if (a.district !== p.district) return "";
+  if (p.nodes.some(n => ((n.links || {}).taipei || []).includes(a.case_id))) return "node";
+  const orphans = (p.links || {}).orphan_nodes || [];
+  return orphans.some(g => g.case_id === a.case_id && g.case_name && g.stage && g.track) ? "orphan" : "";
+}
+const applicationOf = (p, cid) => appsOf(p).find(a => a.case_id === cid && a.district === p.district);
+// The gazette has the approval of this case, and the city's page still prints it as under review.
+const isLate = (p, a) => a.group === "review" && !!(a.late || p.drawn.get(a) === "node");
+const stillListed = (p, a) => isLate(p, a) || !!a.gazette_near;
+
+// The rows of both files. The payload wins where both hold an application, and nothing else is left out.
+function mergeRows(payload, own) {
+  const rows = payload.projects.map(p => ({ ...p, apps: [...((p.links || {}).applications || [])], fresh: 0 }));
+  const held = new Set(rows.flatMap(p => p.apps.map(a => applicationKey(a.case_id, a.district))));
+  const byProject = new Map(rows.map(p => [p.project_id, p]));
+  const addUnit = (unit, apps) => {
+    if (!apps.length) return;
+    apps.sort(newestFirst);
+    rows.push({ kind: "unit", unit, project_id: "", district: unit.district, section: "", name: apps[0].case_name,
+      implementer: (apps.find(a => a.applicant) || {}).applicant || "", member_recnos: [], nodes: [], edges: [], links: {}, apps });
+  };
+  if (own) {
+    const left = new Map(own.applications.filter(a => !held.has(applicationKey(a.case_id, a.district))).map(a => [a.id, a]));
+    for (const u of own.units) {
+      addUnit(u, u.members.map(id => left.get(id)).filter(Boolean));
+      u.members.forEach(id => left.delete(id));
+    }
+    for (const a of left.values()) {
+      const p = byProject.get(a.project_id);
+      if (p) { p.apps.push(a); p.fresh++; }
+      else addUnit({ name: a.case_name, district: a.district, members: [a.id], lost_project: a.project_id }, [a]);
+    }
+  }
+  APPLICATION_ROWS.clear();
+  for (const p of rows) {
+    p.drawn = new Map(p.apps.map(a => [a, drawnBy(p, a)]));
+    // the badge of a circle reads the part of a case, [A基地], from its name
+    p.links = { ...p.links, candidate_names: { ...Object.fromEntries(p.apps.map(a => [a.case_id, a.case_name])), ...(p.links || {}).candidate_names } };
+    p.sortDate = sortDate(p);
+    p.topCase = Math.max(0, ...((p.links || {}).taipei || []).map(caseOrder), ...p.apps.map(a => caseOrder(a.case_id)));
+    for (const a of p.apps) {
+      APPLICATION_ROWS.set(applicationKey(a.case_id, a.district), { a, row: p });
+      for (const pid of a.held_by || []) {
+        const q = byProject.get(pid);
+        if (q && q !== p && q.district === a.district) (q.unsure = q.unsure || {})[a.case_id] = a;
+      }
+    }
+  }
+  return rows;
+}
+
+const rowKind = p => !isUnit(p) ? "approval" : p.apps.some(a => a.group === "review") ? "review" : "ended";
+// A unit has no durable id, so its link names its newest application. It still opens after the approval, in the project.
+const rowHash = p => isUnit(p) ? applicationHash(p.apps[0]) : "#project=" + encodeURIComponent(p.project_id);
+const applicationHash = a => "#application=" + encodeURIComponent(a.id);
+const applicationLink = (a, text) => `<a href="${escapeHtml(applicationHash(a))}">${escapeHtml(text)}</a>`;
+const projectLink = pid => `<a href="#project=${encodeURIComponent(pid)}">${escapeHtml(pid)}</a>`;
+
+// The application that dates a unit: the newest one under review, or the newest one.
+const datingApplication = p => p.apps.find(a => a.group === "review") || p.apps[0];
+// A project stands at its latest approval, also when it has a newer application (O-D12). A unit without a date
+// stands at the month of its case number. That month must never be shown: the city gives a new number at a later
+// step (11505036 was filed on 2024-12-13).
+function sortDate(p) {
+  if (!isUnit(p)) return p.nodes.reduce((d, n) => (n.date > d ? n.date : d), "");
+  const a = datingApplication(p);
+  return a.applied || (caseOrder(a.case_id) ? `${Number(a.case_id.slice(0, 3)) + 1911}-${a.case_id.slice(3, 5)}` : "");
+}
+function rowDateText(p) {
+  if (!isUnit(p)) return p.sortDate ? `最近核定 ${p.sortDate}` : "核定日期未記錄";
+  const a = datingApplication(p);
+  return a.applied ? `${appliedField(a)} ${a.applied}` : `編號 ${a.case_id}，${appliedField(a)}未記錄`;
+}
+function inOrder(rows, order, currentRecno) {
+  const byDate = (a, b) => (a.sortDate < b.sortDate ? 1 : a.sortDate > b.sortDate ? -1 : 0);
+  const byCase = (a, b) => b.topCase - a.topCase, byRecno = (a, b) => currentRecno(a) - currentRecno(b);
+  const keys = { date: [byDate, byRecno, byCase], case: [byCase, byRecno], recno: [byRecno, byCase] }[order];
+  return rows.sort((a, b) => keys.reduce((r, k) => r || k(a, b), 0));
+}
+
+// ---------- the list and the filters ----------
+
+const mark = (cls, text, title) => `<span class="mark ${cls}"${title ? ` title="${escapeHtml(title)}"` : ""}>${escapeHtml(text)}</span>`;
+const districtChip = p => isUnit(p) ? `<span class="chip hollow" style="border-color:${districtColor(p.district)}"></span>`
+  : `<span class="chip" style="background:${districtColor(p.district)}"></span>`;
+
+// The platform closed a case that the list still prints as under review. It stays 審議中, with a warning (O-D13).
+const closedOnPlatform = a => a.group === "review" && (a.header || {}).differs
+  ? (String(a.header.text || "").match(/撤回|駁回|失效|撤銷/) || [""])[0] : "";
+
+function rowMarks(p) {
+  const open = p.apps.filter(a => a.group === "review" && !stillListed(p, a)).length;
+  const shut = p.apps.map(closedOnPlatform).find(Boolean);
+  return (open ? mark("review", open > 1 ? `審議中 ${open}` : "審議中") : "") +
+    (p.apps.some(a => stillListed(p, a)) ? mark("quiet", "列表仍列審議中", "公報已有這件申請的核定") : "") +
+    (isUnit(p) && rowKind(p) === "ended" ? mark("quiet", GROUP_LABEL[p.apps[0].group] || GROUP_LABEL.none) : "") +
+    (shut ? mark("doubt", `⚠ 平台記載${shut}`, `更新處列表仍列審議中，審議平台記載${shut}`) : "") +
+    (p.apps.some(a => a.why) ? mark("doubt", "待人工確認") : "");
+}
+function rowHtml(p, chips, area) {
+  const others = p.apps.filter(a => p.drawn.get(a) !== "node").length;
+  const count = isUnit(p) ? `申請 ${p.apps.length} 件` : `核定 ${p.member_recnos.length} 筆${others ? `，另有申請 ${others} 件` : ""}`;
+  return `<div class="pid">${districtChip(p)}<span class="name" title="${escapeHtml(titleOf(p))}">${escapeHtml(titleOf(p))}</span>${chips}${rowMarks(p)}</div>
+        <div class="cnt">${count} · ${escapeHtml(p.implementer || "實施者未載明")}${area}</div>
+        <div class="cnt when">${escapeHtml(rowDateText(p))}</div>`;
+}
+
+const FLAGS = {
+  late: ["審議中，但公報已有核定", (a, p) => isLate(p, a)],
+  differs: ["列表與審議平台的記載不同", a => (a.header || {}).differs],
+  conflict: ["案件編號重複", a => a.conflict],
+  person: ["待人工確認", a => a.why],
+  same: ["可能為同一單元", (a, p) => isUnit(p) && p.unit.possible_same],
+  changed: ["實施者曾變更", (a, p) => isUnit(p) && p.unit.applicant_changes],
+  noname: ["更新處列表未載明實施者", a => !a.applicant],
+  nodate: ["申請日期未記錄", a => !a.applied],
+  platform: ["審議平台已有核定日期", a => a.platform_approval],
+};
+function applicationDims(rows, own) {
+  const every = rows.flatMap(p => p.apps.map(a => [a, p]));
+  const count = test => every.filter(([a, p]) => test(a, p)).length;
+  const steps = (own || {}).steps || [...new Set(every.map(([a]) => a.step).filter(Boolean))];
+  return [
+    { key: "group", box: "申請", label: "目前辦理情形", options: Object.keys(GROUP_LABEL), text: g => GROUP_LABEL[g], count: g => count(a => a.group === g) },
+    { key: "step", box: "申請", label: "審議進度", options: steps, count: s => count(a => a.step === s) },
+    { key: "flag", box: "申請", label: "標記", options: Object.keys(FLAGS), text: f => FLAGS[f][0], count: f => count(FLAGS[f][1]) },
+  ];
+}
+// One application must pass all filters of 申請: 審議中 with 案件編號重複 must not match two different ones.
+function passesApplicationFilters(p, sel) {
+  if (!sel.group.size && !sel.step.size && !sel.flag.size) return true;
+  return p.apps.some(a => (!sel.group.size || sel.group.has(a.group)) && (!sel.step.size || sel.step.has(a.step)) &&
+    (!sel.flag.size || [...sel.flag].some(f => FLAGS[f][1](a, p))));
+}
+const applicationTexts = p => [titleOf(p), ...p.apps.map(a => [a.case_id, a.printed_as, a.case_name, a.applicant, a.place].filter(Boolean).join(" "))].join(" ");
+
+// The filters in their groups, with the kinds of row before them and the order after them. `view` is
+// {kinds: {approval, review, ended}, order}; it is changed in place. Returns a function that shows view.kinds.
+function applicationBar(filters, dims, dropdowns, rows, view, changed) {
+  const boxes = {};
+  const box = name => {
+    if (boxes[name]) return boxes[name];
+    const group = document.createElement("div"), title = document.createElement("span"), row = document.createElement("div");
+    group.className = "fgroup"; title.className = "t"; title.textContent = name; row.className = "r";
+    group.append(title, row);
+    filters.appendChild(group);
+    return (boxes[name] = row);
+  };
+  const buttons = {};
+  const showKinds = () => Object.entries(buttons).forEach(([k, b]) => b.setAttribute("aria-pressed", String(view.kinds[k])));
+  for (const [k, label] of [["approval", "公報核定專案"], ["review", "審議中的申請單元"], ["ended", "其他申請單元"]]) {
+    const n = rows.filter(p => rowKind(p) === k).length;
+    if (!n) continue;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = k === "approval" ? "kind" : "kind unit-kind";
+    b.textContent = `${label} ${n.toLocaleString("en")}`;
+    if (k === "ended") b.title = "撤回、駁回、失效、撤銷，或列表記載核定／核准但公報沒有找到的申請單元";
+    b.onclick = () => { view.kinds[k] = !view.kinds[k]; showKinds(); changed(); };
+    buttons[k] = b;
+    box("顯示").appendChild(b);
+  }
+  showKinds();
+  dims.forEach((dim, i) => box(dim.box).appendChild(dropdowns[i]));
+  const order = document.createElement("select");
+  order.className = "sort";
+  order.setAttribute("aria-label", "排序");
+  order.title = "專案依最近一次核定日期；申請單元依最新申請案的申請日期。申請日期未記錄者，只在排序時以案件編號的年月代替。";
+  order.innerHTML = `<option value="date">最新日期</option><option value="case">最新案件編號</option><option value="recno">公報編號</option>`;
+  order.onchange = () => { view.order = order.value; changed(); };
+  box("排序").appendChild(order);
+  return showKinds;
+}
+
+// ---------- the header and the age of the data ----------
+
+function headerLine(payload, own, stamp, rows) {
+  const every = rows.flatMap(p => p.apps.map(a => [a, p])), n = x => x.toLocaleString("en");
+  const inside = payload.applications_observed_at;
+  // The application file holds every application that the payload does not hold, so with it the number is a total.
+  const what = own ? `更新處列表：${n(every.length)} 件申請` : `專案內的申請（不含申請單元）：${n(every.length)} 件`;
+  const times = [own && stamp && stamp.confirmed_at ? `${inside ? "申請單元 " : ""}${toMinute(stamp.confirmed_at)} 確認` : "", inside ? `專案內的申請 ${toMinute(inside)} 讀取` : ""].filter(Boolean);
+  return `核定公報：${payload.counts.projects} 個專案、${payload.counts.records} 筆核定，統計至 ${payload.published_date || payload.generated_at || ""}　·　${what}，` +
+    `列為審議中 ${n(every.filter(([a]) => a.group === "review").length)} 件（其中 ${n(every.filter(([a, p]) => isLate(p, a)).length)} 件公報已有核定）` +
+    (times.length ? "。" + times.join("；") : "");
+}
+// A failed day writes nothing, so only the clock of the reader can say that the file is old.
+function ageWarning(own, stamp, now) {
+  if (!own) return "未載入申請資料（缺少 applications.data.js）。以下只有公報核定專案，以及隨公報更新的申請狀態。";
+  const hours = (now - new Date((stamp || {}).confirmed_at || NaN)) / 36e5;
+  if (Number.isNaN(hours)) return `無法確認申請資料的時間：申請單元是 ${toMinute(own.observed_at)} 讀取的內容，可能已過時。公報核定專案不受影響。`;
+  return hours < STALE_HOURS ? "" : `申請單元的資料可能已過時：更新處列表最後一次確認是 ${toMinute(stamp.confirmed_at)}，距今 ${Math.floor(hours)} 小時。公報核定專案不受影響。`;
+}
+
+// ---------- the graph ----------
+
+// The words of the city's page. A word of approval always names the list as its source.
+function appPhrase(a) {
+  const s = lastPart(a.status) || "狀態空白";
+  if (a.group === "none") return `列表狀態「${s}」`;
+  return a.group === "approved" || a.group === "execution" || /核定|核准|執行階段/.test(s) ? `列表記載「${s}」` : s;
+}
+// The applications that no circle of the payload draws, in the form of a drawn orphan.
+function applicationNodes(p) {
+  return appsOf(p).filter(a => !p.drawn.get(a)).map(a => ({
+    recno: "v" + a.id, date: "", undated: true, stage: a.stage || "階段未辨識", track: a.track || "種類未辨識", area: "",
+    is_current: false, virtual: true, added: true, case_id: a.case_id, case_name: a.case_name, schedule: GROUP_DEAD_END[a.group] || "",
+    links: { taipei: [a.case_id] }, milestones_taipei_case: a.applied ? { [appliedField(a)]: a.applied } : {}, app: a,
+  }));
+}
+// A circle without any date stands after the last dated row with a lower case number, above all when there is none.
+// Before, "" sorted it above every approval. rowDate and caseKey are the ones of the graph.
+function placeUndated(members, rowDate, caseKey) {
+  const undated = members.filter(m => m.virtual && !rowDate(m)), dated = members.filter(m => !undated.includes(m));
+  if (!undated.length || !dated.length) return members;
+  const top = [], after = dated.map(() => []);
+  for (const m of undated) {
+    let i = dated.length - 1;
+    while (i >= 0 && !(caseOrder(caseKey(dated[i])) && caseOrder(caseKey(dated[i])) < caseOrder(caseKey(m)))) i--;
+    (i < 0 ? top : after[i]).push(m);
+  }
+  return [...top, ...dated.flatMap((m, i) => [m, ...after[i]])];
+}
+// Two parts of one unit run side by side, so no line of succession joins them (A基地, B基地).
+const sideBySide = (p, a, b) => (isUnit(p) || a.added || b.added) && casePartKey(a.case_name) !== casePartKey(b.case_name);
+
+function detailHead(p, hasOrphans, hasCallouts) {
+  const facts = [p.district, p.section, p.implementer || "實施者未載明",
+    p.nodes.length ? `核定 ${p.member_recnos.length} 筆` : p.apps.some(a => a.held_by) ? "歸屬待人工確認" : "公報尚無核定",
+    p.apps.length ? `更新處列表 ${p.apps.length} 件申請` : ""];
+  return `<h2>${districtChip(p)}${escapeHtml(titleOf(p))}</h2>
+      <div class="district">${facts.filter(Boolean).map(escapeHtml).join(" · ")}</div>
+      <div class="legend">
+        ${p.nodes.length ? `<span class="dot">公報核定</span>` : ""}
+        ${hasOrphans ? `<span class="dot app">申請（不在核定公報中）</span>` : ""}
+        ${p.nodes.length ? `<span class="rev">版本（核定時序）</span>` : ""}
+        ${hasCallouts ? `<span class="lead-line">異動摘要</span>` : ""}
+      </div>`;
+}
+
+// ---------- the table ----------
+
+const APPLICATION_COLUMNS = {
+  case_ids: ["案件編號", caseLink],
+  applied: ["申請日期", a => a.applied ? `${escapeHtml(a.applied)}<br><span class="muted">${appliedField(a)}</span>` : "—"],
+  page_status: ["目前辦理情形（更新處列表）", pageStatus],
+  header: ["目前辦理情形（審議平台）", platformStatus],
+};
+function caseLink(a) {
+  const url = `https://gis.uro.taipei/r_progress_detail.aspx?case_id=${encodeURIComponent(a.case_id)}`;
+  return `<a href="${url}" target="_blank" rel="noopener">${escapeHtml(a.case_id)}</a>` +
+    (a.printed_as ? `<span class="muted">（更新處列表印為 ${escapeHtml(a.printed_as)}）</span>` : "") +
+    (a.conflict ? mark("doubt", "編號重複", `同一編號也印在：${a.conflict.join("；")}`) : "") +
+    (a.known_as ? mark("doubt", "同名另有編號", `同名案件另有編號 ${a.known_as.join("、")}`) : "");
+}
+function pageStatus(a, p) {
+  return escapeHtml(a.status || "（空白）") + (isLate(p, a) ? mark("quiet", "公報已有核定")
+    : a.group === "approved" && p.drawn.get(a) !== "node" ? mark("doubt", "公報沒有找到") : "");
+}
+function platformStatus(a) {
+  const h = a.header || {};
+  if (h.state === "none") return "—";
+  if (h.state !== "phrase" && h.state !== "word_only") return "未讀取";
+  return escapeHtml(h.text) + (h.state === "word_only" ? "（簡化狀態）" : "") + (h.differs ? mark("doubt", "與列表不同") : "");
+}
+// The cell of a drawn case whose application is not in this row (萬隆519 and 623 both draw 09611281).
+function elsewhere(p, cid) {
+  const unsure = (p.unsure || {})[cid], other = APPLICATION_ROWS.get(applicationKey(cid, p.district));
+  if (unsure) return applicationLink(unsure, "歸屬待人工確認");
+  if (other) return applicationLink(other.a, `見 ${titleOf(other.row)}`);
+  // "not printed" is a statement about the whole list, and only with the application file the whole list is here
+  return `<span class="muted">${window.APPLICATIONS ? "更新處列表未刊載" : "未載入"}</span>`;
+}
+function applicationCell(col, p, n) {
+  const cases = n.app ? [n.app] : ((n.links || {}).taipei || []).map(cid => applicationOf(p, cid) || { case_id: cid });
+  const cell = a => a.id || col === "case_ids" ? APPLICATION_COLUMNS[col][1](a, p) : col === "page_status" ? elsewhere(p, a.case_id) : "—";
+  return cases.map(cell).join("<br>") || "—";
+}
+// What a row without an approval knows of the gazette columns; the others show —.
+const applicationRecord = n => ({ stage: n.stage, track: n.track, case_name: n.case_name, implementer: (n.app || {}).applicant });
+
+function sourceTimes(p) {
+  const own = window.APPLICATIONS || {}, read = t => t ? `${toMinute(t)} 讀取` : "讀取時間未記錄";
+  const inside = isUnit(p) ? 0 : p.apps.length - p.fresh, list = [];
+  if (inside) list.push(`${read(window.PROJECTS.applications_observed_at)}（隨公報更新）`);
+  if (isUnit(p)) list.push(read(own.observed_at));
+  else if (p.fresh) list.push(`${inside ? `另 ${p.fresh} 件 ` : ""}${read(own.observed_at)}`);
+  const noApproval = isUnit(p) && !p.apps.some(a => a.held_by) ? "，沒有找到這個單元的核定" : "";
+  return [list.length ? `更新處列表：${list.join("；")}` : "", p.apps.length ? `審議平台：${platformTimes(p, read)}` : "",
+    `核定公報：統計至 ${window.PROJECTS.published_date || ""}${noApproval}`].filter(Boolean).map(escapeHtml).join("　·　");
+}
+// The platform is read case by case, so each case can have a time of its own.
+function platformTimes(p, read) {
+  const asked = p.apps.filter(a => ["phrase", "word_only", "none"].includes((a.header || {}).state)), timed = asked.filter(a => a.header.at);
+  const byTime = [...new Set(timed.map(a => read(a.header.at)))].map(t => `${t}（${timed.filter(a => read(a.header.at) === t).map(a => a.case_id).join("、")}）`);
+  if (asked.length > timed.length) byTime.push(`${timed.length ? "其他" : ""}讀取時間未記錄`);
+  return byTime.join("；") || "未讀取";
+}
+
+// ---------- what is not certain ----------
+
+function notesOf(p) {
+  const out = [], u = p.unit || {}, e = escapeHtml, projects = ids => ids.map(projectLink).join("、");
+  for (const a of p.apps) {
+    const cid = e(a.case_id);
+    if (a.why) out.push(`${cid} 待人工確認：${e(a.why)}。` + ((a.fits || []).length ? `可能的專案：${projects(a.fits)}。` : "") +
+      (a.held_by ? `目前收錄這個編號的專案：${projects(a.held_by)}。` : ""));
+    if (a.conflict) out.push(`編號 ${cid}${a.printed_as ? `（更新處列表印為 ${e(a.printed_as)}）` : ""} 重複：更新處列表也把${a.printed_as ? e(a.printed_as) : "它"}印在「${a.conflict.map(e).join("」「")}」。個案連結可能開啟另一件。`);
+    if (a.known_as) out.push(`${cid}：同名案件在本專案另有編號 ${a.known_as.map(e).join("、")}。更新處列表兩個編號都有刊載，未合併。`);
+    if (a.maybe) out.push(`${cid} 可能就是本圖的 ${e(a.maybe)}：案名不完全相同，未自動合併。`);
+  }
+  if (u.lost_project) out.push(`這件申請符合專案 ${e(u.lost_project)}，但目前的公報資料沒有這個專案。`);
+  for (const x of u.applicant_changes || []) out.push(`實施者曾變更：${e(x.from)} → ${e(x.to)}`);
+  for (const x of u.possible_same || []) out.push(`可能為同一單元（未合併）：${applicationLink(x, x.name)}${x.place ? `（${e(x.place)}）` : ""}`);
+  return out.map(t => `<p class="flag flag-app">⚠ ${t}</p>`).join("");
+}
+
+// ---------- the newest case under review ----------
+
+function renderLead(p) {
+  const open = appsOf(p).filter(a => a.group === "review" && !isLate(p, a)).sort(newestFirst), a = open[0];
+  if (!a) return "";
+  const e = escapeHtml, h = a.header || {}, d = a.detail, said = lastPart(a.status);
+  let s = `<section class="lead-app"><h3>最新的審議中案件　${caseLink(a)} ${a.gazette_near ? mark("quiet", "列表仍列審議中") : mark("review", "審議中，尚無公報核定")}</h3>
+    <p>${e(a.platform_name || a.case_name)}</p>`;
+  if (a.platform_name) s += `<p class="muted">更新處列表的案名不同：${e(a.case_name)}</p>`;
+  if (open.length > 1) s += `<p class="muted">同時審議中：${open.slice(1).map(caseLink).join("、")}</p>`;
+  if (a.platform_approval) {
+    const near = a.gazette_near;
+    s += `<p class="flag">⚠ 審議平台已有 ${Object.entries(a.platform_approval).map(([k, v]) => `${e(k)} ${e(v)}`).join("、")}，但更新處列表仍為「${e(said)}」。` +
+      (near ? `公報在 ${e(near.date)} 有這個專案的核定，編號是 ${near.cases.map(e).join("、")}。兩者可能是同一件，未自動合併。` : "公報還沒有找到對應的核定。") + "</p>";
+  }
+  if (h.differs) s += `<p class="flag">⚠ 兩個來源的目前辦理情形不同。審議平台：「${e(lastPart(h.text))}」。更新處列表：「${e(said)}」。</p>`;
+  if (!d) {
+    return s + `<p class="muted">${{ unknown: "審議平台查無這個編號。", other_case: "審議平台的這個編號是另一件案件，所以不顯示它的資料。" }[a.platform_note] || "審議平台的資料未讀取。"}</p></section>`;
+  }
+  const filled = o => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => k !== "case_id" && String(v).trim() !== "" && Number(v) !== 0));
+  const parts = [["計畫數據", d.plan, IMPL_LABELS], ["獎勵資料", d.rewards, REWARD_LABELS]];
+  s += `<p class="muted">資料來源：審議平台，${d.at ? `${e(toMinute(d.at))} 讀取` : "讀取時間未記錄"}。這些是申請中的數據，核定時可能改變。數值為 0 的欄位不列出。</p>
+    <div class="lead-cards">${renderObjectCard("階段辦理過程", "taipei", "北", d.dates, {})}${parts.map(([name, o, labels]) => renderObjectCard(`${name}（申請中）`, "taipei", "北", filled(o), labels)).join("")}</div>`;
+  // Two different facts: the city has nothing, and nobody asked.
+  const nothing = parts.filter(([, o]) => o && !Object.keys(filled(o)).length).map(x => x[0]), unread = parts.filter(([, o]) => !o).map(x => x[0]);
+  if (nothing.length) s += `<p class="muted">審議平台還沒有這個案件的${nothing.join("與")}。</p>`;
+  if (unread.length) s += `<p class="muted">${unread.join("與")}未讀取。</p>`;
+  return s + "</section>";
+}

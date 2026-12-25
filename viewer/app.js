@@ -78,16 +78,6 @@ function trackPosition(track) {
   if (TRACK_COL1.includes(t)) return 0;
   return 2; // 權利變換, 其他
 }
-const DISTRICT_COLORS = [
-  "#3b82f6", "#ef4444", "#22c55e", "#f59e0b", "#8b5cf6", "#06b6d4",
-  "#ec4899", "#84cc16", "#f97316", "#14b8a6", "#6366f1", "#a16207",
-];
-
-function districtColor(d) {
-  let h = 0;
-  for (const ch of d) h = (h * 31 + ch.codePointAt(0)) >>> 0;
-  return DISTRICT_COLORS[h % DISTRICT_COLORS.length];
-}
 
 // 基地面積 color/style helper: returns {color, fontWeight} or null
 function getBaseAreaStyle(areaStr) {
@@ -442,6 +432,28 @@ function buildConstructionChain(p) {
   return out;
 }
 
+// The width of a label before it is drawn: 1 em for a full-width character, 0.6 em for any other.
+function labelWidth(text, size) {
+  return [...String(text || "")].reduce((w, ch) => w + (ch.charCodeAt(0) > 255 ? size : 0.6 * size), 0);
+}
+
+// The sections of one node, side by side: one column for each section, the labels once at the left.
+function calloutGrid(sections) {
+  const labels = [...new Set(sections.flatMap(s => s.rows.map(r => r.label)))];
+  const columns = sections.map(s => ({ head: `[${s.section || "本區"}]`, cells: labels.map(l => s.rows.find(r => r.label === l)) }));
+  const widest = texts => Math.max(0, ...texts.map(t => labelWidth(t, 10)));
+  // 14: the padding and the border of the box; 10: the gap between two columns
+  const width = 14 + widest(labels) + columns.reduce((w, k) => w + 10 + widest([k.head, ...k.cells.map(r => r ? r.value : "—")]), 0);
+  return { labels, columns, width };
+}
+function calloutGridHtml(sections) {
+  const { labels, columns } = calloutGrid(sections);
+  const head = `<span></span>` + columns.map(k => `<span class="impl-callout-section">${escapeHtml(k.head)}</span>`).join("");
+  const cell = r => r ? `<b class="${r.changed ? "callout-diff" : ""}" title="${escapeHtml(r.value)}">${escapeHtml(r.value)}</b>` : "<b>—</b>";
+  const rows = labels.map((l, i) => `<span>${escapeHtml(l)}</span>` + columns.map(k => cell(k.cells[i])).join("")).join("");
+  return `<div class="impl-callout-grid" style="grid-template-columns:repeat(${columns.length + 1},max-content)">${head}${rows}</div>`;
+}
+
 // Implementation summary rows for a record's callout (only populated fields).
 // 4th row: non-empty 土地使用分區 values abbreviated and "/"-joined.
 function buildImplCallout(impl) {
@@ -604,10 +616,14 @@ function effectiveCaseKey(n) {
 // echoed 概要核准, which the city copies into every descendant case (吉林717:
 // the whole triple carried the 概要's 2007/01/30). Same date or none:
 // case_id ascending keeps the D12 attempt order as the tie-break.
+// The platform writes 2016/09/12 and the gazette 2016-11-03, and as texts the
+// first is the later one ('/' > '-'). So the date is given in the form of the
+// gazette, like the execution dates in renderDetail (2026-12-25: 13 pairs of
+// rows stood the wrong way round, 吉林717 for one).
 function ownEventDate(n, project) {
   const ms = (n.virtual ? (n.milestones_taipei_case || n.milestones_national || {})
     : (((project || {}).links || {}).case_milestones || {})[effectiveCaseKey(n)]) || {};
-  const first = labels => { for (const l of labels) { const v = ms[l]; if (v) return v; } return ""; };
+  const first = labels => { for (const l of labels) { const v = ms[l]; if (v) return String(v).replace(/\//g, "-"); } return ""; };
   const outline = first(["概要核准日期", "申請概要日期", "申請計畫日期"]);
   if ((n.track || "") === "事業概要") return outline;
   const plan = first(["核定日期", "權變核定日期", "申請計畫日期", "申請權變日期", "申請概要日期"]);
@@ -796,107 +812,58 @@ function init() {
     meta.textContent = "未載入資料（缺少 projects.data.js）";
     return;
   }
-  const projects = window.PROJECTS.projects;
+  // The one gate of the applications (viewer/applications.js): without their data every line below does what it did.
+  const withApps = hasApplications(), own = window.APPLICATIONS || null, stamp = window.APPLICATIONS_STAMP || null;
+  const projects = withApps ? mergeRows(window.PROJECTS, own) : window.PROJECTS.projects;
   const total = projects.length;
-  meta.textContent =
+  if (withApps) {
+    document.body.classList.add("with-applications");
+    const stale = document.getElementById("stale");
+    stale.textContent = ageWarning(own, stamp, Date.now());
+    stale.hidden = !stale.textContent;
+  }
+  meta.textContent = withApps ? headerLine(window.PROJECTS, own, stamp, projects) :
     `${window.PROJECTS.counts.projects} 個專案 / ${window.PROJECTS.counts.records} 筆記錄` +
     ` · 統計至 ${window.PROJECTS.published_date || window.PROJECTS.generated_at || ""}`;
 
-  const sel = { district: new Set(), year: new Set(), track: new Set(), stage: new Set() };
+  const sel = { district: new Set(), year: new Set(), track: new Set(), stage: new Set(), group: new Set(), step: new Set(), flag: new Set() };
+  const view = { kinds: { approval: true, review: true, ended: false }, order: "date" };   // the kinds of row and their order
   const districts = [...new Set(projects.map(p => p.district))].sort();
   const years = [...new Set(projects.flatMap(p => p.nodes.map(n => n.date.slice(0, 4))))]
     .sort((a, b) => (a < b ? 1 : -1));
   const DIMS = [
-    { key: "district", label: "地區", options: districts },
-    { key: "year", label: "年度", options: years },
-    { key: "track", label: "事業種類", options: TRACK_ORDER },
+    { key: "district", label: "地區", options: districts, box: "共用" },
+    { key: "year", label: withApps ? "核定年度" : "年度", options: years, box: "核定" },
+    { key: "track", label: "事業種類", options: TRACK_ORDER, box: "共用" },
     // D4d (user decision 2026-11-05): 計畫與執行 — every project matches at
     // most one state (construction > dead end > exact current-node track);
     // 其他/都市更新計畫 dropped from 事業種類 (0 nodes each).
-    { key: "stage", label: "計畫與執行", options: ["建照", "開工", "使照", "已失效", "自行撤回", "已駁回", "事業概要", "事業計畫", "事業計畫、權利變換", "權利變換"] },
+    { key: "stage", label: "計畫與執行", options: ["建照", "開工", "使照", "已失效", "自行撤回", "已駁回", "事業概要", "事業計畫", "事業計畫、權利變換", "權利變換"], box: "核定" },
   ];
 
-  const dropdowns = [];
-  DIMS.forEach(dim => {
-    const wrap = document.createElement("div");
-    wrap.className = "dd";
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "dd-btn";
-    const panel = document.createElement("div");
-    panel.className = "dd-panel";
-    panel.hidden = true;
+  if (withApps) DIMS.push(...applicationDims(projects, own));
 
-    function refreshBtn() {
-      const n = sel[dim.key].size;
-      btn.textContent = dim.label + (n ? `（${n}）` : "") + " ▾";
+  let showKinds = () => {};
+  const dropdowns = filterDropdowns(DIMS, sel, key => {
+    // a status that only the hidden units have must not give an empty list
+    if (key === "group" && !view.kinds.ended && [...sel.group].some(g => g !== "review")) {
+      view.kinds.ended = true;
+      showKinds();
     }
-    function buildOptions() {
-      panel.innerHTML = "";
-      const actions = document.createElement("div");
-      actions.className = "dd-actions";
-      const all = document.createElement("button");
-      all.type = "button";
-      all.textContent = "全選";
-      const clear = document.createElement("button");
-      clear.type = "button";
-      clear.textContent = "清除";
-      actions.append(all, clear);
-      all.onclick = e => {
-        e.stopPropagation();
-        sel[dim.key] = new Set(dim.options);
-        panel.querySelectorAll("input[type=checkbox]").forEach(cb => cb.checked = true);
-        refreshBtn();
-        renderList();
-      };
-      clear.onclick = e => {
-        e.stopPropagation();
-        sel[dim.key].clear();
-        panel.querySelectorAll("input[type=checkbox]").forEach(cb => cb.checked = false);
-        refreshBtn();
-        renderList();
-      };
-      panel.appendChild(actions);
-      dim.options.forEach(opt => {
-        const lab = document.createElement("label");
-        lab.className = "dd-opt";
-        const cb = document.createElement("input");
-        cb.type = "checkbox";
-        cb.value = opt;
-        cb.checked = sel[dim.key].has(opt);
-        cb.onchange = () => {
-          if (cb.checked) sel[dim.key].add(opt);
-          else sel[dim.key].delete(opt);
-          refreshBtn();
-          renderList();
-        };
-        const span = document.createElement("span");
-        span.textContent = opt;
-        lab.append(cb, span);
-        panel.appendChild(lab);
-      });
-    }
-    btn.onclick = e => {
-      e.stopPropagation();
-      const wasHidden = panel.hidden;
-      dropdowns.forEach(d => d.close());
-      if (wasHidden) {
-        buildOptions();
-        panel.hidden = false;
-      }
-      refreshBtn();
-    };
-    wrap.append(btn, panel);
-    filters.appendChild(wrap);
-    dropdowns.push({ close: () => { panel.hidden = true; } });
-    refreshBtn();
+    renderList();
   });
+  if (withApps) showKinds = applicationBar(filters, DIMS, dropdowns, projects, view, () => renderList());
+  else filters.append(...dropdowns);
 
-  document.addEventListener("click", () => dropdowns.forEach(d => d.close()));
-
-  let activePid = null;
+  // One row is selected. The harnesses call renderDetail with a project of the payload; its row has the applications.
+  const rowKey = p => isUnit(p) ? rowHash(p) : p.project_id;
+  const rowOf = p => (withApps && !p.apps && projects.find(r => r.project_id === p.project_id)) || p;
+  let activeKey = null, shownRows = [];
+  const ROW_H = 64; // app.css .item padding + 2 rows; the harness's offsetHeight stub agrees
 
   function matches(p) {
+    if (withApps && !passesApplicationFilters(p, sel)) return false;
+    if (isUnit(p) && (sel.year.size || sel.stage.size)) return false;
     if (sel.district.size && !sel.district.has(p.district)) return false;
     if (sel.year.size) {
       const yrs = new Set(p.nodes.map(n => n.date.slice(0, 4)));
@@ -905,7 +872,7 @@ function init() {
       if (!hit) return false;
     }
     if (sel.track.size) {
-      const trs = new Set(p.nodes.map(n => n.track));
+      const trs = new Set((isUnit(p) ? p.apps : p.nodes).map(n => n.track));
       let hit = false;
       sel.track.forEach(t => { if (trs.has(t)) hit = true; });
       if (!hit) return false;
@@ -915,7 +882,7 @@ function init() {
     }
     const q = filter.value.trim();
     if (q) {
-      const hay = `${p.project_id} ${p.district} ${p.section} ${p.implementer} ${p.name} ${p.member_recnos.join(" ")}`;
+      const hay = `${p.project_id} ${p.district} ${p.section} ${p.implementer} ${p.name} ${p.member_recnos.join(" ")}${withApps ? " " + applicationTexts(p) : ""}`;
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -927,21 +894,30 @@ function init() {
       const cur = p.nodes.find(n => n.is_current);
       return cur ? cur.recno : Number.MAX_SAFE_INTEGER;
     };
-    const shown = projects.filter(matches).sort((a, b) => curRecno(a) - curRecno(b));
+    const fit = projects.filter(matches);
+    const shown = withApps ? inOrder(fit.filter(p => view.kinds[rowKind(p)]), view.order, curRecno)
+      : fit.sort((a, b) => curRecno(a) - curRecno(b));
+    shownRows = shown;
     // ... each item carries a 2-char construction stage chip: the latest of
     // 建照/開工/使照 (使照 falls back to the national 使用核發日期).
     const stageChip = p => {
       const st = constructionStage(p);
       return st ? `<span class="stage-badge" style="color:${st.color}">${st.short}</span>` : "";
     };
-    rcount.textContent = `顯示 ${shown.length} / ${total}`;
+    if (withApps) {
+      rcount.innerHTML = `顯示 ${shown.length.toLocaleString("en")} / ${total.toLocaleString("en")}` +
+        (fit.length > shown.length ? `<br><button type="button" class="linkish" id="show-hidden">另有 ${(fit.length - shown.length).toLocaleString("en")} 個符合，但類型未勾選</button>` : "") +
+        (sel.year.size || sel.stage.size ? "<br>核定條件只適用於公報核定專案" : "");
+      const more = document.getElementById("show-hidden");
+      if (more) more.onclick = () => { fit.forEach(p => { view.kinds[rowKind(p)] = true; }); showKinds(); renderList(); };
+    } else rcount.textContent = `顯示 ${shown.length} / ${total}`;
     // windowed-list: render only the rows near the viewport. The window
     // helper is written for both lists (the dashboard's drill-down calls it
     // too). The spacer divs hold the full list height, so the scrollbar
     // never jumps; scrolling re-renders the window around the new offset.
     const makeItem = p => {
       const el = document.createElement("div");
-      el.className = "item" + (p.project_id === activePid ? " active" : "");
+      el.className = "item" + (isUnit(p) ? " unit" : "") + (rowKey(p) === activeKey ? " active" : "");
       const area = p.implementation?.Base_Area;
       const areaStyle = area ? getBaseAreaStyle(area) : null;
       const areaHtml = area && areaStyle
@@ -953,7 +929,7 @@ function init() {
       // the selection is written to the URL so a reader can copy it out.
       el.setAttribute("tabindex", "0");
       el.setAttribute("role", "button");
-      el.innerHTML = `<div class="pid"><span class="chip" style="background:${districtColor(p.district)}"></span>${escapeHtml(p.project_id)}${stageChip(p)}${deadEndChip(p)}</div>
+      el.innerHTML = withApps ? rowHtml(p, stageChip(p) + deadEndChip(p), areaHtml) : `<div class="pid"><span class="chip" style="background:${districtColor(p.district)}"></span>${escapeHtml(p.project_id)}${stageChip(p)}${deadEndChip(p)}</div>
         <div class="cnt">${p.member_recnos.length}${orphanCount ? `(+${orphanCount})` : ""} 筆 · ${escapeHtml(p.implementer)}${areaHtml}</div>`;
       el.onclick = () => selectItem(p);
       el.addEventListener("keydown", (ev) => {
@@ -966,8 +942,7 @@ function init() {
       });
       return el;
     };
-    const ROW_H = 64; // app.css .item padding + 2 rows; the harness's offsetHeight stub agrees
-    renderWindowedList(list, shown, makeItem, ROW_H);
+    renderWindowedList(list, shown, makeItem, ROW_H, withApps ? "沒有符合條件的專案或申請單元" : "沒有符合條件的專案");
   }
 
   // viewer-url-writeback-keyboard: one select path for click, Enter and
@@ -975,18 +950,20 @@ function init() {
   // push per click would drown the back button. Exposed for the smoke
   // harness so it can pin the key-activation and write semantics.
   function selectItem(p) {
-    activePid = p.project_id;
+    p = rowOf(p);
+    activeKey = rowKey(p);
     renderList();
     renderDetail(p);
     try {
       (typeof context !== "undefined" && context.history
         ? context.history : window.history).replaceState(
-          null, "", "#project=" + encodeURIComponent(p.project_id));
+          null, "", rowHash(p));
     } catch (e) { /* the smoke harness's history is a stub; selection stands */ }
   }
   if (typeof window !== "undefined") window.__selectItem = selectItem;
 
   function renderDetail(p) {
+    p = rowOf(p);
     const detail = document.getElementById("detail");
     const nodes = byDateNodes(p.nodes);
     // §5.2 virtual orphan nodes: harvested name → stage/track (+node_date when
@@ -1013,7 +990,9 @@ function init() {
         // for payloads not yet re-emitted.
         links: { taipei: [g.case_id], milestones_taipei_case: g.milestones_taipei_case || g.milestones_national || {}, milestones_national: {}, milestones_taipei: {} },
         milestones_taipei_case: g.milestones_taipei_case || g.milestones_national || {},
-      }));
+        app: applicationOf(p, g.case_id),
+      }))
+      .concat(applicationNodes(p));
     // §4: nameless 孤 anchors with no stage/track render no row (§4 decision 4 —
     // the 3 current nameless anchors are §8 defects removed by wave 3b).
     const columns = {};
@@ -1070,17 +1049,20 @@ function init() {
     // compares node dates ascending first; the recno comparison decides only
     // between equal-or-absent dates. Cross-key order is untouched — the 603
     // pinned interleave and the 336 target never reach this layer.
-    const allMembers = [...nodes, ...virtualNodes]
+    // One key for the order of the rows and for the execution dates between them.
+    const rowDate = m => m.date || ownEventDate(m, p) || fmtDate((m.app || {}).applied);
+    const byRowDate = [...nodes, ...virtualNodes]
       .slice()
       .sort((a, b) => {
         // D2b (2026-11-05): own-event date first; case_id (D12) breaks ties
         // and orders the undated tail. Supersedes the case_id-first interleave.
-        const da = a.date || ownEventDate(a, p) || "", db = b.date || ownEventDate(b, p) || "";
+        const da = rowDate(a), db = rowDate(b);
         if (da !== db) return da < db ? -1 : 1;
         const ka = effectiveCaseKey(a), kb = effectiveCaseKey(b);
         if (ka !== kb) return ka < kb ? -1 : 1;
         return String(a.recno).localeCompare(String(b.recno));
       });
+    const allMembers = withApps ? placeUndated(byRowDate, rowDate, effectiveCaseKey) : byRowDate;
     const sortedEvents = events
       .map(e => ({ kind: "event", date: String(e.date).replace(/\//g, "-"), e }))
       .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
@@ -1097,7 +1079,7 @@ function init() {
       // an undated-only cluster read "9999-12-31" and every event landed
       // above it — corpus 8 projects, 22 inverted pairs). The row order says
       // one thing, the event positions another; one key for both.
-      const mDate = m.date || ownEventDate(m, p) || "";
+      const mDate = rowDate(m);
       while (ei < sortedEvents.length && sortedEvents[ei].date < mDate) {
         timeline.push(sortedEvents[ei++]);
       }
@@ -1172,7 +1154,7 @@ function init() {
         if (t.n.virtual && orphanBetweenRecnos(t.n, i)) x += NODE_ROW / 2; // §4: 32px right shift when its row sits between 2 recno rows of the same swimlane
         posRaw[t.n.recno] = { x, y: rowYs[i] };
         if (t.n.virtual) {
-          orphanSources[t.n.case_id] = posRaw[t.n.recno];
+          if (!t.n.added || !orphanSources[t.n.case_id]) orphanSources[t.n.case_id] = posRaw[t.n.recno];
           const to = nearestRecnoRowAbove(i)
             // D4b (user decision 2026-11-05): the under-fallback must not point
             // out of a closed case — a dead-end orphan above every recno row
@@ -1229,16 +1211,30 @@ function init() {
       firstCarrier = false;
     });
 
-    // §5.3.3 center the graph content horizontally. contentW is the graph's
-    // own width; svgW keeps a minimum W so narrow graphs are not scaled up.
-    // xOffset = (svgW - contentW) / 2 centers all content in the canvas.
-    const contentW =
-      PAD * 2 + colKeys.length * COL_W + (hasEvents ? COL_W + 250 : 0);
-    const svgMinW = Math.max(W, contentW);
+    // The texts of the graph. The width of the canvas and the drawing read them from here, so a label
+    // can never be longer than the canvas knows.
+    const nodeText = (n) => {
+      const secTok = areaTokenFromName(n.case_name);
+      const cases = !withApps ? "" : n.virtual ? ` · ${n.case_id}`
+        : ((n.links || {}).taipei || []).some(cid => { const a = applicationOf(p, cid); return a && isLate(p, a); }) ? "　列表仍列審議中" : "";
+      return {
+        title: n.app ? `${n.stage} · ${appPhrase(n.app)}` : n.virtual
+          ? `${n.undated ? "(未核定) " : ""}${n.stage}${scheduleBadgeText(n.schedule)}`
+          : `${n.recno} · ${n.date}${perTrackStageText(n)}${scheduleBadgeText(caseScheduleOf(p, ((n.links || {}).taipei || [])[0]))}`,
+        sub: `${n.track}${n.area ? `（${n.area}區段）` : secTok ? `（${secTok}）` : ""}${cases}`,
+      };
+    };
+    const permit = (p.links || {}).permit || null;
+    const eventText = (e) => `${e.label}：${fmtDateReverse(e.date)}` +
+      (e.label === "使照核發日期" && permit && permit.permit_no
+        ? `　執照${permit.permit_no}${permit.date ? `（${fmtDateReverse(permit.date)}）` : ""}` : "");
 
-    // canvas width: at least W, and large enough for ghost column / callouts.
-    let svgW = svgMinW;
-    if (hasEvents) svgW = Math.max(svgW, eventColX + 250);
+    // reach: where the longest label ends. The label of an execution date can name a permit, and the
+    // canvas cut that off in 92 projects (connect-change-boxes).
+    const reach = Math.max(0,
+      ...[...nodes, ...virtualNodes].filter(n => posRaw[n.recno]).map(n => posRaw[n.recno].x + 14 +
+        Math.max(labelWidth(nodeText(n).title, 10), labelWidth(nodeText(n).sub, 9), nodeBadgeRowWidth(n, p))),
+      ...events.map(e => eventColX + 11 + Math.max(labelWidth(eventText(e), 11), labelWidth(e.prov, 9))));
     let svgH = PAD * 2 + contentH;
     callouts.forEach(c => {
       svgH = Math.max(svgH, posRaw[c.n.recno].y + 84);
@@ -1261,7 +1257,7 @@ function init() {
     const cjkWidth = (s) => String(s).replace(/[一-鿿぀-ヿ〇-〿]/g, "  ").length;
     const labelRectOf = (n) => {
       const q = pos[n.recno];
-      const head = `${n.virtual ? "" : n.recno + " · "}${n.date}${n.stage ? " " + n.stage : ""}`;
+      const head = n.app ? nodeText(n).title : `${n.virtual ? "" : n.recno + " · "}${n.date}${n.stage ? " " + n.stage : ""}`;
       const areaTxt = n.area ? `（${n.area}區段）` : "";
       const schedTxt = n.virtual
         ? ""
@@ -1277,18 +1273,16 @@ function init() {
     // 2026-11-13 (675-payload): 1,426 callouts, 739 wrapped under the old
     // cap, the widest value ~302 px.
     const implBoxW = (c) => {
-      const sections = c.sections || [{ rows: c.rows }];
+      if (c.sections.length > 1) return Math.max(CALLOUT_MIN_W, calloutGrid(c.sections).width);
+      const sections = c.sections;
       const w = Math.max(...sections.flatMap(sec =>
         sec.rows.map(r => 8 + cjkUnits(r.label) * 10 + 6 + cjkUnits(r.value) * 10)));
       return Math.max(CALLOUT_MIN_W, w + CALLOUT_PAD);
     };
-    // one line per row, plus a section header per extra section.
-    const implBoxH = (c) => {
-      const sections = c.sections || [{ rows: c.rows }];
-      const rows = sections.reduce((a, s) => a + s.rows.length, 0);
-      const headers = c.sections && c.sections.length > 1 ? c.sections.length * 16 : 0;
-      return rows * 14 + 6 + headers;
-    };
+    // one line per row, plus the line of the headers when the sections stand side by side.
+    const implBoxH = (c) => c.sections.length > 1
+      ? (calloutGrid(c.sections).labels.length + 1) * 14 + 6
+      : c.sections[0].rows.length * 14 + 6;
 
     callouts.forEach(c => {
       c.boxW = implBoxW(c);
@@ -1298,17 +1292,10 @@ function init() {
     // gutter width = widest callout box (0 when no callouts)
     const gutterW = callouts.length ? Math.max(...callouts.map(c => c.boxW)) : 0;
 
-    // canvas width: at least W, plus gutter if present, plus ghost column / callouts.
-    // contentW already includes gutterW so tracks start right of the gutter.
-    svgW = svgMinW + gutterW;
-    if (hasEvents) svgW = Math.max(svgW, eventColX + 250);
-
-    callouts.forEach(c => {
-      svgH = Math.max(svgH, posRaw[c.n.recno].y + 84);
-    });
-
-    // apply horizontal centering once svgW is final
-    const xOffset = (svgW - contentW) / 2;
+    // The gutter takes the free space of the minimum width first, and the canvas grows only when the
+    // gutter, the graph and its longest label do not fit in it. Together they stand in the middle.
+    const svgW = Math.max(W, gutterW + reach + 12);
+    const xOffset = Math.max(0, (svgW - gutterW - reach - PAD) / 2);
     const gutterX = xOffset + PAD; // gutter starts after left padding
     const pos = {};
     const evPos = {};
@@ -1329,7 +1316,11 @@ function init() {
       c.rect = { x, y, w: c.boxW, h };
       lastBoxBottom = y + h;
       svgH = Math.max(svgH, y + h + CALLOUT_PAD);
-      svgW = Math.max(svgW, gutterX + c.boxW + CALLOUT_PAD);
+      // The line: along the box to the edge of the gutter, a slope, then along the row of its record to
+      // the circle. Boxes and records have one order, a row holds one record, and no label stands
+      // between the gutter and the first track: so it crosses nothing.
+      const y0 = Math.min(Math.max(np.y, y + 6), y + h - 6), edge = gutterX + gutterW;
+      c.line = [[x + c.boxW, y0], [edge, y0], [edge + 28, np.y], [np.x - 10, np.y]];
     });
 
     // layoutRects: every placed rectangle for the viewer smoke overlap guard.
@@ -1338,14 +1329,8 @@ function init() {
       const r = c.rect;
       return { id: `callout:${c.n.recno}`, x: r.x, y: r.y, w: r.w, h: r.h };
     };
-    const leaderSeg = (c) => {
-      const r = c.rect, np = pos[c.n.recno];
-      const x1 = r.x + r.w; // right edge of gutter box
-      const y1 = c.leadY != null ? c.leadY : r.y + c.boxH / 2;
-      const x2 = np.x - 7;
-      const y2 = y1;
-      return { id: `leader:${c.n.recno}`, x1, y1, x2, y2, owns: `callout:${c.n.recno}` };
-    };
+    const leaderSegs = (c) => c.line.slice(1).map(([x2, y2], i) => (
+      { id: `leader:${c.n.recno}:${i}`, x1: c.line[i][0], y1: c.line[i][1], x2, y2, owns: `callout:${c.n.recno}` }));
     const nodeLabelRect = (n) => {
       const r = labelRectOf(n);
       return { id: `node:${n.recno}`, x: r.x, y: r.y, w: r.w, h: r.h };
@@ -1371,12 +1356,12 @@ function init() {
     // undated members as (未核定).
     const bandHtml = "";
 
-    let s = `<h2><span class="chip" style="background:${districtColor(p.district)}"></span>${escapeHtml(p.project_id)}</h2>
+    let s = (withApps ? detailHead(p, virtualNodes.length, callouts.length) : `<h2><span class="chip" style="background:${districtColor(p.district)}"></span>${escapeHtml(p.project_id)}</h2>
       <div class="district">${escapeHtml(p.district)} · ${escapeHtml(p.section)} · ${escapeHtml(p.implementer)} · 共 ${p.member_recnos.length} 筆</div>
       <div class="legend">
         <span class="rev">版本（核定時序）</span>
         <span class="sec">區段</span>
-      </div>
+      </div>`) + `
       <div class="graph-viewport"><div class="graph-zoom">
       <svg viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="xMidYMid meet">${bandHtml}`;
 
@@ -1392,6 +1377,7 @@ function init() {
     // inside each cluster (row order = case_id ascending). real↔real pairs
     // keep graph.py's revision edges; cross-cluster pairs are parallel tracks.
     virtualChainPairs(clusters).forEach(([a, b]) => {
+      if (withApps && sideBySide(p, a, b)) return;
       const pa = pos[a.recno], pb = pos[b.recno];
       if (!pa || !pb) return;
       s += `<line class="edge virtual" x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}"></line>`;
@@ -1444,14 +1430,7 @@ function init() {
     [...nodes, ...virtualNodes].forEach(n => {
       const p2 = pos[n.recno];
       if (!p2) return;
-      const secTok = areaTokenFromName(n.case_name);
-      const areaTxt = n.area ? `（${escapeHtml(n.area)}區段）` : (secTok ? `（${escapeHtml(secTok)}）` : "");
-      const label = n.virtual
-        ? `${n.undated ? "(未核定) " : ""}${n.stage}`
-        : `${n.recno} · ${n.date}${perTrackStageText(n)}`;
-      const schedTxt = n.virtual
-        ? scheduleBadgeText(n.schedule)
-        : scheduleBadgeText(caseScheduleOf(p, ((n.links || {}).taipei || [])[0]));
+      const { title, sub } = nodeText(n);
       const badges = getNodeMilestoneBadges(n, p);
       const ghost = n.track === "事業概要" ? " ghost" : "";
       const virtualCls = n.virtual ? " virtual" : "";
@@ -1459,10 +1438,10 @@ function init() {
       // covering the label or the track line beneath. Virtual nodes use the
       // same badge anatomy; provenance lives in the tooltip (no 孤 badge).
       s += `<g class="node${ghost}${virtualCls} ${n.is_current ? "current" : ""}" transform="translate(${p2.x},${p2.y})">
-        ${n.virtual ? `<title>孤兒案例（orphan-case-anchoring）· 案${escapeHtml(n.case_id)}</title>` : ""}
+        ${!n.virtual ? "" : withApps ? `<title>申請案 ${escapeHtml(n.case_id)}　${escapeHtml((n.app || {}).status || "")}（不是公報核定）</title>` : `<title>孤兒案例（orphan-case-anchoring）· 案${escapeHtml(n.case_id)}</title>`}
         <circle r="9"></circle>
-        <text class="title" x="14" y="3">${escapeHtml(label)}${escapeHtml(schedTxt)}</text>
-        <text class="sub" x="14" y="15">${escapeHtml(n.track)}${areaTxt}</text>
+        <text class="title" x="14" y="3">${escapeHtml(title)}</text>
+        <text class="sub" x="14" y="15">${escapeHtml(sub)}</text>
         ${badges ? `<foreignObject x="14" y="-27" width="${nodeBadgeRowWidth(n, p)}" height="15" style="overflow:visible"><div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;gap:2px;white-space:nowrap;">${badges}</div></foreignObject>` : ""}
       </g>`;
     });
@@ -1471,7 +1450,6 @@ function init() {
     // building-permit-adapter (S15): the 使照 slot's callout names the
     // building authority's permit when the project carries one.
     if (hasEvents) {
-      const permit = (p.links || {}).permit || null;
       const viewUrl = (p.links || {}).twur || "";
       events.forEach(e => {
         const b = evPos[e.label];
@@ -1479,9 +1457,6 @@ function init() {
         const href = (!e.national && !e.anchored && e.case)
           ? `https://gis.uro.taipei/r_progress_detail.aspx?case_id=${e.case}`
           : "";
-        const isUlic = e.label === "使照核發日期";
-        const permitTxt = (isUlic && permit && permit.permit_no)
-          ? `　執照${permit.permit_no}${permit.date ? `（${fmtDateReverse(permit.date)}）` : ""}` : "";
         // E5+E6 (inspection-batchE, user decisions 2026-11-12): the 國 badge
         // fires on a national hit alone (natCorroborated no longer badges —
         // corroboration is not a second witness) and opens the project's
@@ -1491,7 +1466,7 @@ function init() {
           ? `<foreignObject x="-5" y="-24" width="18" height="14"><div xmlns="http://www.w3.org/1999/xhtml"><a class="node-milestone-badge national badge-link" href="${escapeHtml(viewUrl)}" target="_blank" rel="noopener" title="${vmView ? "view/" + vmView[1] : "國土署入口網"}">國</a></div></foreignObject>`
           : "";
         const inner = `<circle r="6"></circle>
-          <text class="event-label ${colorCls}" x="11" y="3">${escapeHtml(e.label)}：${escapeHtml(fmtDateReverse(e.date))}${escapeHtml(permitTxt)}</text>
+          <text class="event-label ${colorCls}" x="11" y="3">${escapeHtml(eventText(e))}</text>
           ${e.prov ? `<text class="chain-prov" x="11" y="14">${escapeHtml(e.prov)}</text>` : ""}
           ${nationalBadge}`;
         s += `<g class="event-node" transform="translate(${b.x},${b.y})">` +
@@ -1501,59 +1476,18 @@ function init() {
     }
 
     // Per-record implementation callouts: render the pre-placed rects in the gutter.
-    // E7: a joined node's callout carries one section group per case, headed
-    // with the area suffix; sizing uses the widest section.
+    // E7: a joined node's box has one column for each case, headed with the label of its badge.
     callouts.forEach(c => {
       const r = c.rect;
-      const np = pos[c.n.recno];
-      const rowsHtml = c.sections.map(sec =>
-        (c.sections.length > 1
-          ? `<div class="impl-callout-section">[${escapeHtml(sec.section || "本區")}]</div>`
-          : "") +
-        sec.rows.map(row =>
+      const rowsHtml = c.sections.length > 1 ? calloutGridHtml(c.sections) : c.sections[0].rows.map(row =>
         `<div class="impl-callout-row"><span>${escapeHtml(row.label)}</span><b class="${row.changed ? "callout-diff" : ""}" title="${escapeHtml(row.value)}">${escapeHtml(row.value)}</b></div>`
-      ).join("")).join("");
-      // Route the leader horizontally at a y that clears every neighbour node's
-      // label band across the gutter span; otherwise center on the box.
-      const leadX1 = r.x + r.w, leadX2 = np.x - 7;
-      const leaderOverlap = (cy) => {
-        for (const nn of nodes) {
-          if (nn.recno === c.n.recno) continue;
-          const lr = labelRectOf(nn);
-          if (!lr) continue;
-          const lo = lr.y, hi = lr.y + lr.h;
-          // closed interval: the smoke guard's segRectHit treats a leader ON a
-          // band's edge as a crossing, so the dodge must too (懷生931: a
-          // dodged leader landed exactly on node 1093's band top and the
-          // guard failed the render)
-          if (cy >= lo && cy <= hi && leadX1 < lr.x + lr.w && leadX2 > lr.x) {
-            return true;
-          }
-        }
-        return false;
-      };
-      // try the box center, then scan ys across the box height (every 2 px);
-      // fall back to placing the leader at the node's row so it enters the node
-      // circle perpendicularly rather than crossing a label band horizontally.
-      let leadY = r.y + c.boxH / 2;
-      if (leaderOverlap(leadY)) {
-        let found = false;
-        for (let cy = r.y + 4; cy <= r.y + c.boxH - 4 && !found; cy += 2) {
-          if (!leaderOverlap(cy)) { leadY = cy; found = true; }
-        }
-        if (!found) leadY = np.y + 9;
-      }
-      c.leadY = leadY;
-      s += `<line class="callout-leader" x1="${leadX1}" y1="${leadY}" x2="${leadX2}" y2="${leadY}"></line>`;
+      ).join("");
+      s += `<path class="callout-leader" d="M${c.line.map(q => q.join(",")).join("L")}"></path>`;
       s += `<foreignObject x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"><div xmlns="http://www.w3.org/1999/xhtml" class="impl-callout">${rowsHtml}</div></foreignObject>`;
     });
     // layoutRects: every placed rectangle for the viewer smoke overlap guard.
-    // Exported AFTER the callout loop so leaderSeg reads the final c.leadY —
-    // fix-callout-wrap-height D2: built before the loop, the exported leader
-    // carried the box center (the pre-dodge fallback) while the drawn leader
-    // sat at its dodged y, so the guard policed a line nobody renders
-    // (崇仰68: the drawn leader cleared every band; the exported one crossed
-    // node 1092's and failed the degrade fixture).
+    // The leaders are the parts of c.line, the same points that are drawn: a guard over other
+    // points once policed a line that nobody rendered (fix-callout-wrap-height D2, 崇仰68).
     window.__LAYOUT_RECTS = {
       gutterX: xOffset + PAD,
       gutterW,
@@ -1561,7 +1495,7 @@ function init() {
       nodes: nodes.map(nodeLabelRect),
       events: events.map(eventRect),
       orphans: virtualNodes.filter(v => pos[v.recno]).map(orphanRect).filter(Boolean),
-      leaders: callouts.map(leaderSeg),
+      leaders: callouts.flatMap(leaderSegs),
       orphanEdges: orphanDots.map(orphanEdge).filter(Boolean),
     };
     s += "</svg></div></div>";
@@ -1573,7 +1507,8 @@ function init() {
     }
 
     // Detail table with tiered columns (essential + full)
-    const essentialCols = ["recno", "date", "stage", "track", "is_current", "case_name", "land", "section", "implementer", "planner", "review_flags", "auto_fixes", "recovery", "milestones"];
+    if (withApps) s += notesOf(p) + `<p class="times">${sourceTimes(p)}</p>`;
+    const essentialCols = [...(withApps ? ["case_ids"] : []), "recno", "date", "stage", "track", ...(withApps ? ["applied", "page_status", "header"] : []), "is_current", "case_name", "land", "section", "implementer", "planner", "review_flags", "auto_fixes", "recovery", "milestones"];
     const fullCols = ["parcels", "aliases", "land_count", "orig_count", "named_anchor", "area_section"];
     const allCols = [...essentialCols, ...fullCols];
 
@@ -1605,12 +1540,16 @@ function init() {
       return parts.join(" ") + (cases ? ` 案號 ${escapeHtml(cases)}` : "") + " " + list;
     };
 
-    let rows = nodes.map(n => {
-      const rec = p.nodes.find(x => x.recno === n.recno);
-      const isCur = rec.is_current ? ' <span class="badge">現況</span>' : "";
+    // With applications, one row for each circle in the order of the graph; the gazette columns of an application are empty.
+    let rows = (withApps ? allMembers : nodes).map(n => {
+      const rec = n.virtual ? applicationRecord(n) : p.nodes.find(x => x.recno === n.recno);
       const cells = allCols.map(col => {
         let val = "";
-        if (col === "is_current") {
+        if (withApps && APPLICATION_COLUMNS[col]) {
+          val = applicationCell(col, p, n);
+        } else if (n.virtual) {
+          val = col === "milestones" ? getNodeMilestoneBadges(n, p) : escapeHtml(rec[col] || "—");
+        } else if (col === "is_current") {
           val = rec.is_current ? '<span class="badge">現況</span>' : "";
         } else if (col === "review_flags") {
           val = (rec.review_flags || []).join("、");
@@ -1631,13 +1570,14 @@ function init() {
         const tier = essentialCols.includes(col) ? "essential" : "full";
         return `<td data-tier="${tier}">${val}</td>`;
       }).join("");
-      return `<tr class="${rec.is_current ? "current" : ""}">${cells}</tr>`;
+      return `<tr class="${rec.is_current ? "current" : n.virtual ? "app" : ""}">${cells}</tr>`;
     }).join("");
 
     const headerCells = allCols.map(col => {
       const tier = essentialCols.includes(col) ? "essential" : "full";
       const label = {
-        recno: "編號", date: "核定日期", stage: "階段", track: "事業種類",
+        ...Object.fromEntries(Object.entries(APPLICATION_COLUMNS).map(([k, c]) => [k, c[0]])),
+        recno: withApps ? "公報編號" : "編號", date: "核定日期", stage: "階段", track: "事業種類",
         is_current: "現況", case_name: "案名", land: "地號", section: "區段",
         implementer: "實施者", planner: "更新規劃單位",
         review_flags: "審查標記", auto_fixes: "自動修正",
@@ -1651,6 +1591,7 @@ function init() {
 
     s += `<div class="table-wrap"><table class="recs"><thead><tr>${headerCells}</tr></thead><tbody>${rows}</tbody></table></div>
     <button id="expand-toggle" class="expand-btn" data-expanded="false">展開全部</button>`;
+    if (withApps) s += renderLead(p);
 
     // 相關連結 (debug, default OFF): portal links live on the graph nodes;
     // this section stays available behind an explicit toggle.
@@ -1686,7 +1627,7 @@ function init() {
           const succNote = succ ? ` <span class="link-schedule">已由 ${escapeHtml(succ)} 取代</span>` : "";
           // F8 option B: a held case the graph draws no node for (a superseded one
           // is already named by its successor and takes no second note)
-          const noNode = !succ && !caseHasGraphNode(cid, p)
+          const noNode = !succ && !caseHasGraphNode(cid, p) && !applicationOf(p, cid)
             ? ` <span class="link-schedule link-no-node" title="此案件已歸屬本案，但圖上沒有對應節點（案名相似度未達門檻，或案件無案名）">圖中無節點</span>` : "";
           s += `<li><a href="${escapeHtml(url)}" target="_blank" rel="noopener">臺北市都市更新審議服務平台 (case_id: ${cid})</a>${nm ? ` — <span class="link-case-name">${escapeHtml(nm)}</span>` : ""}${schedBadge ? ` <span class="link-schedule">${escapeHtml(schedBadge.trim())}</span>` : ""}${succNote}${noNode}</li>`;
         });
@@ -1750,13 +1691,30 @@ function init() {
   // or by keyboard — ALSO writes the hash (replaceState), so the URL is
   // shareable both ways: the dashboard writes, the reader's selection writes.
   function openFromHash() {
-    let pid = "";
-    try { pid = new URLSearchParams(location.hash.replace(/^#/, "")).get("project") || ""; }
-    catch (e) { pid = ""; }
-    if (!pid) return;
-    const p = projects.find(x => x.project_id === pid);
-    if (!p) return;
-    activePid = p.project_id;
+    let pid = "", app = "";
+    try {
+      const q = new URLSearchParams(location.hash.replace(/^#/, ""));
+      pid = q.get("project") || "";
+      app = withApps ? q.get("application") || "" : "";
+    } catch (e) { pid = ""; }
+    if (!pid && !app) return;
+    const p = projects.find(x => app ? x.apps.some(a => a.id === app) : x.project_id === pid);
+    if (!p) {
+      if (!withApps) return;
+      activeKey = null;
+      renderList();
+      document.getElementById("detail").innerHTML = `<div class="empty">找不到連結指定的${app ? "申請案。案件編號可能已更正，或更新處列表已不再刊載" : "專案。專案代碼會隨新的公報改變"}。請改用搜尋。</div>`;
+      return;
+    }
+    activeKey = rowKey(p);
+    if (withApps) {
+      view.kinds[rowKind(p)] = true;
+      showKinds();
+      renderList();
+      // the list draws only the rows near its window, so bring the row into it first
+      const at = shownRows.indexOf(p);
+      if (at >= 0) list.scrollTop = Math.max(0, (at - 3) * ROW_H);
+    }
     renderList();
     renderDetail(p);
     const active = list.querySelector(".item.active");
@@ -1825,53 +1783,6 @@ function attachGraphViewport(vp) {
     apply();
   }, { passive: false });
   vp.addEventListener("dblclick", () => { scale = 1; apply(); });
-}
-
-// windowed-list: render only the rows near the viewport. Written once for
-// both lists (the viewer's project list and the dashboard's future drill-
-// down), per the board's E3: the helper takes the container, the row data,
-// a row factory, and the row height; it renders [first - buffer, last +
-// buffer] and spacers top and bottom so the scrollbar never jumps. The
-// container re-renders when the reader scrolls past a row height. The
-// offset comes from the container's scrollTop (the browser's; the harness's
-// stub agrees).
-const WINDOW_BUFFER_ROWS = 8;
-
-function renderWindowedList(container, rows, makeItem, rowHeight) {
-  const viewH = (container.clientHeight && container.clientHeight > 0)
-    ? container.clientHeight : 920;
-  const scrollTop = container.scrollTop || 0;
-  const firstVisible = Math.floor(scrollTop / rowHeight);
-  const viewportRows = Math.ceil(viewH / rowHeight);
-  const start = Math.max(0, firstVisible - WINDOW_BUFFER_ROWS);
-  const end = Math.min(rows.length, firstVisible + viewportRows + WINDOW_BUFFER_ROWS);
-  container.innerHTML = "";
-  if (!rows.length) {
-    const empty = document.createElement("div");
-    empty.className = "empty-item";
-    empty.textContent = "沒有符合條件的專案";
-    container.appendChild(empty);
-    return;
-  }
-  const padTop = document.createElement("div");
-  padTop.className = "window-spacer";
-  padTop.style.height = (start * rowHeight) + "px";
-  container.appendChild(padTop);
-  for (let i = start; i < end; i++) {
-    const el = makeItem(rows[i]);
-    el.dataset.windowIndex = String(i);
-    container.appendChild(el);
-  }
-  const padBottom = document.createElement("div");
-  padBottom.className = "window-spacer";
-  padBottom.style.height = ((rows.length - end) * rowHeight) + "px";
-  container.appendChild(padBottom);
-}
-
-function escapeHtml(t) {
-  return String(t).replace(/[&<>"']/g, c => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  }[c]));
 }
 
 document.addEventListener("DOMContentLoaded", init);

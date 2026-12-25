@@ -720,13 +720,32 @@ run and a `--from-js` rebuild leave it as it is, and it belongs to the payload w
 
 ## 10. The viewer (stage 8) — `viewer/index.html` + `viewer/app.js`
 
-A static `file://` site. No dev server, no fetch — the page loads exactly
-four files and `<script src="projects.data.js?v=…">` bypasses file:// CORS.
+`viewer/ui.js` holds the parts that know nothing about the data: escape a text, colour a
+district, a long list, the drop-down filters. `index.html` loads it before `app.js`, in
+one scope, so no name may stand in both (since 2026-12-25, board item O4).
 
-`write_projects_js` also rewrites the `?v=` cache-bust on both script tags
-from the dataset itself (`urtpe/viewer.py:26`): publication date + a 4-hex
-digest of date-and-counts. Identical data yields an identical version, so an
-unchanged re-run does not churn index.html. `consistency_faults` then
+`viewer/applications.js` shows the applications of the district pages beside the approvals (since
+2026-12-25, `applications-in-the-viewer`, board item O8). It does so only when the payload has
+`applications_observed_at` or when an application file is loaded. Neither exists before step 14b,
+so until then the page is the same as before. The text below describes the page without them;
+`docs/viewer/applications-page-design.md` describes the page with them. An application is known by
+its case number and its 行政區, and a circle without a gazette row is always dashed.
+
+A static `file://` site. No dev server, no fetch — the page loads exactly
+six files and `<script src="projects.data.js?v=…">` bypasses file:// CORS.
+
+`write_projects_js` also rewrites the `?v=` cache-bust in `index.html` and
+`dashboard.html` (`urtpe/viewer.py`). There are two versions since 2026-12-25:
+
+- the payload: publication date + a 4-hex digest of date-and-counts;
+- the scripts and styles: publication date + an 8-hex digest of their content,
+  one for all of them, without a difference between CRLF and LF.
+
+Identical data and scripts yield identical versions, so an unchanged re-run does
+not churn the pages. Both pages are owned paths of the cycle, so a commit that
+changes a script or style also carries the new version: run `python -m
+urtpe.viewer` before the commit (`tests/test_viewer_consistency.py` compares the
+two). `consistency_faults` then
 verifies the file on disk carries this run's `published_date` and `counts`.
 
 ### Page structure
@@ -818,7 +837,14 @@ against the served bytes.
 
 Render-path regression check (manual, not in pytest):
 `node scripts/viewer_smoke.js` runs the real `init() → renderList() →
-renderDetail()` path against the payload in a stub DOM.
+renderDetail()` path against the payload in a stub DOM. It runs the scripts that
+`index.html` names, so a script without a tag fails. It accepts the header of a payload
+with applications and of one without (since 2026-12-25). The cycle runs it too, after
+the tests, and a failure stops the publication (§11). So it holds only what a fault of
+the code can break. Since 2026-12-25 it also checks that each change box has a line to
+its record and that `viewer/app.css` gives this line a stroke: for months the line was
+drawn and nobody could see it. Whether a label or a box fits depends on the data. That
+is checked on a frozen fixture, in `tests/test_change_boxes.py`.
 
 ---
 

@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 3153 collected, ~4-7min, fully offline
+python -m pytest                      # 3240 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3153 collected**;
-  the full run reports **3150 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3240 collected**;
+  the full run reports **3237 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -228,7 +228,9 @@ Violating any of these corrupts output silently rather than raising.
   decoupled from the emitted dataset. `cycle.py` is the coordinator's pure logic (state
   machine, step list, detection); `scripts/run_cycle.py` is its I/O adapter. Keep pure
   cleansing/merge/scoring logic separate from I/O adapters.
-- `viewer/` — a static `file://` site. No dev server. The render path is
+- `viewer/` — a static `file://` site. No dev server. After a change of a script or a style, run
+  `python -m urtpe.viewer`: it writes their new `?v=` into `index.html` and `dashboard.html`, which are owned paths of
+  the cycle. The payload has a `?v=` of its own. The render path is
   exercised by `node scriptsiewer_smoke.js` (a Node DOM-stub harness;
   runs by hand — it reaches no network and is not a pytest case, so
   nothing *automatically* checks it). It is also published to GitHub Pages at
@@ -241,6 +243,9 @@ Violating any of these corrupts output silently rather than raising.
   `python scripts\check_deploy.py` fetches each artifact and compares it byte-for-byte
   against the `HEAD` blob, reporting **fresh / stale / missing** separately. It reaches the
   network, so it is a command and not a pytest case.
+- `viewer/applications.js` — applications beside approvals (`applications-in-the-viewer`, board item O8). **One gate, `hasApplications()`:** without `applications_observed_at` in the payload and without
+  `window.APPLICATIONS`, the page is the same as before, pixel by pixel; step 14b brings the data. A new style for an old part goes behind `.with-applications`. A solid circle is a gazette row and nothing else;
+  a word of approval from the city's page stands in 列表記載「…」. **Match an application by case number and 行政區**, never by the number or the name alone. `ui.js`, `applications.js` and `app.js` share one scope, so no name stands twice.
 - `docs/release-diff.html` — why the project count differs between PDF releases. Generated
   by `scripts/release_diff_report.py` (pure logic in `scripts/release_diff.py`), published
   from `main`, and reached from the viewer through the 關於 page (`viewer/about.html`),

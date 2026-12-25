@@ -1,0 +1,236 @@
+## ADDED Requirements
+
+### Requirement: Ask the case platform about the newest case under review
+
+After a good reading of the district pages, the daily run of the pending lane SHALL ask the case platform about the newest case under review of each pending unit. For a project it SHALL use the header, the dates and the plan data that the link cache holds, and it SHALL ask the platform only when the cache does not hold the case.
+It SHALL ask for the first answer of a case (the case row with its dates and its present step), and SHALL ask for the other three only when that answer differs from the last one or when one of them was never read. It SHALL NOT ask about a closed case of a unit.
+
+#### Scenario: A unit with two open cases
+
+- **WHEN** a pending unit has two cases under review
+- **THEN** only the newest one is asked about
+
+#### Scenario: Nothing changed on the platform
+
+- **WHEN** the first answer of a case is the same as the last kept one, and the other three are held
+- **THEN** one request was made for that case
+
+#### Scenario: A project whose case the cache holds
+
+- **WHEN** the link cache holds the header and the dates of the newest case of a project
+- **THEN** the platform is not asked, and the time shown is the time at which the cache was last answered
+
+### Requirement: Keep each answer with its time
+
+The system SHALL keep each answer of the platform as the city gave it, with the number and the question that were asked and with the local time and its offset, in an append-only file of the pending tree. The newest answer of a question SHALL count. "The platform does not know this number" is an answer and SHALL be kept.
+A failed request, an answer that is not JSON, an answer that names another number, and a stopped request SHALL write nothing, and the older answer SHALL stay with its older time. A line that cannot be read SHALL be skipped and counted in the record of the run. The file that was recorded by hand on 2026-12-25 has this form and SHALL be usable without a conversion.
+
+#### Scenario: The platform does not answer
+
+- **WHEN** a request for a case fails that was answered nine days ago
+- **THEN** the answer of nine days ago is still used, with its own time
+
+#### Scenario: An unknown number
+
+- **WHEN** the platform says that it does not know the number
+- **THEN** this is kept as an answer, and the case is not asked first again on the next day
+
+#### Scenario: The first store
+
+- **WHEN** the recorded file is put in place as the store and the daily run starts
+- **THEN** only the cases that it does not hold, the changed cases and the quota of the day are asked about
+
+### Requirement: Spread the questions over the days
+
+The questions of one day SHALL be, in this order: cases without an answer, cases whose row in the district pages changed since the last kept reading, and then one seventh of all the cases to ask about, the oldest answers first. An answer SHALL NOT expire at a fixed age. After five failures in a row the run SHALL stop asking the platform for that day.
+Cases that were not reached SHALL come first by their age on the next day, and SHALL NOT be a failure of the run.
+
+#### Scenario: All answers have the same date
+
+- **WHEN** every answer of the store was read on one day, and seven days have passed
+- **THEN** no day asks about more than the new cases, the changed cases and one seventh of all
+
+#### Scenario: The platform is down
+
+- **WHEN** five requests in a row fail
+- **THEN** no more questions are asked, the reading of the district pages is used, and the record of the run says how many cases were not reached
+
+### Requirement: Use an answer only for the case that it names
+
+The platform knows one case for each number, and the district pages can print one number for two cases. The system SHALL use an answer for an application only when the two case names are the same after normalisation, or when the section and the first parcel of the name in the list stand in the platform's name, also as a former (原) parcel.
+Otherwise the application SHALL be marked as "another case", and no date, step or plan data of the answer SHALL be shown for it.
+
+#### Scenario: One number, two cases
+
+- **WHEN** the platform answers `11510016` with a case of 大安區 and the list prints that number for a case of 信義區
+- **THEN** the 信義區 application has no data from the platform and says so
+
+#### Scenario: The parcel was renumbered
+
+- **WHEN** the list prints 404地號 and the platform prints 413(原404)地號 in the same section
+- **THEN** the answer is used, and the name of the platform is kept beside the name of the list
+
+### Requirement: Keep the whole run inside one clock
+
+All limits of the daily run SHALL count from one start. No question to the platform SHALL start after 300 seconds, and none SHALL wait longer than 20 seconds or be repeated. The reading of the district pages SHALL end at 420 seconds, and each try for a page SHALL get only the time that is left.
+The publication SHALL NOT start after 440 seconds, and its checks and Git commands SHALL have limits that add up to 90 seconds at most. A publication that has no time left SHALL be recorded as skipped, and the published files SHALL stay as they are.
+
+#### Scenario: The city is slow
+
+- **WHEN** the city needs 5 seconds for each answer
+- **THEN** the list is read, fewer cases are asked about, the applications are published, and the run ends before the limit of its task
+
+#### Scenario: A page starts just before the limit
+
+- **WHEN** the last page is asked for at 419 seconds and the city does not answer
+- **THEN** the reading ends as failed at 420 seconds and not after three more tries
+
+#### Scenario: No time for the publication
+
+- **WHEN** the dataset is ready after 440 seconds
+- **THEN** nothing is published, the run is good, and its record says that the publication was skipped
+
+### Requirement: Make every published record in one way
+
+One function SHALL make the published record of an application, for the daily file and for the payload. Its application date SHALL be the date of the plan kind that the case name states, and it SHALL be empty when that date is not held; the earliest of several dates SHALL NOT take its place, and no date SHALL come from the case number.
+A status of the district pages, the header, the dates and the plan data SHALL each state the time at which they were read. The record SHALL NOT state which circle of the graph belongs to the application, because the page finds it. A pending unit SHALL be published without an identifier until it has a durable one.
+
+#### Scenario: Two dates
+
+- **WHEN** a case is a change of the rights transformation plan and the platform holds the dates of both plans
+- **THEN** the record has the date of the rights transformation plan
+
+#### Scenario: The same application in both files
+
+- **WHEN** the same inputs are given for the daily file and for the payload
+- **THEN** the two records are equal
+
+### Requirement: Publish each application once
+
+The daily file SHALL hold every application of the dataset that the committed payload does not hold, with its project when it has one, and the pending units. The two files SHALL be compared by the shown case number and the 行政區, as the page compares them. While the payload holds no applications, the daily file SHALL hold all of them. Before the publication the system SHALL compare both files with the dataset, and SHALL refuse when an application is missing or stands twice.
+When the city corrected the number of a case that a project holds under the old number, one record SHALL be published, with the number that the project holds and with the new number named in it.
+
+#### Scenario: The payload has no applications
+
+- **WHEN** the payload was made before it could hold applications
+- **THEN** the daily file holds every application of the dataset
+
+#### Scenario: A project gets a new application
+
+- **WHEN** the city prints a new application of a project after the last gazette
+- **THEN** the application stands in the daily file and names that project
+
+#### Scenario: A corrected number
+
+- **WHEN** the list prints a new number for a case that a project holds under the old one, with the same name in the same district
+- **THEN** the page shows one application, and it names both numbers
+
+#### Scenario: A corrected number that the payload holds already
+
+- **WHEN** the payload holds the application under the old number, and the city corrected the number after the last gazette
+- **THEN** the application stands only in the payload until the next gazette, and the check does not count it as missing
+
+### Requirement: Publish only when asked, and only after a good day
+
+The publication SHALL be off unless the command is asked for it. It SHALL refuse, change no published file and commit nothing when one of these is true: the last run of the lane was not good or its dataset is not the newest; the dataset was built with another payload than the committed one; the gazette cycle or a writer of the
+emitted data holds its lock; the checkout is not on `main` or a merge is in progress; a tracked file under `urtpe/` or `scripts/` has an uncommitted change; local `main` and the `main` of the remote differ by anything other than earlier commits of the two published files. It SHALL only look at the locks and SHALL NOT take them.
+
+#### Scenario: Not asked
+
+- **WHEN** the daily command runs without the option
+- **THEN** no file outside the pending tree is written and Git gets no commit
+
+#### Scenario: A gazette night
+
+- **WHEN** the lane is ready to publish and the gazette cycle still runs
+- **THEN** nothing is published on that day, and the record names the lock
+
+#### Scenario: Another session has a commit that is not pushed
+
+- **WHEN** local `main` holds a commit with other files that the remote does not have
+- **THEN** the publication refuses, so that this commit does not become public with it
+
+#### Scenario: The push of yesterday failed
+
+- **WHEN** local `main` is ahead only by commits of the two published files
+- **THEN** the publication goes on, and its push sends those commits too
+
+### Requirement: Publish two files and nothing else
+
+The publication SHALL write and commit `viewer/applications.data.js` and `viewer/applications.stamp.js`, in one commit that names these two paths, and SHALL push `main` and ask the remote afterwards if it holds the commit. A file that another session staged SHALL stay staged and SHALL NOT be committed. No Git command SHALL ask for a credential.
+The two files SHALL be named in the list of published artifacts, and SHALL NOT be among the paths whose uncommitted change stops the gazette cycle. The data file SHALL have one application on each line, and its records SHALL have a fixed order, so that a day with few changes is a small commit.
+
+#### Scenario: Another session has staged a file
+
+- **WHEN** the publication commits while a third file is staged
+- **THEN** the commit holds the two files, and the third file is still staged
+
+#### Scenario: A day without a change
+
+- **WHEN** no application changed since yesterday and the run was good
+- **THEN** only the stamp changes, and it states the new time of the reading
+
+#### Scenario: A failed publication and the next gazette
+
+- **WHEN** a publication left one of the two files uncommitted
+- **THEN** the next gazette cycle does not stop because of it
+
+### Requirement: A failed publication leaves a good reading good
+
+The record of the run SHALL say if the publication was done, skipped, refused or failed, and why. A refused or failed publication SHALL give the command exit code 1 and SHALL NOT change the result of the reading, its files or its age. The next good day SHALL publish the newest state without a repair by hand.
+A failure of the publication SHALL NOT stop or change the gazette cycle or the sweep.
+
+#### Scenario: The push fails
+
+- **WHEN** the reading is good and the push does not land
+- **THEN** the run is recorded as a good reading with a failed publication, and the command ends with exit code 1
+
+### Requirement: The page loads the time before the data
+
+The viewer SHALL load the stamp first, in a way that a copy in a cache is at most one hour old, and SHALL then load the data file that the stamp names by its digest, so that a new time never stands over older data. When the stamp or the data file is missing or cannot be read, the page SHALL be the page without application data and SHALL still show the projects.
+
+#### Scenario: The files are missing
+
+- **WHEN** the page is opened and the two files do not exist
+- **THEN** the projects are shown as before, and no part of the page speaks about applications
+
+#### Scenario: A new publication
+
+- **WHEN** a reader opens the page two hours after a publication
+- **THEN** the page shows the new time and the data that belongs to it
+
+### Requirement: A rebuild carries the applications of the payload
+
+A rebuild of the payload from itself SHALL keep the applications of each project, the durable identifier of the project and the time of the applications exactly as the payload holds them. It SHALL NOT read the pending tree, the identity ledger or the time of a cache file for them. A rebuild of a payload without these fields SHALL add none.
+So the publication of the weekly sweep SHALL accept a night that only added national links, and SHALL still refuse every other change, also one of a single application.
+
+#### Scenario: A sweep links a project
+
+- **WHEN** a sweep adds a national link to one project, and the pending lane read new data since the last gazette
+- **THEN** the rebuilt payload differs only in that link, and the sweep's publication accepts it
+
+#### Scenario: An application changes in the payload
+
+- **WHEN** the status of one application differs between the committed payload and the rebuilt one on a sweep night
+- **THEN** the sweep's publication refuses and names the project
+
+#### Scenario: A payload from before this change
+
+- **WHEN** a payload without application fields is rebuilt
+- **THEN** the result is the same as before this change, apart from the time of the build
+
+### Requirement: The gazette cycle renews the applications of the payload
+
+The rebuild inside the gazette cycle, which runs after the caches were refreshed, SHALL make the applications of every project again from the newest kept reading, the identity ledger, the link cache and the kept answers, and SHALL state the time of that reading. No other command SHALL do this unless a person asks for it.
+When the pending tree gives no usable reading, or when an application cannot be made, the rebuild SHALL write the payload without applications, print a warning that names the cause, and go on. A fault of the pending lane SHALL NOT stop a gazette.
+
+#### Scenario: A gazette night
+
+- **WHEN** a new gazette is ingested and the rebuild of the cycle runs
+- **THEN** each project of the payload holds its applications with the time of the newest reading
+
+#### Scenario: The pending tree is lost
+
+- **WHEN** the rebuild of the cycle finds no usable reading
+- **THEN** the payload has no applications, the cycle goes on, and the output names the cause
+- **AND** the next daily publication holds all applications

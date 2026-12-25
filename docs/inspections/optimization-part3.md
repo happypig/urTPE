@@ -194,6 +194,9 @@ The short number gave false matches only. In the district rows it added a wrong 
 南港531: 6, 寶清57: 1). With full numbers all 12 fit one project, and no approval or city case loses its only fit.
 Of the 1,457 approvals, those that `identity.draft` leaves for a person fall from 35 to 28.
 
+*Added 2026-12-25 (step 24):* 福和165 no longer owns 10-1, because its latest approval does not hold it. 福和10-1 fits one
+project, the last count is 25, and 萬隆519 with 萬隆623 is the only pair with the same full parcel.
+
 With full parcel numbers, the 621 applications are:
 
 | Kind | Fits one project, held | Fits one, not held | Fits none, not held | Fits none, held by its id |

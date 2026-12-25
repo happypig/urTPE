@@ -289,6 +289,7 @@ Violating any of these corrupts output silently rather than raising.
   232-4 is not 232 there; the gate and the parcel searches still read it so. **Never place by `case_id` or by the applicant.** Two units, a number that is
   printed for two cases, a match by the number before the hyphen only, and a held case whose name does not fit all go to a person. Applications that fit
   no project form pending units by land core. `possible_same()` is a report for a person and joins nothing. `identity.draft` uses the same policy.
+  The parcels of a unit are the list of `links.own_parcels_of_node` here too (`identity.unit_of`, `pending-reads-own-parcels`): never the parcels of all approvals, because 福和165 once had 10-1 of its neighbour.
 - `scripts/pending_applications.py`, `urtpe/pending_dataset.py` — the pending dataset (`pending-dataset`, board item O6). `read` asks the city for the
   12 district pages and keeps `pending/readings/<time>.json`; `build` is offline and writes `pending/projects.pending.json`. A person runs these two;
   `daily` is the one for the task (next entry). `pending/` is git-ignored and has a lock of its own; nothing under `data/` or `viewer/` is written. A reading is used whole or not at

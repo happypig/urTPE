@@ -26,7 +26,7 @@ NINE = ("北投區-大業段三小段-184-1地號等10筆", "南港區-玉成段
         "內湖區-東湖段一小段-14-2地號等1筆", "大同區-雙連段三小段-98地號等25筆", "松山區-寶清段二小段-353-2地號等21筆",
         "松山區-敦化段二小段-449-12地號等28筆", "大安區-仁愛段一小段-92地號等11筆", "大安區-仁愛段五小段-480地號等2筆")
 WENDE, BAOQING, DUNHUA, RENAI1, RENAI5 = NINE[2], NINE[5], NINE[6], NINE[7], NINE[8]
-FUHE = "中正區-福和段一小段-10-1地號等26筆"
+WANLONG = "文山區-萬隆段二小段-623地號等1筆"
 FOR_A_PERSON = {("11509011", DUNHUA), ("11509014", BAOQING), ("11509015", BAOQING), ("11510016", RENAI5), ("11505026", RENAI1)}
 
 
@@ -61,9 +61,9 @@ def test_only_the_named_units_are_drafted():
 
 
 def test_a_named_unit_is_still_compared_with_every_project():
-    made, _ = draft((FUHE,))
-    assert made.entries == [] and {r.project_id for r in made.review} == {FUHE}
-    assert all("福和段一小段-165" in r.reason for r in made.review)
+    made, _ = draft((WANLONG,))
+    assert {r.project_id for r in made.review} == {WANLONG}
+    assert {r.recno for r in made.review if "萬隆段二小段-519" in r.reason} == {983, 423}
 
 
 def test_a_mistyped_project_is_refused():
@@ -121,13 +121,13 @@ def test_a_new_application_joins_the_known_uid():
 
 
 def test_an_application_of_a_unit_without_a_uid_goes_to_a_person():
-    _, apps = draft((FUHE,))
-    assert apps.entries == [] and apps.review and all(r.project_id == FUHE for r in apps.review)
+    apps = P.draft_applications(APPS, PROJECTS, empty(), I.Draft(), only=(WENDE,), gazette_date="2026-12-17")
+    assert apps.entries == [] and apps.review and all(r.project_id == WENDE for r in apps.review)
 
 
 def test_a_fit_by_a_parcel_only_goes_to_a_person():
-    unit = {"project_id": "中正區-甲段-1地號等2筆", "links": {}, "nodes": [
-        {"recno": 1, "date": "2020-01-01", "case_name": "擬訂臺北市中正區甲段1地號等2筆土地都市更新事業計畫案", "land": "",
+    unit = {"project_id": "中正區-甲段-1地號等2筆", "links": {}, "anchor_recno": 1, "member_recnos": [1], "nodes": [
+        {"recno": 1, "date": "2020-01-01", "section": "甲段", "first_parcel": "1", "case_name": "擬訂臺北市中正區甲段1地號等2筆土地都市更新事業計畫案", "land": "",
          "parcels": ["1", "5"], "land_count": 2, "orig_count": None, "implementer": "甲"}]}
     apps = A.applications([A.DistrictRow("中正區", "11001011", "變更臺北市中正區甲段5地號等2筆土地都市更新事業計畫案", "", "甲", "無")])
     made = I.draft([unit], empty())

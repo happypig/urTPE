@@ -69,3 +69,51 @@ def test_a_superseded_case_names_its_successor():
     assert "[" not in old[0].split("—")[-1], "a superseded case carries no status badge"
     new = [r for r in rows if "case_id: 11409026" in r]
     assert new and "取代" not in new[0]
+
+
+# ── finished-case-status (board step 8i) ────────────────────────────────────
+
+BOXES = ROOT / "tests" / "fixtures" / "viewer" / "boxes_fixture.data.js"
+ZHONGZHENG = "中正段一小段-446-1"
+FIVE = [f"1101101{n}" for n in range(1, 6)]
+
+
+def test_both_finished_words_read_complete():
+    assert _badge(["已完工", "完成成果備查"]) == [" [已完工]", " [已完工]"]
+
+
+def _with_statuses(tmp_path, statuses: dict) -> Path:
+    """The boxes fixture, with these statuses in 中正446-1: one node with five cases, and one virtual case."""
+    text = BOXES.read_text(encoding="utf-8")
+    start = text.index("{")
+    doc = json.loads(text[start:].rstrip().rstrip(";"))
+    (project,) = [p for p in doc["projects"] if ZHONGZHENG in p["project_id"]]
+    project["links"]["case_schedules"].update(statuses)
+    for ghost in project["links"]["orphan_nodes"]:
+        ghost["schedule"] = statuses.get(ghost["case_id"], ghost["schedule"])
+    out = tmp_path / "fixture.data.js"
+    out.write_text(text[:start] + json.dumps(doc, ensure_ascii=False) + ";", encoding="utf-8")
+    return out
+
+
+def _page(fixture: Path, mode: str) -> list[str]:
+    if not shutil.which("node"):
+        pytest.skip("node not available")
+    r = subprocess.run(["node", str(PROBE), str(fixture), ZHONGZHENG, mode],
+                       capture_output=True, text=True, encoding="utf-8", timeout=120)
+    assert r.returncode == 0, r.stderr
+    return r.stdout.splitlines()
+
+
+@pytest.mark.parametrize("word", ["已完工", "完成成果備查"])
+def test_the_graph_says_that_the_building_stands(tmp_path, word):
+    rows = _page(_with_statuses(tmp_path, {FIVE[0]: word, "11406008": word}), "virtual")
+    assert [r.split(" ", 1)[1] for r in rows if r.startswith("y=")] == ["284 · 2024-02-06 擬訂 [已完工]"]
+    assert [r for r in rows if r.startswith("VIRTUAL")] == ["VIRTUAL (未核定) 變更 [已完工]"]
+
+
+def test_the_link_list_does_not_name_the_state_of_the_building(tmp_path):
+    words = dict(zip(FIVE, ["施工中", "已完工", "完成成果備查", "審查中", "已核准"]))
+    links = {r.split("case_id: ")[1][:8]: r for r in _page(_with_statuses(tmp_path, words), "related") if r.startswith("REL ")}
+    assert {c for c in FIVE if links[c].endswith("]")} == {FIVE[3]}
+    assert links[FIVE[3]].endswith("[審查中]")

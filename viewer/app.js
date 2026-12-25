@@ -517,7 +517,8 @@ function perTrackStageText(n) {
 // are the default (refresh-case-status-and-drop-withdrawn-fields D6).
 // 無 / NA mean the platform has no current state for the case: render them
 // honestly as [無] / [NA] instead of silence (§7 viewer-UX).
-const scheduleBadgeText = s => (!s || s === "已核准" || s === "已核定") ? "" : s === "無" ? " [無]" : s === "NA" ? " [NA]" : ` [${s}]`;
+// 完成成果備查 comes after 已完工 at the city; for a reader both mean that the building stands (finished-case-status D1).
+const scheduleBadgeText = s => (!s || s === "已核准" || s === "已核定") ? "" : s === "無" ? " [無]" : s === "NA" ? " [NA]" : s === "完成成果備查" ? " [已完工]" : ` [${s}]`;
 
 // D4b/c/d (inspection-batchD, user decision 2026-11-05). isDeadEnd lives in
 // the D12 helper block (virtualChainPairs needs it); the dead-end badge reads
@@ -1613,7 +1614,7 @@ function init() {
         // and the dashboard's status column already show them where they
         // belong. The dead/in-review states stay: they are what this list
         // exists to name.
-        const LINK_BADGE_SUPPRESSED = new Set(["施工中", "已完工"]);
+        const LINK_BADGE_SUPPRESSED = new Set(["施工中", "已完工", "完成成果備查"]);
         links.taipei.forEach(cid => {
           const url = `https://gis.uro.taipei/r_progress_detail.aspx?case_id=${cid}`;
           const nm = linkLabels.byCase[cid] || "";

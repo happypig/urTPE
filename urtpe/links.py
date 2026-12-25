@@ -3975,6 +3975,12 @@ def schedule_from_top(top_row: dict) -> str:
         return "已核准"
     if "審查" in name or "審議" in name:
         return "審查中"
+    # finished-case-status (board 8i): the building stands. Until 2026-12-25 every 備查 read 施工中 and 已完工
+    # derived nothing, so 557 of 563 finished cases had the wrong status or none. Another form of 備查
+    # (申請成果備查) would be a request and no result.
+    for word in answers.FINISHED_SCHEDULES:
+        if word in name:
+            return word
     if "施工" in name or "備查" in name:
         return "施工中"
     return ""
@@ -4935,6 +4941,53 @@ def remove_foreign_cases(cache_dir, project_ids, *, search_keys: Optional[dict] 
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(rf, dest)
         rf.write_text(json.dumps(asdict(disc), ensure_ascii=False, indent=2), encoding="utf-8")
+        os.utime(rf, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    return report
+
+
+def finished_status_changes(data: dict) -> list[dict]:
+    """The finished cases of one cache (its ``result.json``) whose status is not the word of their held header. Pure.
+
+    A case that reads 無 was emptied by the city after the header was read, and a closing status names an end
+    without a building, so both stay (finished-case-status D4)."""
+    held = data.get("case_schedules") or {}
+    out = []
+    for cid in data.get("case_headers") or {}:
+        header = header_name(data["case_headers"], cid)
+        was, now = held.get(cid, ""), schedule_from_top({"NAME": header})
+        if now in answers.FINISHED_SCHEDULES and now != was and was != "無" and was not in TERMINAL_SCHEDULES:
+            out.append({"case_id": cid, "was": was, "now": now, "header": header})
+    return out
+
+
+def correct_finished_statuses(cache_dir, project_ids, *, apply: bool = True, backup_dir=None) -> dict:
+    """Give the finished cases of ``project_ids`` the word of their held header, offline.
+
+    Only the projects of the payload are read, as :func:`remove_foreign_cases` does, and the file keeps its
+    last-write time ("when the cases were last read"). The file is changed as it stands and not through
+    :class:`DiscoveryResult`, so no other field can move. The caller holds the lock.
+    Returns ``{selected, unread}``."""
+    report = {"selected": [], "unread": []}
+    for pid in project_ids:
+        rf = resolve_cache_dir(Path(cache_dir), pid) / "result.json"
+        try:
+            data = json.loads(rf.read_text(encoding="utf-8"))
+            found = finished_status_changes(data)
+        except (OSError, ValueError, AttributeError) as exc:
+            report["unread"].append({"project": pid, "error": f"{type(exc).__name__}: {exc}"})
+            continue
+        report["selected"] += [{"project": pid, **f} for f in found]
+        if not (apply and found):
+            continue
+        stat = rf.stat()
+        if backup_dir is not None:
+            dest = Path(backup_dir) / rf.parent.name / rf.name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(rf, dest)
+        data["case_schedules"] = {**(data.get("case_schedules") or {}), **{f["case_id"]: f["now"] for f in found}}
+        part = rf.with_name(rf.name + ".part")          # a stop between the two steps must not damage the cache
+        part.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(part, rf)
         os.utime(rf, ns=(stat.st_atime_ns, stat.st_mtime_ns))
     return report
 

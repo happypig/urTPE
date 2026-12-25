@@ -145,6 +145,14 @@ setTimeout(() => {
       if (t.includes("case_id")) console.log(`REL ${t}`);
     }
   }
+  if (process.argv[4] === "virtual") {
+    // finished-case-status: the first label line of each virtual node. Its date stands in the date column, so
+    // the row dump above does not print it.
+    for (const g of svgHtml.split(/<g class="node/).slice(1).filter(x => /^[^"]*\bvirtual\b/.test(x))) {
+      const label = (g.match(/<text[^>]*>([^]*?)<\/text>/) || ["", ""])[1];
+      console.log(`VIRTUAL ${label.replace(/<[^>]+>/g, "").trim()}`);
+    }
+  }
   if (process.argv[4] === "badges") {
     // Badge dump (fix-row-order-tiebreak-and-view-badges 1.6): every
     // node-milestone-badge anchor with its node's y, class (taipei/national)

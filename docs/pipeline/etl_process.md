@@ -270,6 +270,13 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
    After 3 failures or 5 minutes, `refresh_awaiting_caches.py` reads no more of them in that run. On a gazette
    night this is 178 more requests (counted offline on 2026-12-24). That script asks only for the projects with a
    case that waits for an approval, so it reaches 51 of the 334 cases under construction with no 使照 date.
+   A case has one of the two finished words when the city's header (目前辦理情形) says so: 更新案已完工 gives 已完工, and
+   更新案完成成果備查 gives 完成成果備查 (`finished-case-status`, board step 8i). Before that change both headers gave 施工中 or
+   no status, and a full refresh asked for the permit data of 206 finished cases. The cost: a 使照 date that the city
+   adds after that word does not arrive. The header itself is read at every refresh, so a later word of the city wins.
+   `scripts/correct_finished_statuses.py` corrects held statuses from the held headers without a request. A person runs
+   it, no job does: a look first, then `--apply` (it takes the lock and makes a backup), then one rebuild and one
+   publication in the same sitting, because the publisher refuses such a change from the sweep.
 
 ---
 

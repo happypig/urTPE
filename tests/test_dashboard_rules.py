@@ -145,6 +145,17 @@ def test_a_completion_date_decides_the_stage(source, tmp_path):
     assert stage_of(out) == "已完工"
 
 
+# split-unit-figures (board step 8k): the project page takes 開工 and 使照 from the plan case, also when the statistics
+# come from another one. 龍泉771 showed a start on its page and 已領建照未開工 here.
+@pytest.mark.parametrize("dates,stage", [({"開工日期": "2024/03/01"}, "施工中"),
+                                         ({"開工日期": "2024/03/01", "使照核發日期": "2026/05/01"}, "已完工"),
+                                         ({}, "已領建照未開工")])
+def test_the_dates_of_the_project_page_count(dates, stage, tmp_path):
+    p = project(cm={"建照核發日期": "2023-06-01"}, impl={"Base_Area": "5041.0"})
+    p["links"]["milestones_taipei"] = dates
+    assert stage_of(render(tmp_path, payload([p]))) == stage
+
+
 # completion-date-both-portals: 福和165's own 使照 is of 2016-01-26 on both portals, and the permit
 # matched to its land is of the neighbour 福和10-1 (2021-05-20).
 @pytest.mark.parametrize("ulic, national, permit, years", [

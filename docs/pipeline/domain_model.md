@@ -103,6 +103,8 @@ classDiagram
         str published_date
         dict implementation
         dict rewards
+        list implementation_by_area
+        dict base_area
     }
 
     class Node {
@@ -246,7 +248,8 @@ classDiagram
 - **Taipei** is pre-approval depth: per-`case_id` timelines (`case_milestones`), merged into `taipei_milestones` (for each label, the latest date that one of the project's own cases holds, whatever the order of the cases) with the holding case in `milestones_source`, plus `implementation` (`third.ashx`) and `rewards` (`fourth.ashx`).
 - **National** is post-approval breadth: one `view/<id>` per project (revision rollup), `national_milestones` (推動歷程 incl. 使用核發, the only occupancy source).
 - **Node anchoring** matches the node's date to a case's 核定日期/權變核定日期 exact-then-±1-day; per-record `implementation` snapshots ride onto nodes.
-- **Two newer `DiscoveryResult` fields** (added after this diagram was first drawn): `case_schedules` — per-case state (已核准/已駁回/自行撤回/已失效/審查中/施工中) explaining why a project whose cases were all rejected has no national-portal page (§6.14); `view_verified_case_ids` — case_ids read off the project's *own* national view page 相關連結, portal-verified and therefore exempt from the landcore-similarity gate (§6.14 ghost creation).
+- **A unit whose areas are cases of their own** (`split-unit-figures`, 2026-12-25): `implementation` is the record whose 基地面積 is the sum of two or more areas, where the city has one; `implementation_by_area` holds the newest record of each area, and `base_area` the figure of the project list with what it belongs to. Both are optional: only a project with two or more areas has them.
+- **Two newer `DiscoveryResult` fields** (added after this diagram was first drawn): `case_schedules` — per-case state (已核准/已駁回/自行撤回/已失效/審查中/施工中/已完工/完成成果備查) explaining why a project whose cases were all rejected has no national-portal page (§6.14); `view_verified_case_ids` — case_ids read off the project's *own* national view page 相關連結, portal-verified and therefore exempt from the landcore-similarity gate (§6.14 ghost creation).
 - **The dashboard is a read model, not payload state**: `viewer/dashboard.js` flattens each `ProjectGraph` to one `DashboardRow` in the browser and emits nothing. Its two review intervals are `review_years` (application → first approval) and `review2_years` (application → the approval before the building permit), both read from the first approval node's own city case. `reviewOf` groups them by the first approval's year into `ReviewYear` rows — shortest, 25th percentile, median, 75th percentile, longest, project count — which the review chart draws as its 中位數 view (the two medians) or its 完整 view (`#review=full`: `review2_years` as a fan, `review_years` as one box per year). Percentiles interpolate linearly between the two nearest ranks, to one decimal; the rules are the `policy-dashboard` spec's.
 - Sources: `viewer/dashboard.js`, `urtpe/models.py`, `urtpe/graph.py`, `urtpe/links.py`, `urtpe/archive.py`, `urtpe/ledger.py`, `urtpe/poller.py`, `urtpe/changeset.py`, `openspec/specs/official-link-discovery/spec.md`.
 

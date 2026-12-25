@@ -16,6 +16,7 @@ import urllib.parse
 import urllib.request
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
+from itertools import combinations
 from pathlib import Path
 from typing import Optional
 
@@ -3793,14 +3794,116 @@ def select_best_payload(payloads: dict[str, dict],
     # the conflict flags name EVERY carrier, including an excluded one: the
     # disagreement is real and reporting it is the honest reading. They follow the
     # order of the payloads, so a case that is excluded later moves no other flag.
-    others = [cid for cid, p in payloads.items() if p and cid != best_cid]
-    for key, val in candidates[best_cid].items():
-        for other in others:
-            if key in payloads[other] and payloads[other][key] != val:
-                flags.append(
-                    f"payload {key} conflicts across cases: {best_cid}={val} vs {other}={payloads[other][key]}"
-                )
+    flags.extend(_payload_conflicts(payloads, best_cid))
     return best_cid, candidates[best_cid], flags
+
+
+def _payload_conflicts(payloads: dict[str, dict], chosen: str) -> list[str]:
+    """One flag for each field in which another payload differs from the chosen one."""
+    others = [cid for cid, p in payloads.items() if p and cid != chosen]
+    return [f"payload {key} conflicts across cases: {chosen}={val} vs {other}={payloads[other][key]}"
+            for key, val in payloads[chosen].items()
+            for other in others if key in payloads[other] and payloads[other][key] != val]
+
+
+_SITE_RE = re.compile(r"([A-Za-z][0-9]?)基地")
+_AREA_LETTER_RES = (re.compile(r"[-(（]\s*([A-E北南東西])區\s*[）)]?\s*$"),
+                    re.compile(r"[-(（]\s*([A-E北南東西])區(?=[^區]*$)"))
+WHOLE_UNIT = "整個單元"
+_AREA_TOLERANCE = 0.03   # m²; the city prints two decimals
+
+
+def area_of_case(name: str) -> str:
+    """The area of the unit that a case name states: 'A區', 'A1基地', '甲區段', '成功段住宅棟'; '' for none. Pure.
+
+    The viewer's `casePartKey` without its brackets (split-unit-figures D1): one area has one name on the badge of
+    a node and on a column of the card. A 基地 name comes first, because 木柵623 wrote `-A區(A1基地)` in 2019 and
+    `(甲區段)(A1基地)` in 2026. A name that joins areas reads 'A1、B基地', and that is no area of its own."""
+    name = str(name or "")
+    _, found, tail = name.rpartition("案")
+    tail = tail if found else ""
+    sites = list(dict.fromkeys(_SITE_RE.findall(tail)))
+    if sites:
+        return "、".join(sites) + "基地"
+    for pattern in _AREA_LETTER_RES:
+        if m := pattern.search(name):
+            return m.group(1) + "區"
+    if m := re.search(r"([甲乙丙丁戊])區段", tail):
+        return m.group(1) + "區段"
+    rest = re.sub(r"[(（](?:原[^)）]*|[^)）]*圖冊[^)）]*)[)）]", "", tail)
+    m = re.match(r"^[-(（]([^()（）]+)[)）]?$", rest)
+    return m.group(1).replace("區域", "", 1) if m else ""
+
+
+def _square_metres(payload: dict, *fields: str) -> float:
+    total = 0.0
+    for f in fields:
+        try:
+            total += float(payload.get(f) or 0)
+        except (TypeError, ValueError):
+            pass
+    return total
+
+
+def unit_figures(payloads: dict[str, dict], names: dict[str, str], case_milestones: dict | None,
+                 excluded: set[str] | None = None) -> dict:
+    """The figures of a unit whose areas are cases of their own; {} for fewer than two areas. Pure.
+
+    - ``whole``: the case whose record states the whole unit, '' when the city has none. Its 基地面積 is the sum of
+      two or more different areas, one record of any date for each. The name decides nothing: 玉成166's whole
+      figures stand under -A區 and -B區. Tie: newest approval, most fields, highest number.
+    - ``areas``: [{area, case_id, approved}], the newest record of each area that does not repeat the whole.
+    - ``base_area``: {value, of}, the figure of the project list and what it belongs to. It is a sum only when a
+      record of the city confirms it (D6): 中正446-1's five areas add up to 22,547 m² on 13,578 m² of land.
+
+    A caller of `select_best_payload` that needs the dates or the rewards keeps that function (D3)."""
+    skip = set(excluded or ())
+    held = {cid: p for cid, p in (payloads or {}).items() if p and cid not in skip}
+    area = {cid: area_of_case((names or {}).get(cid, "")) for cid in held}
+    base = {cid: _square_metres(p, "Base_Area") for cid, p in held.items()}
+    labels = sorted({a for a in area.values() if a and "、" not in a})
+    if len(labels) < 2:
+        return {}
+    approved = {cid: max((_case_date(((case_milestones or {}).get(cid) or {}).get(k)) for k in _APPROVAL_FIELDS),
+                         default="") for cid in held}
+    newest = lambda cids: max(cids, key=lambda cid: (approved[cid], len(held[cid]), cid), default="")
+
+    # every sum of one record for each of two or more areas
+    sums = {(0.0, 0)}
+    for a in labels:
+        values = {base[cid] for cid in held if area[cid] == a and base[cid]}
+        sums |= {(round(s + v, 2), min(n + 1, 2)) for s, n in sums for v in values}
+    proven = [s for s, n in sums if n == 2]
+    whole = newest(cid for cid in held if base[cid] and any(abs(base[cid] - s) <= _AREA_TOLERANCE for s in proven))
+
+    columns = []
+    for a in labels:
+        own = [cid for cid in held if area[cid] == a and not (whole and abs(base[cid] - base[whole]) <= _AREA_TOLERANCE)]
+        if own:
+            columns.append((a, newest([cid for cid in own if base[cid]] or own)))
+
+    stated = [(a, base[cid]) for a, cid in columns if base[cid]]
+    total = round(sum(v for _, v in stated), 2)
+    shown = select_best_payload(held)[0]
+    if whole:
+        of = next(([a for a, _ in some] for n in range(len(stated), 1, -1) for some in combinations(stated, n)
+                   if abs(sum(v for _, v in some) - base[whole]) <= _AREA_TOLERANCE), [WHOLE_UNIT])
+        value = held[whole]["Base_Area"]
+    elif len(stated) == len(columns) and any(
+            abs(_square_metres(p, "Private_Area", "State_Area", "Muni_Area") - total) <= _AREA_TOLERANCE for p in held.values()):
+        value, of = str(total), [a for a, _ in stated]
+    else:
+        # The case names an area, but its figure can be the unit's: every area states it (蘭雅52), or a record without
+        # an area does and the area's own record states another one (懷生931, where 東區 held the unit's in 2010).
+        same = lambda v: abs(v - base[shown]) <= _AREA_TOLERANCE
+        now = dict(columns).get(area[shown], shown)
+        unit = not area[shown] or (len(stated) == len(columns) and all(same(v) for _, v in stated)) or (
+            not same(base[now]) and any(same(base[cid]) for cid in held if not area[cid]))
+        value = held[shown if unit or not base[now] else now].get("Base_Area")
+        of = [WHOLE_UNIT if unit else area[shown]]
+    return {"whole": whole,
+            "areas": [{"area": a, "case_id": cid, "approved": approved[cid]} for a, cid in columns],
+            "base_area": {"value": value, "of": of} if value else {}}
 
 
 def cases_not_for_card(payloads: dict, schedules: dict | None) -> set[str]:
@@ -3975,6 +4078,12 @@ def schedule_from_top(top_row: dict) -> str:
         return "已核准"
     if "審查" in name or "審議" in name:
         return "審查中"
+    # finished-case-status (board 8i): the building stands. Until 2026-12-25 every 備查 read 施工中 and 已完工
+    # derived nothing, so 557 of 563 finished cases had the wrong status or none. Another form of 備查
+    # (申請成果備查) would be a request and no result.
+    for word in answers.FINISHED_SCHEDULES:
+        if word in name:
+            return word
     if "施工" in name or "備查" in name:
         return "施工中"
     return ""
@@ -4939,6 +5048,53 @@ def remove_foreign_cases(cache_dir, project_ids, *, search_keys: Optional[dict] 
     return report
 
 
+def finished_status_changes(data: dict) -> list[dict]:
+    """The finished cases of one cache (its ``result.json``) whose status is not the word of their held header. Pure.
+
+    A case that reads 無 was emptied by the city after the header was read, and a closing status names an end
+    without a building, so both stay (finished-case-status D4)."""
+    held = data.get("case_schedules") or {}
+    out = []
+    for cid in data.get("case_headers") or {}:
+        header = header_name(data["case_headers"], cid)
+        was, now = held.get(cid, ""), schedule_from_top({"NAME": header})
+        if now in answers.FINISHED_SCHEDULES and now != was and was != "無" and was not in TERMINAL_SCHEDULES:
+            out.append({"case_id": cid, "was": was, "now": now, "header": header})
+    return out
+
+
+def correct_finished_statuses(cache_dir, project_ids, *, apply: bool = True, backup_dir=None) -> dict:
+    """Give the finished cases of ``project_ids`` the word of their held header, offline.
+
+    Only the projects of the payload are read, as :func:`remove_foreign_cases` does, and the file keeps its
+    last-write time ("when the cases were last read"). The file is changed as it stands and not through
+    :class:`DiscoveryResult`, so no other field can move. The caller holds the lock.
+    Returns ``{selected, unread}``."""
+    report = {"selected": [], "unread": []}
+    for pid in project_ids:
+        rf = resolve_cache_dir(Path(cache_dir), pid) / "result.json"
+        try:
+            data = json.loads(rf.read_text(encoding="utf-8"))
+            found = finished_status_changes(data)
+        except (OSError, ValueError, AttributeError) as exc:
+            report["unread"].append({"project": pid, "error": f"{type(exc).__name__}: {exc}"})
+            continue
+        report["selected"] += [{"project": pid, **f} for f in found]
+        if not (apply and found):
+            continue
+        stat = rf.stat()
+        if backup_dir is not None:
+            dest = Path(backup_dir) / rf.parent.name / rf.name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(rf, dest)
+        data["case_schedules"] = {**(data.get("case_schedules") or {}), **{f["case_id"]: f["now"] for f in found}}
+        part = rf.with_name(rf.name + ".part")          # a stop between the two steps must not damage the cache
+        part.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(part, rf)
+        os.utime(rf, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    return report
+
+
 def live_case_adapters() -> dict:
     """{layer: adapter} of the city's per-case endpoints, for :func:`join_case`."""
     return {"header": fetch_taipei_case_header_api, "milestones": fetch_taipei_milestones_api,
@@ -5682,10 +5838,23 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
         # case (per area), the statistics keep the D5 one-payload rule.
         impl_dates, impl_date_source, _stats_cid, impl_date_flags =             pick_implementation_payload(impl_all, getattr(disc, "candidate_names", None) or {}, excluded=impl_excluded)
 
+        # split-unit-figures: a unit whose areas are cases of their own takes its statistics from the record of the
+        # whole unit. The dates below and their fallback stay with the best-populated payload (D3). Both fields are
+        # assigned on every run, so a value that a reload brought in cannot stay.
+        case_names = {**(getattr(disc, "case_case_names", None) or {}), **(getattr(disc, "candidate_names", None) or {})}
+        unit = unit_figures(impl_all, case_names, getattr(disc, "case_milestones", None), excluded=impl_excluded)
+        project.implementation_by_area = [{**a, **impl_all[a["case_id"]]} for a in unit.get("areas", [])]
+        project.base_area = unit.get("base_area") or {}
+
         if impl_payload:
-            impl_out = dict(impl_payload)
-            impl_out["case_id"] = impl_cid
-            merged_flags = list(impl_flags) + list(impl_date_flags)
+            card_cid, card_flags, date_flags = impl_cid, list(impl_flags), list(impl_date_flags)
+            if unit.get("whole") and unit["whole"] != impl_cid:
+                card_cid = unit["whole"]
+                card_flags = _payload_conflicts(impl_all, card_cid)
+                date_flags = date_flags[len(impl_flags):]   # the list starts with the flags of the other case
+            impl_out = dict(impl_all[card_cid])
+            impl_out["case_id"] = card_cid
+            merged_flags = card_flags + date_flags
             if merged_flags:
                 impl_out["review_flags"] = merged_flags
             project.implementation = impl_out

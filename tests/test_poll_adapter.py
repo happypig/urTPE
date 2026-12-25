@@ -67,7 +67,7 @@ class _Net:
         self.pdfs = dict(pdfs)
 
     def fetch_page(self, url):
-        item = self.pages.pop(0)
+        item = self.pages[0] if len(self.pages) == 1 else self.pages.pop(0)     # the last entry repeats
         if isinstance(item, Exception):
             raise item
         return item
@@ -94,7 +94,7 @@ def gz(tmp_path, monkeypatch):
 
     class ScriptedPoller(Poller):
         def __init__(self, archive, **kw):
-            super().__init__(archive, net=holder["net"], **kw)
+            super().__init__(archive, net=holder["net"], sleep=lambda seconds: None, **kw)
 
     monkeypatch.setattr(poll_gazette, "Poller", ScriptedPoller)
 

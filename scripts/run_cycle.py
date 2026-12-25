@@ -293,7 +293,7 @@ def _cycle(opts: Options, deps: Deps) -> int:
             if not ok:
                 return finish("stopped", failed_stage=current,
                               last_stage=last_stage, exit_code=res.exit_code or 1,
-                              reason="%s: %s" % (current, polls["gazette"]))
+                              reason=cycle.gazette_poll_reason(polls["gazette"], res.stdout))
             last_stage = current
             current = "poll_p168"
             polls["p168"], cause = _poll_p168(opts, deps)

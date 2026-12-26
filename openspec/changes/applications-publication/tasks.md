@@ -19,8 +19,8 @@ A goes to `main` with B1 as one merge (the operator's word of 2026-12-26), then 
 - [x] 3.1 Domain: `urtpe/platform_answers.py`
 - [x] 3.2 Adapters: `scripts/pending_applications.py` (the questions after the build, one clock), with a page reader of its own that takes the time that is left, and one request function without a repeat for the platform. `scripts/find_new_cases.py` stays as it is
 - [x] 3.3 `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html` (both languages), `docs/portals/facts_2_portals.md`, the board, in the same commit
-- [ ] 3.4 Full suite, `openspec validate --strict`; the operator: copy the recorded file to `D:\project\urTPE\pending\platform_answers.jsonl`, under the lock of the pending tree and before the merge
-- [ ] 3.5 The operator: merge part A, together with B1 (5.4)
+- [x] 3.4 Full suite, `openspec validate --strict`; the operator: copy the recorded file to `D:\project\urTPE\pending\platform_answers.jsonl`, under the lock of the pending tree and before the merge (2026-12-26: 1,892 answers, the same bytes)
+- [x] 3.5 The operator: merge part A, together with B1 (5.4) (2026-12-26)
 - [ ] 3.6 Observe one scheduled run, before the first publication by hand: its length, the number of questions, the cases that were missing
 
 ## 4. Part B, tests first (offline; red before 5)

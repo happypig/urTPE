@@ -121,7 +121,7 @@ the uids that are on two or more projects; and the ledger approvals that no emit
 ### Requirement: Draft only what the evidence rule decides
 
 The system SHALL draft an assignment for an approval only when the land core of its 案名 fits its own project by the unit rule and its
-案名 fits no other project of the district. A parcel of another project SHALL count as a fit only when the 案名 states its full number. Every other approval SHALL be listed for a person with the reason. The draft SHALL write nothing
+案名 fits no other project of the district. A parcel of another project SHALL count as a fit only when the 案名 states its full number. The parcels of a project SHALL be the ones that "Place an application by its land" names. Every other approval SHALL be listed for a person with the reason. The draft SHALL write nothing
 to the ledger. It SHALL NOT draft a new uid for a project that a lost approval of the ledger can be: one with the same land core, or with the
 same section and date.
 
@@ -155,8 +155,13 @@ no emitted project SHALL be refused.
 
 #### Scenario: Named units only
 
-- **WHEN** a person drafts 福和段一小段10-1 only, and its approvals also fit 福和165, which is not named
-- **THEN** no other project has an entry, and those approvals are listed for a person with 福和165
+- **WHEN** 萬隆519 and 萬隆623 are two projects, as in the payload of 2026-12-17, a person drafts 萬隆623 only, and its approvals of 2017 and 2022 also fit 萬隆519
+- **THEN** no other project has an entry, and those approvals are listed for a person with 萬隆519
+
+#### Scenario: A neighbour had the parcel in an earlier approval
+
+- **WHEN** the approvals of 福和10-1 state parcel 10-1 and 26 parcels, and 福和165 had both in 2007 and not in its latest approval
+- **THEN** the neighbour makes no doubt, and the approvals are drafted
 
 #### Scenario: A mistyped project
 
@@ -285,6 +290,10 @@ The system SHALL place an application in a renewal unit when its case name names
 that project's land core or one of its parcels by the full parcel number, together with a parcel count that the project declared. The number before a hyphen SHALL NOT stand
 for a full parcel number, and a parcel that the name states in another section SHALL NOT count.
 
+The parcels of a project SHALL be the unit's own parcels as `taipei-case-discovery` lists them: the parcels of its latest approval, the former parcels that the 案名 of that approval
+states, and the first parcel of each earlier approval. Any other parcel of an earlier approval SHALL NOT count, because it can belong to a neighbour today. The counts SHALL be the counts of all
+approvals.
+
 The system SHALL NOT place an application by its `case_id` or its applicant. It SHALL leave to a person, with the reason: an application that fits
 two or more projects; one that fits a project and whose `case_id` is printed for two cases; one whose `case_id` is printed with two case names in its own district; one that shares only the number before the hyphen with a project; one that a project
 holds as a case and whose name does not fit that project; and one without a land core. Every other application SHALL be pending.
@@ -301,7 +310,7 @@ holds as a case and whose name does not fit that project; and one without a land
 
 #### Scenario: Two units own the parcel
 
-- **WHEN** an application names 福和段一小段10-1, and the projects 福和10-1 and 福和165 both own parcel 10-1 with the declared count
+- **WHEN** 萬隆519 and 萬隆623 are two projects, as in the payload of 2026-12-17, and an application names 萬隆段二小段519地號等23筆, which is a parcel of the first and the `(原519地號等23筆)` of the latest 案名 of the second
 - **THEN** it is listed for a person with both projects
 
 #### Scenario: A number that is printed for two cases
@@ -324,6 +333,16 @@ holds as a case and whose name does not fit that project; and one without a land
 
 - **WHEN** the page of 內湖區 prints `11511010` for 文德段二小段232 and for land that fits no project
 - **THEN** the application is listed for a person with the project of 文德232, and it is not placed
+
+#### Scenario: A neighbour had the parcel in an earlier approval
+
+- **WHEN** `10212172` names 福和段一小段10-1地號等26筆, and 福和165 had the parcel 10-1 and the count 26 in 2007, and its latest approval does not hold the parcel
+- **THEN** it is placed in 福和10-1
+
+#### Scenario: The first parcel of an earlier approval
+
+- **WHEN** a unit began at another parcel in an earlier approval, and an application names that parcel with a count of the unit
+- **THEN** it is placed in that unit
 
 ### Requirement: Group pending applications by land core
 

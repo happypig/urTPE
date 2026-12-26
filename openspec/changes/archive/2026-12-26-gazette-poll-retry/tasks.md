@@ -25,4 +25,4 @@
 
 ## 5. Observed
 
-- [ ] 5.1 The first scheduled cycle with the new code writes `tries` in `poll_log.jsonl`. A failed first try cannot be planned; when one comes, read its row
+- [x] 5.1 The first scheduled cycle with the new code writes `tries` in `poll_log.jsonl` *(2026-12-26, 00:30: `tries` 1, `failed_tries` empty; the cycle reached the 168 poll and ended with `nothing_new`)*. A failed first try cannot be planned; when one comes, read its row

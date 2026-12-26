@@ -174,6 +174,8 @@ Measured on the 681 projects of today:
 - When the city corrects the number of a case between two gazettes, the id changes. (With the key of today, a corrected name does the same.) The old version then stands in the payload and the new one in the daily file, until the next emission.
   14b must find such a pair (same project, same number, other name) and show the newer one only.
 
+*Replaced on 2026-12-25 by the change `applications-publication`: there is no snapshot file, because the payload carries its fields through a rebuild. The payload fields come later than the daily file, or not at all. The two paragraphs and the six points below show the idea of 2026-12-24.*
+
 **The snapshot (new).** The gazette cycle rebuilds the payload from itself after the ingest (`--from-js`), and the weekly sweep does the same. The loader keeps none of the new fields. This was tested.
 The sweep's publisher also refuses each change that is not a national-portal link (A11). So:
 

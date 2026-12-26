@@ -238,6 +238,15 @@ The 110 crawled entries span view_id 987–1252, approval dates 112.05.11–115.
 | **`Get_project168_third.ashx`** | **Implementation** (post-approval) | `Eng_Start_Date` (開工), `Ulic_Date` (使用執照), `Report_Date`, `Exe_Way`, `Base_Area`, `Landkind*`, settlement stats |
 | `Get_project168_fourth.ashx` | Rewards/容積 incentives | `F`, `F0-F6`, reward flags (`GREENBUILD_DESIGN`, etc.) |
 
+**Cases under review** (measured 2026-12-25 on 473 open cases, 1,892 requests with `case_id` in a POST form): all four endpoints also answer for a case without an approval.
+
+- An answer is a JSON list. `[]` means that the platform does not know the number (2 of 473: `11409034`, `11303011`) or holds nothing for that question.
+- Only `top` names its case (`CASE_ID`). `second`, `third` and `fourth` give no number back, so an answer must be kept with the number that was asked.
+- The application date is `plan_app_date` (事業計畫), `plan_app_date2` (權利變換) or `outline_app_date` (事業概要); 466 of 471 known cases have one of the first two. The present step is the end of `NAME`, after 「─」 (463 of 471).
+- The platform holds **one case for each number**. The district pages print four numbers for two cases each (`11509011`, `11509014`, `11509015`, `11510016`), so the answer can be about the other case. The name decides
+  (`platform_answers.same_case`): 3 of 474 names stated other land.
+- One request takes about 0.12 seconds. `pending_applications.py daily` asks about 68 a day, one a second (`docs/pipeline/etl_process.md` §11.6).
+
 **Full lifecycle coverage**:
 ```
 second.ashx (17 pre-approval events)

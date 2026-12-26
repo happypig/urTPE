@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 3480 collected, ~4-7min, fully offline
+python -m pytest                      # 3702 collected, ~4-7min, fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3480 collected**;
-  the full run reports **3477 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3702 collected**;
+  the full run reports **3699 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -302,13 +302,26 @@ Violating any of these corrupts output silently rather than raising.
   all (exit 1, the old file stays). The identity ledger decides before the rule. A pending unit has members and **no durable id**; never key on its
   position. An empty `application_date` means that the payload holds none. "Not printed any more" names the new number of a corrected case. `SCHEMA_VERSION` is one
   number for the dataset and for the readings: a new one refuses every kept reading.
-- `scripts/pending_applications.py daily`, `urtpe/pending_daily.py` — one day of the pending lane (`pending-daily-run`, board item O9 part 1): read, compare, build, record. The
-  Windows task `urtpe-pending` (03:00, ten minutes at most, so the read stops itself after 7; `docs/pipeline/etl_process.md` §11.6) runs it, then `cycle_status.py`; no gazette cycle and no sweep calls it, and its failure never
+- `scripts/pending_applications.py daily`, `urtpe/pending_daily.py` — one day of the pending lane (`pending-daily-run`, board item O9 part 1): read, compare, build, ask the case platform (next entry), record. The
+  Windows task `urtpe-pending` (03:00, ten minutes at most, so the city part stops itself after 7, on one clock from the start of the run; `docs/pipeline/etl_process.md` §11.6) runs it, then `cycle_status.py`; no gazette cycle and no sweep calls it, and its failure never
   touches them (O-D4). A reading is kept only when an application differs; the dataset is built only when its `source` digests (reading, payload, identity ledger) differ from the
   files, so run `build` by hand after a change of the placement code. `pending/changes.jsonl` has one line for each pair of kept readings, `pending/runs.jsonl` one for each run, also a
   bad one. **Never compare two readings by `case_id`**: `compare()` uses the `application_id`, so a renamed case is one changed application, with `other_land` when the new name
   states other land. A corrected number is one gone and one new; each names the other number, and nothing joins them. More than 5 applications gone from
-  one page is a refusal; `--accept-drop 大安區:8` accepts a real drop for one run and never belongs in the task. Until O9 part 2 nothing of the lane is published.
+  one page is a refusal; `--accept-drop 大安區:8` accepts a real drop for one run and never belongs in the task. With `--publish` a good day also publishes (default off, and the task does not carry it yet; the entry after the next one).
+- `urtpe/platform_answers.py` — what the case platform (`gis.uro.taipei`) answered about the open cases (`applications-publication` part A, board step 14b). `daily` asks after the build: the
+  newest case under review of each pending unit, and of a project only when the link cache does not hold it. About 68 questions a day, so each case has its turn in seven days; no question starts after
+  300 seconds, and none is repeated. The raw rows stand in the append-only `pending/platform_answers.jsonl`. **It is state and no cache:** without it the lane asks about 1,900 questions again. What is due comes from the
+  stored times and never from a comparison inside one run, because a run can stop between two questions. **Here, and only here, the case number alone is the key**, because the platform knows one case for each number.
+  So use an answer for an application only when `same_case(printed, answered)` says yes: the city prints four numbers for two cases each. These answers never fill `application_date` of the dataset. A platform that is
+  down makes no run bad: `platform` in `runs.jsonl` says what was due, answered and not reached. The lane has a page reader of its own; `scripts/find_new_cases.py` runs in the gazette night and keeps its own.
+- `scripts/publish_applications.py`, `urtpe/application_records.py` — the publication of the applications (`applications-publication` part B1, board step 14b). `application_records.records()` is the one place that makes a
+  published record; `viewer/applications.js` reads it. The application date is the one of the plan kind in the case name (O-D12) and never `applied_on()`. A record names no circle of the graph, because the page finds it.
+  When the city corrected a number, the record keeps the number that the project holds and names the new one in `printed_as`, so the check for "once" uses the **shown** number and the 行政區, as the page does.
+  The publisher owns `viewer/applications.data.js` and `viewer/applications.stamp.js` and no other path. It refuses (exit 2, nothing written) after a bad run, on a dataset that is not the newest, on an uncommitted payload or code, off `main`,
+  during a merge, while the gazette cycle or a writer of `data/` holds its lock (it only looks), when an application is missing or stands twice, and **when local `main` holds a commit of another job that is not pushed**: a push sends every
+  commit that is ahead. Exit 1 is a commit or a push that did not land; the next good day repairs it. It must end 510 seconds after the start of the lane's run, so it has limits of its own for each Git step. The two files are **not**
+  in `cycle.OWNED_PATHS`: a failed publication must never stop a gazette. No test reads the published files of the live tree, because the cycle runs the suite in the gazette night. Until part B2 no page loads them.
 - `scripts/publish_emission.py` — run by `run_cycle.py` after a finished ingest, **before**
   `publish_release_diff.py` (openspec `a5-cycle-emission-publication`). It owns the nine
   emission paths and no other: `data/projects.json`, `data/raw.tsv`, `data/clean.tsv`,

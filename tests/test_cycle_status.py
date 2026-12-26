@@ -827,6 +827,74 @@ def test_the_coordinators_call_still_shows_the_pending_runs(cs, tmp_path, monkey
 
 
 # =============================================================================================
+# applications-publication: a good reading and a publication are two results
+# =============================================================================================
+
+def _pub(day, publish, reason="", **kw):
+    return _pend(f"2026-12-{day}T03:01:00+08:00", kw.pop("result", "updated"), publish=publish, publish_reason=reason, **kw)
+
+
+def _publish_stale(html):
+    found = re.search(r'<div id="stale-publish" class="([^"]*)"', html)
+    return None if found is None else "show" in found.group(1)
+
+
+def test_the_page_is_the_same_while_nothing_is_published(cs):
+    """Also the platform's figures of part A are in the record and not on the page."""
+    runs = [_pend(f"2026-12-{d}T03:01:00+08:00", "updated") for d in (24, 25)]
+    asked = [{**r, "platform": {"due": 68, "requests": 68, "answers": 0, "not_reached": 68, "unreadable_lines": 0, "stopped": "x"}} for r in runs]
+    now = "2026-12-25T04:00:00+08:00"
+    html = cs.render([], now, pending=asked)
+    assert html == cs.render([], now, pending=runs) and "publish" not in html and "發布資料" not in html
+
+
+def test_a_good_reading_that_was_not_published_is_marked(cs):
+    html = cs.render([], "2026-12-28T04:00:00+08:00", pending=[
+        _pend("2026-12-23T03:01:00+08:00", "updated"), _pub(24, "published"), _pub(25, "skipped", "no time"),
+        _pub(26, "refused", "the gazette <cycle> runs", exit_code=1), _pub(27, "failed", "git push failed", exit_code=1),
+        _pend("2026-12-28T03:01:00+08:00", "failed", reason="URLError")])
+    rows = _pending_rows(html)
+    assert [k for k, _, _ in rows] == ["stopped", "stopped", "stopped", "waiting", "finished", "finished"]
+    assert [r for _, r, _ in rows] == ["failed", "updated", "updated", "updated", "updated", "updated"]
+    assert [re.search(r'<td class="publish">(.*?)</td>', body).group(1) for _, _, body in rows] == ["", "發布失敗", "未發布（被拒絕）", "略過", "已發布", ""]
+    assert "git push failed" in rows[1][2] and "the gazette &lt;cycle&gt; runs" in rows[2][2] and "no time" in rows[3][2]
+    assert 'id="newest-publish" data-newest="2026-12-24T03:01:00+08:00"' in html
+
+
+@pytest.mark.parametrize("now,runs,stale", [
+    ("2026-12-26T19:00:00+08:00", [(25, "published"), (26, "refused"), (27, "skipped")], True),      # two gazette nights
+    ("2026-12-26T04:00:00+08:00", [(25, "published"), (26, "refused")], False),
+    ("2026-12-26T04:00:00+08:00", [(26, "failed")], True)])
+def test_the_publication_has_a_warning_of_its_own(cs, now, runs, stale):
+    html = cs.render([], now, pending=[_pub(d, p) for d, p in runs])
+    assert _publish_stale(html) is stale and not _pending_stale(html)
+    assert "['newest-publish', 'stale-publish', 36]" in html                    # and again when the page is opened
+
+
+def test_publication_that_was_switched_off_gives_no_warning(cs):
+    html = cs.render([], "2026-12-30T04:00:00+08:00", pending=[_pub(25, "published"), _pend("2026-12-30T03:01:00+08:00", "unchanged")])
+    assert _publish_stale(html) is None and "已發布" in html
+
+
+def test_a_failed_reading_does_not_switch_the_warning_off(cs):
+    html = cs.render([], "2026-12-27T04:00:00+08:00", pending=[_pub(25, "published"), _pend("2026-12-27T03:01:00+08:00", "failed")])
+    assert _publish_stale(html) is True
+
+
+def test_the_publication_leaves_the_other_sections_as_they_were(cs):
+    without, with_it = (cs.render([_rec(T3, "ingested")], NOW_FRESH, [_sw()], pending=[p]) for p in (_pend(), _pub(24, "published")))
+    def but(html):
+        html = re.sub(r'<h2 id="pending">.*?(?=<h2 id="freshness">)', "", html, flags=re.S)
+        return html.replace(", ['newest-publish', 'stale-publish', 36]", "")
+    assert without != with_it and but(without) == but(with_it)
+
+
+def test_the_words_of_the_publication_are_those_of_the_lane(cs):
+    source = (ROOT / "scripts" / "pending_applications.py").read_text(encoding="utf-8")
+    assert set(cs.PUBLISH_STYLE) == {"published", "skipped", "refused", "failed"} and all(f'"{w}"' in source for w in cs.PUBLISH_STYLE)
+
+
+# =============================================================================================
 # weekly-sweep-paged-status: the order of the schedule, and 10 records at a time
 # =============================================================================================
 

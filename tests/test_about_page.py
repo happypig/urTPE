@@ -96,6 +96,8 @@ def test_the_four_data_sources_are_named(about):
     for text, what in (("核定案件一覽表", "the gazette"), ("<code>gis.uro.taipei</code>", "the Taipei platform"),
                        ("<code>uro.gov.taipei</code>", "the district pages"), ("<code>twur.nlma.gov.tw</code>", "the national portal")):
         assert sum(text in item for item in items) == 1, what + " is not named as a source"
+    (gazette,) = [i for i in items if "核定案件一覽表" in i]
+    assert "臺北市都市更新處發布" in gazette, "the publisher of the gazette has another name: %s" % gazette
     (pages,) = [i for i in items if "<code>uro.gov.taipei</code>" in i]
     assert "申請" in pages and "每日" in pages, "the item does not say what the district pages give and how often"
 

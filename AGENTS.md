@@ -308,7 +308,7 @@ Violating any of these corrupts output silently rather than raising.
   files, so run `build` by hand after a change of the placement code. `pending/changes.jsonl` has one line for each pair of kept readings, `pending/runs.jsonl` one for each run, also a
   bad one. **Never compare two readings by `case_id`**: `compare()` uses the `application_id`, so a renamed case is one changed application, with `other_land` when the new name
   states other land. A corrected number is one gone and one new; each names the other number, and nothing joins them. More than 5 applications gone from
-  one page is a refusal; `--accept-drop 大安區:8` accepts a real drop for one run and never belongs in the task. With `--publish` a good day also publishes (default off, and the task does not carry it yet; the entry after the next one).
+  one page is a refusal; `--accept-drop 大安區:8` accepts a real drop for one run and never belongs in the task. With `--publish` a good day also publishes (default off; the task carries it since 2026-12-27; the entry after the next one).
 - `urtpe/platform_answers.py` — what the case platform (`gis.uro.taipei`) answered about the open cases (`applications-publication` part A, board step 14b). `daily` asks after the build: the
   newest case under review of each pending unit, and of a project only when the link cache does not hold it. About 68 questions a day, so each case has its turn in seven days; no question starts after
   300 seconds, and none is repeated. The raw rows stand in the append-only `pending/platform_answers.jsonl`. **It is state and no cache:** without it the lane asks about 1,900 questions again. What is due comes from the

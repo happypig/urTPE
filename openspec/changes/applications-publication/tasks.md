@@ -40,7 +40,7 @@ A goes to `main` with B1 as one merge (the operator's word of 2026-12-26), then 
 - [x] 5.3 Documents and board as in 3.3, for the publisher; full suite. **B1 ends here:** 4.6 needs the switch and belongs to the branch of B2
 - [x] 5.4 The operator: merge B1 with A; after one good run of 03:00, one publication by hand (`--dry-run` first), then `scripts/check_deploy.py` (2026-12-27: `dc8d65e`, 3,667 applications, every artifact fresh)
 - [x] 5.5 The switch: the loader in `viewer/index.html`, `viewer/deploy.json`, `viewer/about.html`, `python -m urtpe.viewer`, documents and board. Written on 2026-12-26 before the first publication, so two tests are red on this branch until the two files are on `main` (`tests/test_deploy_target.py` and `tests/test_viewer_dashboard.py` ask if Git knows every file of `deploy.json`)
-- [ ] 5.6 Take `main` with the two files into the branch; full suite; look at the page in a browser with these files, wide and narrow; the operator: merge B2 (after step 24), then add `--publish` to the task `urtpe-pending`
+- [x] 5.6 Take `main` with the two files into the branch; full suite; look at the page in a browser with these files, wide and narrow; the operator: merge B2 (after step 24), then add `--publish` to the task `urtpe-pending` (2026-12-27: `09bed0f`, 3,719 passed; only the arguments of the task changed)
 - [ ] 5.7 Observe two scheduled publications and one gazette night beside the lane; then `applications-in-the-viewer` can be archived
 
 ## 6. Part C, tests first (offline; only after the operator's word, which comes after one gazette with part B; red before 7)

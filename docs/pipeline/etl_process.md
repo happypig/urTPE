@@ -1125,7 +1125,7 @@ sweep, then the caches. Each run table holds the newest 60 runs, and every table
 
 `python scripts/pending_applications.py daily` reads the 12 district pages, compares them with the last kept reading, builds
 `pending/projects.pending.json` when the reading, the payload or the identity ledger changed, asks the case platform about some open cases, and records the run. It writes only under
-`pending/`. It publishes only with `--publish`, and the Windows task does not have that option yet (board, O9 part 2). A failure stops this lane only: the old dataset stays, and the gazette cycle runs as before.
+`pending/`. It publishes only with `--publish`. The Windows task has this option since 2026-12-27; then a good day also changes two files under `viewer/`, in one commit on `main` and one push. A failure stops this lane only: the old dataset stays, and the gazette cycle runs as before.
 
 An application is named by its case number and the 行政區 of the page that prints it (`application-key`, 2026-12-25). A corrected case name is a change of the same
 application. Three things go to a person and are never decided by the run:
@@ -1166,7 +1166,7 @@ build the run asks the platform about the newest case under review of each pendi
 
 Bad usage gives exit code 2 and no record.
 
-**The publication** (`scripts/publish_applications.py`, `applications-publication` part B). `daily --publish` starts it after a good day. The Windows task gets this option after the merge of part B2.
+**The publication** (`scripts/publish_applications.py`, `applications-publication` part B). `daily --publish` starts it after a good day. The Windows task has this option since 2026-12-27, so the first scheduled publication is the run of 2026-12-28.
 
 - `viewer/applications.data.js` holds each application that the payload does not hold, one on each line. Today the payload holds none, so all of them are in this file.
 - `viewer/applications.stamp.js` holds the time at which the pages last confirmed the data, and the digest of the data file. It changes on each good day, also when no application changed.
@@ -1191,15 +1191,22 @@ Bad usage gives exit code 2 and no record.
 4. If the payload or the code has an uncommitted change, commit it or ask its owner. Never discard it.
 5. Run `python scripts/publish_applications.py --dry-run`. If it passes, wait for the next run, or run it without the option.
 
-The task was registered on 2026-12-24. **To register it again**, run this in PowerShell:
+The task was registered on 2026-12-24. On 2026-12-27 only its arguments changed: `daily` became `daily --publish`. Its description is still the text of 2026-12-24 and says "publishes nothing"; the option decides, not this text.
+The definition of before stands in `D:\project\urtpe-gazettes\scheduler_backup_20261123\urtpe-pending.before-publish-20261227.xml`. **To register it again**, run this in PowerShell:
 
 ```powershell
 $python = 'C:\Python314\python.exe'; $repo = 'D:\project\urTPE'
-$run  = New-ScheduledTaskAction -Execute $python -Argument "$repo\scripts\pending_applications.py daily" -WorkingDirectory $repo
+$run  = New-ScheduledTaskAction -Execute $python -Argument "$repo\scripts\pending_applications.py daily --publish" -WorkingDirectory $repo
 $page = New-ScheduledTaskAction -Execute $python -Argument "$repo\scripts\cycle_status.py" -WorkingDirectory $repo
 $at   = New-ScheduledTaskTrigger -Daily -At '03:00'
 $set  = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
 Register-ScheduledTask -TaskName 'urtpe-pending' -Action $run,$page -Trigger $at -Settings $set -Description 'Pending lane (O9 part 1): reads the 12 district pages, compares, builds the pending dataset when needed, records the run, then writes the status page. Local only, publishes nothing.'
+```
+
+**To stop only the publication**, take `--publish` out of the arguments. The lane goes on, and the page keeps the applications of the last publication with their time:
+
+```powershell
+$t = Get-ScheduledTask -TaskName 'urtpe-pending'; $t.Actions[0].Arguments = 'D:\project\urTPE\scripts\pending_applications.py daily'; Set-ScheduledTask -InputObject $t
 ```
 
 **To remove it:** `Unregister-ScheduledTask -TaskName 'urtpe-pending' -Confirm:$false`. The files in `pending/` stay.

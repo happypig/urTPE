@@ -31,4 +31,4 @@
 
 ## 6. After the merge
 
-- [ ] 6.1 A person runs `build` in the main folder; the next daily run is good. Then archive, after `pending-daily-run`
+- [x] 6.1 A person runs `build` in the main folder; the next daily run is good. Then archive, after `pending-daily-run` *(2026-12-26, 03:00: exit 0 in 37 seconds, 3,670 rows, no application new, gone or changed. The live dataset holds 3,667 applications with 3,667 ids, none in the old form, and a new `build` on copies gives the same file but for the time)*

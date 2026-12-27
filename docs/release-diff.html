@@ -100,7 +100,7 @@
 <header>
 <div>
 <h1>公報發布間差異 — 專案總數變化說明</h1>
-<p class="sub">每一版公報的核定案件重新讀取、比對，說明專案總數為何不同。所有數字於 2026-12-25T11:48:13+08:00 由 <code>scripts/release_diff_report.py</code> 重新產出，不抄寫前一次結果。</p>
+<p class="sub">每一版公報的核定案件重新讀取、比對，說明專案總數為何不同。所有數字於 2026-12-27T16:42:47+08:00 由 <code>scripts/release_diff_report.py</code> 重新產出，不抄寫前一次結果。</p>
 </div>
 <a class="navlink" href="../viewer/about.html">關於</a>
 </header>
@@ -108,7 +108,13 @@
 <section id="chain">
 <h2><span class="n">1</span>從公報到 viewer</h2>
 <p class="lead">viewer 目前的資料來自 2026-12-17 的公報。下表說明那份 PDF 的列如何成為 viewer 的兩個數字。每一步都由它自己的來源重新量測，並逐一比對專案的成員；對不上時不畫，改寫原因。</p>
-<div class="card warn"><div class="ttl">沒有畫出步驟：本頁與 viewer 對不上</div><ul style="margin:4px 0 0 18px;font-size:13.5px"><li>本頁重讀 2026-12-17 得到 680 個專案 / 1457 筆核定案件，viewer 顯示 681 個專案 / 1457 筆。</li><li>差距中有專案 +1、案件 +0 無法以復原說明。</li><li>逐一比對成員：1 個專案只在本頁，2 個只在 viewer。</li><li>原因是匯入之後新增的 1 筆人工修正：確認合併 臺北市文山區萬隆段二小段519（核定日 2017-08-01）與 臺北市文山區萬隆段二小段519（核定日 2013-02-07），2026-12-23 新增。不套用時，同一份 PDF 的專案與 viewer 完全相同。下一次匯入公報時，viewer 會套用。</li></ul></div>
+<table class="chain"><thead><tr><th>步驟</th><th class='num'>專案</th><th class='num'>核定案件</th></tr></thead><tbody>
+<tr><td>PDF 印出的列</td><td class='num'></td><td class='num'>1457</td></tr>
+<tr><td>讀取器排除的列</td><td class='num'></td><td class='num'>0</td></tr>
+<tr><td><b>本頁的讀取</b></td><td class='num'>680</td><td class='num'>1457</td></tr>
+<tr><td>匯入時復原的列</td><td class='num'>+0</td><td class='num'>+0</td></tr>
+<tr><td><b>viewer</b></td><td class='num'>680</td><td class='num'>1457</td></tr>
+</tbody></table>
 </section>
 <section id="releases">
 <h2><span class="n">2</span>各版公報</h2>

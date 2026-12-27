@@ -253,8 +253,8 @@
       <a href="release-diff.html">release-diff report</a>.</span><span class="zh">文字版的 source of truth：<a href="pipeline/etl_process.md"><code>docs/pipeline/etl_process.md</code></a> ·
       附頁：<a href="domain-model.html">領域模型</a> ·
       <a href="release-diff.html">歷次公報差異報告</a>。</span>
-      <span class="en" data-doc-field="dataset-summary-en">Measured on the 2026-12-17 gazette: <strong>1,457 records → 681 projects</strong>,
-      2002-03-21 → 2026-12-17.</span><span class="zh" data-doc-field="dataset-summary-zh">量測自 2026-12-17 公報：<strong>1,457 筆紀錄 → 681 個專案</strong>，
+      <span class="en" data-doc-field="dataset-summary-en">Measured on the 2026-12-17 gazette: <strong>1,457 records → 680 projects</strong>,
+      2002-03-21 → 2026-12-17.</span><span class="zh" data-doc-field="dataset-summary-zh">量測自 2026-12-17 公報：<strong>1,457 筆紀錄 → 680 個專案</strong>，
       2002-03-21 → 2026-12-17。</span>
       </p>
     </div>
@@ -661,14 +661,14 @@
 <section>
   <h2><span class="n">4</span><span class="en">Cleanse & merge — one meaning, one word</span><span class="zh">淨化與合併 — 一個意思，一個詞</span></h2>
   <p class="lead"><span class="en">Cleansing normalizes known errors into <code>auto_fixes</code>, derives
-    the identity fields, and routes ambiguity into <code>review_flags</code> — <span data-doc-field="flagged-nodes-en">319</span> flagged
+    the identity fields, and routes ambiguity into <code>review_flags</code> — <span data-doc-field="flagged-nodes-en">318</span> flagged
     nodes on the current corpus. The ledger applies manual corrections keyed on
     land core + approval date, never 編號. <code>data/patched_values.json</code> keeps what the
     gazette gave for each value that a fix, the ledger, the API recovery or a completion from another gazette changed.
     An entry whose 地號 cell the city now prints in another way matches no row and is not applied. The ingest goes on, keeps the
     entry in <code>data/ledger_outcome.json</code>, and the status page names it.
     A line of the ledger that cannot be read stops the ingest before it reads the PDF (exit 8), and the status page names the line.</span><span class="zh">淨化把已知錯誤正規化並記入 <code>auto_fixes</code>，衍生
-    身分欄位，並把歧義送進 <code>review_flags</code> — 現行語料有 <span data-doc-field="flagged-nodes-zh">319</span> 個
+    身分欄位，並把歧義送進 <code>review_flags</code> — 現行語料有 <span data-doc-field="flagged-nodes-zh">318</span> 個
     帶旗標的節點。帳本以地號核心 + 核定日期為鍵套用人工更正，
     絕不用 編號。凡經自動修正、帳本、API 復原或依他期公報補全而變更的值，
     <code>data/patched_values.json</code> 都保留公報原本的值。
@@ -869,7 +869,7 @@
   <pre><code>{
   "schema_version": 2,
   "generated_at": "…", "source": "…", "published_date": "<span data-doc-field="schema-date">2026-12-17</span>",
-  "counts": { "projects": <span data-doc-field="schema-projects">681</span>, "records": <span data-doc-field="schema-records">1457</span> },
+  "counts": { "projects": <span data-doc-field="schema-projects">680</span>, "records": <span data-doc-field="schema-records">1457</span> },
   "projects": [
     { "project_id": "中山區-中山段一小段-246地號等2筆",
       "anchor_recno": 785,
@@ -910,7 +910,7 @@
       <span class="vtitle">臺北市都市更新核定案件 · 專案歷史圖</span>
       <a href="dashboard.html" style="color:var(--acq);font-size:11.5px">政策儀表板</a>
       <a href="about.html" style="color:var(--acq);font-size:11.5px">關於</a>
-      <span class="vmeta" data-doc-field="viewer-badge">681 個專案 / 1457 筆記錄 · 統計至 2026-12-17</span>
+      <span class="vmeta" data-doc-field="viewer-badge">680 個專案 / 1457 筆記錄 · 統計至 2026-12-17</span>
       <span class="vsearch">搜尋專案（地號、行政區、實施者…）</span>
     </div>
     <div class="vfilters">
@@ -1102,7 +1102,7 @@
   Companion to <code>docs/pipeline/etl_process.md</code>, which remains the prose source of truth;
   companion pages <a href="domain-model.html">domain-model.html</a> and
   <a href="release-diff.html">release-diff.html</a>.
-  Self-contained — no external requests. <span data-doc-field="footer-provenance-en">Measured figures from the 2026-12-17 payload, synchronised 2026-12-26.</span></span>
+  Self-contained — no external requests. <span data-doc-field="footer-provenance-en">Measured figures from the 2026-12-17 payload, synchronised 2026-12-27.</span></span>
   <span class="zh">來源：<code>urtpe/cli.py</code>、<code>urtpe/extract.py</code>、<code>urtpe/cleanse.py</code>、
   <code>urtpe/ledger.py</code>、<code>urtpe/merge.py</code>、<code>urtpe/links.py</code>、
   <code>urtpe/graph.py</code>、<code>urtpe/viewer.py</code>、<code>urtpe/tripwire.py</code>、
@@ -1111,7 +1111,7 @@
   本檔為 <code>docs/pipeline/etl_process.md</code> 的附頁，後者仍為文字上的 source of truth；
   附頁 <a href="domain-model.html">domain-model.html</a> 與
   <a href="release-diff.html">release-diff.html</a>。
-  完全獨立，不連任何外部資源。<span data-doc-field="footer-provenance-zh">量測數字取自 2026-12-17 payload，於 2026-12-26 同步。</span></span>
+  完全獨立，不連任何外部資源。<span data-doc-field="footer-provenance-zh">量測數字取自 2026-12-17 payload，於 2026-12-27 同步。</span></span>
 </footer>
 
 <script>

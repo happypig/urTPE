@@ -1,1 +1,1 @@
-window.APPLICATIONS_STAMP = {"schema_version": 1, "confirmed_at": "2026-12-27T03:00:05+08:00", "observed_at": "2026-12-24T07:33:09+08:00", "data_sha256": "b56566004a19a91b8a36b293cb50d69d08da6ba7db86971d915e675a65db0195"};
+window.APPLICATIONS_STAMP = {"schema_version": 1, "confirmed_at": "2026-12-27T03:00:05+08:00", "observed_at": "2026-12-24T07:33:09+08:00", "data_sha256": "d1c0745bc359fda7618e5daeae081a9d14fb0cb240a87309ed87ffc36b829775"};

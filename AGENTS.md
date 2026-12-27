@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 3722 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 3737 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3722 collected**;
-  the full run reports **3719 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3737 collected**;
+  the full run reports **3734 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -70,7 +70,8 @@ help text for a reason.
   use for checking. Stage deliberately.
 - **`viewer/projects.data.js` is both input and output.** `--from-js` loads it and the
   CLI rewrites it, so a bad emission round-trips and propagates. Treat it as state, not
-  scratch.
+  scratch. What the link step derives from the cache, it must **assign** on every run (`rebuild-renews-cached-values`): the
+  loader restores each optional field, so `if not member.implementation` kept the old figures of 62 approvals for days.
 - **Live state lives outside the repo** at `D:\project\urtpe-gazettes\` (gazette archive +
   `index.jsonl` + `corrections.jsonl` + `poll_state.json` + `poll_log.jsonl` +
   `change_sets/`), shared by every process that imports `urtpe`.
@@ -125,7 +126,8 @@ help text for a reason.
   cleansing rule records its change with `patched(...)` beside its note in `auto_fixes`, and any other step that changes a value puts a `Patch` on the record (`urtpe/models.py`). `raw.tsv` holds the cell *after* a completion or a recovery, so it cannot prove an original of those two.
 - **`data/project_aliases.json` is tracked configuration, not derived data.** It migrates
   `.link_cache` directories across `project_id` churn and refuses ambiguous pairs;
-  regenerate with `scripts/build_project_aliases.py`.
+  regenerate with `scripts/build_project_aliases.py`. A project can have more than one former name (萬隆623 has two since
+  2026-12-27), and each is read (`every-former-name`); where only one can count, the last line of the file goes first.
 - **`data/departure_causes.json` is a tracked, add-only snapshot of why families left the gazette.** The release-diff report shows each entry beside its 消失 family (未記錄 where none exists). `scripts/build_departure_causes.py` adds entries from the live uro.gov.taipei status table and 核定案 announcement list (~20 GETs, 2 s apart) and never rewrites one; a differing status is printed, not written. A family still printed in the later PDF gets no entry (a district correction or a publisher-truncated cell is a reading artefact, not a removal). The link cache is only a printed cross-check, never a source. It is in `GENERATOR_PATHS`, so an uncommitted snapshot stops the publisher (`openspec/changes/record-departure-causes`, log §46).
 
 ## Domain invariants

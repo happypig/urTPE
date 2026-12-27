@@ -17,6 +17,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
@@ -313,3 +315,33 @@ def test_a_bound_node_does_not_keep_the_unplaced_flag(tmp_path):
     flags = graph["nodes"][0]["review_flags"]
     assert not any("節點未能對應平台案件" in f for f in flags), (
         f"a bound node must not keep the unplaced flag, got {flags}")
+
+
+# ── every former name (every-former-name, 2026-12-27) ────────────────────────
+# 萬隆段二小段623 was 519地號等23筆, and until the ingest of 2026-12-27 a part of it was a project named 519地號等56筆.
+# The table was turned around into one former name for each project, so the last line won and the other was never read.
+
+EARLIER = "南港區-南港段四小段-560地號等9筆"
+
+
+def test_every_former_directory_is_merged(tmp_path):
+    cache = tmp_path / ".link_cache"
+    cache.mkdir()
+    _write(cache, CURRENT, city_case_ids=["10708312"], case_milestones={"10708312": {}})
+    _write(cache, FORMER, city_case_ids=["10708311"], case_milestones={"10708311": {"核定日期": "2019/11/20"}})
+    _write(cache, EARLIER, city_case_ids=["10006032"], case_milestones={"10006032": {"核定日期": "2016/02/25"}})
+    _alias_table(tmp_path / ".link_cache", {EARLIER: CURRENT, FORMER: CURRENT})
+    result = load_project_cache(cache, CURRENT)
+    assert result.city_case_ids == ["10708312", "10708311", "10006032"]
+    assert result.case_milestones["10006032"] == {"核定日期": "2016/02/25"}
+
+
+@pytest.mark.parametrize("held, found", [([FORMER, EARLIER], FORMER), ([EARLIER], EARLIER), ([FORMER], FORMER)])
+def test_a_project_is_read_from_the_former_directory_that_exists(tmp_path, held, found):
+    """The last line of the table goes first, as it did when only one name was read."""
+    cache = tmp_path / ".link_cache"
+    cache.mkdir()
+    for pid in held:
+        _write(cache, pid)
+    _alias_table(cache, {EARLIER: CURRENT, FORMER: CURRENT})
+    assert resolve_cache_dir(cache, CURRENT).name == found

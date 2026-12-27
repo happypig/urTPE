@@ -486,7 +486,7 @@ def test_an_aliased_cache_is_searched_under_the_current_id(tmp_path, monkeypatch
     (d / "result.json").write_text(json.dumps({**data, "project_id": former}, ensure_ascii=False),
                                    encoding="utf-8")
     d.rename(tmp_path / former)
-    monkeypatch.setattr(L, "load_alias_table", lambda cache_dir: {WANLONG: former})
+    monkeypatch.setattr(L, "load_alias_table", lambda cache_dir: {WANLONG: (former,)})
     held = L.HeldCases(tmp_path, [WANLONG])
     rep = _refresh(tmp_path, City(), held=held)
     assert [f["case_id"] for f in rep["parcel_search"]["found"]] == [NEW]

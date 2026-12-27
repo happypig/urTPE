@@ -261,3 +261,14 @@ def test_the_script_stops_without_a_payload_and_asks_nobody(cache, run, capsys, 
     assert code == 1 and asked == [] and files(root) == before
     assert "payload" in capsys.readouterr().err
     assert not list(root.parent.glob(".pipeline.lock"))              # the lock is free again
+
+
+def test_each_former_name_of_a_project_is_known(cache):
+    """every-former-name: 519地號等56筆 is a former name of 萬隆623 too since 2026-12-27, beside 519地號等23筆."""
+    root = cache(WANLONG461, WANLONG623, WANLONG519_56, WANLONG519_23)
+    (root.parent / "project_aliases.json").write_text(
+        json.dumps({"aliases": {WANLONG519_56: WANLONG623, WANLONG519_23: WANLONG623}}, ensure_ascii=False), encoding="utf-8")
+    for old in (WANLONG519_56, WANLONG519_23):
+        outside = {}
+        assert L.offer_rejected_ids(root, {WANLONG461: {"9": name_of(old)}}, [WANLONG461, WANLONG623], outside_out=outside) == []
+        assert outside[(WANLONG461, "9")][old] == WANLONG623

@@ -284,7 +284,7 @@ def test_the_record_never_creates_a_cache_directory(tmp_path):
 
 def test_the_record_follows_an_aliased_directory(tmp_path, monkeypatch):
     d = _cache(tmp_path, WANLONG)
-    monkeypatch.setattr(L, "load_alias_table", lambda cache_dir: {"新-1": WANLONG})
+    monkeypatch.setattr(L, "load_alias_table", lambda cache_dir: {"新-1": (WANLONG,)})
     record = {"answered": {"a 1": "2026-12-23"}, "refused": {}}
     L.save_parcel_record(tmp_path, "新-1", record)
     assert (d / L.PARCEL_RECORD).is_file()

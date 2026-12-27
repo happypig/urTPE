@@ -80,6 +80,9 @@ A full rebuild takes ~45 s and is the only way a reader change reaches
 historical records uniformly (`urtpe/cli.py:249`, `_ingest_pdf` docstring).
 A rebuild skips stages 2–5: the payload's nodes are loaded back as
 CleanRecords verbatim (`urtpe/cli.py:118`, `_load_projects_from_js`).
+With `--links` it then takes from the cache what an ingest takes from it: the links, the
+figures of each approval, the two cards and the merge-candidate flag. A project
+without a cache keeps what the payload holds (`rebuild-renews-cached-values`).
 
 ### What runs, and who starts it
 
@@ -566,7 +569,8 @@ Per project, keyed on the anchor's land core:
    `portal_index.json` (bulk index of ~110 newest national entries — the
    crawl is WAF-capped), and `no_match_ledger.json` (sweep negatives, 14-day
    TTL). Cache dirs migrate across project_id churn through
-   `data/project_aliases.json` (tracked configuration).
+   `data/project_aliases.json` (tracked configuration); a project can have more
+   than one former name there, and each is read.
 2. **Taipei platform JSON API** — `Get_updcase_list.ashx` by section +
    first parcel (both the 案名's section and the 地號 cell's own form), then
    `Get_project168_second.ashx` per case_id for the 34-field milestone map

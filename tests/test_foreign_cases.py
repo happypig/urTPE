@@ -222,7 +222,7 @@ def test_an_older_cache_directory_does_not_bring_it_back(cache, monkeypatch):
     (cache / former / "result.json").write_text(
         json.dumps(FIX["caches"][SPLIT] | {"project_id": former}, ensure_ascii=False), encoding="utf-8")
     L.remove_foreign_cases(cache, FIX["caches"])
-    monkeypatch.setattr(L, "load_alias_table", lambda cache_dir: {SPLIT: former})
+    monkeypatch.setattr(L, "load_alias_table", lambda cache_dir: {SPLIT: (former,)})
     disc = L.load_project_cache(cache, SPLIT)
     assert set(disc.city_case_ids) == FIVE and not SIX & set(disc.case_milestones)
 

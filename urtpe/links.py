@@ -2089,7 +2089,7 @@ def offer_rejected_ids(cache_dir: Path, rejected: dict[str, dict[str, str]], pro
     owner_of = {resolve_cache_dir(cache_dir, pid).name: pid for pid in project_ids}
     payload = set(owner_of.values())
     renamed_to = {_project_cache_dir(cache_dir, former).name: pid
-                  for pid, former in load_alias_table(cache_dir).items() if pid in payload}
+                  for pid, names in load_alias_table(cache_dir).items() if pid in payload for former in names}
     cores: dict[str, str] = {}
     for entry in sorted(cache_dir.iterdir()):
         rf = entry / "result.json"
@@ -2509,11 +2509,11 @@ def _project_cache_dir(cache_dir: Path, project_id: str) -> Path:
     return cache_dir / safe_id
 
 
-_ALIAS_CACHE: dict[str, dict[str, str]] = {}
+_ALIAS_CACHE: dict[str, dict[str, tuple[str, ...]]] = {}
 
 
-def load_alias_table(cache_dir: Path) -> dict[str, str]:
-    """Return current -> former project_id, for cache migration.
+def load_alias_table(cache_dir: Path) -> dict[str, tuple[str, ...]]:
+    """Return current -> its former project_ids, for cache migration.
 
     A project's identity is the land-core slug of its newest approval, so it changes
     whenever that approval's parcel description or district is corrected. The cache
@@ -2521,16 +2521,20 @@ def load_alias_table(cache_dir: Path) -> dict[str, str]:
     the ~28 hours of portal work already done instead of orphaning it. Built by
     ``scripts/build_project_aliases.py``, which pairs identities on member content
     and refuses ambiguous pairs.
+
+    A project can have more than one former name (萬隆623: 519地號等23筆 and, since the join of 2026-12-27, 519地號等56筆).
+    The last line of the file stands first: it is the one name that was read while the table held one for each project.
     """
     root = Path(cache_dir)
     if root in _ALIAS_CACHE:
         return _ALIAS_CACHE[root]
-    table: dict[str, str] = {}
+    table: dict[str, tuple[str, ...]] = {}
     for candidate in (root.parent / "project_aliases.json", root / "project_aliases.json"):
         if candidate.exists():
             try:
                 data = json.loads(candidate.read_text(encoding="utf-8"))
-                table = {new: old for old, new in (data.get("aliases") or {}).items()}
+                for old, new in (data.get("aliases") or {}).items():
+                    table[new] = (old, *table.get(new, ()))
             except (json.JSONDecodeError, OSError, AttributeError):
                 table = {}
             break
@@ -2596,12 +2600,11 @@ def unattached_overrides(cache_dir: Path, known_project_ids) -> list[str]:
 
 
 def resolve_cache_dir(cache_dir: Path, project_id: str) -> Path:
-    """The cache directory for ``project_id``, following an alias if one applies."""
+    """The cache directory for ``project_id``, or the first of its former names that has one."""
     direct = _project_cache_dir(cache_dir, project_id)
     if direct.exists():
         return direct
-    former = load_alias_table(cache_dir).get(project_id)
-    if former:
+    for former in load_alias_table(cache_dir).get(project_id, ()):
         aliased = _project_cache_dir(cache_dir, former)
         if aliased.exists():
             return aliased
@@ -2644,8 +2647,8 @@ def load_project_cache(cache_dir: Path, project_id: str) -> Optional[DiscoveryRe
 
 def _merge_aliased_cache(cache_dir: Path, project_id: str, project_cache: Path,
                          result: "DiscoveryResult") -> list[str]:
-    """Union the aliased directory's case ids and milestones into the current
-    one. Returns what was added (empty when nothing was).
+    """Union the case ids and milestones of each aliased directory into the
+    current one. Returns what was added (empty when nothing was).
 
     The aliased directory is the project's FORMER identity (the alias table
     pairs the two on member content), so the ids it holds are this project's
@@ -2654,9 +2657,13 @@ def _merge_aliased_cache(cache_dir: Path, project_id: str, project_cache: Path,
     identity fields (`project_id`, `land_core`) are never overwritten — the
     current id is the one the dataset holds.
     """
-    former = load_alias_table(cache_dir).get(project_id)
-    if not former:
-        return []
+    return [cid for former in load_alias_table(cache_dir).get(project_id, ())
+            for cid in _merge_former_cache(cache_dir, project_id, project_cache, result, former)]
+
+
+def _merge_former_cache(cache_dir: Path, project_id: str, project_cache: Path,
+                        result: "DiscoveryResult", former: str) -> list[str]:
+    """``_merge_aliased_cache`` for one former name."""
     aliased = _project_cache_dir(cache_dir, former)
     if not aliased.exists() or aliased == project_cache:
         return []
@@ -5648,28 +5655,33 @@ def detect_fragment_families(
 _FRAGMENT_FLAG_PREFIX = "片段家族合併候選"
 
 
-def _flag_fragment_families(projects: list[Project], candidates: dict[str, tuple[str, int]]) -> None:
-    """Append 臨界對-style review flags on each fragment's anchor record.
-    Review output only — no family membership or record structure changes."""
-    by_pid = {p.project_id: p for p in projects}
-    for frag_pid, (target_pid, n_cases) in candidates.items():
-        project = by_pid.get(frag_pid)
-        if project is None:
-            continue
+def _flag_fragment_families(projects: list[Project], candidates: dict[str, tuple[str, int]],
+                            complete: bool = True) -> None:
+    """Put a 臨界對-style review flag on each fragment's anchor record.
+    Review output only — no family membership or record structure changes.
+
+    rebuild-renews-cached-values: a flag that a --from-js reload brought in and that the evidence of today does not
+    give goes, and so does one with an old number of cases. The evidence is the search result of every project, so with
+    ``complete`` false (a project has none) a flag about another family stays: a missing result proves nothing."""
+    for project in projects:
         anchor_record = next(
             (m for m in project.members if m.recno == project.anchor_recno),
             project.members[0] if project.members else None,
         )
         if anchor_record is None:
             continue
+        target_pid, n_cases = candidates.get(project.project_id, ("", 0))
         flag = (
             f"{_FRAGMENT_FLAG_PREFIX}: 全部 {n_cases} 筆案例錨定於 "
             f"{target_pid}（合併候選，需人工確認）"
-        )
-        existing = anchor_record.review_flags
-        if any(f.startswith(_FRAGMENT_FLAG_PREFIX) and target_pid in f for f in existing):
-            continue
-        existing.append(flag)
+        ) if target_pid else ""
+        for member in project.members:
+            old = [f for f in member.review_flags if f.startswith(_FRAGMENT_FLAG_PREFIX) and f != flag
+                   and (complete or (target_pid and f"錨定於 {target_pid}（" in f))]
+            if old:
+                member.review_flags = [f for f in member.review_flags if f not in old]
+        if flag and flag not in anchor_record.review_flags:
+            anchor_record.review_flags = list(anchor_record.review_flags) + [flag]
 
 
 def emission_case_names(disc) -> dict[str, str]:
@@ -5846,6 +5858,9 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
         project.implementation_by_area = [{**a, **impl_all[a["case_id"]]} for a in unit.get("areas", [])]
         project.base_area = unit.get("base_area") or {}
 
+        # rebuild-renews-cached-values: the two cards too. Without a record in the cache an ingest writes no card.
+        project.implementation = {}
+        project.rewards = {}
         if impl_payload:
             card_cid, card_flags, date_flags = impl_cid, list(impl_flags), list(impl_date_flags)
             if unit.get("whole") and unit["whole"] != impl_cid:
@@ -5961,17 +5976,17 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
             # section. The first snapshot stays in `implementation` (the D5
             # pick; existing consumers unchanged). The old loop took the FIRST
             # case's payload and discarded the rest.
+            # rebuild-renews-cached-values: both fields are assigned on every
+            # run. `if not member.implementation` kept the figures that a
+            # --from-js reload brought in, so 62 approvals showed old ones until
+            # the PDF ingest of 2026-12-27.
             by_case = {}
             for cid in node_links["taipei"]:
                 payload = (getattr(disc, "implementation", None) or {}).get(cid)
                 if payload:
-                    snapshot = dict(payload)
-                    snapshot["case_id"] = cid
-                    if not member.implementation:
-                        member.implementation = snapshot
-                    by_case[cid] = snapshot
-            if len(by_case) >= 2:
-                member.implementation_by_case = by_case
+                    by_case[cid] = {**payload, "case_id": cid}
+            member.implementation = next(iter(by_case.values()), {})
+            member.implementation_by_case = by_case if len(by_case) >= 2 else {}
 
         anchored_case_ids = set()
         for member in project.members:
@@ -6165,7 +6180,8 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
 
     # §6.8: after node anchoring, surface fragment families as merge
     # candidates (review flags on anchor records; no family mutation).
-    _flag_fragment_families(projects, detect_fragment_families(projects, discovered))
+    _flag_fragment_families(projects, detect_fragment_families(projects, discovered),
+                            complete=all(discovered.get(p.project_id) is not None for p in projects))
 
 
 _PERMIT_FLAG = "使照兩源不一致"

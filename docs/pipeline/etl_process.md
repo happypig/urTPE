@@ -82,7 +82,7 @@ A rebuild skips stages 2–5: the payload's nodes are loaded back as
 CleanRecords verbatim (`urtpe/cli.py:118`, `_load_projects_from_js`).
 With `--links` it then takes from the cache what an ingest takes from it: the links, the
 figures of each approval, the two cards and the merge-candidate flag. A project
-without a cache keeps what the payload holds (`rebuild-renews-cached-values`).
+whose search failed keeps what the payload holds (`rebuild-renews-cached-values`).
 
 ### What runs, and who starts it
 

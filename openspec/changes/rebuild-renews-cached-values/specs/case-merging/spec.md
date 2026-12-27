@@ -4,7 +4,7 @@
 
 After discovery, the system SHALL detect fragment families: families whose discovered Taipei cases ALL anchor (per the per-node case linkage) inside a single different family. Each detected fragment SHALL be review-flagged on its anchor record (臨界對-style review output — listing the main family it anchors into and the overlapping case count) — detection only; no automatic merge is performed. Families whose discovered cases anchor across multiple main families, or nowhere, SHALL NOT be flagged by this rule. A person answers a flag by appending a merge confirmation to the correction ledger; after the next ingestion the confirmed fragment is part of the main family and is no longer flagged.
 
-The flag SHALL be derived again on each emission that reads the discovery results. A flag that the reloaded payload held and that the present results do not give, or that names another number of cases, SHALL NOT stay. The evidence is the discovery result of every family, so when a family of the payload has none, a held flag that names another family stays.
+The flag SHALL be derived again on each emission that reads the discovery results. A flag that the reloaded payload held and that the present results do not give, or that names another number of cases, SHALL NOT stay. The evidence is the discovery result of every family, so when a family of the payload has none, or one that names a failed request, a held flag that names another family stays.
 
 #### Scenario: Single-case fragment inside a main family
 - **WHEN** family 南港段一小段-101地號等41筆 (1 record) has its only discovered case 10809251 anchored inside 南港段一小段-19-1地號等34筆
@@ -31,5 +31,5 @@ The flag SHALL be derived again on each emission that reads the discovery result
 - **THEN** its anchor record carries one such flag, with 6 cases
 
 #### Scenario: A family has no discovery result
-- **WHEN** a payload is rebuilt and one of its families has no discovery result
+- **WHEN** a payload is rebuilt and one of its families has no discovery result, or the search for it failed
 - **THEN** a held flag that the other results do not give stays

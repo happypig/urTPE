@@ -78,6 +78,15 @@ def test_a_project_without_a_cache_keeps_what_it_has(tmp_path):
     assert m.implementation == STALE and p.implementation == STALE and p.rewards == {"F": "1", "case_id": A}
 
 
+def test_a_search_that_failed_takes_nothing_away(tmp_path):
+    """A missing cache folder starts a live search. When the city does not answer, its result is empty and names the error."""
+    failed = L.DiscoveryResult(project_id=PID, land_core="", status="unresolved", error="Taipei search failed: <urlopen error timed out>")
+    p, m = _rebuild(tmp_path, failed, {"implementation": STALE, "implementation_by_case": {A: STALE, B: STALE}},
+                    implementation=STALE, rewards={"F": "1", "case_id": A})
+    assert m.implementation == STALE and list(m.implementation_by_case) == [A, B]
+    assert p.implementation == STALE and p.rewards == {"F": "1", "case_id": A}
+
+
 @pytest.fixture
 def joined(monkeypatch):
     """Each approval binds both cases, in the order B, A."""
@@ -148,6 +157,8 @@ def test_a_flag_gets_the_number_of_today(tmp_path):
 def test_a_flag_stays_when_a_project_has_no_cache(tmp_path):
     """The evidence is the search result of all projects, so a missing one proves nothing."""
     assert _flagged(tmp_path, [_flag(2, OTHER)], {PID: _pair([])[PID]}) == [_flag(2, OTHER)]
+    failed = L.DiscoveryResult(project_id=OTHER, land_core="", error="Taipei search failed: timed out")
+    assert _flagged(tmp_path, [_flag(2, OTHER)], {PID: _pair([])[PID], OTHER: failed}) == [_flag(2, OTHER)]
 
 
 # ── acceptance: a rebuild is what an ingest is ───────────────────────────────

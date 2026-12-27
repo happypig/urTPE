@@ -4,7 +4,8 @@
 - [x] 1.2 The two cards of a project without a record
 - [x] 1.3 The merge-candidate flag: evidence gone, another target, another number, a project without a result; the other flags stay
 - [x] 1.4 Acceptance: a rebuild and an ingest from the same cache write the same project
-- [x] 1.5 Confirm that they are red for the right reason *(2026-12-27: 8 red on the old values; 2 green, because they hold what must not change: a project without a cache, a flag without full evidence)*
+- [x] 1.5 A search that failed takes nothing away: the figures, the cards, the flag *(added on 2026-12-27 after a trial with a missing cache folder; red on the first version of 2.1)*
+- [x] 1.6 Confirm that they are red for the right reason *(2026-12-27: 8 red on the old values; 2 green, because they hold what must not change: a project without a cache, a flag without full evidence)*
 
 ## 2. Domain
 
@@ -12,9 +13,9 @@
 
 ## 3. Proof and documents
 
-- [x] 3.1 On a copy of the live cache, network off: today's payload byte for byte; the payload before the ingest of 2026-12-27 *(see "Measured" in the design)*
+- [x] 3.1 On a copy of the live cache, network off: today's payload byte for byte; the payload before the ingest of 2026-12-27; a missing cache folder *(see "Measured" in the design)*
 - [x] 3.2 Board, `AGENTS.md`, `docs/pipeline/etl_process.md`
-- [x] 3.3 Full suite; both `sync_*.py --check`; `openspec validate --all --strict`; rehearse the archive on a copy *(2026-12-27: 3,734 passed, 1 skipped, 2 xfailed; 49 items valid; the rehearsal modified 4 requirements in 3 specs and lost no line)*
+- [x] 3.3 Full suite; both `sync_*.py --check`; `openspec validate --all --strict`; rehearse the archive on a copy *(2026-12-27: 3,735 passed, 1 skipped, 2 xfailed; 49 items valid; the rehearsal modified 4 requirements in 3 specs and lost no line)*
 
 ## 4. Release
 

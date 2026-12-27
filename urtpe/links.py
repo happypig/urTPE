@@ -5662,7 +5662,7 @@ def _flag_fragment_families(projects: list[Project], candidates: dict[str, tuple
 
     rebuild-renews-cached-values: a flag that a --from-js reload brought in and that the evidence of today does not
     give goes, and so does one with an old number of cases. The evidence is the search result of every project, so with
-    ``complete`` false (a project has none) a flag about another family stays: a missing result proves nothing."""
+    ``complete`` false (a project has none, or one with an error) a flag about another family stays: a missing result proves nothing."""
     for project in projects:
         anchor_record = next(
             (m for m in project.members if m.recno == project.anchor_recno),
@@ -5859,8 +5859,12 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
         project.base_area = unit.get("base_area") or {}
 
         # rebuild-renews-cached-values: the two cards too. Without a record in the cache an ingest writes no card.
-        project.implementation = {}
-        project.rewards = {}
+        # A result with an error is no answer (a missing cache folder starts a live search, and the city can be down),
+        # so it takes nothing away.
+        answered = not getattr(disc, "error", "")
+        if answered:
+            project.implementation = {}
+            project.rewards = {}
         if impl_payload:
             card_cid, card_flags, date_flags = impl_cid, list(impl_flags), list(impl_date_flags)
             if unit.get("whole") and unit["whole"] != impl_cid:
@@ -5977,7 +5981,7 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
             # pick; existing consumers unchanged). The old loop took the FIRST
             # case's payload and discarded the rest.
             # rebuild-renews-cached-values: both fields are assigned on every
-            # run. `if not member.implementation` kept the figures that a
+            # run whose result has no error. `if not member.implementation` kept the figures that a
             # --from-js reload brought in, so 62 approvals showed old ones until
             # the PDF ingest of 2026-12-27.
             by_case = {}
@@ -5985,8 +5989,10 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
                 payload = (getattr(disc, "implementation", None) or {}).get(cid)
                 if payload:
                     by_case[cid] = {**payload, "case_id": cid}
-            member.implementation = next(iter(by_case.values()), {})
-            member.implementation_by_case = by_case if len(by_case) >= 2 else {}
+            if answered or not member.implementation:
+                member.implementation = next(iter(by_case.values()), {})
+            if answered or len(by_case) >= 2:
+                member.implementation_by_case = by_case if len(by_case) >= 2 else {}
 
         anchored_case_ids = set()
         for member in project.members:
@@ -6181,7 +6187,8 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
     # §6.8: after node anchoring, surface fragment families as merge
     # candidates (review flags on anchor records; no family mutation).
     _flag_fragment_families(projects, detect_fragment_families(projects, discovered),
-                            complete=all(discovered.get(p.project_id) is not None for p in projects))
+                            complete=all(d is not None and not getattr(d, "error", "")
+                                         for d in (discovered.get(p.project_id) for p in projects)))
 
 
 _PERMIT_FLAG = "使照兩源不一致"

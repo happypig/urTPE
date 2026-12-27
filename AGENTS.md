@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 3737 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 3738 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3737 collected**;
-  the full run reports **3734 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3738 collected**;
+  the full run reports **3735 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -71,7 +71,7 @@ help text for a reason.
 - **`viewer/projects.data.js` is both input and output.** `--from-js` loads it and the
   CLI rewrites it, so a bad emission round-trips and propagates. Treat it as state, not
   scratch. What the link step derives from the cache, it must **assign** on every run (`rebuild-renews-cached-values`): the
-  loader restores each optional field, so `if not member.implementation` kept the old figures of 62 approvals for days.
+  loader restores each optional field, so `if not member.implementation` kept the old figures of 62 approvals for days. A result whose `error` is set is no answer and takes nothing away.
 - **Live state lives outside the repo** at `D:\project\urtpe-gazettes\` (gazette archive +
   `index.jsonl` + `corrections.jsonl` + `poll_state.json` + `poll_log.jsonl` +
   `change_sets/`), shared by every process that imports `urtpe`.

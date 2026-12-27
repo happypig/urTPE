@@ -14,7 +14,7 @@
 - [x] 3.1 On a copy of the live cache, network off: a rebuild of today's payload is byte for byte the same, and no cache file changed
 - [x] 3.2 `renewal-unit-identity`: the two scenarios name the payload `46d58b4`
 - [x] 3.3 Board, `AGENTS.md`
-- [x] 3.4 Full suite; `openspec validate --all --strict`; rehearse the archive on a copy *(2026-12-27, with `rebuild-renews-cached-values`: 3,734 passed, 1 skipped, 2 xfailed; the rehearsal modified 4 requirements in 2 specs and lost no line)*
+- [x] 3.4 Full suite; `openspec validate --all --strict`; rehearse the archive on a copy *(2026-12-27, with `rebuild-renews-cached-values`: 3,735 passed, 1 skipped, 2 xfailed; the rehearsal modified 4 requirements in 2 specs and lost no line)*
 
 ## 4. Release
 

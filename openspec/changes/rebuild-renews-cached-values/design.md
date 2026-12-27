@@ -23,9 +23,10 @@ The loader restores each optional field, so that a rebuild *without* `--links` l
 
 **D2. The first bound case with a record stays the one of the approval.** The order of the bound cases decides, as before. A plain overwrite inside the loop would have given the last one.
 
-**D3. No record in the cache means no figures.** This is what an ingest writes. It cannot hide a failed request: the refresh keeps the held record when the city does not answer, so a missing record is a fact of the cache and not of one bad night.
+**D3. No record means no figures, but only in a result without an error.** This is what an ingest writes. The refresh keeps the held record when the city does not answer. A missing cache folder is another case: it starts a live search, and when that fails
+the result is empty and names the error. Such a result takes nothing away. The first version of this change did not know this path; it cleared the figures of 中山254 in a trial with its folder moved away and the network off (2026-12-27). None of the 680 live caches has an error.
 
-**D4. The merge-candidate flag needs the results of all projects.** It says that every case of one project stands in the search result of exactly one other. When a project has no result, the absence of a flag proves nothing, so a held flag that names another project stays.
+**D4. The merge-candidate flag needs the results of all projects.** It says that every case of one project stands in the search result of exactly one other. When a project has no result, or one with an error, the absence of a flag proves nothing, so a held flag that names another project stays.
 
 ## Risks / Trade-offs
 
@@ -38,6 +39,9 @@ The loader restores each optional field, so that a rebuild *without* `--links` l
 |---|---|---|
 | Today's payload (`4030016`) | byte for byte equal | byte for byte equal; no cache file changed |
 | The payload before it (`00a239b`), against today's | 62 nodes with old figures and 3 with an old flag, outside 萬隆623 | equal in 679 of 679 common projects; only 萬隆623 differs, which a PDF ingest must join |
+| Today's payload, the cache folder of 中山254 missing, no network | its figures and cards stay; its links are lost (exit 0) | the same |
+
+The last row shows an older gap that this change does not close: such a rebuild loses the links of the project and ends with 0.
 
 ## Migration Plan
 

@@ -9,7 +9,7 @@ kept each figure that the payload brought in. The gazette cycle, the weekly swee
 - A rebuild that reads the cache takes the figures of each approval from the cache, as a PDF ingest does. It removes figures whose case has no record any more.
 - The same holds for the two cards of a project (執行階段 and 獎勵) when no case has a record.
 - The merge-candidate flag (`片段家族合併候選`) is derived again on each emission. A held flag without evidence goes, and one with an old number of cases gets the number of today.
-- A project without a cache keeps what the payload holds.
+- A project without a result, or with a result that names a failed request, keeps what the payload holds.
 - No rule for the choice of a case changes. The payload of today does not change: a rebuild of it is byte for byte the same.
 
 ## Capabilities

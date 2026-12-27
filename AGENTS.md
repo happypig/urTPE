@@ -107,7 +107,7 @@ help text for a reason.
   ingest without the flag still applies it; an explicit empty string opts
   out. `--from-js` keeps families as emitted and never re-merges. An entry
   matches by the text of the 地號 cell, so it is lost when the city prints that
-  cell in another way (萬隆519 with 萬隆623, 2026-12-16 to 2026-12-23), and the
+  cell in another way (萬隆519 with 萬隆623, 2026-12-16 to 2026-12-27), and the
   ingest still ends with 0. Each PDF ingest writes the outcome to the git-ignored
   `data/ledger_outcome.json` (`ledger.outcome_document`, `unmatched-ledger-warning`),
   and the status page names each entry that was not applied. A run without a PDF

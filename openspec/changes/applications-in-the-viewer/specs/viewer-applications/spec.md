@@ -86,6 +86,12 @@ circle draws SHALL get one of its own.
 - **WHEN** the application file names a project of the payload for an application that the payload does not hold
 - **THEN** the graph and the table of that project hold it, and the line of the sources gives both times
 
+#### Scenario: The application file names a project that the payload does not hold
+
+- **WHEN** a gazette has renamed or joined a project, and the application file of the day before still names the old project
+- **THEN** each of its applications stands in a row of its own that names the old project, it counts as an application unit until
+  the next publication of the file, and none is dropped
+
 ### Requirement: One list for projects and units
 
 The list SHALL hold every project and every unit without a project. Buttons SHALL show or hide three kinds: 公報核定專案,

@@ -44,7 +44,7 @@ The page (`tests/test_cycle_status.py`):
 ## 5. Documents and checks
 
 - [x] 5.1 `docs/pipeline/etl_process.md` and `docs/etl_process.html` (English and zh_TW), `AGENTS.md`, the board row and `scripts/check_board.py --check`
-- [ ] 5.2 Full suite; both `sync_*.py --check`; `openspec validate --all --strict`; rehearse the archive on a copy
+- [x] 5.2 Full suite; both `sync_*.py --check`; `openspec validate --all --strict`; rehearse the archive on a copy *(2026-12-28: 3,859 passed, 1 skipped, 2 xfailed in two processes; the first run found one test that lists the steps, corrected in `7577814`, and that part ran again as a whole)*
 
 ## 6. Release (the user's word, not before 2026-12-31)
 

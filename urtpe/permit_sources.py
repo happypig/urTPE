@@ -7,16 +7,19 @@ holding both (吉林811 2013-09-11 vs 2013-11-12; 榮星306 year; 虎林310
 month). A city-API probe cannot decide the disagreements — both portal
 values pass the city's own date ordering. The permit record can.
 
-Pure logic here (parse / index / match); the download lives in the caller
-(`urtpe.cli` / the sweep driver) so the acquisition stays separate from
-ingestion (AGENTS.md) and the module imports without a network.
+Pure logic (parse / index / match / what a pair of files holds) comes first, then
+the two files and their download. The module imports without a network. Only the
+gazette cycle replaces a held file (`scripts/renew_permit_files.py`).
 """
 
 from __future__ import annotations
 
+import os
 import re
 import xml.etree.ElementTree as ET
+from contextlib import nullcontext
 from dataclasses import dataclass, field
+from http.client import HTTPException
 from pathlib import Path
 
 # data.taipei resource ids (measured 2026-11-03, XML, no key)
@@ -242,38 +245,141 @@ def select_permit_witness(permits: list[PermitRecord], city_start_date: str
     return None, True
 
 
-def load_permit_index(archive_root: str | Path) -> dict | None:
-    """The permit index for this run — downloads the two datasets when absent
-    or changed (keyed by SHA-256, the gazette-detection rule: content hash,
-    never mtime), parses and indexes. Returns None when the download fails:
-    the caller emits without the witness (a failed download is reported,
-    never fatal — design D1)."""
-    import hashlib
+# --- the two files (openspec permit-files-renewed, board step 8n) ----------------------------------------
+#
+# The files were of 2026-11-04 and nothing replaced them, so 玉泉40 had no permit although the authority printed it. The
+# danger of a newer file is the change of the year: a current file that starts again with 2027, while the file of the past
+# years ends in 2025, would take the permits of 2026 away.
+
+#: How many permit numbers a report names. The count is always complete.
+REPORT_LIMIT = 100
+
+
+def permit_records(body: bytes) -> list[PermitRecord]:
+    """The permits of an answer of data.taipei. ValueError when it is no permit file: an error page, a document that breaks
+    off, or one without a permit."""
+    try:
+        records = parse_permit_xml(ET.fromstring(body))
+    except ET.ParseError as exc:
+        raise ValueError("no readable document: %s" % exc) from exc
+    if not records:
+        raise ValueError("the document holds no use permit")
+    return records
+
+
+def held_facts(*files: list[PermitRecord]) -> set[tuple[str, str]]:
+    """What the files say, as (permit number, field): the number, and each field that is filled.
+
+    Numbers alone are not enough. When the publisher changes the form of a field, every number stays, the parcels read
+    empty, and each project would lose its permit."""
+    return {(r.permit_no, name) for records in files for r in records
+            for name in ("permit_no", "date", "orig_permit", "parcels", "construction_start") if getattr(r, name)}
+
+
+def fetch_permit_file(rid: str) -> bytes:
+    """One request to data.taipei. The time limit is the one of a single read, not of the whole download."""
     import urllib.request
 
+    with urllib.request.urlopen(PERMIT_DOWNLOAD_URL.format(rid=rid), timeout=120) as resp:
+        return resp.read()
+
+
+def _place(path: Path, body: bytes) -> None:
+    """Write beside the file, then replace it in one step: a write that breaks off keeps the old file."""
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        tmp.write_bytes(body)
+        os.replace(tmp, path)
+    except OSError:
+        tmp.unlink(missing_ok=True)
+        raise
+
+
+def renew_permit_files(archive_root: str | Path, *, fetch=None, accept_loss=(), write: bool = False, lock=None) -> dict:
+    """Ask for newer permit files and replace the held ones when no held permit is lost.
+
+    Returns ``status`` (``renewed``, ``unchanged``, ``refused`` or ``failed``), ``cause``, ``new`` (how many permit numbers
+    are new), ``numbers`` (at most :data:`REPORT_LIMIT` of them) and ``newest`` (the day of the newest permit). It raises
+    only what ``lock`` raises: a context manager that is held for the replacement and not for the download.
+
+    The file of the past years has 68 MB and did not change in 52 days, so it is asked for only when the pair would lose a
+    fact without it. It takes its place first: a stop between the two leaves more than before, and never less."""
+    fetch = fetch or fetch_permit_file
+    folder = Path(archive_root) / "permits"
+    paths = {rid: folder / f"{rid}.xml" for rid in (PERMIT_DATASET_HISTORIC, PERMIT_DATASET_CURRENT)}
+    bodies, held = {}, {}
+    for rid, path in paths.items():
+        try:
+            bodies[rid] = path.read_bytes()
+            held[rid] = permit_records(bodies[rid])
+        except (OSError, ValueError):          # absent or damaged: it holds nothing, and a good one replaces it
+            held[rid] = []
+    accepted = set(accept_loss)
+    must_stay = {f for f in held_facts(*held.values()) if f[0] not in accepted}
+    out = {"status": "failed", "cause": "", "new": 0, "numbers": [], "newest": ""}
+    asked: dict[str, bytes] = {}
+    found = dict(held)
+
+    def ask(rid: str, name: str) -> str:
+        try:
+            asked[rid] = fetch(rid)
+            found[rid] = permit_records(asked[rid])
+        except Exception as exc:  # noqa: BLE001 - whatever failed, the held files stay
+            return "the file of the %s: %s: %s" % (name, type(exc).__name__, exc)
+        return ""
+
+    out["cause"] = ask(PERMIT_DATASET_CURRENT, "current year")
+    if not out["cause"] and (not held[PERMIT_DATASET_HISTORIC] or must_stay - held_facts(*found.values())):
+        out["cause"] = ask(PERMIT_DATASET_HISTORIC, "past years")
+    if out["cause"]:
+        return out
+
+    lost = sorted({no for no, _ in must_stay - held_facts(*found.values())})
+    if lost:
+        out["status"] = "refused"
+        out["cause"] = "the new files lack %d held permits or a field of them: %s%s" % (
+            len(lost), ", ".join(lost[:5]), " ..." if len(lost) > 5 else "")
+        return out
+
+    before = {r.permit_no for records in held.values() for r in records}
+    new = sorted({r.permit_no for records in found.values() for r in records} - before)
+    out.update(new=len(new), numbers=new[:REPORT_LIMIT],
+               newest=max(r.date for records in found.values() for r in records))
+    changed = [rid for rid in paths if rid in asked and asked[rid] != bodies.get(rid)]     # past years first
+    if changed and write:
+        try:
+            with lock or nullcontext():
+                folder.mkdir(parents=True, exist_ok=True)
+                for rid in changed:
+                    _place(paths[rid], asked[rid])
+        except OSError as exc:                 # Windows refuses to replace a file that another program has open
+            return {**out, "cause": "%s: %s" % (type(exc).__name__, exc), "new": 0, "numbers": [], "newest": ""}
+    out["status"] = "renewed" if changed else "unchanged"
+    return out
+
+
+def load_permit_index(archive_root: str | Path) -> dict | None:
+    """The permit index for this run, from the two held files. It asks data.taipei only for a file that is absent, and
+    keeps the answer only when it is a permit file.
+
+    A held file is never replaced here: every rebuild calls this, and a newer file changes the payload. The gazette cycle
+    replaces the files (:func:`renew_permit_files`), because it publishes the payload in the same run. Returns None when a
+    file is missing or cannot be read: the caller emits without the witness (reported, never fatal, design D1)."""
     root = Path(archive_root) / "permits"
     root.mkdir(parents=True, exist_ok=True)
-    frames: list[ET.Element] = []
-    for rid in (PERMIT_DATASET_HISTORIC, PERMIT_DATASET_CURRENT):
-        url = PERMIT_DOWNLOAD_URL.format(rid=rid)
-        dst = root / f"{rid}.xml"
-        if not dst.is_file():
-            try:
-                with urllib.request.urlopen(url, timeout=600) as resp:
-                    body = resp.read()
-                dst.write_bytes(body)
-            except OSError as exc:
-                print(f"[WARN] permits: download failed for {rid}: {exc}",
-                      flush=True)
-                return None
-        try:
-            frames.append(ET.parse(str(dst)).getroot())
-        except ET.ParseError as exc:
-            print(f"[WARN] permits: parse failed for {rid}: {exc}", flush=True)
-            return None
     records: list[PermitRecord] = []
-    for frame in frames:
-        records.extend(parse_permit_xml(frame))
+    for rid in (PERMIT_DATASET_HISTORIC, PERMIT_DATASET_CURRENT):
+        dst = root / f"{rid}.xml"
+        try:
+            if dst.is_file():
+                records.extend(permit_records(dst.read_bytes()))
+            else:
+                body = fetch_permit_file(rid)
+                records.extend(permit_records(body))
+                _place(dst, body)
+        except (OSError, HTTPException, ValueError) as exc:
+            print(f"[WARN] permits: no file for {rid}: {type(exc).__name__}: {exc}", flush=True)
+            return None
     return build_permit_index(records)
 
 

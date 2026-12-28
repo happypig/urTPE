@@ -46,7 +46,7 @@ def test_the_steps_run_in_the_fixed_order():
     # a5-cycle-emission-publication: the emission publisher runs before the report publisher
     names = [s.name for s in cycle.build_steps(python="py")]
     assert names == ["poll_gazette", "poll_p168", "detect", "ingest", "refresh",
-                     "find_new_cases", "rebuild", "post_ingest_check", "tests", "viewer_smoke",
+                     "find_new_cases", "renew_permits", "rebuild", "post_ingest_check", "tests", "viewer_smoke",
                      "publish_emission", "publish_report"]
     assert tuple(names) == cycle.STEP_ORDER
 
@@ -95,6 +95,54 @@ def test_the_polls_carry_a_chosen_archive_root():
 def test_the_polls_carry_no_archive_root_by_default():
     for step in cycle.build_steps(python="py"):
         assert "--archive-root" not in (step.argv or ())
+
+
+# --- the renewal of the permit files (openspec permit-files-renewed) ----------------------
+
+def test_the_renewal_stands_directly_before_the_rebuild_and_accepts_no_loss():
+    """Not before the ingest: a refused ingest would leave new files beside an old payload."""
+    assert cycle.next_step_after("renew_permits") == "rebuild"
+    (step,) = [s for s in cycle.build_steps(python="py") if s.name == "renew_permits"]
+    assert step.argv == ("py", "scripts/renew_permit_files.py", "--json", "--apply")
+    assert 0 < step.timeout <= 600
+
+
+def test_the_renewal_writes_to_a_chosen_archive_root():
+    (step,) = [s for s in cycle.build_steps(python="py", archive_root="/tmp/a") if s.name == "renew_permits"]
+    assert step.argv[-2:] == ("--archive-root", "/tmp/a")
+
+
+GOOD_RENEWAL = {"status": "renewed", "cause": "", "new": 1, "numbers": ["115使字第0206號"], "newest": "2026-11-12"}
+
+
+@pytest.mark.parametrize("code,said,word,cause", [
+    (0, GOOD_RENEWAL, "renewed", ""),
+    (0, {**GOOD_RENEWAL, "status": "unchanged", "new": 0, "numbers": []}, "unchanged", ""),
+    (1, {**GOOD_RENEWAL, "status": "refused", "cause": "2 held permits"}, "refused", "2 held permits"),
+    (1, {**GOOD_RENEWAL, "status": "failed", "cause": "OSError: down"}, "failed", "OSError: down"),
+    (1, {**GOOD_RENEWAL, "status": "failed", "cause": ""}, "failed", "exit 1"),
+    (3, GOOD_RENEWAL, "failed", "exit 3"),
+    (0, {**GOOD_RENEWAL, "status": "something"}, "malformed", "something"),
+    (0, ["renewed"], "malformed", "exit 0"),
+    (0, {"status": "renewed"}, "malformed", "exit 0"),
+])
+def test_how_the_answer_of_the_renewal_is_read(code, said, word, cause):
+    got = cycle.read_permit_renewal(code, json.dumps(said))
+    assert got["status"] == word and cause in got["cause"] and bool(got["cause"]) == (word not in cycle.PERMITS_GOOD)
+    if word == "renewed":
+        assert got == GOOD_RENEWAL
+
+
+def test_a_renewal_without_an_answer_has_a_cause():
+    assert cycle.read_permit_renewal(124, "", timed_out=True, limit=600) == {
+        "status": "timeout", "cause": "no answer within 600 s"}
+    got = cycle.read_permit_renewal(1, "", "Traceback\nImportError: no permits\n")
+    assert got["status"] == "malformed" and "ImportError: no permits" in got["cause"]
+
+
+def test_only_a_run_that_reached_the_renewal_has_its_result():
+    assert cycle.make_record("t", {}, "nothing_new")["permit_files"] == {}
+    assert cycle.make_record("t", {}, "ingested", permit_files=GOOD_RENEWAL)["permit_files"] == GOOD_RENEWAL
 
 
 # --- 1.2 no bypass flag, ever (U6 proof 5) ----------------------------------------------

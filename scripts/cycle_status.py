@@ -235,6 +235,20 @@ def _p168_mark(r: dict) -> str:
         _html.escape(str(r["polls"]["p168"])), "：" + _html.escape(cause) if cause else "")
 
 
+def _permits_mark(r: dict) -> str:
+    """The renewal of the permit files in one run, for the last cell of its row (openspec permit-files-renewed). The
+    row keeps the style of its outcome, and a run that did not reach the renewal shows nothing."""
+    found = r.get("permit_files")
+    if not isinstance(found, dict) or not found.get("status"):
+        return ""
+    if found["status"] not in cycle.PERMITS_GOOD:
+        return '<span class="permits-failed">使照檔案未更新 <code>%s</code>：%s</span>' % (
+            _html.escape(str(found["status"])), _html.escape(str(found.get("cause") or "")))
+    what = "新增 %s 件使照" % found["new"] if found.get("new") else "沒有新的使照"
+    return '<span class="permits">使照檔案：%s（最新 %s）</span>' % (
+        _html.escape(what), _html.escape(str(found.get("newest") or "")))
+
+
 def read_ledger_record(path: Path | str) -> dict | None:
     """What the ledger did at the last PDF ingest, or None when no such record can be read. READ ONLY."""
     try:
@@ -445,7 +459,8 @@ tr.run.stopped,tr.sweep.stopped,tr.pending.stopped{background:var(--gate-bg)}
 tr.run.stopped td.out,tr.sweep.stopped td.out,tr.pending.stopped td.out{color:var(--gate);font-weight:700}
 tr.run.waiting,tr.sweep.waiting,tr.pending.waiting{background:var(--mrg-bg)}
 tr.run.waiting td.out,tr.sweep.waiting td.out,tr.pending.waiting td.out{color:var(--mrg);font-weight:700}
-.p168-failed{display:block;color:var(--gate)}
+.p168-failed,.permits-failed{display:block;color:var(--gate)}
+.permits{display:block}
 h2{font-size:17px;margin:28px 0 4px}
 .wrap{overflow-x:auto}
 .pager{display:flex;gap:10px;align-items:center;margin:8px 0 0;font-size:13px;color:var(--muted)}
@@ -726,7 +741,7 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
                 klass, esc(outcome), esc(str(r.get("time", ""))), esc(label), esc(outcome),
                 esc(str(r.get("last_stage", ""))), esc(str(r.get("failed_stage", ""))),
                 esc(str(r.get("exit_code", ""))), esc(str(r.get("gazette_id", ""))),
-                esc(str(r.get("reason", ""))) + _p168_mark(r)))
+                esc(str(r.get("reason", ""))) + _p168_mark(r) + _permits_mark(r)))
     body_rows = "\n".join(rows) if rows else '<tr><td colspan="7">沒有任何執行紀錄。</td></tr>'
     newest_text = esc(newest) if newest else "沒有任何執行紀錄"
     return """<!doctype html>

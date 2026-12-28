@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 3762 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 3862 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3762 collected**;
-  the full run reports **3759 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3862 collected**;
+  the full run reports **3859 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -205,7 +205,8 @@ Violating any of these corrupts output silently rather than raising.
   Between the refresh and the rebuild the cycle looks for cases that no project holds
   (`scripts/find_new_cases.py --apply`, rules in `urtpe/new_cases.py`, `find-new-cases`): it joins a
   case only when its own header fits exactly one project and the city shows it as live, lists the
-  unclear ones on the status page, and exits 0 when the city stalls (45 minutes at most). Resume a stopped hash with
+  unclear ones on the status page, and exits 0 when the city stalls (45 minutes at most). After that, and directly before the rebuild, it renews the files of the
+  use permits (`scripts/renew_permit_files.py --apply`, `permit-files-renewed`): the second step whose failure never stops the cycle. Its result stands in `permit_files` of the record. Resume a stopped hash with
   `python scripts/run_cycle.py --resume <sha256>`; `--dry-run` writes nothing.
 - **The publisher serves one PDF link at a time and repoints it on every publication**, so
   the live link names "whatever is newest", not any particular gazette. A *version-specific*
@@ -259,6 +260,9 @@ Violating any of these corrupts output silently rather than raising.
   (`permit-of-another-project`, board step 8m). A permit goes to the neighbour when another project holds more of its parcels **and** its building licence is of a later year than both construction dates of the city (福和165 showed the permit of
   福和10-1). Never use the parcels alone: a gazette can split one unit into two projects (萬隆519 with 萬隆623, 2026-12-16), and one half would lose its own permit. What another project holds is counted from the gazette alone, so a refresh
   of one project never changes the permit of another. The 使照 date of a portal never takes part: the permit is its witness.
+  **The two files stand in `permits/` of the archive root, and only `scripts/renew_permit_files.py` replaces them** (`permit-files-renewed`, board step 8n). A newer file changes the payload, so the cycle runs it directly before its rebuild and
+  no other job does; never move it before the ingest, because a refused ingest would leave new files beside an old payload. A new pair must hold every held permit with each filled field. That rule is for the change of the year, when the current file
+  starts again: do not weaken it to compare numbers only. By hand (`--apply`): rebuild and publish in the same sitting. The cycle never passes `--accept-loss`.
 - **A unit whose areas are cases of their own** (`-A區`, `(A1基地)`; `split-unit-figures`, board steps 8j and 8k). `links.unit_figures()` finds the record of the whole unit by its 基地面積 (the sum of two or more different
   areas), never by its name, and that record is the project's `implementation`. `implementation_by_area` holds the newest record of each area, and the 執行階段 card draws one column for each. `base_area` is the figure of the
   project list and what it belongs to. **Show a sum only when a record of the city confirms it:** the five areas of 中正446-1 add up to 22,547 m² on 13,578 m² of land. The dates and the rewards still use `select_best_payload`.
@@ -391,7 +395,7 @@ Violating any of these corrupts output silently rather than raising.
   A failed push is reported, and the committed pages are then ahead of the served ones —
   which `check_deploy.py` reports as stale. A push sends every commit that is ahead of
   `origin/main`, not only these pages.
-- `scripts/` — 198 files, of which 117 are `probe_*.py`. Undated ones (`poll_gazette.py`,
+- `scripts/` — 199 files, of which 117 are `probe_*.py`. Undated ones (`poll_gazette.py`,
   `fetch_remaining_national_portal.py`, `build_project_aliases.py`, `stranded_report.py`)
   are durable tools; dated ones (`*_2026MMDD`) and `probe_*.py` are one-shot archaeology.
   `post_ingest_check.py` validates all emitted layers, runs standing checks, and uses

@@ -54,3 +54,5 @@ None.
 
 - A fixed age limit for the files, because each rebuild could then change the payload, and the guard of the sweep refuses that.
 - The nightly city refresh (board step 8). It reads the held files and never replaces them.
+- The project page. It names a permit only beside a use-permit day of a portal (`viewer-milestone-timeline`). 玉泉40 has no such day, like six
+  other projects today, so its page stays the same. Only the dashboard moves it from 施工中 to 已完工.

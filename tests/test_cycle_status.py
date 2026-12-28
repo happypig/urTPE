@@ -1024,3 +1024,53 @@ def test_the_page_reads_the_state_of_the_poller_and_never_writes_it(cs, tmp_path
 def test_the_168_state_file_is_the_one_of_the_poller(cs):
     text = (ROOT / "scripts" / "poll_p168.py").read_text(encoding="utf-8")
     assert 'STATE_NAME = "%s"' % cs.P168_STATE_NAME in text
+
+
+# --- the renewal of the permit files (openspec permit-files-renewed) ------------------------------------------
+
+def _permits(status="renewed", **kw):
+    return {"status": status, "cause": "", "new": 0, "numbers": [], "newest": "2026-11-25", **kw}
+
+
+def _permit_cell(cs, permit_files, outcome="ingested"):
+    row = _run_row(cs.render([_rec(T3, outcome, permit_files=permit_files)], NOW_FRESH), T3)
+    got = re.search(r'<span class="(permits|permits-failed)">(.*?)</span>', row, re.S)
+    return row, got and got.group(1), got and got.group(2)
+
+
+def test_new_permits_are_counted_on_the_row_of_the_run(cs):
+    row, klass, text = _permit_cell(cs, _permits(new=36, numbers=["115使字第0206號"]))
+    assert row.startswith('<tr class="run finished" data-outcome="ingested">') and klass == "permits"
+    assert "36" in text and "2026-11-25" in text
+
+
+@pytest.mark.parametrize("status", ["renewed", "unchanged"])
+def test_a_renewal_without_a_new_permit_says_so(cs, status):
+    _, klass, text = _permit_cell(cs, _permits(status))
+    assert klass == "permits" and "沒有新的使照" in text
+
+
+@pytest.mark.parametrize("found", [_permits("refused", cause="184 held permits would be lost"),
+                                   _permits("failed", cause="URLError: reset"),
+                                   {"status": "timeout", "cause": "no answer within 600 s"},
+                                   {"status": "malformed", "cause": "unreadable answer, exit 1"}],
+                         ids=["refused", "failed", "timeout", "malformed"])
+@pytest.mark.parametrize("outcome,style", [("ingested", "finished"), ("stopped", "stopped")])
+def test_files_that_were_not_renewed_are_marked_with_the_cause_and_the_row_keeps_its_style(cs, found, outcome, style):
+    row, klass, text = _permit_cell(cs, found, outcome)
+    assert row.startswith('<tr class="run %s" data-outcome="%s">' % (style, outcome))
+    assert klass == "permits-failed" and found["status"] in text and found["cause"] in text
+
+
+def test_a_cause_of_the_renewal_is_escaped(cs):
+    row, _, _ = _permit_cell(cs, _permits("failed", cause="<script>alert(1)</script>"))
+    assert "<script>alert" not in row and "&lt;script&gt;alert" in row
+
+
+@pytest.mark.parametrize("old", [None, {}, "x"])
+def test_a_run_without_a_renewal_shows_nothing_about_the_permits(cs, old):
+    rec = _rec(T3, "ingested")
+    rec.pop("permit_files", None)                  # a record from before the change
+    if old is not None:
+        rec["permit_files"] = old
+    assert "使照" not in _run_row(cs.render([rec], NOW_FRESH), T3)

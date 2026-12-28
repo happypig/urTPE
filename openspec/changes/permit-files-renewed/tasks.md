@@ -1,0 +1,54 @@
+## 1. Tests first (red before any implementation)
+
+Rules and files (`tests/test_permit_files_renewed.py`):
+
+- [ ] 1.1 What an answer holds: a good document; an error page; a document that breaks off; a document with no permit
+- [ ] 1.2 The rule: new numbers; another order of the parcels; equal bytes; a missing number; a field that reads empty; a changed value; an unreadable held file
+- [ ] 1.3 The change of the year: refused while the past years end in 2025, accepted when they hold 2026; the past years are asked only when needed
+- [ ] 1.4 The files: both stay on a refusal and on a failure of either request; past years first; a stop between the two moves; a file that is open in another program; no rest beside the held files
+- [ ] 1.5 An accepted loss: one of two named, both named; at most 100 numbers in the report
+- [ ] 1.6 `load_permit_index`: held files send no request; an absent file is asked for and checked; a damaged answer leaves no file and the next run asks again
+- [ ] 1.7 The command: a look writes nothing; `--apply`; the words and exit codes; ASCII output; a held lock of `data/`; the lock is free afterwards; `--archive-root`
+
+The cycle (`tests/test_cycle.py`, `tests/test_run_cycle.py`):
+
+- [ ] 1.8 The place of the step, its command line, the archive root, no accepted loss; how the answer of the child is read
+- [ ] 1.9 A gazette night with each result: renewed, unchanged, refused, failed, timeout, unreadable, cannot start. The gazette is published each time, and the record holds the result
+- [ ] 1.10 The command does not start after a refused ingest, on a quiet night, in a dry run, and on a resume at the rebuild or later. A later stop keeps the result in its record
+
+The page (`tests/test_cycle_status.py`):
+
+- [ ] 1.11 The row for new permits, for none, for equal files, for a refusal and a failure; the style of the row; markup in a cause; an old record
+
+- [ ] 1.12 Confirm that 1.1 to 1.11 are red for the right reason
+
+## 2. Domain (no I/O)
+
+- [ ] 2.1 `urtpe/permit_sources.py`: the check of a body, the held facts, the comparison of two pairs
+- [ ] 2.2 `urtpe/cycle.py`: the step in the list, the reader of the child's answer, the field of the record
+
+## 3. Adapters
+
+- [ ] 3.1 `urtpe/permit_sources.py`: the renewal of the two files; `load_permit_index` checks what it downloads
+- [ ] 3.2 `scripts/renew_permit_files.py`
+- [ ] 3.3 `scripts/run_cycle.py`: the step that never stops the run
+- [ ] 3.4 `scripts/cycle_status.py`: the result on the row
+
+## 4. Proof on copies, network off
+
+- [ ] 4.1 The new code with the held files gives the published payload byte for byte, so the merge changes no payload
+- [ ] 4.2 The real command, fed with the files of 2026-12-26: `renewed`, 36 new, one request; the rebuild after it changes `links.permit` of 玉泉40 and nothing else
+- [ ] 4.3 A current file that starts again: `refused`, both files and the payload stay as they were
+- [ ] 4.4 The project page of 玉泉40 and the dashboard, before and after
+
+## 5. Documents and checks
+
+- [ ] 5.1 `docs/pipeline/etl_process.md` and `docs/etl_process.html` (English and zh_TW), `AGENTS.md`, the board row and `scripts/check_board.py --check`
+- [ ] 5.2 Full suite; both `sync_*.py --check`; `openspec validate --all --strict`; rehearse the archive on a copy
+
+## 6. Release (the user's word, not before 2026-12-31)
+
+- [ ] 6.1 Merge to `main`
+- [ ] 6.2 Only on a separate word: renew the live files by hand in one sitting (design, Migration Plan)
+- [ ] 6.3 The next gazette night is observed: the word in the record and the row on the page
+- [ ] 6.4 Archive

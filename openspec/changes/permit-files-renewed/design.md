@@ -94,8 +94,8 @@ answer of the child.
 ## Archive order
 
 No open change modifies a requirement that this change modifies. Archive it after `find-new-cases` and `poll-168-not-fatal`, because the
-added requirement of the coordinator names the search for new cases and stands beside the exception for the 168 poll. There is no order
-between this change and `permit-of-another-project`: both touch `official-link-discovery`, in different requirements.
+added requirement of the coordinator names the search for new cases and stands beside the exception for the 168 poll.
+`permit-of-another-project` is archived since 2026-12-28. It added a requirement of its own to `official-link-discovery`.
 
 ## Migration Plan
 

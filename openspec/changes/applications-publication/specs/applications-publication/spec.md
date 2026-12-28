@@ -32,7 +32,7 @@ It SHALL ask for the first answer of a case (the case row with its dates and its
 
 ### Requirement: Keep each answer with its time
 
-The system SHALL keep each answer of the platform as the city gave it, with the number and the question that were asked and with the local time and its offset, in an append-only file of the pending tree. The newest answer of a question SHALL count. "The platform does not know this number" is an answer and SHALL be kept.
+The system SHALL keep each answer of the platform as the city gave it, with the number and the question that were asked and with the local time and its offset, in an append-only file of the pending tree. The newest answer of a question SHALL count. A row that the city repeats inside one answer SHALL be kept once, and every row that differs SHALL be kept. A line that is already in the file SHALL NOT be written again. "The platform does not know this number" is an answer and SHALL be kept.
 A failed request, an answer that is not JSON, an answer that names another number, and a stopped request SHALL write nothing, and the older answer SHALL stay with its older time. A line that cannot be read SHALL be skipped and counted in the record of the run. The file that was recorded by hand on 2026-12-25 has this form and SHALL be usable without a conversion.
 
 #### Scenario: The platform does not answer
@@ -44,6 +44,16 @@ A failed request, an answer that is not JSON, an answer that names another numbe
 
 - **WHEN** the platform says that it does not know the number
 - **THEN** this is kept as an answer, and the case is not asked first again on the next day
+
+#### Scenario: The city repeats one row
+
+- **WHEN** the city gives the same row 589 times as the answer to one question
+- **THEN** the line of this answer holds that row once
+
+#### Scenario: The city gives another row
+
+- **WHEN** the city gives two rows that differ, and repeats both
+- **THEN** the line of this answer holds each of the two rows once, in the order of the city
 
 #### Scenario: The first store
 

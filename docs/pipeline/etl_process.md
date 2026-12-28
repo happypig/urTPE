@@ -1144,7 +1144,7 @@ The run compares the input files and not the code. **After a change of the code 
 | --- | --- |
 | `readings/<time>.json` | a reading that differs from the one before it |
 | `changes.jsonl` | one line for each pair of kept readings: new, gone and changed applications, by `application_id`. `other_land` marks a new case name that states other land |
-| `platform_answers.jsonl` | one line for each answer of the case platform: the number, the question, the time, and the row as the city gave it. Do not delete it: it is not a cache |
+| `platform_answers.jsonl` | one line for each answer of the case platform: the number, the question, the time, and the row as the city gave it. `more` holds further rows of that answer, each once and only when it differs (since 2026-12-28; six lines of 2026-12-27 hold up to 588 repeats and stay so). Do not delete it: it is not a cache |
 | `runs.jsonl` | one line for each run: result, exit code, cause, counts, the age of the data, what the run asked the case platform (`platform`), and with `--publish` what became of the publication (`publish`, `publish_reason`) |
 
 **The case platform** (審議平台, `gis.uro.taipei`; `applications-publication` part A). The district pages give no application date, and they are often behind the platform. So after the

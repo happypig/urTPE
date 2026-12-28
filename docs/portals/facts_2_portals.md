@@ -242,6 +242,7 @@ The 110 crawled entries span view_id 987–1252, approval dates 112.05.11–115.
 
 - An answer is a JSON list. `[]` means that the platform does not know the number (2 of 473: `11409034`, `11303011`) or holds nothing for that question.
 - Only `top` names its case (`CASE_ID`). `second`, `third` and `fourth` give no number back, so an answer must be kept with the number that was asked.
+- `second` can repeat one identical row many times: 6 to 589 times for 6 cases on 2026-12-27 (`11501007`: 589). The first row is enough. The store keeps a further row only when it differs.
 - The application date is `plan_app_date` (事業計畫), `plan_app_date2` (權利變換) or `outline_app_date` (事業概要); 466 of 471 known cases have one of the first two. The present step is the end of `NAME`, after 「─」 (463 of 471).
 - The platform holds **one case for each number**. The district pages print four numbers for two cases each (`11509011`, `11509014`, `11509015`, `11510016`), so the answer can be about the other case. The name decides
   (`platform_answers.same_case`): 3 of 474 names stated other land.

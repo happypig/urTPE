@@ -13,6 +13,7 @@ A goes to `main` with B1 as one merge (the operator's word of 2026-12-26), then 
 - [x] 2.4 Adapter: a stubbed platform: not JSON, another number in the answer, a broken connection, five failures in a row; the reading stays good in each case
 - [x] 2.5 Acceptance: one daily run with a stubbed city and a copy of the recorded store writes only under `pending/`
 - [x] 2.6 Confirm that 2.1 to 2.5 are red for the right reason
+- [x] 2.7 Correction of 2026-12-28: a repeated row, other rows between the repeats, another order of the fields, 0.0 beside 0, an old line with repeats, one daily run that leaves the old bytes; red for the right reason
 
 ## 3. Part A, implementation
 
@@ -22,6 +23,8 @@ A goes to `main` with B1 as one merge (the operator's word of 2026-12-26), then 
 - [x] 3.4 Full suite, `openspec validate --strict`; the operator: copy the recorded file to `D:\project\urTPE\pending\platform_answers.jsonl`, under the lock of the pending tree and before the merge (2026-12-26: 1,892 answers, the same bytes)
 - [x] 3.5 The operator: merge part A, together with B1 (5.4) (2026-12-26)
 - [x] 3.6 Observe one scheduled run, before the first publication by hand: its length, the number of questions, the cases that were missing (2026-12-27: 145 seconds, 92 questions about 74 cases, 92 answers; no open case is without an answer)
+- [x] 3.7 Correction of 2026-12-28: `platform_answers.record()` keeps each row that differs once; documents and board as in 3.3; the live file is not written again
+- [ ] 3.8 The operator: merge the correction
 
 ## 4. Part B, tests first (offline; red before 5)
 

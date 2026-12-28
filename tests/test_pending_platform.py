@@ -132,6 +132,20 @@ def test_an_unknown_number_is_kept_and_has_no_other_question(day):  # noqa: F811
     assert again.cases()[0] != "10900003"
 
 
+def test_a_repeated_row_is_stored_once_and_the_old_lines_are_not_touched(day):  # noqa: F811
+    """The city repeats one `second` row for some cases. The store is append-only: an old line keeps its repeats."""
+    row, other = {"uro_chk_date": "2026/01/05"}, {"uro_chk_date": "2026/02/06"}
+    path = day.out / CLI.ANSWERS
+    path.parent.mkdir(parents=True, exist_ok=True)
+    CLI._append(path, {**P.record("10800001", "second", row, "2026-12-27T03:00:00+08:00"), "more": [row] * 4})
+    before = path.read_bytes()
+    city = Platform(broken=lambda what, cid: json.dumps([row] * 4 + [other] * (cid == "10900003")) if what == "second" else None)
+    assert day(ask=city) == 0 and day.runs()[-1]["platform"]["unreadable_lines"] == 0
+    assert before.count(b"uro_chk_date") == 5 and path.read_bytes().startswith(before)
+    second = {x["id"]: x for x in lines(day)[1:] if x["what"] == "second"}
+    assert second.pop("10900003")["more"] == [other] and second and all(x["row"] == row and "more" not in x for x in second.values())
+
+
 def test_a_bad_reading_asks_nothing(day):  # noqa: F811
     city = Platform()
     assert day(fetch=City(BASE, broken="文山區"), ask=city) == 1

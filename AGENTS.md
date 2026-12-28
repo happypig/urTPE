@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 3738 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 3747 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3738 collected**;
-  the full run reports **3735 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3747 collected**;
+  the full run reports **3744 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -313,7 +313,7 @@ Violating any of these corrupts output silently rather than raising.
   one page is a refusal; `--accept-drop 大安區:8` accepts a real drop for one run and never belongs in the task. With `--publish` a good day also publishes (default off; the task carries it since 2026-12-27; the entry after the next one).
 - `urtpe/platform_answers.py` — what the case platform (`gis.uro.taipei`) answered about the open cases (`applications-publication` part A, board step 14b). `daily` asks after the build: the
   newest case under review of each pending unit, and of a project only when the link cache does not hold it. About 68 questions a day, so each case has its turn in seven days; no question starts after
-  300 seconds, and none is repeated. The raw rows stand in the append-only `pending/platform_answers.jsonl`. **It is state and no cache:** without it the lane asks about 1,900 questions again. What is due comes from the
+  300 seconds, and none is repeated. The raw rows stand in the append-only `pending/platform_answers.jsonl`; a row that the platform repeats in one answer (up to 589 times) stands there once, and `more` holds only rows that differ. **It is state and no cache:** without it the lane asks about 1,900 questions again. What is due comes from the
   stored times and never from a comparison inside one run, because a run can stop between two questions. **Here, and only here, the case number alone is the key**, because the platform knows one case for each number.
   So use an answer for an application only when `same_case(printed, answered)` says yes: the city prints four numbers for two cases each. These answers never fill `application_date` of the dataset. A platform that is
   down makes no run bad: `platform` in `runs.jsonl` says what was due, answered and not reached. The lane has a page reader of its own; `scripts/find_new_cases.py` runs in the gazette night and keeps its own.

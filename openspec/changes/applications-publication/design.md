@@ -150,6 +150,7 @@ These seven changes wait for the next gazette: `find-new-cases`, `poll-168-not-f
 
 **D1. The store is an append-only file of answers, and the question is the key.** `pending/platform_answers.jsonl` holds the raw row of the city with its time. The platform knows one case for each number, so the number is the right key here, and only here.
 Whether the answer belongs to an application is decided when the record is made. A growing file also shows how often the platform changes, which nobody has measured. The daily questions alone are about 22 MB a year. *Alternative:* one file with the newest answers. It loses that measurement.
+*Corrected on 2026-12-28:* the platform can repeat one row many times inside one answer to `second`. On 2026-12-27 it did so for 6 cases, 6 to 589 times, and one night added 1.3 MB. A line keeps each row that differs once. The 6 old lines stay as they are, because the file is append-only and no reader uses `more`.
 
 **D2. The case name decides if an answer belongs to an application.** The section and the first parcel of the list's name must stand in the platform's name, also as a 原 parcel. On the 474 pairs of the file: 463 equal names, 8 accepted, 3 refused, and the 3 are the foreign cases
 (`11510016` of 信義區, `11509014` and `11509011` of 松山區). *Alternative:* `applications.same_land()`. It also refuses two right answers (`11412046`, 57 for 原60; `11212211`, 413 for 原404). A refused answer shows as 「另一件案件」, and none of its data shows.

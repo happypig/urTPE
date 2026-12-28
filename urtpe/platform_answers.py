@@ -63,8 +63,13 @@ def answer_of(body: str, what: str, case_id: str) -> tuple[dict | list, list]:
 
 
 def record(case_id: str, what: str, row, at: str, more=()) -> dict:
-    """One line of the store."""
-    return {"id": case_id, "what": what, "at": at, "row": row, **({"more": list(more)} if more else {})}
+    """One line of the store. A further row stands in it once, and only when it differs from the first one: on 2026-12-27
+    the city sent one row 589 times. The text of the rows is compared, because for Python 1, 1.0 and True are equal."""
+    distinct = {}
+    for r in (row, *more):
+        distinct.setdefault(json.dumps(r, sort_keys=True), r)
+    _, *others = distinct.values()
+    return {"id": case_id, "what": what, "at": at, "row": row, **({"more": others} if others else {})}
 
 
 def _usable(line: str) -> dict | None:

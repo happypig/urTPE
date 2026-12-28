@@ -56,11 +56,32 @@ def test_the_other_questions_name_no_number():
 
 
 def test_a_second_row_is_kept_beside_the_first():
-    """The recorded file kept the first row only, so nobody knows if the city ever gives two."""
+    """The recorded file of 2026-12-25 kept the first row only."""
     row, more = P.answer_of('[{"CASE_ID": "11512009"}, {"CASE_ID": "11512009", "NAME": "乙"}]', "top", "11512009")
     kept = P.record("11512009", "top", row, DAY1, more)
     assert kept["row"] == {"CASE_ID": "11512009"} and kept["more"] == [{"CASE_ID": "11512009", "NAME": "乙"}]
     assert "more" not in P.record("11512009", "top", row, DAY1) and store(json.dumps(kept)).unreadable == 0
+
+
+A, B, C = ({"uro_chk_date": d, "n": 0.0} for d in ("2026/01/05", "2026/02/06", ""))
+
+
+@pytest.mark.parametrize("rows,more", [
+    ([A, A, A], None), ([A, B, A, B, C, A], [B, C]), ([A, A, B, B], [B]), ([A, dict(reversed(A.items()))], None),
+    ([A, {**A, "n": 0}], [{**A, "n": 0}]), ([{"n": 1}, {"n": True}, {"n": 1}], [{"n": True}]), ([[]], None)],
+    ids=["one row again and again", "two others", "one other", "another order of the fields", "0.0 and 0", "1 and true", "nothing"])
+def test_a_repeated_row_is_kept_once(rows, more):
+    """On 2026-12-27 the city sent one `second` row up to 589 times, and one night added 1.3 MB to the store.
+    Compared as text: for Python 0.0 == 0 and 1 == True."""
+    kept = P.record("11512009", "second", rows[0], DAY1, rows[1:])
+    assert json.dumps(kept["row"]) == json.dumps(rows[0]) and json.dumps(kept.get("more")) == json.dumps(more)
+
+
+def test_an_old_line_with_repeated_rows_is_still_an_answer():
+    """The lines that were written before the correction stay as they are."""
+    old = json.dumps({**json.loads(line("11512009", "second", row=A)), "more": [A] * 5})
+    s = store(line("11512009"), old)
+    assert s.unreadable == 0 and s.newest("11512009", "second").row == A and s.follow_ups("11512009") == ("third", "fourth")
 
 
 # ── the store ────────────────────────────────────────────────────────────────

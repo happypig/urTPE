@@ -23,7 +23,7 @@
 ## 5. Documents and checks
 
 - [x] 5.1 The board, `AGENTS.md`
-- [ ] 5.2 Full suite; both `sync_*.py --check`; `openspec validate --all --strict`; rehearse the archive on a copy
+- [x] 5.2 Full suite; both `sync_*.py --check`; `openspec validate --all --strict`; rehearse the archive on a copy *(2026-12-28: 3,759 passed, 1 skipped, 2 xfailed; 50 items valid; the rehearsal added 1 requirement and lost no line)*
 
 ## 6. Release (one sitting, on the user's word)
 

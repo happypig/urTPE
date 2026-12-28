@@ -18,4 +18,4 @@
 
 ## 4. Release
 
-- [ ] 4.1 Merge to `main` on the user's word. Then archive
+- [x] 4.1 Merge to `main` on the user's word. Then archive *(merged 2026-12-27, `main` = `36454e2`. Archived on the user's word of 2026-12-28)*

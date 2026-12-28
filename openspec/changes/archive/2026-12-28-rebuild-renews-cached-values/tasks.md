@@ -19,4 +19,4 @@
 
 ## 4. Release
 
-- [ ] 4.1 Merge to `main` on the user's word; a rebuild of the live payload is still byte for byte the same. Then archive
+- [x] 4.1 Merge to `main` on the user's word; a rebuild of the live payload is still byte for byte the same. Then archive *(merged 2026-12-27, `main` = `36454e2`; the rebuild on a fresh copy of the live state gave both payload files byte for byte. Archived on the user's word of 2026-12-28)*

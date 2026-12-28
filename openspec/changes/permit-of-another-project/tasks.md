@@ -27,5 +27,5 @@
 
 ## 6. Release (one sitting, on the user's word)
 
-- [ ] 6.1 Merge to `main`, rebuild the live payload, compare it with the proof, publish, check the deployed files
+- [x] 6.1 Merge to `main`, rebuild the live payload, compare it with the proof, publish, check the deployed files *(2026-12-28, 10:36, `71ffe34`)*
 - [ ] 6.2 Archive

@@ -138,8 +138,32 @@ def licensed_after_approval(permit: PermitRecord, first_approval: str, building_
     return year is None or all(year >= int(d[:4]) for d in (first_approval, building_since) if d)
 
 
+def of_a_later_building(permit: PermitRecord, built_by: str) -> bool:
+    """Is the permit's licence of a later year than the project's own construction?
+
+    ``built_by`` is the *later* of the city's two construction dates, ISO. The limit of
+    :func:`licensed_after_approval` is the earlier one, because it refuses what is too old. The city
+    changes 建照核發日期 afterwards (木柵623), and with the earlier date a changed licence would cost a
+    project its own permit. "" or a permit without a licence year says nothing."""
+    year = _licence_year(permit)
+    return bool(built_by) and year is not None and year > int(built_by[:4])
+
+
+def held_parcels(index: dict, project_parcels: list[tuple[str, str, str]], *,
+                 first_approval: str = "", building_since: str = "") -> dict[str, int]:
+    """{permit number: how many of its parcels the project holds}, for the 建字 permits that
+    :func:`licensed_after_approval` accepts. A parcel counts once: four permits list one twice."""
+    held: dict[str, set] = {}
+    for key in project_parcels:
+        for r in index.get(key, ()):  # only 建字-origin permits witness
+            if r.is_jianzi and licensed_after_approval(r, first_approval, building_since):
+                held.setdefault(r.permit_no, set()).add(key)
+    return {no: len(keys) for no, keys in held.items()}
+
+
 def match_project_permits(index: dict, project_parcels: list[tuple[str, str, str]], *,
-                          first_approval: str = "", building_since: str = "") -> list[PermitRecord]:
+                          first_approval: str = "", building_since: str = "",
+                          most_held: dict[str, int] | None = None, built_by: str = "") -> list[PermitRecord]:
     """The 建字-origin permit(s) whose parcels overlap the project's list most.
 
     A 雜字 permit is a 雜項 or a second building, never the building's 使照
@@ -150,21 +174,21 @@ def match_project_permits(index: dict, project_parcels: list[tuple[str, str, str
 
     Only permits that :func:`licensed_after_approval` accepts are counted: tested on the
     winner alone, an old building on more parcels would hide the project's own (辛亥518).
+
+    ``most_held`` is the largest number of a permit's parcels that any project holds. A permit of
+    which another project holds more, and that is :func:`of_a_later_building`, is the neighbour's:
+    福和165 gave land to 福和10-1 and kept its old parcels (permit-of-another-project). Both facts are
+    needed. A gazette can split one unit into two projects (萬隆519 with 萬隆623, 2026-12-16), and the
+    parcels alone would take the permit from one half.
     """
-    counts: dict[str, int] = {}
-    seen_parcels: dict[str, set] = {}
-    for key in project_parcels:
-        for r in index.get(key, ()):  # only 建字-origin permits witness
-            if not r.is_jianzi or not licensed_after_approval(r, first_approval, building_since):
-                continue
-            counts[r.permit_no] = counts.get(r.permit_no, 0) + 1
-            seen_parcels.setdefault(r.permit_no, set()).add(key)
-    if not counts:
+    held = held_parcels(index, project_parcels, first_approval=first_approval, building_since=building_since)
+    if not held:
         return []
     by_no = {r.permit_no: r for r in records_of(index)}
-    best = max(counts.values())
-    winners = sorted(no for no, c in counts.items() if c == best)
-    return [by_no[no] for no in winners if no in by_no]
+    held = {no: n for no, n in held.items()
+            if not ((most_held or {}).get(no, 0) > n and of_a_later_building(by_no[no], built_by))}
+    best = max(held.values(), default=0)
+    return [by_no[no] for no in sorted(held) if held[no] == best]
 
 
 def records_of(index: dict) -> list[PermitRecord]:

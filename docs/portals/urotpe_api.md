@@ -1568,3 +1568,5 @@ each one approved (`業經本府核定`). It states no 開工日期 and no 使�
 **One case stays open.** 福和165 shares 8 full numbers with 110使字第0068號, but that permit lists exactly the 26 parcels of 福和10-1.
 Its own building is 105使字第0024號 (2016-01-26, start 2012-10-22, the dates of both portals). That permit names 10-7, 914, 915 and 916,
 which the gazette never lists for 福和165.
+*Closed by `permit-of-another-project` (board step 8m, 2026-12-28):* a permit whose licence is of a later year than the project's own
+construction belongs to the project that holds more of its parcels. 福和165 then shows no permit, and the date of the portals stays.

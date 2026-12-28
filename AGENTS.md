@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 3747 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 3762 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3747 collected**;
-  the full run reports **3744 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3762 collected**;
+  the full run reports **3759 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -255,6 +255,10 @@ Violating any of these corrupts output silently rather than raising.
 - `viewer/applications.js` — applications beside approvals (`applications-in-the-viewer`, board item O8). **One gate, `hasApplications()`:** without `applications_observed_at` in the payload and without
   `window.APPLICATIONS`, the page is the same as before, pixel by pixel. The data comes from the daily file: `index.html` loads `applications.stamp.js?t=<hour>`, then `applications.data.js?v=<digest that the stamp names>`, with two inline scripts before `ui.js` (`tests/test_applications_switch.py`). A missing or damaged file leaves the page of the approvals. A new style for an old part goes behind `.with-applications`. A solid circle is a gazette row and nothing else;
   a word of approval from the city's page stands in 列表記載「…」. **Match an application by case number and 行政區**, never by the number or the name alone. `ui.js`, `applications.js` and `app.js` share one scope, so no name stands twice.
+- **The use permit of a project** (`urtpe/permit_sources.py`, `links._attach_permit_witnesses`) is chosen by the parcels, and only after the links of **all** projects exist, because the last test compares projects
+  (`permit-of-another-project`, board step 8m). A permit goes to the neighbour when another project holds more of its parcels **and** its building licence is of a later year than both construction dates of the city (福和165 showed the permit of
+  福和10-1). Never use the parcels alone: a gazette can split one unit into two projects (萬隆519 with 萬隆623, 2026-12-16), and one half would lose its own permit. What another project holds is counted from the gazette alone, so a refresh
+  of one project never changes the permit of another. The 使照 date of a portal never takes part: the permit is its witness.
 - **A unit whose areas are cases of their own** (`-A區`, `(A1基地)`; `split-unit-figures`, board steps 8j and 8k). `links.unit_figures()` finds the record of the whole unit by its 基地面積 (the sum of two or more different
   areas), never by its name, and that record is the project's `implementation`. `implementation_by_area` holds the newest record of each area, and the 執行階段 card draws one column for each. `base_area` is the figure of the
   project list and what it belongs to. **Show a sum only when a record of the city confirms it:** the five areas of 中正446-1 add up to 22,547 m² on 13,578 m² of land. The dates and the rewards still use `select_best_payload`.

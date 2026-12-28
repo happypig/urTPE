@@ -26,6 +26,7 @@ from urtpe.answers import TERMINAL_SCHEDULES
 from urtpe.models import CleanRecord, Project
 from urtpe.permit_sources import (
     build_permit_index,
+    held_parcels,
     match_project_permits,
     portal_date_iso,
     parse_permit_xml,
@@ -5715,7 +5716,7 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
     ({case_id: header row}) from earlier probing runs — production emits it
     from the sweep driver, tests pass doubles. ``permit_index_getter`` is a
     zero-arg callable returning the building authority's permit index (or
-    None); called once per project so the index builds lazily on first use."""
+    None); called once, after the links of all projects are attached."""
     disc_by_pid = {}
     for k, v in discovered.items():
         if hasattr(v, 'project_id'):
@@ -6113,76 +6114,10 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
                 member.review_flags = [f for f in member.review_flags
                                        if not f.startswith(_ORPHAN_FLAGS) or f in orphan_flags]
 
-        # building-permit-adapter (S15, C5): the building authority's 使用執照
-        # 摘要 witnesses the 使照 date the two portals copy. The index is the
-        # caller's (downloaded once per run under the archive root); a project
-        # without a permit entry or without both portal dates stays unflagged
-        # — the witness never repairs (design D4).
-        permit_index = permit_index_getter() if permit_index_getter else None
-        if permit_index:
-            project_parcels = []
-            seen_parcel: set = set()
-            for member_p in project.members:
-                section_p = getattr(member_p, "section", "") or ""
-                district_p = getattr(member_p, "district_land", "") or getattr(member_p, "district", "") or ""
-                for parcel in getattr(member_p, "parcels", None) or []:
-                    key = (district_p.replace(section_p[:len(district_p)], "", 1)
-                           if district_p and section_p.startswith(district_p) and district_p
-                           else district_p, section_p, str(parcel))
-                    if key not in seen_parcel:
-                        seen_parcel.add(key)
-                        project_parcels.append(key)
-            if project_parcels:
-                try:
-                    permits = match_project_permits(
-                        permit_index, project_parcels,
-                        first_approval=min((m.iso_date for m in project.members if m.iso_date), default=""),
-                        building_since=_city_building_since(project.links))
-                except Exception:
-                    permits = []
-                if permits:
-                    # D10: the witness is the permit whose 開工日期 equals the
-                    # city's. A parcel that was redeveloped carries one permit
-                    # per building phase, and the old "first of the tie" rule
-                    # named the OLDEST one — 43 projects showed a 執照 date
-                    # that was not their own 使照, silently.
-                    #
-                    # The city's 開工 date is read from the SOURCE MAP, not
-                    # from the merged dict: the merged dict can be stale, and
-                    # the source map names the case that holds the value (the
-                    # same rule D4a established for the construction chain).
-                    city_start = _city_construction_start(project.links)
-                    best, ambiguous = select_permit_witness(permits, city_start)
-                    if best is not None:
-                        project.links["permit"] = {
-                            "permit_no": best.permit_no,
-                            "date": best.date,
-                            "permits": [p.permit_no for p in permits],
-                        }
-                    elif ambiguous:
-                        # no single permit: show the candidates rather than an
-                        # arbitrary one
-                        project.links["permit"] = {
-                            "ambiguous": True,
-                            "permits": [p.permit_no for p in permits],
-                        }
-                mt = project.links.get("milestones_taipei") or {}
-                mn = project.links.get("milestones_national") or {}
-                flags = permit_review_flags(
-                    mt.get("使照核發日期", ""), mn.get("使用核發日期", ""), permits)
-                # derived again at each emission: --from-js carries the old text, which can name
-                # a permit that is no candidate any more (permit-after-approval)
-                for member in project.members:
-                    if any(f.startswith(_PERMIT_FLAG) and f not in flags for f in member.review_flags):
-                        member.review_flags = [f for f in member.review_flags
-                                               if not f.startswith(_PERMIT_FLAG) or f in flags]
-                if flags:
-                    anchor = next(
-                        (m for m in project.members
-                         if m.recno == project.anchor_recno), project.members[0])
-                    for flag in flags:
-                        if flag not in anchor.review_flags:
-                            anchor.review_flags = list(anchor.review_flags) + [flag]
+    # permit-of-another-project D7: the choice compares projects, so it waits for all links.
+    permit_index = permit_index_getter() if permit_index_getter else None
+    if permit_index:
+        _attach_permit_witnesses(projects, disc_by_pid, permit_index)
 
     # §6.8: after node anchoring, surface fragment families as merge
     # candidates (review flags on anchor records; no family mutation).
@@ -6194,14 +6129,112 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
 _PERMIT_FLAG = "使照兩源不一致"
 
 
+def _permit_parcel_keys(project: Project) -> list[tuple[str, str, str]]:
+    """The project's parcels, of all its approvals, as the permit index names them."""
+    keys: dict[tuple[str, str, str], None] = {}
+    for member in project.members:
+        section = getattr(member, "section", "") or ""
+        district = getattr(member, "district_land", "") or getattr(member, "district", "") or ""
+        if district and section.startswith(district):
+            district = ""
+        for parcel in getattr(member, "parcels", None) or []:
+            keys[(district, section, str(parcel))] = None
+    return list(keys)
+
+
+def _first_approval(project: Project) -> str:
+    return min((m.iso_date for m in project.members if m.iso_date), default="")
+
+
+def _attach_permit_witnesses(projects: list[Project], disc_by_pid: dict, permit_index: dict) -> None:
+    """building-permit-adapter (S15, C5): the building authority's 使用執照摘要 witnesses the 使照 date
+    the two portals copy. The index is the caller's (downloaded once per run under the archive root);
+    a project without a permit entry or without both portal dates stays unflagged — the witness never
+    repairs (design D4). Runs after the links of all projects exist."""
+    parcels = {p.project_id: _permit_parcel_keys(p) for p in projects}
+    # permit-of-another-project D4: what a project holds comes from the gazette alone. With the
+    # city's dates in it, a new date of one project would change the permit of another one. A project
+    # that discovery did not reach holds its parcels too.
+    most_held: dict[str, int] = {}
+    for project in projects:
+        for no, n in held_parcels(permit_index, parcels[project.project_id],
+                                  first_approval=_first_approval(project)).items():
+            most_held[no] = max(most_held.get(no, 0), n)
+
+    for project in projects:
+        if not parcels[project.project_id] or not disc_by_pid.get(project.project_id):
+            continue
+        try:
+            permits = match_project_permits(
+                permit_index, parcels[project.project_id],
+                first_approval=_first_approval(project),
+                building_since=_city_building_since(project.links),
+                most_held=most_held, built_by=_city_built_by(project.links))
+        except Exception:
+            permits = []
+        if permits:
+            # D10: the witness is the permit whose 開工日期 equals the
+            # city's. A parcel that was redeveloped carries one permit
+            # per building phase, and the old "first of the tie" rule
+            # named the OLDEST one — 43 projects showed a 執照 date
+            # that was not their own 使照, silently.
+            #
+            # The city's 開工 date is read from the SOURCE MAP, not
+            # from the merged dict: the merged dict can be stale, and
+            # the source map names the case that holds the value (the
+            # same rule D4a established for the construction chain).
+            city_start = _city_construction_start(project.links)
+            best, ambiguous = select_permit_witness(permits, city_start)
+            if best is not None:
+                project.links["permit"] = {
+                    "permit_no": best.permit_no,
+                    "date": best.date,
+                    "permits": [p.permit_no for p in permits],
+                }
+            elif ambiguous:
+                # no single permit: show the candidates rather than an
+                # arbitrary one
+                project.links["permit"] = {
+                    "ambiguous": True,
+                    "permits": [p.permit_no for p in permits],
+                }
+        mt = project.links.get("milestones_taipei") or {}
+        mn = project.links.get("milestones_national") or {}
+        flags = permit_review_flags(
+            mt.get("使照核發日期", ""), mn.get("使用核發日期", ""), permits)
+        # derived again at each emission: --from-js carries the old text, which can name
+        # a permit that is no candidate any more (permit-after-approval)
+        for member in project.members:
+            if any(f.startswith(_PERMIT_FLAG) and f not in flags for f in member.review_flags):
+                member.review_flags = [f for f in member.review_flags
+                                       if not f.startswith(_PERMIT_FLAG) or f in flags]
+        if flags:
+            anchor = next(
+                (m for m in project.members
+                 if m.recno == project.anchor_recno), project.members[0])
+            for flag in flags:
+                if flag not in anchor.review_flags:
+                    anchor.review_flags = list(anchor.review_flags) + [flag]
+
+
+def _city_construction_dates(links: dict) -> list[str]:
+    """The city's 建照核發日期 and 開工日期, ISO; a value that is no date is left out."""
+    merged = (links or {}).get("milestones_taipei") or {}
+    dates = (portal_date_iso(merged.get(k, "")) for k in ("建照核發日期", "開工日期"))
+    return [d for d in dates if re.fullmatch(r"\d{4}-\d{2}-\d{2}", d)]
+
+
 def _city_building_since(links: dict) -> str:
     """The earlier of the city's 建照核發日期 and 開工日期, ISO, or "".
 
     The earlier one, because the city overwrites 建照核發日期 when a licence is changed: 木柵623
     states 2024 for a building that started in 2022."""
-    merged = (links or {}).get("milestones_taipei") or {}
-    dates = (portal_date_iso(merged.get(k, "")) for k in ("建照核發日期", "開工日期"))
-    return min((d for d in dates if re.fullmatch(r"\d{4}-\d{2}-\d{2}", d)), default="")
+    return min(_city_construction_dates(links), default="")
+
+
+def _city_built_by(links: dict) -> str:
+    """The later of the two, or "": the limit for a licence that is too late (permit-of-another-project D2)."""
+    return max(_city_construction_dates(links), default="")
 
 
 def _city_construction_start(links: dict) -> str:

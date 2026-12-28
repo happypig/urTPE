@@ -41,7 +41,9 @@ The ingest of that night still reads the old files. The rebuild chooses every pe
 **D2. A held permit is held with its fields.** The rule compares facts and not numbers: the number, and for each of day, licence,
 parcels and start whether it is filled. Every fact of the held pair must stand in the new pair. When the publisher changes the form of
 a field, the numbers all stay and the parcels read empty; with a rule on numbers alone the 332 projects that show a permit would lose it. A value that
-changes is accepted, because the publisher may correct a permit. An unreadable held file holds nothing, so a good one replaces it.
+changes is accepted, because the publisher may correct a permit. A damaged held file holds nothing, so a good one replaces it. A held file
+that the computer does not give (another program has it open) is not a damaged one: the word is `failed` and nothing is asked. Read as
+absent, its permits would lose their protection just when the current file starts again.
 
 **D3. The file of the current year is asked first, and the one of the past years only when it is needed:** when the held pair with
 the new current file would lose a fact, or when no readable file of the past years is held. That is the change of the year, and it
@@ -88,6 +90,12 @@ answer of the child.
   today. The files belong to that payload.
 - [A person renews by hand and does not rebuild] → the next productive sweep is refused. The runbook says: renew, rebuild and publish in one sitting.
 - [data.taipei changes its address] → `failed` with the cause on each gazette night; the held files stay.
+
+## Archive order
+
+No open change modifies a requirement that this change modifies. Archive it after `find-new-cases` and `poll-168-not-fatal`, because the
+added requirement of the coordinator names the search for new cases and stands beside the exception for the 168 poll. There is no order
+between this change and `permit-of-another-project`: both touch `official-link-discovery`, in different requirements.
 
 ## Migration Plan
 

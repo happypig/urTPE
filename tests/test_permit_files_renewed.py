@@ -150,6 +150,24 @@ def test_a_held_file_that_cannot_be_read_holds_nothing_and_is_replaced(files, br
 
 # --- 1.3 the change of the year --------------------------------------------------------------------------
 
+@pytest.mark.parametrize("closed", [CURRENT, PAST], ids=["current", "past"])
+def test_a_held_file_that_windows_does_not_open_is_not_an_absent_one(files, monkeypatch, closed):
+    """Another program has the file open. Read as absent, its permits would lose their protection, and a current file that
+    starts again would replace it with the word `renewed`."""
+    before, real, publisher = files.held(), Path.read_bytes, Publisher(YEAR_2027)
+
+    def read_bytes(self):
+        if self.name == closed + ".xml":
+            raise PermissionError(13, "Permission denied", str(self))
+        return real(self)
+
+    monkeypatch.setattr(Path, "read_bytes", read_bytes)
+    out = files.renew(publisher)
+    monkeypatch.undo()
+    assert (out["status"], out["new"], publisher.asked) == ("failed", 0, []) and "PermissionError" in out["cause"]
+    assert files.held() == before
+
+
 def test_a_current_file_that_starts_again_is_refused_while_the_past_years_end_before(files):
     site = Publisher(YEAR_2027)
     got = files.renew(site)

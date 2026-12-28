@@ -7,7 +7,8 @@ new cases and directly before the rebuild. It SHALL start that command in no oth
 in a run whose payload is published or waits for a person. A run that is resumed at the rebuild or later SHALL NOT start it again.
 
 The result SHALL NOT stop the cycle and SHALL NOT mark the hash as stopped, whether the command exits non-zero, does not end in time, gives
-an answer that the coordinator cannot read, or cannot start. The rebuild then reads the held files.
+an answer that the coordinator cannot read, or cannot start. The rebuild then reads the held files. This step is an exception to the
+requirement "The first refusal stops the cycle", beside the poll of the 168 list that the requirement names.
 
 The record of the run SHALL hold the word of the command, its cause when the files were not renewed, how many permits are new, their
 numbers as the command names them, and the day of the newest permit. The record of a run that did not reach the step SHALL hold no such result. The coordinator

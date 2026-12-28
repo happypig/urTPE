@@ -135,7 +135,9 @@ every held fact, or when no readable file of the past years is held.
 A held fact is a permit number of the held files, and for each of its day, its building licence, its parcels and its start of
 construction whether the held record states it. The system SHALL replace held files only when each answer is a readable document with at
 least one permit and every held fact stands in the two files together afterwards. Otherwise it SHALL leave both held files as they are.
-A value that differs in a permit that is still there SHALL NOT be a loss. A held file that cannot be read SHALL hold no fact.
+A value that differs in a permit that is still there SHALL NOT be a loss. A held file that is damaged SHALL hold no fact. When a held file
+is there and the computer does not give its content, for example because another program has it open, the command SHALL report `failed`,
+SHALL ask nothing and SHALL replace nothing: its permits are held, and nobody can compare them.
 
 The system SHALL write no held file before every answer is complete and checked. When both files change, the file of the past years SHALL
 take its place first, so that a run that breaks off between the two leaves every held permit in the files.
@@ -199,3 +201,9 @@ loss of permits by naming each number; a loss that is not named SHALL still be r
 
 - **WHEN** a person runs the command without the option that allows writing
 - **THEN** the report says what a run would do, and no file changes
+
+#### Scenario: Another program has a held file open
+
+- **WHEN** the command cannot open the held file of the current year, and the publisher serves a file that starts again
+- **THEN** the command reports `failed` with the cause and sends no request to data.taipei
+- **AND** both held files stay as they are

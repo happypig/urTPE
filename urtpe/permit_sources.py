@@ -307,16 +307,20 @@ def renew_permit_files(archive_root: str | Path, *, fetch=None, accept_loss=(), 
     fetch = fetch or fetch_permit_file
     folder = Path(archive_root) / "permits"
     paths = {rid: folder / f"{rid}.xml" for rid in (PERMIT_DATASET_HISTORIC, PERMIT_DATASET_CURRENT)}
+    out = {"status": "failed", "cause": "", "new": 0, "numbers": [], "newest": ""}
     bodies, held = {}, {}
     for rid, path in paths.items():
         try:
             bodies[rid] = path.read_bytes()
             held[rid] = permit_records(bodies[rid])
-        except (OSError, ValueError):          # absent or damaged: it holds nothing, and a good one replaces it
+        except (FileNotFoundError, ValueError):   # absent or damaged: it holds nothing, and a good one replaces it
             held[rid] = []
+        except OSError as exc:
+            # Another program has it open, for example. Its permits are there: read as absent, they would lose their
+            # protection, and a current file that starts again would replace it with the word `renewed`.
+            return {**out, "cause": "the held file %s: %s: %s" % (path.name, type(exc).__name__, exc)}
     accepted = set(accept_loss)
     must_stay = {f for f in held_facts(*held.values()) if f[0] not in accepted}
-    out = {"status": "failed", "cause": "", "new": 0, "numbers": [], "newest": ""}
     asked: dict[str, bytes] = {}
     found = dict(held)
 

@@ -3,7 +3,8 @@
 Made on 2026-12-27 from the payload of commit `4030016` (gazette 2026-12-17, 680 projects) and from the reading of the 12 district pages of
 2026-12-24 07:33, the newest that is kept. In that payload 萬隆519 and 萬隆623 are one project again (they were two since 2026-12-16), and this draft had to wait for that.
 
-**Nothing of this is in the live ledger until a person appends it.** Only a person runs `append` (O-D1). A new draft makes other uids, so append these files and no new draft.
+**Both files are in the live ledger since 2026-12-27 22:25**, signed `happypig`: all 1,328 entries of `1-rule.jsonl` and all 17 of `2-person.jsonl`. The ledger holds 1,368 entries with the 23 of 2026-12-24.
+**Do not append these files again.** Only a person runs `append` (O-D1). A new draft of the same projects makes other uids, so do not append one either.
 
 | File | What it holds | Who decides |
 |---|---|---|
@@ -12,7 +13,7 @@ Made on 2026-12-27 from the payload of commit `4030016` (gazette 2026-12-17, 680
 
 The second file uses the uids of the first, so the order matters.
 
-## Append
+## Append (done 2026-12-27; kept as the record of the procedure)
 
 Run from the root of the repository.
 
@@ -35,6 +36,10 @@ A wrong entry is not deleted. A later entry withdraws it. Append before the next
 - A second append of file 1 was refused, and the copy did not change.
 - The pending dataset was built with each of the three ledgers. All 3,667 applications have the same place in each build, and the 1,072 pending units are the same. So the append moves no application on the public page.
 - 萬隆519 and 萬隆623 are one unit with one uid, and it holds all four approvals after file 2.
+
+## Result on the live ledger (2026-12-27)
+
+`identity_ledger.py status`: 680 projects with one uid, and 0 on every other line. The pending dataset of 2026-12-28 03:00, built with this ledger, holds 3,667 applications and 1,072 pending units, as before the append.
 
 ## The 17 projects of `2-person.jsonl`
 

@@ -18,7 +18,7 @@ archived gazettes and through a PDF ingest on a copy.
 
 - [x] 3.1 The final code against the measured rules: every record of the 15 gazettes and of `raw.tsv`
 - [x] 3.2 A rebuild from the present payload changes 公訓360 only; a PDF ingest gives the predicted lists and no other difference
-- [ ] 3.3 Full suite on the present payload, and on the payload of the ingest
+- [x] 3.3 Full suite on the present payload, and on the payload of the ingest (2026-12-30, gazette 2026-12-23, with `main` at `d960872`; the ingest gives the same 113 lists and 8 flags as with the gazette before)
 - [x] 3.4 `openspec validate --strict`; rehearse the archive of both changes on a copy; the test count in `AGENTS.md`
 
 ## 4. Live, together with `parcels-joined-with-ji` (each step on the user's word)

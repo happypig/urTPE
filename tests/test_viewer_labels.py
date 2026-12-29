@@ -349,8 +349,8 @@ def test_source_group_edges_and_hyperlink_rule():
 
 
 def test_badge_tooltips_carry_ids():
-    m = re.search(r"function getNodeMilestoneBadges\s*\([^)]*\)\s*\{[\s\S]*?\n\}", _js())
-    assert m, "getNodeMilestoneBadges not found"
+    m = re.search(r"function getNodeMilestoneBadges\s*\([^)]*\)\s*\{[\s\S]*?\n\}\nfunction nationalBadge[\s\S]*?\n\}", _js().replace("\r\n", "\n"))
+    assert m, "getNodeMilestoneBadges and nationalBadge not found"
     body = m.group(0)
     assert "案" in body, "北 tooltip must name the case (案<case_id>)"
     assert "view/" in body, "國 tooltip must name the view id"
@@ -962,6 +962,7 @@ def _run_label_js(body: str) -> str:
         (r"function caseSites[\s\S]*?\n\}\n", "caseSites"),
         (r"function casePartKey[\s\S]*?\n\}\n", "casePartKey"),
         (r"function getNodeMilestoneBadges[\s\S]*?\n\}\n", "getNodeMilestoneBadges"),
+        (r"function nationalBadge[\s\S]*?\n\}\n", "nationalBadge"),
         (r"const BADGE_W = [^\n]*;", "BADGE_W"),
         (r"function nodeBadgeRowWidth[\s\S]*?\n\}\n", "nodeBadgeRowWidth"),
     ):

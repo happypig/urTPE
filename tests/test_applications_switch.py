@@ -135,7 +135,7 @@ def test_with_both_files_the_page_shows_the_applications(published, approvals):
 @needs_node
 def test_without_the_files_the_page_is_the_one_of_the_approvals(published, approvals):
     out = _smoke(approvals, None)
-    assert "applications: no stamp file" in out and re.search(OLD_HEADER, _header(out)) and "更新處" not in _header(out)
+    assert "applications: no stamp file" in out and re.search(OLD_HEADER, _header(out)) and "更新審議辦理情形" not in _header(out)
     (published / "applications.stamp.js").unlink()                      # the data alone has no time, so it is not asked for
     assert _smoke(approvals, published) == out
 
@@ -150,13 +150,13 @@ def test_a_file_that_is_missing_or_damaged_leaves_the_projects(published, approv
         broken = data if fault == "damaged" else stamp
         broken.write_text(broken.read_text(encoding="utf-8")[:60], encoding="utf-8")
     out = _smoke(approvals, published)
-    assert "both files loaded" not in out and re.search(OLD_HEADER, _header(out)) and "更新處" not in _header(out)
+    assert "both files loaded" not in out and re.search(OLD_HEADER, _header(out)) and "更新審議辦理情形" not in _header(out)
 
 
 @needs_node
 def test_the_applications_of_the_payload_need_no_file(published):
     out = _smoke(PROJECTS, None)
-    assert "專案內的申請（不含申請單元）" in _header(out) and "2026-12-24 07:33 讀取" in _header(out)
+    assert "（只含專案內的案件）" in _header(out) and "2026-12-24 07:33 讀取" in _header(out)
     assert "both files loaded" in _smoke(PROJECTS, published)
 
 

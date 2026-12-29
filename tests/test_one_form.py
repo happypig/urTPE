@@ -201,10 +201,16 @@ def test_a_card_does_not_repeat_the_number_of_the_title(page):
 def test_a_split_unit_keeps_its_table(page):
     doc = _two_cases()
     _project(doc, FROM_FILE)["implementation_by_area"] = [
-        {"area": "A區", "approved": "2024-12-04", "case_id": "11112065", "Old_Doors": "5"}, {"area": "B區", "approved": "2020-01-02", "case_id": "10801011", "Old_Doors": "6"}]
+        {"area": "A區", "approved": "2024-12-04", "case_id": "11112065", "Old_Doors": "5", "Road_Cost": "0.0", "Welfare_Area": "0"},
+        {"area": "B區", "approved": "2020-01-02", "case_id": "10801011", "Old_Doors": "6", "Road_Cost": "0", "Welfare_Area": "77"}]
     s = next(s for s in _sections(page.detail(FROM_FILE, projects=doc)) if s["cls"] == "approved")
     (card,) = [c for c in s["cards"] if c["title"] == "執行階段"]
     assert all(w in card["text"] for w in ("A區", "B區", "11112065", "10801011", "2020-01-02")), "each column names its case and its approval"
+    labels = [_text(x) for x in re.findall(r'<th scope="row">(.*?)</th>', s["html"])]
+    assert len(labels) == 4 and "77" in card["text"], "a field with 0 in every area is not listed, and one with a value in one area is"
+    # In one of three columns the table had no room for its areas: a reader at 1280 pixels saw no value at all.
+    assert re.search(r'<div class="wide">\s*<details class="milestone-card" open>(?:(?!</details>).)*area-table', s["html"], re.S)
+    assert re.search(r"\.lead-cards > \.wide \{[^}]*grid-column: 1 / -1", (VIEWER / "app.css").read_text(encoding="utf-8"))
 
 
 def test_a_current_case_without_dates_or_without_a_number_says_so(page):
@@ -236,6 +242,14 @@ def test_newer_is_the_number_or_the_date(page, cid, applied, newer):
     assert cid in {r["案件編號"][:8] for r in _table(detail)}, "the table keeps every application"
     rest = _text(detail.split("</section>")[-1])
     assert (f"仍列審議中（{cid}）" in rest) is not newer
+
+
+def test_two_unknown_numbers_do_not_make_a_case_newer(page):
+    """No approval has a case and the number has another form: 0 is not "the same or higher" than 0."""
+    doc = _split("20120612", applied="")
+    for n in _project(doc, SPLIT)["nodes"]:
+        n["links"]["taipei"] = []
+    assert _titles_of(_sections(page.detail(SPLIT, projects=doc))) == ["核定案件"]
 
 
 def test_the_second_page_alone_can_have_a_case_open(page):

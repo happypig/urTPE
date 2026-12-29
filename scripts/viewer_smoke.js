@@ -162,9 +162,9 @@ setTimeout(() => {
   console.log("  applications: " + (stampFile !== "yes" ? `${stampFile} stamp file` : dataFile !== "yes" ? `${dataFile} data file` : "both files loaded"));
   const withApplications = !!(doc.applications_observed_at || context.window.APPLICATIONS);
   check("header shows the dataset counts",
-    withApplications ? (metaEl.textContent || "").includes(`${doc.counts.projects} 個專案、${doc.counts.records} 筆核定`)
+    withApplications ? (metaEl.innerHTML || "").includes(`${doc.counts.projects} 個專案、${doc.counts.records} 筆核定`)
       : /\d+ 個專案 \/ \d+ 筆記錄/.test(metaEl.textContent || ""),
-    JSON.stringify(metaEl.textContent));
+    JSON.stringify(withApplications ? metaEl.innerHTML.replace(/<[^>]*>/g, "") : metaEl.textContent));
 
   check("left pane rendered items", (listEl.children || []).length > 0,
     `${(listEl.children || []).length} children`);

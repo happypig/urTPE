@@ -492,6 +492,7 @@ body.with-applications { display: flex; flex-direction: column; height: 100vh; }
 .with-applications h2 .uid:hover, .with-applications h2 .uid:focus-visible { color: var(--accent); }
 
 .legend .dot::before { width: 9px; height: 9px; border: 2px solid #94a3b8; border-radius: 50%; background: #fff; }
+.legend .dot.now::before { border-color: var(--current); }
 .legend .dot.app::before { border: 2px dashed #8250df; }
 .legend .lead-line::before { border-top: 2px dashed #b8960c; }
 .with-applications .node.virtual .title { fill: #4c2fa0; }
@@ -502,13 +503,29 @@ body.with-applications { display: flex; flex-direction: column; height: 100vh; }
 table.recs tr.app td { background: #fcfaff; }
 table.recs tr.app td:first-child { border-left: 3px dashed #8250df; }
 .with-applications .milestone-row { grid-template-columns: 1fr auto auto; }
-.lead-app { margin-top: 18px; padding: 10px 14px 14px; border: 1px solid var(--line); border-left: 3px dashed #8250df; background: #fcfaff; border-radius: 0 10px 10px 0; }
-.lead-app h3 { margin: 0 0 4px; font-size: 15px; }
-.lead-app h3 a, .lead-app p a { color: var(--accent); }
-.lead-app p { margin: 3px 0; font-size: 12.5px; }
+/* one section for each case (one-form-for-every-row): a solid bar for an approval, a dashed one for an application */
+.case-section { margin-top: 18px; padding: 10px 14px 14px; border: 1px solid var(--line); border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 10px 10px 0; }
+.case-section.app { border-left: 3px dashed #8250df; background: #fcfaff; }
+.case-section h3 { margin: 0 0 4px; font-size: 15px; }
+.case-section h3 a, .case-section p a, .rest a { color: var(--accent); }
+.case-section p { margin: 3px 0; font-size: 12.5px; }
+.case-section p.card-of { margin: 0 0 4px; font-size: 11px; color: var(--muted); }
+.mark.solid { border-style: solid; color: var(--accent); }
+.rest { margin: 10px 0 0; }
+.from { margin-left: 1px; font-size: 10.5px; color: var(--muted); text-decoration: underline dotted; cursor: help; }
 .lead-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 0 14px; align-items: start; }
+.case-section .milestone-row { grid-template-columns: minmax(8em, 1fr) auto; }
+.lead-cards > .wide { grid-column: 1 / -1; min-width: 0; }          /* one column for each area needs the whole width */
+.with-applications header h1 { line-height: 30px; }
+.with-applications .meta { flex: 1 0 auto; font-size: 11.5px; line-height: 15px; white-space: nowrap; }
+.with-applications #filter { min-width: 150px; max-width: 260px; flex: 1 1 150px; }          /* the two lines of the header stay two lines at 1280 pixels */
+.with-applications .legend { flex-wrap: wrap; row-gap: 4px; }
+.with-applications .legend span { white-space: nowrap; }
+.with-applications .meta a { color: var(--accent); }
+.with-applications table.recs td a.node-milestone-badge.national { color: #1d4ed8; text-decoration: none; }
 @media (max-width: 767px) {
   body.with-applications { height: auto; min-height: 100vh; }
-  .with-applications #filter { min-width: 0; width: 100%; }
+  .with-applications .meta { flex-basis: 100%; white-space: normal; }
+  .with-applications #filter { min-width: 0; max-width: none; flex-basis: 100%; }
   .with-applications .rcount { text-align: left; margin-left: 0; }
 }

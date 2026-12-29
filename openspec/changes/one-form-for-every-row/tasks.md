@@ -8,11 +8,11 @@ The branch `one-form-for-every-row` starts from `uid-on-the-page` (`8e8c630`, th
 
 ## 2. Tests first (new files `tests/test_one_form.py` and `tests/test_rewards_by_case.py`; offline; red before 3)
 
-- [ ] 2.1 Domain: `rewards_by_case`: another case has the rewards of the project; two cases on one row; a new current approval; a failed request; the loader and the emission without links
-- [ ] 2.2 Acceptance, the page (node harness): each scenario of `viewer-applications` that this change adds or changes: the section of each kind of row, the 現況 case only, open and newer, the notice, the closed unit, the line below the sections, the table, the header, the legend, the title
-- [ ] 2.3 Acceptance: no old name on any row; the list of links; every value of the city is escaped
-- [ ] 2.4 The page without application data: title, legend, table, cards, list of links and the dashed 事業概要 as before
-- [ ] 2.5 Confirm that 2.1 to 2.4 are red for the right reason, and name the ones that are green because they hold what must not change
+- [x] 2.1 Domain: `rewards_by_case`: another case has the rewards of the project; two cases on one row; a new current approval; a failed request; the loader and the emission without links
+- [x] 2.2 Acceptance, the page (node harness): each scenario of `viewer-applications` that this change adds or changes: the section of each kind of row, the 現況 case only, open and newer, the notice, the closed unit, the line below the sections, the table, the header, the legend, the title
+- [x] 2.3 Acceptance: no old name on any row; the list of links; every value of the city is escaped
+- [x] 2.4 The page without application data: title, legend, table, cards, list of links and the dashed 事業概要 as before
+- [x] 2.5 Confirm that 2.1 to 2.4 are red for the right reason, and name the ones that are green because they hold what must not change *(2026-12-29: 42 of 44 red: no field, no section, an old name, an old column, no link in the header. Two are green: the old form without application data, and a text of the payload that is never markup)*
 
 ## 3. The names of the sources (one commit)
 

@@ -28,9 +28,9 @@
 **D4. The record says facts, and the page says the words.** `joined = {strength, applicant, declared?, counts, later?}`. One function makes it, in `application_records`, so no second program reads a count out of a case name. It is not `why`: that field prints 待人工確認 and sets its filter, and here a person has decided.
 
 - `applicant` is compared with the implementers of **all** approvals. "same" wins over "different", and "unknown" only stands when nothing can be compared. The board has the groups 38 and 22 from a reading by hand, which also used the company names behind a rename (大陞建設 and 大陞開發, 遠雄建設 and 遠雄建設事業) and the
-  applicants that only the platform names. A build cannot repeat that, so the words claim no more than the comparison: 「更新處列表的申請人與本專案實施者的名稱不同」, and for a blank one 「更新處列表未載明申請人」. No name stands in the field.
+  applicants that only the platform names. A build cannot repeat that, so the words claim no more than the comparison: 「更新處列表的申請人與本專案實施者的名稱不同」, and for a blank one 「更新處列表沒有可比對的申請人」. No name stands in the field.
 - `counts` are the counts that the rule compared (`unit_of(project).own_counts`), so the note shows why the rule refused.
-- `later` compares numbers, as the order of the graph does. It is no date.
+- `later` compares the first seven digits of the numbers. It is no date. The cases of one unit often share these seven, and the last digit does not follow the order: 09608222 is the outline of 2007 and 09608220 the plan of 2008. So a number with the same seven digits is not called later.
 
 **D5. The tool uses the parcel part of the land rule, without the count and with the parcels of every approval.** `links._names_a_full_own_parcel` is the part that the policy `application` reads, and it gets the own parcels of the unit and those of all approvals in its section. So there is one rule for a full parcel, a section and a former parcel, and no second one.
 All approvals, and not the own parcels: the two cases of 學府516 name 546, and the reader dropped 546 from the latest approval (step 8q). The district must be that of the page, because a number can stand in two districts.

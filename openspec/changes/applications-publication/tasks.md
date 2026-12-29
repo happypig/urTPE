@@ -1,4 +1,4 @@
-A goes to `main` with B1 as one merge (the operator's word of 2026-12-26), then B2, then C (`design.md`, point 1). So the test-first gate holds for each part: every test task of a part is checked before the first implementation task of that part. No red test of a later part goes to `main`.
+A goes to `main` with B1 as one merge (the operator's word of 2026-12-26), then B2 (`design.md`, point 1). Part C does not come (O-D17, 2026-12-29). So the test-first gate holds for each part: every test task of a part is checked before the first implementation task of that part. No red test of a later part goes to `main`.
 "The operator" marks a task that needs the operator's word on that day. No test counts live data (U-D12), and no test reads the two published files of the live tree (D10).
 
 ## 1. Measurement (read-only, done before the design)
@@ -24,7 +24,7 @@ A goes to `main` with B1 as one merge (the operator's word of 2026-12-26), then 
 - [x] 3.5 The operator: merge part A, together with B1 (5.4) (2026-12-26)
 - [x] 3.6 Observe one scheduled run, before the first publication by hand: its length, the number of questions, the cases that were missing (2026-12-27: 145 seconds, 92 questions about 74 cases, 92 answers; no open case is without an answer)
 - [x] 3.7 Correction of 2026-12-28: `platform_answers.record()` keeps each row that differs once; documents and board as in 3.3; the live file is not written again
-- [ ] 3.8 The operator: merge the correction
+- [x] 3.8 The operator: merge the correction (2026-12-28: `829cd0f`, 3,744 passed; no line of the next run holds a repeated row)
 
 ## 4. Part B, tests first (offline; red before 5)
 
@@ -44,25 +44,13 @@ A goes to `main` with B1 as one merge (the operator's word of 2026-12-26), then 
 - [x] 5.4 The operator: merge B1 with A; after one good run of 03:00, one publication by hand (`--dry-run` first), then `scripts/check_deploy.py` (2026-12-27: `dc8d65e`, 3,667 applications, every artifact fresh)
 - [x] 5.5 The switch: the loader in `viewer/index.html`, `viewer/deploy.json`, `viewer/about.html`, `python -m urtpe.viewer`, documents and board. Written on 2026-12-26 before the first publication, so two tests are red on this branch until the two files are on `main` (`tests/test_deploy_target.py` and `tests/test_viewer_dashboard.py` ask if Git knows every file of `deploy.json`)
 - [x] 5.6 Take `main` with the two files into the branch; full suite; look at the page in a browser with these files, wide and narrow; the operator: merge B2 (after step 24), then add `--publish` to the task `urtpe-pending` (2026-12-27: `09bed0f`, 3,719 passed; only the arguments of the task changed)
-- [ ] 5.7 Observe two scheduled publications and one gazette night beside the lane; then `applications-in-the-viewer` can be archived
+- [ ] 5.7 Observe two scheduled publications and one gazette night beside the lane; then `applications-in-the-viewer` can be archived. *Good: 2026-12-28 (`9a1be41`) and 2026-12-29 (`a82eba5`). Still due: the gazette night*
 
-## 6. Part C, tests first (offline; only after the operator's word, which comes after one gazette with part B; red before 7)
+## 6 and 7. Part C
 
-- [ ] 6.0 The operator decides about part C. After a yes, first change D6 and the requirement "Publish each application once": the newer reading wins (decision 1)
-- [ ] 6.1 The real `--from-js` path keeps the fields while the pending tree, the identity ledger and a cached header are newer; a payload without the fields stays the same
-- [ ] 6.2 The guard of the sweep: one new national link passes; one changed application, another time and a lost field are refused
-- [ ] 6.3 The rebuild of the cycle with `--take-applications`: a good reading, no reading, a damaged reading, a missing ledger; the cycle goes on in each case, and only this step has the option
-- [ ] 6.4 Acceptance: a whole cycle in a clone with a copy of a gazette: the suite, the smoke check, `post_ingest_check`, both publishers with `--dry-run`, both reports
-- [ ] 6.5 Confirm that 6.1 to 6.4 are red for the right reason
-
-## 7. Part C, implementation
-
-- [ ] 7.1 Domain and adapter: `urtpe/cli.py` carries the fields; `--take-applications` makes them again with the function of 5.1
-- [ ] 7.2 `urtpe/cycle.py`: the option in the step `rebuild`; documents and board as in 3.3
-- [ ] 7.3 Full suite; the operator: merge part C after the gazette night in which the seven waiting items are observed, by day and not on a Tuesday evening
-- [ ] 7.4 Observe the next gazette night: the payload has the fields, the daily file of 03:00 is smaller, and the next sweep that links a project publishes
+Removed on 2026-12-29: the operator decided against part C (O-D17). The text stands in Git at `9e2cce9`.
 
 ## 8. Close
 
-- [ ] 8.1 If the operator drops part C: remove its two requirements and the groups 6 and 7 from this change, and write the decision on the board
+- [x] 8.1 The operator dropped part C (2026-12-29, O-D17): its two requirements and the groups 6 and 7 are out of this change. The board has the decision
 - [ ] 8.2 Rehearse the archive on a copy after `application-key` and `applications-in-the-viewer`, then archive on the operator's word

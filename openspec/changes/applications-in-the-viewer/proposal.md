@@ -32,6 +32,6 @@ None. The new capability names each point at which it replaces a rule of `histor
 
 ## Not in this change
 
-- **The data** (step 14b): the payload fields, `applications.data.js`, its stamp and their script tags. A tag for a file that is not there would be a 404 on the public page.
+- **The data** (step 14b): `applications.data.js`, its stamp and their script tags. A tag for a file that is not there would be a 404 on the public page.
 - **UIDs.** The viewer shows none and has no `#uid=` link. They come with the entries (steps 22 and after 23).
 - **A decision about a doubtful case.** The page names the doubt and joins nothing.

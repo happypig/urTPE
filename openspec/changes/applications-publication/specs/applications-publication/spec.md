@@ -122,7 +122,7 @@ The publication SHALL NOT start after 420 seconds and SHALL end at 510 seconds. 
 
 ### Requirement: Make every published record in one way
 
-One function SHALL make the published record of an application, for the daily file and for the payload. Its application date SHALL be the date of the plan kind that the case name states, and it SHALL be empty when that date is not held; the earliest of several dates SHALL NOT take its place, and no date SHALL come from the case number.
+One function SHALL make the published record of an application. Its application date SHALL be the date of the plan kind that the case name states, and it SHALL be empty when that date is not held; the earliest of several dates SHALL NOT take its place, and no date SHALL come from the case number.
 A status of the district pages, the header, the dates and the plan data SHALL each state the time at which they were read. The record SHALL NOT state which circle of the graph belongs to the application, because the page finds it. A pending unit SHALL be published without an identifier until it has a durable one.
 
 #### Scenario: Two dates
@@ -130,19 +130,14 @@ A status of the district pages, the header, the dates and the plan data SHALL ea
 - **WHEN** a case is a change of the rights transformation plan and the platform holds the dates of both plans
 - **THEN** the record has the date of the rights transformation plan
 
-#### Scenario: The same application in both files
-
-- **WHEN** the same inputs are given for the daily file and for the payload
-- **THEN** the two records are equal
-
 ### Requirement: Publish each application once
 
-The daily file SHALL hold every application of the dataset that the committed payload does not hold, with its project when it has one, and the pending units. The two files SHALL be compared by the shown case number and the 行政區, as the page compares them. While the payload holds no applications, the daily file SHALL hold all of them. Before the publication the system SHALL compare both files with the dataset, and SHALL refuse when an application is missing or stands twice.
+The daily file SHALL hold every application of the dataset that the committed payload does not hold, with its project when it has one, and the pending units. The two files SHALL be compared by the shown case number and the 行政區, as the page compares them. No job writes applications into the payload, so the daily file holds all of them. A payload that holds some nevertheless SHALL NOT make one stand twice. Before the publication the system SHALL compare both files with the dataset, and SHALL refuse when an application is missing or stands twice.
 When the city corrected the number of a case that a project holds under the old number, one record SHALL be published, with the number that the project holds and with the new number named in it.
 
 #### Scenario: The payload has no applications
 
-- **WHEN** the payload was made before it could hold applications
+- **WHEN** the payload holds no application, as every payload of the gazette cycle
 - **THEN** the daily file holds every application of the dataset
 
 #### Scenario: A project gets a new application
@@ -158,7 +153,7 @@ When the city corrected the number of a case that a project holds under the old 
 #### Scenario: A corrected number that the payload holds already
 
 - **WHEN** the payload holds the application under the old number, and the city corrected the number after the last gazette
-- **THEN** the application stands only in the payload until the next gazette, and the check does not count it as missing
+- **THEN** the application stands only in the payload, and the check does not count it as missing
 
 ### Requirement: Publish only when asked, and only after a good day
 
@@ -233,39 +228,3 @@ The viewer SHALL load the stamp first, in a way that a copy in a cache is at mos
 
 - **WHEN** a reader opens the page two hours after a publication
 - **THEN** the page shows the new time and the data that belongs to it
-
-### Requirement: A rebuild carries the applications of the payload
-
-A rebuild of the payload from itself SHALL keep the applications of each project, the durable identifier of the project and the time of the applications exactly as the payload holds them. It SHALL NOT read the pending tree, the identity ledger or the time of a cache file for them. A rebuild of a payload without these fields SHALL add none.
-So the publication of the weekly sweep SHALL accept a night that only added national links, and SHALL still refuse every other change, also one of a single application.
-
-#### Scenario: A sweep links a project
-
-- **WHEN** a sweep adds a national link to one project, and the pending lane read new data since the last gazette
-- **THEN** the rebuilt payload differs only in that link, and the sweep's publication accepts it
-
-#### Scenario: An application changes in the payload
-
-- **WHEN** the status of one application differs between the committed payload and the rebuilt one on a sweep night
-- **THEN** the sweep's publication refuses and names the project
-
-#### Scenario: A payload from before this change
-
-- **WHEN** a payload without application fields is rebuilt
-- **THEN** the result is the same as before this change, apart from the time of the build
-
-### Requirement: The gazette cycle renews the applications of the payload
-
-The rebuild inside the gazette cycle, which runs after the caches were refreshed, SHALL make the applications of every project again from the newest kept reading, the identity ledger, the link cache and the kept answers, and SHALL state the time of that reading. No other command SHALL do this unless a person asks for it.
-When the pending tree gives no usable reading, or when an application cannot be made, the rebuild SHALL write the payload without applications, print a warning that names the cause, and go on. A fault of the pending lane SHALL NOT stop a gazette.
-
-#### Scenario: A gazette night
-
-- **WHEN** a new gazette is ingested and the rebuild of the cycle runs
-- **THEN** each project of the payload holds its applications with the time of the newest reading
-
-#### Scenario: The pending tree is lost
-
-- **WHEN** the rebuild of the cycle finds no usable reading
-- **THEN** the payload has no applications, the cycle goes on, and the output names the cause
-- **AND** the next daily publication holds all applications

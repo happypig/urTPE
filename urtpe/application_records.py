@@ -296,15 +296,48 @@ def _add_approval(rec: dict, project) -> None:
         rec["gazette_near"] = {"date": near[-1]["date"], "cases": (near[-1].get("links") or {}).get("taipei") or []}
 
 
+# ── the uid of each project ──────────────────────────────────────────────────
+
+#: How many projects the note about doubtful uids names; `identity_ledger.py status` names all.
+NAMED = 3
+
+
+def uid_list(projects, state: identity.State) -> tuple[dict[str, str], dict[str, str], dict[str, list[str]]]:
+    """({project_id: its uid}, {retired uid: the one that holds its unit now}, {project_id: the uids in doubt}).
+
+    project-uid-on-the-page (O18). A project whose newest approval has no entry yet is in the list, because its `project_id`
+    has just changed and its old link needs the uid. Two uids in one project, or one uid on two, is a finding for the
+    operator: these projects have no uid in the list, and nothing here chooses. The order is the one of the names, because
+    a gazette moves the rows of the payload and a day without a new uid must change no line of the file."""
+    report = identity.compare(projects, state)
+    doubtful = {pid: list(uids) for pid, uids in report.conflicts.items()}
+    for uid, pids in report.spread.items():
+        for pid in pids:
+            doubtful[pid] = sorted({*doubtful.get(pid, ()), uid})
+    found = {**report.settled, **{pid: uid for pid, (uid, _) in report.partial.items()}}
+    return ({pid: found[pid] for pid in sorted(found) if pid not in doubtful},
+            {old: state.surviving(old) for old in sorted(state.merged)}, {pid: doubtful[pid] for pid in sorted(doubtful)})
+
+
+def uid_note(doubtful: dict[str, list[str]]) -> str:
+    """One line for the record of the run, or "" when nothing is in doubt."""
+    if not doubtful:
+        return ""
+    named = "; ".join(f"{pid} ({', '.join(uids)})" for pid, uids in list(doubtful.items())[:NAMED])
+    return (f"{len(doubtful)} project{'s have' if len(doubtful) > 1 else ' has'} no uid on the page, because the identity ledger gives two uids to one "
+            f"project or one uid to two: {named}" + ("; and others" if len(doubtful) > NAMED else ""))
+
+
 # ── the two files ────────────────────────────────────────────────────────────
 
 def _held_by_payload(projects) -> list[tuple[str, str]]:
     return [_key(a) for p in projects for a in (p.get("links") or {}).get("applications") or ()]
 
 
-def document(dataset, projects, recs) -> dict:
-    """The data file: every application that the payload does not hold, and the units of those without a project. A unit
-    has no identifier, because it has no durable one yet."""
+def document(dataset, projects, recs, project_uids=None, retired_uids=None) -> dict:
+    """The data file: every application that the payload does not hold, the units of those without a project, and the uid of
+    each project (`uid_list`). A unit has no identifier, because it has no durable one yet. Without a uid the file has no
+    field for them."""
     held = set(_held_by_payload(projects))
     own = [r for r in recs if _key(r) not in held]
     alone = {r["id"]: r for r in own if "project_id" not in r}
@@ -323,7 +356,8 @@ def document(dataset, projects, recs) -> dict:
                "members": [i]} for i, r in alone.items() if i not in in_a_unit]
     return {"schema_version": SCHEMA_VERSION, "observed_at": dataset["observed_at"],
             "payload": {"commit": dataset["source"].get("payload_commit", "")}, "counts": dataset["counts"],
-            "steps": list(applications.UNDER_REVIEW), "units": units, "applications": own}
+            "steps": list(applications.UNDER_REVIEW), **({"project_uids": project_uids} if project_uids else {}),
+            **({"retired_uids": retired_uids} if retired_uids else {}), "units": units, "applications": own}
 
 
 def problems(dataset, projects, recs, doc) -> list[str]:
@@ -346,11 +380,13 @@ _PREFIX = "window.APPLICATIONS = "
 
 
 def data_file(doc) -> str:
-    """One application on each line, so that a day with few changes is a small commit."""
+    """One application on each line, and one uid, so that a day with few changes is a small commit."""
     def dense(value) -> str:
         return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
-    head = {k: v for k, v in doc.items() if k not in ("units", "applications")}
-    return (_PREFIX + dense(head)[:-1] + ',\n"units":[\n' + ",\n".join(map(dense, doc["units"])) + '\n],\n"applications":[\n'
+    head = {k: v for k, v in doc.items() if k not in ("project_uids", "retired_uids", "units", "applications")}
+    uids = "".join(f',\n"{k}":{{\n' + ",\n".join(f"{dense(a)}:{dense(b)}" for a, b in doc[k].items()) + "\n}"
+                   for k in ("project_uids", "retired_uids") if k in doc)
+    return (_PREFIX + dense(head)[:-1] + uids + ',\n"units":[\n' + ",\n".join(map(dense, doc["units"])) + '\n],\n"applications":[\n'
             + ",\n".join(map(dense, doc["applications"])) + "\n]};\n")
 
 

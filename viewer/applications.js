@@ -70,6 +70,7 @@ function mergeRows(payload, own) {
       else addUnit({ name: a.case_name, district: a.district, members: [a.id], lost_project: a.project_id }, [a]);
     }
   }
+  addUids(rows, own);
   APPLICATION_ROWS.clear();
   for (const p of rows) {
     p.drawn = new Map(p.apps.map(a => [a, drawnBy(p, a)]));
@@ -88,9 +89,30 @@ function mergeRows(payload, own) {
   return rows;
 }
 
+// ---------- the uid of a project ----------
+
+// project-uid-on-the-page (O18). A project_id moves when a gazette adds an approval, and the uid stays. The daily file names
+// the uid of each project, and the retired ones. The payload can be newer than the file, so a uid counts only for a project
+// of the payload; a project that the file does not name has none, and nothing says that it is missing.
+function addUids(rows, own) {
+  const uids = (own || {}).project_uids || {}, retired = Object.entries((own || {}).retired_uids || {});
+  for (const p of rows) {
+    if (isUnit(p) || !uids[p.project_id]) continue;
+    p.uid = uids[p.project_id];
+    p.oldUids = retired.filter(([, now]) => now === p.uid).map(([old]) => old);
+  }
+}
+const uidsOf = p => p.uid ? [p.uid, ...p.oldUids] : [];
+const rowOfUid = (rows, uid) => rows.find(p => uidsOf(p).includes(uid));
+// Only a text that starts as a uid finds one: its random digits hold a part of many case numbers, and the row does not show it.
+const uidTexts = (p, query) => query.startsWith("u-") ? uidsOf(p).join(" ") : "";
+const uidLink = p => p.uid ? `<a class="uid" href="#uid=${escapeHtml(encodeURIComponent(p.uid))}" title="本站的永久編號，不是市府的編號。專案代碼會隨新的公報改變，這個編號不變。">${escapeHtml(p.uid)}</a>` : "";
+
 const rowKind = p => !isUnit(p) ? "approval" : p.apps.some(a => a.group === "review") ? "review" : "ended";
 // A unit has no durable id, so its link names its newest application. It still opens after the approval, in the project.
-const rowHash = p => isUnit(p) ? applicationHash(p.apps[0]) : "#project=" + encodeURIComponent(p.project_id);
+// The link of a project holds both names: the uid finds it after a new gazette, and the project_id is for a page without the file.
+const rowHash = p => isUnit(p) ? applicationHash(p.apps[0])
+  : "#project=" + encodeURIComponent(p.project_id) + (p.uid ? "&uid=" + encodeURIComponent(p.uid) : "");
 const applicationHash = a => "#application=" + encodeURIComponent(a.id);
 const applicationLink = (a, text) => `<a href="${escapeHtml(applicationHash(a))}">${escapeHtml(text)}</a>`;
 const projectLink = pid => `<a href="#project=${encodeURIComponent(pid)}">${escapeHtml(pid)}</a>`;
@@ -285,7 +307,7 @@ function detailHead(p, hasOrphans, hasCallouts) {
   const facts = [p.district, p.section, p.implementer || "實施者未載明",
     p.nodes.length ? `核定 ${p.member_recnos.length} 筆` : p.apps.some(a => a.held_by) ? "歸屬待人工確認" : "公報尚無核定",
     p.apps.length ? `更新處列表 ${p.apps.length} 件申請` : ""];
-  return `<h2>${districtChip(p)}${escapeHtml(titleOf(p))}</h2>
+  return `<h2>${districtChip(p)}${escapeHtml(titleOf(p))}${uidLink(p)}</h2>
       <div class="district">${facts.filter(Boolean).map(escapeHtml).join(" · ")}</div>
       <div class="legend">
         ${p.nodes.length ? `<span class="dot">公報核定</span>` : ""}

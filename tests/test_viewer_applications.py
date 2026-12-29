@@ -239,7 +239,9 @@ def test_the_gazette_columns_of_an_application_are_empty(page):
 def test_an_approval_that_the_list_does_not_know_yet(page):
     """11202222: approved in the gazette of 2026-12-08, and still 審議中 on the city's page."""
     row = next(r for r in page.rows() if r["text"].startswith(LATE))
-    assert "更新審議辦理情形仍列審議中" in row["text"] and not re.search(r"mark review", row["html"])
+    # The long mark pushed the name of the project out of the row at 1280 pixels: the list has the short one, and the tooltip names the page.
+    assert "仍列審議中" in row["text"] and "更新審議辦理情形仍列審議中" not in row["text"] and not re.search(r"mark review", row["html"])
+    assert re.search(r'<span class="mark quiet" title="更新審議辦理情形仍列審議中，但核定表已有核定">仍列審議中</span>', row["html"])
     detail = page.detail(LATE)
     solid = [c for c in _circles(detail) if not c["dashed"]]
     assert len(solid) == 1 and "更新審議辦理情形仍列審議中" in solid[0]["sub"]
@@ -470,7 +472,7 @@ def test_the_platform_has_a_date_that_the_list_does_not_know(page):
     detail = _text(page.detail(PLATFORM))
     assert "更新案件進度查詢已有 核定日期 2026-09-29" in detail and "核定表在 2026-09-24 有這個專案的核定，編號是 11505015" in detail and "未自動合併" in detail
     row = next(r for r in page.rows() if r["text"].startswith(PLATFORM))
-    assert "更新審議辦理情形仍列審議中" in row["text"] and "mark review" not in row["html"]
+    assert ">仍列審議中</span>" in row["html"] and "mark review" not in row["html"]
 
 
 def test_the_platform_opens_another_case_or_knows_nothing(page):

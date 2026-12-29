@@ -53,7 +53,7 @@ change.
 
 - The dates card gets shorter (median 26 to 10, three or fewer in 174 projects), and in 412 projects 建照, 開工 or 使照 leave the cards. → The graph still shows them.
 - 18 open cases of projects have no figures and no rewards until step 26 has asked. → The section says 未讀取. Step 26 should be on `main` some days before this change.
-- The mark 更新審議辦理情形仍列審議中 is long. → The name of the row gives way, and a picture at 1280 pixels and at a phone width proves that no mark is cut off.
+- The mark 更新審議辦理情形仍列審議中 is long, and the name of the project gave way to it in the list. → The list has the short mark 仍列審議中 with the full text as its tooltip (the user, 2026-12-29). The graph and the detail keep the full text, so a phone shows it too.
 
 ## Migration Plan
 

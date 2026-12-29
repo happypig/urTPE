@@ -66,7 +66,8 @@ replaces a mark of the approval.
 #### Scenario: The gazette has the approval and the list still says under review
 
 - **WHEN** a gazette row holds the case and the city's page still prints it as under review
-- **THEN** the circle is solid, the list row has the mark 更新審議辦理情形仍列審議中 and not the mark 審議中
+- **THEN** the circle is solid, the list row has the mark 仍列審議中, whose tooltip names the page 更新審議辦理情形, and not the mark 審議中
+- **AND** the graph says 更新審議辦理情形仍列審議中 in full
 
 #### Scenario: An approved 事業概要
 

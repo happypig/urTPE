@@ -153,7 +153,7 @@ function rowMarks(p) {
   const open = p.apps.filter(a => a.group === "review" && !stillListed(p, a)).length;
   const shut = p.apps.map(closedOnPlatform).find(Boolean);
   return (open ? mark("review", open > 1 ? `審議中 ${open}` : "審議中") : "") +
-    (p.apps.some(a => stillListed(p, a)) ? mark("quiet", "更新審議辦理情形仍列審議中", "核定表已列這件申請") : "") +
+    (p.apps.some(a => stillListed(p, a)) ? mark("quiet", "仍列審議中", "更新審議辦理情形仍列審議中，但核定表已有核定") : "") +
     (isUnit(p) && rowKind(p) === "ended" ? mark("quiet", GROUP_LABEL[p.apps[0].group] || GROUP_LABEL.none) : "") +
     (shut ? mark("doubt", `⚠ 進度查詢記載${shut}`, `更新審議辦理情形仍列審議中，更新案件進度查詢記載${shut}`) : "") +
     (p.apps.some(a => a.why) ? mark("doubt", "待人工確認") : "") +

@@ -423,7 +423,7 @@ Example: 福和472-1 shows ten dates and all rewards of `11412029`, which is und
 | 申請中的案件 | 審議中案件 |
 | 計畫數據（申請中）, 獎勵資料（申請中） | 執行階段, 獎勵資料 |
 
-These follow from them, and the user has not seen them one by one: 公報核定 → 核定（見事業計畫核定一覽表）; 公報尚無核定 → 未列核定表; 公報已有核定 → 核定表已列; 列表記載 → 辦理情形記載; 平台記載 → 進度查詢記載; 與列表不同 → 與更新審議辦理情形不同; 列表仍列審議中 → 更新審議辦理情形仍列審議中.
+These follow from them, and the user has not seen them one by one: 公報核定 → 核定（見事業計畫核定一覽表）; 公報尚無核定 → 未列核定表; 公報已有核定 → 核定表已列; 列表記載 → 辦理情形記載; 平台記載 → 進度查詢記載; 與列表不同 → 與更新審議辦理情形不同; 列表仍列審議中 → 更新審議辦理情形仍列審議中, and in the list the short 仍列審議中 with the full text as its tooltip (the user, 2026-12-29).
 
 - The names change only behind the gate. The page without applications keeps its words.
 - The text 「階段與平台案件狀態不一致」 (267 approvals) comes from the pipeline and stands in the payload. It is not changed here.

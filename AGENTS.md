@@ -21,7 +21,7 @@ python scripts/check_board.py --check # the optimization board: Order table agai
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
   `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3913 collected**;
-  the last full run (3868 collected) reported **3865 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  the full run reports **3910 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2

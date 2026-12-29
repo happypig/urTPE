@@ -34,7 +34,7 @@ The branch `one-form-for-every-row` starts from `uid-on-the-page` (`8e8c630`, th
 - [x] 6.2 Without application data the page is equal to `8e8c630` for every project; with it, every row renders, and every card belongs to a case of its section
 - [x] 6.3 `viewer_smoke.js` on the payload of today and on the rebuilt one; pictures at 1500, 1280 and 390 pixels
 - [x] 6.4 `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html` (both languages), the design document
-- [ ] 6.5 The full suite (after a turn from session O9); `openspec validate --all --strict`; the archive rehearsed on a copy after the four changes before it
+- [x] 6.5 The full suite (after a turn from session O9); `openspec validate --all --strict`; the archive rehearsed on a copy after the four changes before it *(2026-12-29, `4525a2e`: 3,910 passed, 1 skipped, 2 xfailed. The short mark in the list came after it and has the page tests)*
 - [ ] 6.6 The operator sees the finished page
 
 ## 7. Later, each on the operator's word

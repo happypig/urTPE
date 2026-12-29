@@ -213,6 +213,9 @@ def acquire(args, run: dict) -> None:
     kept = _kept(args.out)
     earlier, before = _kept_rows(kept[-1]) if kept else (None, ())
     reading = read_pages(args.fetch or (lambda url: read_page(url, args.clock)), args.clock)
+    # named each day, also when no reading is kept: nothing else shows that the city's page holds one more row
+    if apart := pending_dataset.set_aside(reading):
+        run["set_aside"] = [{"district": r.district, "case_id": r.case_id, "case_name": r.case_name, "status": r.status} for r in apart]
     rows = pending_dataset.rows_of(reading, payload["projects"])
     changes = pending_daily.compare(before, rows) if kept else []
     run.update(rows=len(rows), changes=pending_daily.counts(changes), confirmed_at=reading["observed_at"])
@@ -236,7 +239,9 @@ def acquire(args, run: dict) -> None:
 def _said(run: dict) -> str:
     c = run["changes"]
     return (f"{run['rows']} rows, reading {run['reading']}: {run['reading_file']}; "
-            f"{c['new']} new, {c['gone']} gone, {c['changed']} changed")
+            f"{c['new']} new, {c['gone']} gone, {c['changed']} changed"
+            + "".join(f"\nset aside, the case number is wrong: {r['district']} {r['case_id']!r} {r['case_name']}"
+                      for r in run.get("set_aside", ())))
 
 
 def do_read(args) -> str:

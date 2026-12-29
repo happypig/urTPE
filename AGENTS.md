@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 3802 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 3888 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3802 collected**;
-  the full run reports **3799 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3888 collected**;
+  the full run reports **3885 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -284,9 +284,11 @@ Violating any of these corrupts output silently rather than raising.
   changed text between two gazettes, and no land core did. `status` and `draft` are read-only; only a person runs
   `append`, and no scheduled task calls the script. A line that cannot be read stops the reader (a skipped one would
   make a known unit look new). Two uids in one project, or one uid on two, is reported and never resolved. **The live
-  file holds its first 23 entries since 2026-12-24** (nine units, board item O7). `draft --only <project_id>` (repeatable) limits a
+  file holds 1,368 entries since 2026-12-27**, and each of the 680 projects has one uid (its first 23 came on 2026-12-24, board item O7). `draft --only <project_id>` (repeatable) limits a
   draft to named units, and `--reading <file>` adds their applications in entries of their own (`draft-named-units`). The
-  drafts of these entries and the evidence are in `docs/inspections/identity-draft-2026-12-24/`: they are appended, so do not append them again.
+  drafts of these entries and the evidence are in `docs/inspections/identity-draft-2026-12-24/` and `…-2026-12-27/`: they are appended, so do not append them again.
+  `draft --application <case_id> --strength <code>` joins a case that names a parcel of the project with another parcel count (`joined-application-notice`, O15). The code is
+  the evidence of the entry, and the page says it beside the case; the land rule itself never takes such a case.
 - `urtpe/applications.py` — one application of the district pages (`application-identity`, board item O2; the key since `application-key`, O14). **The key is
   the case number and the 行政區 of the page that prints the row**, and `application_id` comes from these two. Never group by `case_id` alone: four printed ids name
   two cases each. Never group by name either: 316 names stand under two or more ids, and the city corrects names. A conflict is flagged on both sides and never repaired
@@ -308,6 +310,8 @@ Violating any of these corrupts output silently rather than raising.
   all (exit 1, the old file stays). The identity ledger decides before the rule. A pending unit has members and **no durable id**; never key on its
   position. An empty `application_date` means that the payload holds none. "Not printed any more" names the new number of a corrected case. `SCHEMA_VERSION` is one
   number for the dataset and for the readings: a new one refuses every kept reading.
+  **One exception to "whole or not at all"** (`wrong-case-number-row`, O20; 2026-12-29 printed `517-1` as a case number): a case row whose number alone is wrong is set aside, at most 3 on one page. It gets no application and
+  nobody guesses its number; the optional key `set_aside` of the reading, the run record and the status page name it. The row must have its own district and land in its name, so a page of another form is still refused.
 - `scripts/pending_applications.py daily`, `urtpe/pending_daily.py` — one day of the pending lane (`pending-daily-run`, board item O9 part 1): read, compare, build, ask the case platform (next entry), record. The
   Windows task `urtpe-pending` (03:00, ten minutes at most, so the city part stops itself after 7, on one clock from the start of the run; `docs/pipeline/etl_process.md` §11.6) runs it, then `cycle_status.py`; no gazette cycle and no sweep calls it, and its failure never
   touches them (O-D4). A reading is kept only when an application differs; the dataset is built only when its `source` digests (reading, payload, identity ledger) differ from the

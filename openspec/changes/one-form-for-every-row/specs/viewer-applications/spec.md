@@ -248,7 +248,7 @@ Two cards speak of the whole unit, and SHALL show that: 推動歷程（國土署
 
 ### Requirement: Which applications have a section
 
-An application has a section when it is open and newer. The graph and the table SHALL keep every application.
+An application can have a section only when it is open and newer. When a row holds more than one of them, the newest one has the section, and the section SHALL give the numbers of the others as links. The graph and the table SHALL keep every application.
 
 It is **open** when 更新審議辦理情形 has it under review, or when 更新案件進度查詢 has it under review and the first page does not call it approved, and no gazette row holds it. When the two pages differ, the section SHALL say so and give both words.
 
@@ -259,6 +259,11 @@ order of the applications. Without a date the number decides. A number of anothe
 
 - **WHEN** 10705045 was approved on 2024-08-15, and 10705046 with the application date 2023-09-18 is still under review
 - **THEN** 10705046 has a section
+
+#### Scenario: Two open applications in one row
+
+- **WHEN** 11508022 (A區段) and 11508023 (B區段) are both under review and newer than the approval
+- **THEN** 11508023 has the section, and the section names 11508022 under 同時審議中
 
 #### Scenario: An application of an earlier time
 

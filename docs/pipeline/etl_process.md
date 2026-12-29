@@ -823,8 +823,9 @@ city data is absent but `twur` exists. 執行階段 (implementation) and 獎勵�
 (rewards) cards render from the third/fourth ashx payload.
 
 With the application file the page has one form for every row (`renderSections`,
-`viewer/applications.js`, `one-form-for-every-row`). Each open and newer application has a
-section, then comes the section of the current approval. Each card holds the data of
+`viewer/applications.js`, `one-form-for-every-row`). The newest application that is open and
+newer than the approvals has a section, which names the others by number; then comes the
+section of the current approval. Each card holds the data of
 the case that the title names. The cards of the whole project above are not drawn.
 
 ### Detail table

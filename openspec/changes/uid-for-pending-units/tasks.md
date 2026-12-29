@@ -16,22 +16,22 @@
 
 ## 3. Domain
 
-- [ ] 3.1 `urtpe/pending.py`: the group by uid. `urtpe/pending_dataset.py`: the placement and the units
-- [ ] 3.2 `urtpe/identity.py`: the waiting uids, the draft of the approvals, the merge
-- [ ] 3.3 `urtpe/pending.py`: the draft of the units, and the merge that is due in the draft of the applications
-- [ ] 3.4 `urtpe/application_records.py`: the list, the note, the file, its check, the words of the new reason
+- [x] 3.1 `urtpe/pending.py`: the group by uid. `urtpe/pending_dataset.py`: the placement and the units
+- [x] 3.2 `urtpe/identity.py`: the waiting uids, the draft of the approvals, the merge
+- [x] 3.3 `urtpe/pending.py`: the draft of the units, and the merge that is due in the draft of the applications
+- [x] 3.4 `urtpe/application_records.py`: the list, the note, the file, its check, the words of the new reason
 
 ## 4. Adapters
 
-- [ ] 4.1 `scripts/identity_ledger.py`, `scripts/pending_applications.py`, `scripts/publish_applications.py`
-- [ ] 4.2 `viewer/applications.js`, `viewer/app.js`; replace the two tests of step 28 that say that a unit has no uid; `python -m urtpe.viewer`
+- [x] 4.1 `scripts/identity_ledger.py`, `scripts/pending_applications.py`, `scripts/publish_applications.py`
+- [x] 4.2 `viewer/applications.js`, `viewer/app.js`; the tests of step 28 that say that a unit has no uid; `python -m urtpe.viewer` *(the two tests of step 28 stay: their file names no uid for a unit, and then the page is as before. One older test of the dataset pinned the first fault and was replaced)*
 
 ## 5. Proof and documents
 
-- [ ] 5.1 With today's ledger: the dataset and the daily file are the same as before, byte by byte
-- [ ] 5.2 With all units under review on a copy of the ledger, through the command: the same pending units, members and possible pairs; only uid fields are added; `problems()` is empty; each link opens its unit in Chrome
-- [ ] 5.3 The backtest again, through the real functions: no second uid without a word
-- [ ] 5.4 `docs/viewer/applications-page-design.md`, `docs/pipeline/etl_process.md` if it names the draft; a patch for `AGENTS.md` for the operator; the state of the board rows to the session that writes the board
+- [x] 5.1 With today's ledger: the dataset and the daily file are the same as before, byte by byte *(2026-12-29: equal with the live ledger of 1,368 entries and with two copies that hold the joined cases)*
+- [x] 5.2 With all units under review on a copy of the ledger, through the command: the same pending units, members and possible pairs; only uid fields are added; `problems()` is empty; each link opens its unit in Chrome *(469 of 473 units; the other four have a number of two cases. Same units, members and pairs. All 469 open by each form of the link at 1500 and 520 pixels)*
+- [x] 5.3 The backtest again, through the real functions: no second uid without a word *(150 and 476 projects take the uid of their unit; none gets a second one. In the real step to 2026-12-09 the build named a merge and the draft did not, because the uid of the project stood on two: corrected, with a test)*
+- [x] 5.4 `docs/viewer/applications-page-design.md`, `docs/pipeline/etl_process.md` if it names the draft; a patch for `AGENTS.md` for the operator; the state of the board rows to the session that writes the board
 - [ ] 5.5 Full suite (one at a time in all sessions), both `sync_*.py --check`, `openspec validate --all --strict`, the archive on a copy after the four changes before it
 
 ## 6. Release

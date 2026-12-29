@@ -15,8 +15,8 @@ import time
 
 import pytest
 
-from tests.test_publish_emission import _head, _remote_head, pub, sandbox  # noqa: F401
-from tests.test_refresh_nightly import JS, PIDS, ROOT, case, night  # noqa: F401
+from tests.test_publish_emission import _head, _remote_head, pub, sandbox_template  # noqa: F401
+from tests.test_refresh_nightly import PIDS, ROOT, case, night, night_template  # noqa: F401
 from tests.test_sweep_turn_acceptance import _COMMON, _CYCLE, _lines
 
 _BOTH = _COMMON + """
@@ -98,8 +98,6 @@ sys.exit(code)
 def test_three_jobs_that_start_together_do_their_work_one_after_the_other(night, first):
     tree = night.repo
     (tree / "gazettes").mkdir()
-    night.write(".gitignore", "data/*\npending/\ngazettes/\n*.ready\ngo\nevents.txt\n")
-    night.commit("ignore the files of the test")
     procs = {}
     for name, code, pid in (("cycle", _CYCLE, ""), ("sweep", _SWEEP, PIDS[5]), ("job", _JOB, PIDS[0])):
         if name == first:
@@ -128,7 +126,7 @@ def test_three_jobs_that_start_together_do_their_work_one_after_the_other(night,
 
     subjects = night.git("log", "--format=%s", "-3", "origin/main").stdout.splitlines()
     assert sorted(s.split(" (")[0] for s in subjects[:2]) == ["chore: nightly city refresh", "chore: nightly sweep rebuild"], subjects
-    assert subjects[2] == "ignore the files of the test" and _remote_head(night) == _head(night)
+    assert subjects[2] == "published" and _remote_head(night) == _head(night)
     assert night.dirty() == "" and night.leftovers() == []
     projects = night.published()["projects"]
     assert projects[0]["links"]["case_schedules"][case(100)] == "new word" and projects[5]["links"]["twur"] == "https://x/view/new"

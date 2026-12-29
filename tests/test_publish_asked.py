@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from tests.test_nightly_rules import A, ALLOWED, B, C, CITY, REFUSED, full, pair, payload  # noqa: E402
-from tests.test_publish_emission import _head, _remote_head, pub, sandbox  # noqa: E402,F401
+from tests import git_sandbox  # noqa: E402
+from tests.test_publish_emission import _head, _remote_head, pub, sandbox_template  # noqa: E402,F401
 
 JS, JSON = "viewer/projects.data.js", "data/projects.json"
 APPLICATIONS = ("viewer/applications.data.js", "viewer/applications.stamp.js")
@@ -28,14 +29,21 @@ def write(box, doc, json_doc=None):
     box.write(JSON, json.dumps(json_doc if json_doc is not None else doc, ensure_ascii=False, indent=1))
 
 
-@pytest.fixture
-def night(sandbox, tmp_path):
-    """Published: three projects. `night.change(...)` writes what tonight gives, `night.publish(...)` runs the mode."""
-    box = sandbox
-    box.base = payload(full(A), full(B), full(C))
-    write(box, box.base)
+@pytest.fixture(scope="session")
+def asked_template(sandbox_template, tmp_path_factory):
+    box = git_sandbox.copy_of(sandbox_template, tmp_path_factory.mktemp("asked"))
+    write(box, payload(full(A), full(B), full(C)))
     box.git("commit", "-qam", "published")
     box.git("push", "-q", "origin", "main")
+    return box
+
+
+@pytest.fixture
+def night(asked_template, tmp_path, monkeypatch):
+    """Published: three projects. `night.change(...)` writes what tonight gives, `night.publish(...)` runs the mode."""
+    box = git_sandbox.copy_of(asked_template, tmp_path)
+    monkeypatch.setattr(pub, "ROOT", box.repo)
+    box.base = payload(full(A), full(B), full(C))
     box.list = tmp_path / "asked_projects.json"
 
     def change(names=(ALLOWED["a new status"],), json_only=None):

@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 3762 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 3999 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3762 collected**;
-  the full run reports **3759 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3999 collected**;
+  the full run reports **3996 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -198,10 +198,11 @@ Violating any of these corrupts output silently rather than raising.
   and `cycle_state.json` live in the archive root; `cycle_status.html` there is a local,
   unpublished status page. It also reads, and never writes, the records of the weekly sweep
   (`data/.link_cache/sweep_runs.jsonl`, A10): a night with `publish: failed` or `rebuild_failed`
-  shows as stopped, and so does a run that reached nothing (it asked nobody, or every search was an error); a second banner warns when no *good* sweep is newer than 8 days. A third section shows when each portal last answered, from each project's `last_answered.json` and never from a file time (a12, `last-asked-record`; no banner). It reads, and never writes, `pending/runs.jsonl` too (`pending-daily-run`): the runs of the pending lane, the age of its data, and a banner when no *good* run is newer than 36 hours. The sections follow the schedule; each run table holds 60 runs and shows 10 at a time (`weekly-sweep-paged-status`).
+  shows as stopped, and so does a run that reached nothing (it asked nobody, or every search was an error); a second banner warns when no *good* sweep is newer than 8 days. A third section shows when each portal last answered, from each project's `last_answered.json` and never from a file time (a12, `last-asked-record`; no banner). It reads, and never writes, `pending/runs.jsonl` too (`pending-daily-run`): the runs of the pending lane, the age of its data, and a banner when no *good* run is newer than 36 hours. The same holds for `data/.link_cache/nightly_runs.jsonl` (`nightly-city-refresh`): the runs, the projects that wait for a person, a banner after 60 hours without a good run, and one for a project that the city was not asked about for more than 28 days. The sections follow the schedule; each run table holds 60 runs and shows 10 at a time (`weekly-sweep-paged-status`).
   **Schedule since 2026-12-24** (`docs/pipeline/etl_process.md` §1): `urtpe-cycle` daily 00:30 (2 h), `urtpe-pending` daily 03:00 (10 min), `urtpe-nightly-sweep` **Wednesday** 03:30 (up to 90 min of waiting, then 2 h of crawling; Windows limit 4 h). Each starts after the limit of the one before it; do not move one start alone. After a late computer start Windows runs them together, and the
   cycle goes first (`sweep-waits-for-its-turn`): with `--wait-minutes` the sweep waits for the lock of `data/` **and** for the lock that the cycle holds over the archive root, because the cycle leaves `data/` free between
   two steps. It only looks at the second one (`SingleWriterLock.holder()`); never take it from another job. `--max-minutes` limits the crawl from the moment it holds the lock: a `--deadline` that is already past means tomorrow.
+  **The nightly city refresh** (`scripts/refresh_nightly.py`, next to the sweep in the layout below) has no task yet; its place is 03:30 on the six other nights.
   Between the refresh and the rebuild the cycle looks for cases that no project holds
   (`scripts/find_new_cases.py --apply`, rules in `urtpe/new_cases.py`, `find-new-cases`): it joins a
   case only when its own header fits exactly one project and the city shows it as live, lists the
@@ -365,6 +366,15 @@ Violating any of these corrupts output silently rather than raising.
   widens `SWEEP_LINK_KEYS` or `SWEEP_NODE_KEYS`. A refusal does not clear itself: a cache change that
   another writer made (a hand refresh) lands in every later night's diff, so a person must commit or
   revert it. The default mode never runs the guard.
+- `scripts/refresh_nightly.py`, `urtpe/nightly.py` — the nightly city refresh (`nightly-city-refresh`, board step 8). **Its Windows task `urtpe-refresh` is not registered: a person registers it, and a live run needs the user's word.** It asks the
+  city about each project at least once in 28 days (dates, headers, permits; no parcel search, no 168 list, no national site), and first about the projects whose case changed in `pending/changes.jsonl`. The age of an answer is the
+  oldest of its sources (`nightly.last_asked`), and the status page counts with the same function. Runbook, results and exit codes: `docs/pipeline/etl_process.md` §11.7.
+  - **The rule of the publication is one function, `nightly.explain()`**, for the job and for `publish_emission.py --asked FILE`. Only asked projects may differ, only in the fields of `CITY_PROJECT`, `CITY_LINKS` and `ASKED_NODE`; no case, no `twur` link and no node
+    may go, and no case may newly read 無. A new payload field is refused until a person sorts it: `tests/test_nightly_rules.py` reads the emitted fields from the source and fails. `--asked` also refuses while `main` holds a commit of other work that is not pushed.
+  - **Never leave a change of a rebuild unpublished** (merged code, a refresh by hand, a new permit file). The job rebuilds a copy before its first question and ends as `foreign_change`, and the sweep refuses too.
+  - `asked_projects.json` in the link cache and `data/.nightly_backup/` belong together. The list says whose change is the job's own, also after the computer went off in the middle; the copies hold the earlier, published data. Do not delete one alone.
+    `data/.nightly_copy/` is the tree of one run and may go when no run holds `.portal-job.lock`.
+  - **Two locks:** `take_job_turn` takes `data/.portal-job.lock` first and `.pipeline.lock` second. The sweep and this job hold the first one for their whole runs, because the lock of `data/` is free during a rebuild and the guard of each refuses the changes of the other.
 - `scripts/publish_release_diff.py` — run by `run_cycle.py` after a finished ingest (the
   weekly `urtpe-poll` task that used to run it is disabled; the cycle, daily 00:30, is the
   only scheduled publisher). It owns four generated pages and no other path:
@@ -391,7 +401,7 @@ Violating any of these corrupts output silently rather than raising.
   A failed push is reported, and the committed pages are then ahead of the served ones —
   which `check_deploy.py` reports as stale. A push sends every commit that is ahead of
   `origin/main`, not only these pages.
-- `scripts/` — 198 files, of which 117 are `probe_*.py`. Undated ones (`poll_gazette.py`,
+- `scripts/` — 199 files, of which 117 are `probe_*.py`. Undated ones (`poll_gazette.py`,
   `fetch_remaining_national_portal.py`, `build_project_aliases.py`, `stranded_report.py`)
   are durable tools; dated ones (`*_2026MMDD`) and `probe_*.py` are one-shot archaeology.
   `post_ingest_check.py` validates all emitted layers, runs standing checks, and uses

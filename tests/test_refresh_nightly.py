@@ -21,7 +21,8 @@ sys.path.insert(0, str(ROOT))
 
 from tests.fake_portals import BLOCK, FakePortals, view_page  # noqa: E402
 from tests.test_nightly_rules import MONDAY, at, batch, payload  # noqa: E402
-from tests.test_publish_emission import _head, _remote_head, pub, sandbox  # noqa: E402,F401
+from tests import git_sandbox  # noqa: E402
+from tests.test_publish_emission import _head, _remote_head, pub, sandbox_template  # noqa: E402,F401
 from urtpe import answers, cycle, links, nightly  # noqa: E402
 from urtpe.lock import LOCK_NAME, PORTAL_JOB_LOCK, SingleWriterLock  # noqa: E402
 from scripts import refresh_nightly as job  # noqa: E402
@@ -78,31 +79,51 @@ def rebuilt(doc, cache):
     return out
 
 
-@pytest.fixture
-def night(sandbox, tmp_path):
-    box = sandbox
-    box.data, box.cache, box.gazettes = box.repo / "data", box.repo / "data" / ".link_cache", tmp_path / "gazettes"
-    box.write(".gitignore", "data/*\npending/\n")
-    box.now, box.city, box.calls = at(MONDAY), City(box), []
-    box.answers_city, box.viewer, box.fail_rebuild, box.publisher = (True, ""), (True, ""), set(), None
-    projects = []
+def _put(box, doc):
+    box.write(JS, "window.PROJECTS = %s;\n" % json.dumps(doc, ensure_ascii=False))
+    box.write(JSON, json.dumps(doc, ensure_ascii=False))
+
+
+@pytest.fixture(scope="session")
+def night_template(sandbox_template, tmp_path_factory):
+    """Twelve projects, each last asked 40 days ago, so all of them are due. The payload of their caches is published."""
+    box = git_sandbox.copy_of(sandbox_template, tmp_path_factory.mktemp("night"))
+    box.write(".gitignore", "data/*\npending/\ngazettes/\n*.ready\ngo\nevents.txt\n")
+    cache, projects = box.repo / "data" / ".link_cache", []
     for i, pid in enumerate(PIDS):
-        folder = links._project_cache_dir(box.cache, pid)
+        folder = links._project_cache_dir(cache, pid)
         folder.mkdir(parents=True)
         result = {"city_case_ids": [case(i), case(100 + i)], "case_milestones": {case(i): dict(APPROVED), case(100 + i): {}},
                   "case_schedules": {case(i): "施工中", case(100 + i): "審議中"}, "implementation": {"case_id": case(i)},
                   "twur_url": "https://x/view/%d" % i}
         (folder / "result.json").write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
-        answers.note(folder, answers.SOURCES, at(MONDAY - timedelta(40)).isoformat(timespec="seconds"))      # all are due
+        answers.note(folder, answers.SOURCES, at(MONDAY - timedelta(40)).isoformat(timespec="seconds"))
         projects.append({"project_id": pid, "district": "大安區", "links": {}, "implementation": {},
                          "nodes": [{"recno": i, "district": "大安區", "links": {"taipei": [case(i)]}}]})
-    box.base = rebuilt(payload(*projects), box.cache)
-    box.put = lambda doc: (box.write(JS, "window.PROJECTS = %s;\n" % json.dumps(doc, ensure_ascii=False)),
-                           box.write(JSON, json.dumps(doc, ensure_ascii=False)))
-    box.put(box.base)
-    box.commit = lambda text="published": (box.git("add", "-u"), box.git("commit", "-qm", text), box.git("push", "-q", "origin", "main"))
+    box.base = rebuilt(payload(*projects), cache)
+    _put(box, box.base)
+    box.git("add", "-u")
     box.git("add", ".gitignore")
-    box.commit()
+    box.git("commit", "-qm", "published")
+    box.git("push", "-q", "origin", "main")
+    return box
+
+
+@pytest.fixture
+def night(night_template, tmp_path, monkeypatch):
+    box = git_sandbox.copy_of(night_template, tmp_path)
+    monkeypatch.setattr(pub, "ROOT", box.repo)
+    box.base = copy.deepcopy(night_template.base)
+    box.data, box.cache, box.gazettes = box.repo / "data", box.repo / "data" / ".link_cache", tmp_path / "gazettes"
+    box.now, box.city, box.calls = at(MONDAY), City(box), []
+    box.answers_city, box.viewer, box.fail_rebuild, box.publisher = (True, ""), (True, ""), set(), None
+    box.put = lambda doc: _put(box, doc)
+
+    def commit(text="published"):
+        box.git("add", "-u")
+        box.git("commit", "-qm", text)
+        box.git("push", "-q", "origin", "main")
+    box.commit = commit
 
     def rebuild(source, out, viewer):
         what = "tree" if Path(out) == box.data else "copy"
@@ -147,6 +168,13 @@ def night(sandbox, tmp_path):
         box.calls, box.city.asked = [], []
         return job.run(job.Options(publish=publish, **options), box.deps, box.place)
     box.run = run
+
+    def moved(day, *numbers):
+        """A line of `pending/changes.jsonl`: these cases read otherwise on the district page of that morning."""
+        box.place.changes.parent.mkdir(exist_ok=True)
+        with open(box.place.changes, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(batch(day, *(("changed", case(i), "大安區") for i in numbers)), ensure_ascii=False) + "\n")
+    box.moved = moved
     box.records = lambda: [json.loads(x) for x in box.place.record.read_text(encoding="utf-8").splitlines()]
     box.folder = lambda pid: links._project_cache_dir(box.cache, pid)
     box.result = lambda pid: json.loads((box.folder(pid) / "result.json").read_text(encoding="utf-8"))
@@ -191,6 +219,7 @@ def held(tmp_path):
     folder = make(cache, PIDS[0], city_case_ids=["11000001", "11000002"], twur_view_id="7", twur_url="u",
                   implementation={"11000001": {"Alic_Date": "2024/01/01"}, "11000002": {"Alic_Date": "2024/01/01"}})
     (folder / "view.html").write_text(view_page(), encoding="utf-8")
+    links._url_copy(cache, links.VIEW_URL_BASE + "7").write_text(view_page(), encoding="utf-8")
     return cache, folder
 
 
@@ -231,6 +260,7 @@ def test_after_one_failed_permit_the_project_is_left(held, portals):
 def test_a_stored_national_page_that_is_missing_is_no_failure_of_the_city(held, portals):
     cache, folder = held
     (folder / "view.html").unlink()
+    links._url_copy(cache, links.VIEW_URL_BASE + "7").unlink()
     assert job.why_no_answer(ask(cache)) == "" and len(answers.read(folder)) == 3
 
 
@@ -300,8 +330,7 @@ def refused_night(night, result="refused", word=""):
 
 
 def test_a_refused_night_is_asked_again(night):
-    (night.repo / "pending").mkdir()
-    night.place.changes.write_text(json.dumps(batch(MONDAY, ("changed", case(9), "大安區")), ensure_ascii=False) + "\n", encoding="utf-8")
+    night.moved(MONDAY, 9)
     night.city.news = {PIDS[i]: lose(i) for i in range(6)}
     record = refused_night(night, word="6 projects")
     first = list(night.city.asked)
@@ -420,7 +449,7 @@ def test_the_projects_of_a_broken_night_are_published_by_the_next_run(night):
     with pytest.raises(Killed):
         night.run()
     assert set(night.city.asked) <= set(note(night)) and note(night)[PIDS[0]]["scopes"] == ["city"]
-    night.city.kill_after, night.city.news = None, {PIDS[8]: status(8)}
+    night.city.kill_after, night.city.news = None, {PIDS[8]: status(8)}      # not asked yet, so it is late
     assert night.run(MONDAY + timedelta(1)) == 0
     record = night.records()[-1]
     assert record["result"] == "published" and record["changed"] == [PIDS[0], PIDS[1], PIDS[8]]
@@ -433,6 +462,7 @@ def test_a_night_that_broke_between_the_rebuild_and_the_commit_is_finished_by_th
         night.run()
     assert night.dirty() != ""
     night.publisher, night.city.news = None, {PIDS[8]: status(8)}
+    night.moved(MONDAY + timedelta(1), 8)
     assert night.run(MONDAY + timedelta(1)) == 0
     assert night.records()[-1]["changed"] == [PIDS[0], PIDS[8]] and night.dirty() == "" and _remote_head(night) == _head(night)
 
@@ -454,7 +484,7 @@ def test_a_payload_of_a_broken_night_that_the_city_took_back_is_cleaned(night):
     with pytest.raises(Killed):
         night.run()
     night.publisher, night.city.news = None, {PIDS[0]: status(0, "審議中")}
-    # asked again, because its complete answer of last night is not published yet
+    night.moved(MONDAY + timedelta(1), 0)
     assert night.run(MONDAY + timedelta(1)) == 0
     assert PIDS[0] in night.city.asked and night.dirty() == "" and night.records()[-1]["result"] == "unchanged"
 
@@ -478,10 +508,61 @@ def test_the_copy_of_before_the_broken_night_is_kept(night):
     with pytest.raises(Killed):
         night.run()
     night.city.kill_after, night.city.news = None, {PIDS[0]: lose(0)}
+    night.moved(MONDAY + timedelta(1), 0)
     assert night.run(MONDAY + timedelta(1)) == 0
     record = night.records()[-1]
     assert PIDS[0] in night.city.asked and [h["project_id"] for h in record["held_back"]] == [PIDS[0]]
     assert night.result(PIDS[0]) == published and night.dirty() == ""
+
+
+def test_a_copy_from_before_a_gazette_never_comes_back(night):
+    """The gazette published the answers of the broken night. The copy of before that night is then older than the payload:
+    to put it back would leave a change that nobody can explain."""
+    night.city.news, night.city.kill_after = {PIDS[0]: status(0)}, 5
+    with pytest.raises(Killed):
+        night.run()
+    night.put(rebuilt(night.base, night.cache))
+    night.commit("chore: emit the gazette")
+    published = night.result(PIDS[0])
+    assert published["case_schedules"][case(100)] == "已核准"
+    night.city.kill_after, night.city.news = None, {PIDS[0]: lose(0)}
+    night.moved(MONDAY + timedelta(1), 0)
+    assert night.run(MONDAY + timedelta(1)) == 0
+    assert [h["project_id"] for h in night.records()[-1]["held_back"]] == [PIDS[0]]
+    assert night.result(PIDS[0]) == published and night.dirty() == ""
+
+
+@pytest.mark.parametrize("ending", ["exception", "no code"])
+def test_a_publisher_that_breaks_after_its_commit_keeps_the_new_data(night, ending):
+    """`HEAD` holds the new payload. The old data would give a payload that differs from it."""
+    def publish(asked):
+        assert pub.main(["--asked", str(asked)]) == 0
+        if ending == "exception":
+            raise RuntimeError("a fault after the commit")
+        return -1, "timed out"
+    night.city.news, night.deps.publish = {PIDS[0]: status(0)}, publish
+    assert night.run() == 1
+    record = night.records()[-1]
+    assert record["result"] == "publish_failed" and night.dirty() == "" and note(night) == {}
+    assert night.result(PIDS[0])["case_schedules"][case(100)] == "已核准"
+    night.deps.publish = lambda asked: pytest.fail("nothing is left to publish")
+    night.city.news = {}
+    assert night.run(MONDAY + timedelta(1)) == 0 and night.records()[-1]["result"] == "unchanged"
+
+
+@pytest.mark.parametrize("which,result,asked", [(1, "foreign_change", 0), (2, "refused", 12)], ids=["before", "after"])
+def test_a_change_that_belongs_to_no_project_is_never_held_back_but_ends_the_night(night, which, result, asked):
+    rebuild = night.deps.rebuild
+
+    def other_stamp(source, out, viewer):
+        done = rebuild(source, out, viewer)
+        if night.calls.count("copy") >= which:
+            js = Path(viewer) / "projects.data.js"
+            js.write_text(js.read_text(encoding="utf-8").replace('"generated_at": "g"', '"generated_at": "h"'), encoding="utf-8")
+        return done
+    night.deps.rebuild = other_stamp
+    record = refused_night(night, result=result, word="generated_at")
+    assert record["asked"] == asked and record["held_back"] == []
 
 
 def test_when_the_tree_is_not_free_for_the_way_back_the_next_run_goes_on(night):
@@ -691,4 +772,5 @@ def test_the_copy_holds_what_a_rebuild_reads_beside_the_cache(night):
 
 def test_the_question_before_the_first_request_is_the_one_of_the_cycle():
     from scripts import run_cycle
-    assert job.city_answers is run_cycle._city_answers
+    from urtpe import city_host
+    assert job.city_answers is run_cycle._city_answers is city_host.city_answers

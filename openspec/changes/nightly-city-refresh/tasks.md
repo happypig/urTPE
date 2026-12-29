@@ -13,42 +13,42 @@
 
 Domain, no I/O:
 
-- [ ] 1.1 Last asked: the oldest of `dates`, `headers`, `permits` that apply; `search` does not count; a finished project without `permits`; no record at all; a time without a zone
-- [ ] 1.2 The number of a night: 29 on a normal night; after one and after five lost nights; all projects asked on one day; Wednesday is no night; 0 and 1 projects; a project that is late already
-- [ ] 1.3 Changed projects: after and before the last answer; number and 行政區; two holders; `gone`; a case that nobody holds; 45 projects; no file, a cut line, a line of another form; the file is never written
-- [ ] 1.4 Three nights without an answer: behind the others, named, and back in its place after an answer
-- [ ] 1.5 The rule of the publication, on built payloads: each scenario of `asked-payload-publication`; every key that the payload holds is either in a scope or refused (the test lists the keys of a payload fixture, so a new key must be sorted by a person)
+- [x] 1.1 Last asked: the oldest of `dates`, `headers`, `permits` that apply; `search` does not count; a finished project without `permits`; no record at all; a time without a zone
+- [x] 1.2 The number of a night: 29 on a normal night; after one and after five lost nights; all projects asked on one day; Wednesday is no night; 0 and 1 projects; a project that is late already
+- [x] 1.3 Changed projects: after and before the last answer; number and 行政區; two holders; `gone`; a case that nobody holds; 45 projects; no file, a cut line, a line of another form; the file is never written
+- [x] 1.4 Three nights without an answer: behind the others, named, and back in its place after an answer
+- [x] 1.5 The rule of the publication, on built payloads: each scenario of `asked-payload-publication`; every key that the payload holds is either in a scope or refused (the test lists the keys of a payload fixture, so a new key must be sorted by a person)
 
 Adapters:
 
-- [ ] 1.6 `publish_emission.py --asked`: both files; an empty, missing and damaged list; an unpushed commit of others; an unpushed commit of the pending lane (`viewer/applications.data.js`, `viewer/applications.stamp.js`), refused before any commit, and accepted after the lane has pushed it; an own commit ahead; the message; dry run; both options at once. The tests of `--sweep-triggered` stay unchanged and green, and one new test gives it a list on disk that it must not read
-- [ ] 1.7 Real pairs: a frozen, reduced fixture of `290d2aa` and `bb1a789` (the 115 projects and ten others, both files) passes; with one project left out, with the scope `city` only, and with an empty list it is refused. A reduced `76c8509` and `6a67faf` are refused. No test pins a count of live data (U-D12)
-- [ ] 1.8 The questions: `refresh_project` without a search key sends no parcel search and no request for the 168 list; it writes the times of dates, headers and permits, and none for `search`
-- [ ] 1.9 The night, with doubles for the city, the rebuild and the publisher: quiet; published; one held back; six held back; refused: the tree equals `HEAD`, the times are the old ones, and the next run chooses the same projects; a failed push and the next run; `foreign_change` with an unchanged tree; `unpushed_work` before any request; `dirty_tree` (a file of the code, a payload change in a project that is not noted, a payload file cut in the middle); `city_unavailable`; 25 minutes; three failures; a stop after 12 projects and the next run; a stop between rebuild and commit and the next run, also with only one of the two payload files written; each write to the cache happens under the lock of `data/`; the lock is not free for a restore
-- [ ] 1.10 Turns: the job waits for the cycle; the job and the sweep exclude each other for the whole run, in both orders; a dead holder; `lock_held` writes the record only
-- [ ] 1.11 The status page: each scenario of the delta; the order of the sections; the 60 hours are computed at opening; no record; a damaged line
-- [ ] 1.12 Acceptance: in a temporary tree with a copy of a small cache and a bare remote, three processes start together (cycle, sweep, job, with stub commands). The remote then holds one payload commit of the job, the tree is clean, and no guard refused
-- [ ] 1.13 Confirm that 1.1 to 1.12 are red for the right reason
+- [x] 1.6 `publish_emission.py --asked`: both files; an empty, missing and damaged list; an unpushed commit of others; an unpushed commit of the pending lane (`viewer/applications.data.js`, `viewer/applications.stamp.js`), refused before any commit, and accepted after the lane has pushed it; an own commit ahead; the message; dry run; both options at once. The tests of `--sweep-triggered` stay unchanged and green, and one new test gives it a list on disk that it must not read
+- [x] 1.7 Real pairs: a frozen, reduced fixture of `290d2aa` and `bb1a789` (the 115 projects and ten others, both files) passes; with one project left out, with the scope `city` only, and with an empty list it is refused. A reduced `76c8509` and `6a67faf` are refused. No test pins a count of live data (U-D12)
+- [x] 1.8 The questions: `refresh_project` without a search key sends no parcel search and no request for the 168 list; it writes the times of dates, headers and permits, and none for `search`
+- [x] 1.9 The night, with doubles for the city, the rebuild and the publisher: quiet; published; one held back; six held back; refused: the tree equals `HEAD`, the times are the old ones, and the next run chooses the same projects; a failed push and the next run; `foreign_change` with an unchanged tree; `unpushed_work` before any request; `dirty_tree` (a file of the code, a payload change in a project that is not noted, a payload file cut in the middle); `city_unavailable`; 25 minutes; three failures; a stop after 12 projects and the next run; a stop between rebuild and commit and the next run, also with only one of the two payload files written; each write to the cache happens under the lock of `data/`; the lock is not free for a restore
+- [x] 1.10 Turns: the job waits for the cycle; the job and the sweep exclude each other for the whole run, in both orders; a dead holder; `lock_held` writes the record only
+- [x] 1.11 The status page: each scenario of the delta; the order of the sections; the 60 hours are computed at opening; no record; a damaged line
+- [x] 1.12 Acceptance: in a temporary tree with a copy of a small cache and a bare remote, three processes start together (cycle, sweep, job, with stub commands). The remote then holds one payload commit of the job, the tree is clean, and no guard refused
+- [x] 1.13 Confirm that 1.1 to 1.12 are red for the right reason *(2026-12-29: the modules did not exist, and in `test_cycle_status.py` 32 new cases failed beside 132 green ones. After the code, ten guards were broken on purpose, each in its own copy: a test saw each of them)*
 
 ## 2. Domain: the rules without I/O
 
-- [ ] 2.1 `urtpe/nightly.py`: last asked, the number of a night, the changed projects, the order, the results and their exit codes
-- [ ] 2.2 The rule of the publication as a function of two payloads and a list. The job and the publisher both call this one function
+- [x] 2.1 `urtpe/nightly.py`: last asked, the number of a night, the changed projects, the order, the results and their exit codes
+- [x] 2.2 The rule of the publication as a function of two payloads and a list. The job and the publisher both call this one function
 
 ## 3. Adapters
 
-- [ ] 3.1 `scripts/publish_emission.py --asked FILE`
-- [ ] 3.2 The question to the city host in a module that `run_cycle.py` and the job share; the tests of the cycle stay unchanged
-- [ ] 3.3 `scripts/refresh_nightly.py`: options `--wait-minutes`, `--max-minutes`, `--deadline`, `--max-projects`, `--publish` (default off), `--dry-run`; the list, the backup in `data/.nightly_backup/`, the copy in `data/.nightly_copy/`, the record
-- [ ] 3.4 The shared lock in `scripts/fetch_remaining_national_portal.py`, taken before the lock of `data/`
-- [ ] 3.5 `scripts/cycle_status.py`: the section and the two warnings
+- [x] 3.1 `scripts/publish_emission.py --asked FILE`
+- [x] 3.2 The question to the city host in a module that `run_cycle.py` and the job share; the tests of the cycle stay unchanged
+- [x] 3.3 `scripts/refresh_nightly.py`: options `--wait-minutes`, `--max-minutes`, `--deadline`, `--max-projects`, `--publish` (default off), `--dry-run`; the list, the backup in `data/.nightly_backup/`, the copy in `data/.nightly_copy/`, the record
+- [x] 3.4 The shared lock in `scripts/fetch_remaining_national_portal.py`, taken before the lock of `data/`
+- [x] 3.5 `scripts/cycle_status.py`: the section and the two warnings
 
 ## 4. Documents (in the same commit as the code)
 
-- [ ] 4.1 `docs/pipeline/etl_process.md`: the table of tasks, a section for the job, the results and exit codes, what a person does for `foreign_change`, `unpushed_work`, `refused` and a held-back project, and the rule for a change of the code that changes a rebuild (one sitting, not between 03:00 and 04:00)
-- [ ] 4.2 `docs/etl_process.html`, English and zh_TW, the same content
-- [ ] 4.3 `AGENTS.md`: the job, the mode, the lock, the exit codes, the test counts
-- [ ] 4.4 The board: rows 8, A6 and U7; then `python scripts/check_board.py --check`
+- [x] 4.1 `docs/pipeline/etl_process.md`: the table of tasks, a section for the job, the results and exit codes, what a person does for `foreign_change`, `unpushed_work`, `refused` and a held-back project, and the rule for a change of the code that changes a rebuild (one sitting, not between 03:00 and 04:00)
+- [x] 4.2 `docs/etl_process.html`, English and zh_TW, the same content
+- [x] 4.3 `AGENTS.md`: the job, the mode, the lock, the exit codes, the test counts
+- [ ] 4.4 The board: rows 8, A6 and U7; then `python scripts/check_board.py --check` *(the coordinator session writes the rows; this session sends it their state)*
 
 ## 5. Proof
 

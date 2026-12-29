@@ -33,10 +33,13 @@ Behavior:
   also looks at the lock that the cycle holds over the archive root, and never takes that one.
   The record says how long it waited (`waited_s`), what was in the way (`blocked_by`), when the
   crawl had to stop (`stop_at`) and how many searches ended in an error (`errors`)
+- For its whole run it also holds data/.portal-job.lock (openspec nightly-city-refresh): the nightly
+  city refresh publishes the same payload, and the guard of each refuses the changes of the other.
+  Here too it waits with --wait-minutes and ends with exit 5 (`blocked_by`: job) without it
 - With --publish (default OFF; board U10/A9, openspec a9-sweep-payload-publication), a run that
   updated at least one project and rebuilt successfully runs
   `scripts/publish_emission.py --sweep-triggered` ONCE as a child command, after the rebuild and
-  with no lock held. The sweep commits and pushes nothing itself: the emission publisher is the
+  with the lock over data/ free. The sweep commits and pushes nothing itself: the emission publisher is the
   single committer of the tracked payload. The run record's `publish` field reads published,
   skipped or failed (`publish_exit` carries the child's exit code when failed). A failed
   publication exits 1 so Task Scheduler shows it, but it never changes `status` and never undoes
@@ -90,7 +93,7 @@ from urtpe.links import (
     resolve_cache_dir,
 )
 from urtpe.archive import DEFAULT_ARCHIVE_ROOT
-from urtpe.lock import EXIT_LOCK_HELD, SingleWriterLock, take_turn
+from urtpe.lock import EXIT_LOCK_HELD, PORTAL_JOB_LOCK, SingleWriterLock, take_job_turn
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Constants
@@ -1028,15 +1031,19 @@ def main() -> int:
     # The lock is taken before the first read, as urtpe/lock.py requires, and covers the whole
     # crawl. The gazette cycle goes first; see `take_turn`. A turn that does not come means another
     # run owns the tree: write nothing but the record, and say who was in the way.
+    # The second lock covers the whole run, the rebuild and the publication too: the nightly city
+    # refresh (scripts/refresh_nightly.py) publishes the same payload, and the guard of each job
+    # refuses the changes of the other (openspec nightly-city-refresh, D8).
     lock = SingleWriterLock(LOCK_ROOT)
+    job_lock = SingleWriterLock(LOCK_ROOT, name=PORTAL_JOB_LOCK)
     cycle_lock = SingleWriterLock(CYCLE_LOCK_ROOT)      # looked at, never taken
-    turn = take_turn(lock, cycle_lock, wait_s=args.wait_minutes * 60,
-                     settle_s=SETTLE_S, poll_s=POLL_S,
-                     stop_at=clock_stop.timestamp() if clock_stop else None)
+    turn = take_job_turn(job_lock, lock, cycle_lock, wait_s=args.wait_minutes * 60,
+                         settle_s=SETTLE_S, poll_s=POLL_S,
+                         stop_at=clock_stop.timestamp() if clock_stop else None)
     waited_s = round(turn.waited_s, 1) if args.wait_minutes else 0
     if turn.blocked_by:
-        who, held = (("a gazette cycle", cycle_lock) if turn.blocked_by == "cycle"
-                     else ("another run", lock))
+        who, held = {"cycle": ("a gazette cycle", cycle_lock), "job": ("the nightly city refresh", job_lock)
+                     }.get(turn.blocked_by, ("another run", lock))
         pid = f" (pid {turn.holder.pid} on {turn.holder.host or 'this host'})" if turn.holder else ""
         print(f"[ERROR] {who} holds {held.path}{pid}; waited {waited_s:.0f} s. The single-writer "
               "rule forbids concurrent runs over one output tree.", file=sys.stderr)
@@ -1046,6 +1053,14 @@ def main() -> int:
                   "candidates": 0, "processed": 0, "updated": 0, "failed": 0, "rebuild": "skipped",
                   "publish": "skipped"})
         return EXIT_LOCK_HELD
+    try:
+        return _run_in_turn(args, lock, started_at, waited_s)
+    finally:
+        job_lock.release()
+
+
+def _run_in_turn(args, lock: SingleWriterLock, started_at: str, waited_s: float) -> int:
+    """The crawl, the rebuild, the publication and the record. The caller took `lock`; this frees it after the crawl."""
     try:
         global _DEADLINE
         locked = datetime.now()
@@ -1071,7 +1086,7 @@ def main() -> int:
         rebuild = "skipped"
 
     # Publication (U10/A9): only when asked, and only after a rebuild that followed an update
-    # (rebuild == "ok" implies updated > 0). The sweep holds no lock here and writes no payload
+    # (rebuild == "ok" implies updated > 0). The lock over data/ is free here, and the sweep writes no payload
     # path; the emission publisher is the one committer. A failure is recorded in its own field
     # and never undoes the cache updates or the rebuilt payload.
     publish = "skipped"

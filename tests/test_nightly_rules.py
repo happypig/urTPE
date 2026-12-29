@@ -138,6 +138,20 @@ def test_a_change_after_the_last_answer_comes_first_and_an_older_one_does_not():
     assert N.changed_projects(batches, ps, asked) == [A]
 
 
+def test_the_line_that_the_pending_lane_writes_names_the_project():
+    """The batches of the other tests are written by hand. This one comes from the real writer, so that its form and this reader
+    cannot part: the live log did not exist yet when the job was written (2026-12-29)."""
+    from urtpe import applications, pending_daily
+    rows = [applications.DistrictRow("大安區", number, "擬訂臺北市大安區復興段一小段%d地號等3筆土地都市更新事業計畫案" % land, "", "甲公司", "審議中")
+            for number, land in (("11000001", 10), ("11000002", 20))]
+    later = [rows[0]._replace(status="已核定"), rows[1]]
+    line = json.dumps(pending_daily.batch({"file": "a.json", "observed_at": iso(MONDAY - timedelta(1))}, {"file": "b.json", "observed_at": iso(MONDAY, hour=3)},
+                                          pending_daily.compare(rows, later)), ensure_ascii=False)
+    batches, problem = N.read_changes(line + "\n")
+    ps = [project(A, "11000001"), project(B, "11000002")]
+    assert problem == "" and N.changed_projects(batches, ps, {A: at(MONDAY - timedelta(2)), B: at(MONDAY - timedelta(2))}) == [A]
+
+
 def test_a_project_that_was_never_asked_counts_as_asked_before_the_change():
     assert N.changed_projects([batch(MONDAY, ("gone", "11000001", "大安區"))], [project(A, "11000001")], {A: None}) == [A]
 

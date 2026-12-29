@@ -32,7 +32,7 @@
 - [x] 5.2 With all units under review on a copy of the ledger, through the command: the same pending units, members and possible pairs; only uid fields are added; `problems()` is empty; each link opens its unit in Chrome *(469 of 473 units; the other four have a number of two cases. Same units, members and pairs. All 469 open by each form of the link at 1500 and 520 pixels)*
 - [x] 5.3 The backtest again, through the real functions: no second uid without a word *(150 and 476 projects take the uid of their unit; none gets a second one. In the real step to 2026-12-09 the build named a merge and the draft did not, because the uid of the project stood on two: corrected, with a test. A review found that the draft of the units did not see land that only an approval of the ledger states: 0 units today, corrected with two tests)*
 - [x] 5.4 `docs/viewer/applications-page-design.md`, `docs/pipeline/etl_process.md` if it names the draft; a patch for `AGENTS.md` for the operator; the state of the board rows to the session that writes the board
-- [ ] 5.5 Full suite (one at a time in all sessions), both `sync_*.py --check`, `openspec validate --all --strict`, the archive on a copy after the four changes before it
+- [x] 5.5 Full suite (one at a time in all sessions), both `sync_*.py --check`, `openspec validate --all --strict`, the archive on a copy after the four changes before it *(2026-12-29 on `970cad2`: 3,951 passed, 1 skipped, 2 xfailed of 3,954. `sync_domain_model.py` is current; `sync_etl_process.py` reports the number of tests only, which is refreshed at the merge, as in `AGENTS.md`. All 47 items validate after the rehearsed archive)*
 
 ## 6. Release
 

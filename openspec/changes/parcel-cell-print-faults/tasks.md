@@ -16,10 +16,10 @@ archived gazettes and through a PDF ingest on a copy.
 
 ## 3. Proof on copies (no request, nothing live)
 
-- [ ] 3.1 The final code against the measured rules: every record of the 15 gazettes and of `raw.tsv`
-- [ ] 3.2 A rebuild from the present payload changes 公訓360 only; a PDF ingest gives the predicted lists and no other difference
+- [x] 3.1 The final code against the measured rules: every record of the 15 gazettes and of `raw.tsv`
+- [x] 3.2 A rebuild from the present payload changes 公訓360 only; a PDF ingest gives the predicted lists and no other difference
 - [ ] 3.3 Full suite on the present payload, and on the payload of the ingest
-- [ ] 3.4 `openspec validate --strict`; rehearse the archive of both changes on a copy; the test count in `AGENTS.md`
+- [x] 3.4 `openspec validate --strict`; rehearse the archive of both changes on a copy; the test count in `AGENTS.md`
 
 ## 4. Live, together with `parcels-joined-with-ji` (each step on the user's word)
 

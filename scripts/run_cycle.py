@@ -14,7 +14,7 @@ records the hash as finished and then runs two child commands, emission first. T
 the pushes are theirs, never this process's:
 
 - `publish_emission.py` (openspec a5-cycle-emission-publication; the operator's decision of
-  2026-11-23 reversed U-D2 for the emission) commits the nine emission paths in one
+  2026-11-23 reversed U-D2 for the emission) commits the ten emission paths in one
   path-limited commit and pushes `main`. It refuses uncommitted code and a record-count drop.
 - `publish_release_diff.py` (design D13) commits and pushes only `docs/release-diff.html`,
   `docs/coverage-report.html`, `docs/domain-model.html` and `docs/etl_process.html`, as one set.

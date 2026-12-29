@@ -84,13 +84,14 @@ def _emit(box, records=1450):
 # --- 1.1 the path-limited commit and the verified push -----------------------
 
 def test_the_owned_paths_are_the_emission_the_dashboard_and_the_config_sentence():
-    """Nine paths. openspec/config.yaml carries the emission's own record count and date, which
+    """Ten paths. openspec/config.yaml carries the emission's own record count and date, which
     post_ingest_check rewrites; committed with the emission it stays self-consistent, and no
-    cycle leaves it dirty for the next gazette to refuse on."""
+    cycle leaves it dirty for the next gazette to refuse on. The file of the patched values goes
+    with the payload that it describes (patched-values-on-the-page)."""
     assert set(EMISSION) == {
         "data/projects.json", "data/raw.tsv", "data/clean.tsv", "data/merged.tsv",
-        "data/review_report.txt", "viewer/projects.data.js", "viewer/index.html",
-        "viewer/dashboard.html", "openspec/config.yaml"}
+        "data/review_report.txt", "viewer/projects.data.js", "viewer/patched_values.data.js",
+        "viewer/index.html", "viewer/dashboard.html", "openspec/config.yaml"}
 
 
 def test_the_emission_is_committed_in_one_commit_and_pushed(sandbox):
@@ -617,10 +618,12 @@ def test_a_changed_gazette_date_or_source_is_refused(sandbox, capsys, kw, needle
 
 # --- 2.7 / 2.8 other owned paths and the second payload file -------------------------------------
 
-def test_another_owned_path_that_changed_is_refused_and_named(sandbox, capsys):
+@pytest.mark.parametrize("path", ["viewer/index.html", "viewer/patched_values.data.js"])
+def test_another_owned_path_that_changed_is_refused_and_named(sandbox, capsys, path):
+    """A sweep reads no PDF, so it never writes the file of the patched values either."""
     _night(sandbox)
-    sandbox.write("viewer/index.html", "someone's edit")
-    _refused(sandbox, capsys, "viewer/index.html")
+    sandbox.write(path, "someone's edit")
+    _refused(sandbox, capsys, path)
 
 
 def test_the_same_rules_apply_to_the_second_payload_file(sandbox, capsys):

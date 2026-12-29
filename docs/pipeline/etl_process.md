@@ -688,6 +688,8 @@ Per project (`build_project_graph`, `urtpe/graph.py:56`):
   - `track`: per-track chains (事業計畫, 權利變換, …)
   - `section`: A/B 區段 branches within one stage/track
 - project-level `links`, `implementation`, `rewards`, `published_date`.
+- `rewards_by_case` on the current node only (`one-form-for-every-row`): the rewards of each case of the
+  current approval. `rewards` of the project is one set over all its cases, and a case that nobody approved can supply it.
 
 Flag hygiene at emission: duplicates collapse (the 2026-10-06 dataset carried
 1,162 copies of one flag — one per `--links` run) and order is a stable key
@@ -787,8 +789,9 @@ verifies the file on disk carries this run's `published_date` and `counts`.
 - `#list` — project list, sorted by the 現況 record's recno; each item shows
   district color chip, project_id, construction-stage chip, dead-end chip,
   record count (+ virtual orphans), implementer, base area.
-- `#detail` — the selected project: timeline graph, detail table, milestone
-  cards, implementation/rewards cards.
+- `#detail` — the selected project: timeline graph, detail table, and then one
+  section for each case with its cards (dates, implementation, rewards). Without
+  the application file: the cards of the project, as before.
 
 ### Timeline graph (SVG)
 
@@ -818,6 +821,11 @@ Badges per node:
 from `links.milestones_taipei` — or a placeholder with a portal link when the
 city data is absent but `twur` exists. 執行階段 (implementation) and 獎勵資料
 (rewards) cards render from the third/fourth ashx payload.
+
+With the application file the page has one form for every row (`renderSections`,
+`viewer/applications.js`, `one-form-for-every-row`). Each open and newer application has a
+section, then comes the section of the current approval. Each card holds the data of
+the case that the title names. The cards of the whole project above are not drawn.
 
 ### Detail table
 

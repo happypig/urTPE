@@ -379,7 +379,7 @@ Today an open case has a block and an approved case has loose cards. In the new 
 
 - The cards have one order: 階段辦理過程, 推動歷程（國土署）(approvals only), 執行階段, 獎勵資料. The titles are the names of the tabs of 更新案件進度查詢, also for an open case. They stand side by side, and one below the other on a narrow page. A value of 0 is not listed.
 - An application has the dashed violet bar and the title 「審議中案件」. An approval has a solid bar and 「核定 <date>，見核定表」. The open case stands first, because it is the newer one.
-- A split unit keeps its card with one column for each area (step 8k). In 18 of the 19 units one row of the gazette stands for all their areas.
+- A split unit keeps its card with one column for each area (step 8k). The table has the whole width of the section, and a field with 0 in every area is not listed. In 4 of the 19 units one area has its newest case on an older row of the gazette, so each column names its case and its approval date.
 
 ### What the cards of an approval may show
 

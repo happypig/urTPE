@@ -219,7 +219,7 @@ The section 核定案件 SHALL show only the data of the cases of the current ap
 (`rewards_by_case`). When one row of the gazette stands for more than one case, each card SHALL name its cases; a date that differs between them SHALL show both values with their numbers, and figures and rewards SHALL have a card for each case. When this site holds no dates, no figures or no
 rewards of the case, the section SHALL say so.
 
-Two cards speak of the whole unit, and SHALL show that: 推動歷程（國土署） names the national page, and the table of a split unit (`implementation_by_area`) has one column for each area with its case number and its approval date, also for an area whose newest case stands on an older row.
+Two cards speak of the whole unit, and SHALL show that: 推動歷程（國土署） names the national page, and the table of a split unit (`implementation_by_area`) has one column for each area with its case number and its approval date, also for an area whose newest case stands on an older row. That table SHALL have the whole width of the section, and SHALL list a field when at least one area has a value other than 0.
 
 #### Scenario: A case under review has the only rewards
 
@@ -240,6 +240,11 @@ Two cards speak of the whole unit, and SHALL show that: 推動歷程（國土署
 
 - **WHEN** the current row stands for the cases of area A and area B, and their 核定日期 differ
 - **THEN** the card shows both dates, each with its case number
+
+#### Scenario: A field of a split unit is 0 in one area
+
+- **WHEN** 公益設施面積 is 0 in area A and 77 in area B, and 捐贈道路成本 is 0 in both
+- **THEN** the table lists 公益設施面積 with both values, and does not list 捐贈道路成本
 
 ### Requirement: Which applications have a section
 

@@ -23,7 +23,7 @@ The field is assigned on every answered run and set to empty on the other member
 
 ### D2. The page says "this site has no …", not "the case has no …"
 
-For 24 approvals the payload has no rewards: the city answered 21 of them with nothing, and nobody asked about the others. The payload does not say which. So the text speaks of this site: 「本站沒有這個案件的獎勵資料」. It is also true for a payload that was built before this change.
+For 23 current approvals the cache has no rewards: the city answered 21 of them with nothing, and nobody asked about the other two. The payload does not say which. So the text speaks of this site: 「本站沒有這個案件的獎勵資料」. It is also true for a payload that was built before this change.
 
 ### D3. Dates of a row with several cases
 
@@ -31,7 +31,7 @@ For 24 approvals the payload has no rewards: the city answered 21 of them with n
 
 ### D4. The table of a split unit stays
 
-`implementation_by_area` holds the newest record of each area. In 4 of 19 units one area has its newest case on an older row of the gazette. The table stays as it is, because each column names its case and its approval date (step 8k). It is the only place where a section shows another case than the current one, and the
+`implementation_by_area` holds the newest record of each area. In 4 of 19 units one area has its newest case on an older row of the gazette. The table stays, because each column names its case and its approval date (step 8k). It has the whole width of the section: in one of three columns a reader at 1280 pixels saw no value at all. A field with 0 in every area is not listed. It is the only place where a section shows another case than the current one, and the
 spec says so.
 
 ### D5. A number of another form

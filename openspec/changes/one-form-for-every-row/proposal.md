@@ -37,7 +37,7 @@ None.
 
 - `viewer/applications.js`, `viewer/app.js`, `viewer/app.css`, `viewer/index.html` (new `?v=`), `scripts/viewer_smoke.js` (it reads the header, which now holds links).
 - `urtpe/models.py`, `urtpe/links.py`, `urtpe/graph.py`, `urtpe/cli.py`: the new field.
-- The payload grows by about 190 KB of 8.5 MB. **Code and rebuilt payload must reach `main` in one sitting.** If only the code is there, the page says that this site has no rewards of an approval, the next weekly sweep refuses its publication (the explained-diff guard), or a gazette night brings the
+- The payload grows by about 315 KB of 9.7 MB (measured with a rebuild). **Code and rebuilt payload must reach `main` in one sitting.** If only the code is there, the page says that this site has no rewards of an approval, the next weekly sweep refuses its publication (the explained-diff guard), or a gazette night brings the
   field unplanned.
 - When step 8 (`nightly-city-refresh`) is on `main`, the field must stand in the list of node fields that `urtpe/nightly.py` allows. The branch that comes second does this.
 - Step 22 (`uid-for-pending-units`) changes the text of the uid tooltip. The branch that comes second takes the new names into it.

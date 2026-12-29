@@ -748,9 +748,9 @@
 <!-- ============================================================= -->
 <section>
   <h2><span class="n">5</span><span class="en">Links — the durable cache, not the network, is the state</span><span class="zh">Links — 持久快取才是狀態，不是網路</span></h2>
-  <p class="lead"><span class="en"><code>urtpe/links.py</code> (<span data-doc-field="links-lines-en">6,365</span> lines, both portal adapters) runs
+  <p class="lead"><span class="en"><code>urtpe/links.py</code> (<span data-doc-field="links-lines-en">6,374</span> lines, both portal adapters) runs
     cache-first: a <code>result.json</code> hit means zero HTTP calls for that project.
-    <code>--links</code> is recommended and advisory by design (D5).</span><span class="zh"><code>urtpe/links.py</code>（<span data-doc-field="links-lines-zh">6,365</span> 行，兩個門戶介接器）以
+    <code>--links</code> is recommended and advisory by design (D5).</span><span class="zh"><code>urtpe/links.py</code>（<span data-doc-field="links-lines-zh">6,374</span> 行，兩個門戶介接器）以
     快取優先執行：<code>result.json</code> 命中即表示該專案零 HTTP 呼叫。
     <code>--links</code> 是建議且設計上僅供參考（D5）。</span></p>
   <div style="overflow-x:auto">
@@ -1036,8 +1036,8 @@
     (<code>python scripts/check_deploy.py</code> reports fresh / stale / missing).
     Render-path regression check: <code>node scripts/viewer_smoke.js</code> (not in pytest; run it by hand, and the cycle
     runs it after the tests). It runs the scripts that <code>index.html</code> names: <code>ui.js</code> (the shared parts),
-    <code>applications.js</code> (the applications of the district pages; without their data, which step 14b will publish, it
-    shows nothing) and <code>app.js</code>. It accepts the header of both forms. It also checks that each change box has a line to its record and that the style sheet gives
+    <code>applications.js</code> (the applications of the district pages, and one section for each case below the table;
+    without the daily file the page shows the approvals only) and <code>app.js</code>. It accepts the header of both forms. It also checks that each change box has a line to its record and that the style sheet gives
     the line a stroke. Sizes and fit are checked on a frozen fixture (<code>tests/test_change_boxes.py</code>), so new data
     cannot stop a gazette for a layout question.</span><span class="zh"><code>write_projects_js</code> 重寫 <code>index.html</code> 與 <code>dashboard.html</code> 的 <code>?v=</code>。
     payload 有自己的版本（發布日期 + 日期與計數的 4 位十六進位摘要）；程式檔與樣式檔共用一個版本
@@ -1048,8 +1048,8 @@
     <code>viewer/</code> 的 commit 在推送前會讓線上站停留在舊版
     （<code>python scripts/check_deploy.py</code> 分別回報 fresh / stale / missing）。
     渲染路徑的迴歸檢查：<code>node scripts/viewer_smoke.js</code>（不進 pytest；可手動執行，週期也會在測試之後執行）。
-    它執行 <code>index.html</code> 所列的程式檔：<code>ui.js</code>（共用元件）、<code>applications.js</code>（更新處列表的申請案；
-    資料由步驟 14b 發布，在那之前不顯示任何內容）與 <code>app.js</code>。兩種頁首都接受。
+    它執行 <code>index.html</code> 所列的程式檔：<code>ui.js</code>（共用元件）、<code>applications.js</code>（更新審議辦理情形的案件，以及表格下方每個案件一個區塊；
+    沒有每日檔案時，頁面只顯示核定資料）與 <code>app.js</code>。兩種頁首都接受。
     它也檢查每個異動摘要框都有連到其紀錄的線，且樣式檔給了這條線筆劃。尺寸與是否放得下則以固定的測試資料檢查
     （<code>tests/test_change_boxes.py</code>），因此新資料不會因為版面問題而擋下公報。</span>
   </div>
@@ -1081,12 +1081,12 @@
     before deleting it) · never key anything durable on 編號 · manual corrections go in
     the ledger, not a dated script · <code>data/.link_cache/</code> is durable state —
     five backup dirs from past incidents exist because it was once lost ·
-    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">3,868</span> collected; one deliberate skip at
+    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">3,913</span> collected; one deliberate skip at
     <code>tests/test_idempotent_flags.py:117</code>).</span><span class="zh">每個輸出樹一次執行（鎖在 6 小時後或 PID 已死即過期 — 刪除前先確認 PID）·
     絕不以 編號 作為任何持久鍵 · 人工更正進帳本，不寫日期版的一次性腳本 ·
     <code>data/.link_cache/</code> 是持久狀態 —
     過去事故留下的五個備份目錄就是因為它曾經被清掉 ·
-    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">3,868</span> 項；一項刻意 skip 於
+    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">3,913</span> 項；一項刻意 skip 於
     <code>tests/test_idempotent_flags.py:117</code>）。</span>
   </div>
 </section>

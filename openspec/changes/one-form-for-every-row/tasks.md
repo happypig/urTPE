@@ -24,16 +24,16 @@ The branch `one-form-for-every-row` starts from `uid-on-the-page` (`8e8c630`, th
 
 ## 5. Adapter: the page
 
-- [ ] 5.1 The sections in place of `renderLead`, the rule for a section, the notes
-- [ ] 5.2 The table, the legend, the header, the title, the solid circle, the list of links
-- [ ] 5.3 `viewer/app.css`, `scripts/viewer_smoke.js`, then `python -m urtpe.viewer`
+- [x] 5.1 The sections in place of `renderLead`, the rule for a section, the notes
+- [x] 5.2 The table, the legend, the header, the title, the solid circle, the list of links
+- [x] 5.3 `viewer/app.css`, `scripts/viewer_smoke.js`, then `python -m urtpe.viewer`
 
 ## 6. Proof and documents
 
-- [ ] 6.1 A rebuild from a copy of the cache with the network closed: the code before gives the live payload byte for byte, and the new code differs only in `rewards_by_case`
-- [ ] 6.2 Without application data the page is equal to `8e8c630` for every project; with it, every row renders, and every card belongs to a case of its section
-- [ ] 6.3 `viewer_smoke.js` on the payload of today and on the rebuilt one; pictures at 1500, 1280 and 390 pixels
-- [ ] 6.4 `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html` (both languages), the design document
+- [x] 6.1 A rebuild from a copy of the cache with the network closed: the code before gives the live payload byte for byte, and the new code differs only in `rewards_by_case`
+- [x] 6.2 Without application data the page is equal to `8e8c630` for every project; with it, every row renders, and every card belongs to a case of its section
+- [x] 6.3 `viewer_smoke.js` on the payload of today and on the rebuilt one; pictures at 1500, 1280 and 390 pixels
+- [x] 6.4 `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html` (both languages), the design document
 - [ ] 6.5 The full suite (after a turn from session O9); `openspec validate --all --strict`; the archive rehearsed on a copy after the four changes before it
 - [ ] 6.6 The operator sees the finished page
 

@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 3868 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 3913 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3868 collected**;
-  the full run reports **3865 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3913 collected**;
+  the last full run (3868 collected) reported **3865 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -257,6 +257,10 @@ Violating any of these corrupts output silently rather than raising.
   a word of approval from the city's page stands in 辦理情形記載「…」. The page uses the names of the city's pages: 事業計畫核定一覽表 (核定表) for the gazette, 更新審議辦理情形 for the district pages, 更新案件進度查詢 for the case platform. **Match an application by case number and 行政區**, never by the number or the name alone. `ui.js`, `applications.js` and `app.js` share one scope, so no name stands twice.
   **The uid of a project** (`project-uid-on-the-page`, board step 28) comes from the daily file: the detail shows it behind the title, a selection writes `#project=<project_id>&uid=<uid>`, and `#uid=<uid>` alone opens too. The uid decides, and the `project_id` is the fallback.
   The list can be older than the payload, so a uid counts only for a project of the payload. The search reads it only for a text that starts with `u-`: ten random digits hold a part of many case numbers.
+  **One form for every row** (`one-form-for-every-row`, board step 29, with step 27): below the table stands one section for each case, and **each figure of a section belongs to the case that its title names**. The section of an approval reads the 現況
+  case only: its dates from `case_milestones`, its plan from the current node, its rewards from `rewards_by_case` of that node, and never from `rewards` or `milestones_taipei` of the project, which hold data of cases under review. An application has a
+  section only when it is open (one of the two city pages says under review) and newer than the approvals: the first seven digits of its number are the same or higher, or its application date is later. The last digit is no order. The one exception is the table
+  of a split unit, where each column names its case. The page compares the words of the two city pages itself and shows both when they differ. The payload carries `rewards_by_case` only after a rebuild, so this code and a rebuilt payload reach `main` in one sitting.
 - **The use permit of a project** (`urtpe/permit_sources.py`, `links._attach_permit_witnesses`) is chosen by the parcels, and only after the links of **all** projects exist, because the last test compares projects
   (`permit-of-another-project`, board step 8m). A permit goes to the neighbour when another project holds more of its parcels **and** its building licence is of a later year than both construction dates of the city (福和165 showed the permit of
   福和10-1). Never use the parcels alone: a gazette can split one unit into two projects (萬隆519 with 萬隆623, 2026-12-16), and one half would lose its own permit. What another project holds is counted from the gazette alone, so a refresh

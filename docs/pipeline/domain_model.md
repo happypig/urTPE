@@ -135,6 +135,7 @@ classDiagram
         str stage_權利變換
         dict links
         dict implementation
+        dict rewards_by_case
     }
 
     class Edge {

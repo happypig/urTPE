@@ -109,4 +109,4 @@ Archive after `applications-publication`, `applications-in-the-viewer`, `joined-
 
 ## Open Questions
 
-None that stops the work. The words of the tooltip go to the operator with a picture before the merge.
+None. The operator read the words of the tooltip with a picture on 2026-12-29 and changed 「這個編號不變」 to 「這個編號原則上不變」, because a merge of two units retires one number.

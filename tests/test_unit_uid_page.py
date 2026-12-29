@@ -48,6 +48,7 @@ def test_the_uid_stands_beside_the_title_of_a_unit(page):
     assert 'class="uid"' in mark and f'href="#uid={W}"' in mark and mark.endswith(f">{W}</a>")
     assert "本站的永久編號，不是市府的編號" in mark and "核定" in mark and "更正" in mark
     assert "專案代碼" not in mark, "a unit has no 專案代碼"
+    assert "這個編號原則上不變" in mark, "a merge of two units retires one number (the user's words, 2026-12-29)"
 
 
 def test_without_a_uid_a_unit_looks_as_before(page):

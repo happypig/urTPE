@@ -109,7 +109,7 @@ const uidsOf = p => p.uid ? [p.uid, ...p.oldUids] : [];
 const rowOfUid = (rows, uid) => rows.find(p => uidsOf(p).includes(uid));
 // Only a text that starts as a uid finds one: its random digits hold a part of many case numbers, and the row does not show it.
 const uidTexts = (p, query) => query.startsWith("u-") ? uidsOf(p).join(" ") : "";
-const uidTitle = p => "本站的永久編號，不是市府的編號。" + (isUnit(p) ? "案件編號可能更正，也會隨新的申請改變；這個編號不變，核定後也相同。" : "專案代碼會隨新的公報改變，這個編號不變。");
+const uidTitle = p => "本站的永久編號，不是市府的編號。" + (isUnit(p) ? "案件編號可能更正，也會隨新的申請改變；這個編號原則上不變，核定後也相同。" : "專案代碼會隨新的公報改變，這個編號不變。");
 const uidLink = p => p.uid ? `<a class="uid" href="#uid=${escapeHtml(encodeURIComponent(p.uid))}" title="${uidTitle(p)}">${escapeHtml(p.uid)}</a>` : "";
 
 const rowKind = p => !isUnit(p) ? "approval" : p.apps.some(a => a.group === "review") ? "review" : "ended";

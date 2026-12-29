@@ -1,0 +1,40 @@
+"The operator" marks a task that needs the operator's word on that day. No test counts live data (U-D12), no test reads the live ledger or the published files of the live tree, and no test reaches the network. Red tests never go to `main`, because the gazette cycle runs its suite.
+
+The branch `uid-on-the-page` starts from `join-other-count` (`089fd99`), so the code of step 25 is in it (the user's word of 2026-12-29; it replaces "the code waits until step 25 is on `main`").
+
+## 1. Measurement (read-only, done before the design)
+
+- [x] 1.1 The size and the time of the list, the doubtful projects, and what happened to `project_id` and uid in the last six gazette changes (`design.md`, "Measured")
+
+## 2. Tests first (new files `tests/test_project_uid_file.py` and `tests/test_project_uid_page.py`; offline; red before 3)
+
+- [ ] 2.1 Domain: `uid_list()`: a settled and a partial project; a project without an application; a project without a uid; two uids in one project; one uid on two projects; a chain of two merges; an empty ledger. Ledger states made in the test
+- [ ] 2.2 Domain: the file: one project on each line, sorted; the same bytes when the projects come in another order; `parse()` gives the list back; a document without a list is the file of today, byte for byte; `problems()` finds nothing new
+- [ ] 2.3 Adapter: the publisher in a temporary repository: the list comes from the ledger whose digest was checked; an appended uid is in the next file; a doubtful uid is left out, the exit code is 0, and the note names the project; the published list and the digest come from one read of the ledger
+- [ ] 2.4 Adapter: the daily command keeps the note of a good publication and nothing else of its output; no note when nothing is in doubt; after a failure the error stands first, and an error alone reads as before; the status page prints it in the row of the run
+- [ ] 2.5 Acceptance: the page (node harness): each scenario of `viewer-applications`: the title, the search with a current and a retired uid and with a number that a uid holds, each form of the link, a renamed project, a missing file, a unit; the uid is escaped like every text of a file
+- [ ] 2.6 Confirm that 2.1 to 2.5 are red for the right reason, and name the ones that are green because they hold what must not change
+
+## 3. Domain
+
+- [x] 3.1 Read `application_records.py`, `identity.py` and `viewer/applications.js` of step 25 again; correct the design where they changed *(2026-12-29: no signature that this change uses is different; `joined` and `State.evidence` are new and stay out of the list. The search rule D9 is new)*
+- [ ] 3.2 `urtpe/application_records.py`: `uid_list()`, `document()`, `data_file()`
+
+## 4. Adapters
+
+- [ ] 4.1 `urtpe/identity_store.py`: a reader that takes a text; `load_entries()` uses it, with the same errors
+- [ ] 4.2 `scripts/publish_applications.py` and `_publish()` of `scripts/pending_applications.py`
+- [ ] 4.3 `viewer/applications.js`, `viewer/app.js`, `viewer/app.css` (behind `.with-applications`), then `python -m urtpe.viewer` for the new `?v=`
+
+## 5. Proof and documents
+
+- [ ] 5.1 On copies: the publisher makes the file from the live payload and a copy of the ledger; every application record is the same as in the file of the day; the length of the whole run
+- [ ] 5.2 `node scripts/viewer_smoke.js` with and without the folder of the daily file; the page in a browser, wide and narrow; a picture and the words of the page for the operator
+- [ ] 5.3 `AGENTS.md` (the entries of the identity ledger, the publication and the page), `docs/viewer/applications-page-design.md` §5, `docs/pipeline/etl_process.md` and its page; the state of the board rows goes to the session that writes the board
+- [ ] 5.4 Full suite (one at a time in all sessions), both `sync_*.py --check`, `openspec validate --all --strict`
+
+## 6. Release
+
+- [ ] 6.1 The operator, after a picture of the page and after the merge of step 25: merge by day, not on a Tuesday evening. The merged tree needs a full suite of its own
+- [ ] 6.2 Observe the first publication with the list: the commit adds the list and nothing unexpected, `check_deploy.py` is fresh, one link of each form opens on the public page
+- [ ] 6.3 The operator: archive, after `applications-publication` and `applications-in-the-viewer`; rehearse it on a copy first

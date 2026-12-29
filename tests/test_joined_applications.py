@@ -162,6 +162,16 @@ def test_what_a_strength_does_not_open(cid, pid, why):
         hand(cid, "parcel_named", pid)
 
 
+@pytest.mark.parametrize("printed, count", [("34筆", 34), ("36筆(原35筆)", 35)])
+def test_a_case_that_declares_a_count_of_the_unit_takes_no_strength(printed, count):
+    """永昌142-1: the city prints `142-1(原157-1)地號等38筆`. The reader finds no land core in it, so the land rule leaves it to a
+    person, and its count is the one of the unit: a notice about another count would be false."""
+    changed = {"10202232": {"case_name": f"擬訂臺北市北投區振興段四小段168-3(原166-2)地號等{printed}土地都市更新事業概要案"}}
+    with pytest.raises(I.IdentityError, match=f"10202232 declares {count} parcels, as an approval of {re.escape(PID)} does"):
+        hand("10202232", "parcel_named", changed=changed)
+    assert hand("10202232", entries=joined("10202232"), changed=changed).evidence == "manual"
+
+
 def test_a_strength_that_nobody_knows_is_refused():
     with pytest.raises(I.IdentityError, match="parcels_mots"):
         hand("10202232", "parcels_mots")

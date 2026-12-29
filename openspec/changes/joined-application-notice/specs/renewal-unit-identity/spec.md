@@ -36,7 +36,7 @@ A person SHALL be able to draft one such application for a unit that has a uid. 
 A person SHALL be able to draft an application for a project that has a uid, when the case is printed in the district of the project and its name states, in the section of the project, the full number of a parcel that one of the approvals holds. The person SHALL state one of three strengths: `parcels_most` (most of
 the asked parcels, and a similar count), `parcels_part` (some of them, and another count) or `parcel_named` (only the parcel of the case name). The strength SHALL be the evidence of the entry. One entry SHALL hold one application, and it SHALL have no reason, as any entry that a person drafts.
 
-The draft SHALL be refused, and SHALL name the cause, when the name states no such parcel; when the land rule takes the case by itself, for this project or for another one; when the number is printed with two case names in the district; and when the application has a uid. When the parcel is also one of another project, the
+The draft SHALL be refused, and SHALL name the cause, when the name states no such parcel; when the land rule takes the case by itself, for this project or for another one; when the name declares a parcel count that an approval of the project declared; when the number is printed with two case names in the district; and when the application has a uid. When the parcel is also one of another project, the
 command SHALL say so. The land rule itself SHALL NOT change: without an entry the application stays outside.
 
 When the city prints a joined case with a name of other land and a person confirms it for the same unit, the new entry SHALL keep the strength, unless the person states another one or the new name fits the project by the land rule.
@@ -75,6 +75,11 @@ When the city prints a joined case with a name of other land and a person confir
 
 - **WHEN** a person states a strength for a case that the land rule places in that project or in another one
 - **THEN** the draft is refused and names the project
+
+#### Scenario: The case declares a count of the project
+
+- **WHEN** the rule leaves a case to a person because its name has no land core, and the name declares a parcel count of an approval of the project
+- **THEN** the draft with a strength is refused
 
 #### Scenario: The city corrects the name of a joined case
 

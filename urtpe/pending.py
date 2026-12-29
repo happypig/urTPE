@@ -320,6 +320,9 @@ def draft_application_by_hand(apps, projects, state: identity.State, project_id:
     if strength and (by_land or places.place(app).action == "unit"):        # a notice about another count would be false
         raise identity.IdentityError(f"the land rule takes {case_id} for {project_id if by_land else places.place(app).project_id}"
                                      ": draft it without a strength")
+    own = set(links._name_counts(app.case_name)) & set(identity.unit_of(project).own_counts) if _names_a_parcel(app, project) else set()
+    if strength and own:                                                    # 永昌142-1: no land core, and the count of the unit
+        raise identity.IdentityError(f"{case_id} declares {min(own)} parcels, as an approval of {project_id} does: a strength is for another count")
     before = state.evidence.get(identity.key(app.member), "")               # the city can correct the name of a joined case
-    kept = before if before in identity.JOIN_STRENGTHS and not by_land else "manual"
+    kept = before if before in identity.JOIN_STRENGTHS and not by_land and not own else "manual"
     return identity.Entry("assign", uid, (app.member,), evidence=strength or kept, gazette_date=gazette_date)

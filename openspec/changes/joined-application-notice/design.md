@@ -34,7 +34,7 @@
 
 **D5. The tool uses the parcel part of the land rule, without the count and with the parcels of every approval.** `links._names_a_full_own_parcel` is the part that the policy `application` reads, and it gets the own parcels of the unit and those of all approvals in its section. So there is one rule for a full parcel, a section and a former parcel, and no second one.
 All approvals, and not the own parcels: the two cases of 學府516 name 546, and the reader dropped 546 from the latest approval (step 8q). The district must be that of the page, because a number can stand in two districts.
-It refuses a case that the rule takes by itself, for this project or for another one, because a strength there would be a false notice. It prints the other projects that hold the parcel: 159 was one of 福和10-1 and of 福和165.
+It refuses a case that the rule takes by itself, for this project or for another one, because a strength there would be a false notice. It refuses a case that declares a count of the project for the same reason: the rule can leave such a case to a person because its name has no land core (`142-1(原157-1)地號等38筆` of 永昌142-1). It prints the other projects that hold the parcel: 159 was one of 福和10-1 and of 福和165.
 *Not chosen:* a file with many cases. The 60 entries are made once, by a script on a copy that calls this function.
 
 **D6. A renamed joined case keeps its strength.** Without this, the by-hand draft would write `manual` over it, and the notice would disappear without a word. When the new name fits the project by the land rule, the entry is `manual`: the old strength would say 筆數不同 about a name with a count of the unit.

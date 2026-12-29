@@ -122,6 +122,8 @@ def _placed(app, places: pending.Places, ledger: _Ledger) -> tuple[dict, str]:
     if rule.action == "unit" and rule.project_id not in on:
         out["rule_disagrees"] = rule.project_id
     out.update(action="unit", reason="identity ledger", project_id=on[0] if len(on) == 1 else "")
+    if (strength := ledger.state.evidence.get(identity.key(app.member))) in identity.JOIN_STRENGTHS:
+        out["joined"] = strength
     return out, uid
 
 

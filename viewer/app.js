@@ -1242,7 +1242,7 @@ function init() {
     // can never be longer than the canvas knows.
     const nodeText = (n) => {
       const secTok = areaTokenFromName(n.case_name);
-      const cases = !withApps ? "" : n.virtual ? ` · ${n.case_id}`
+      const cases = !withApps ? "" : n.virtual ? ` · ${n.case_id}${n.app && isJoined(p, n.app) ? " · 人工併入" : ""}`
         : ((n.links || {}).taipei || []).some(cid => { const a = applicationOf(p, cid); return a && isLate(p, a); }) ? "　列表仍列審議中" : "";
       return {
         title: n.app ? `${n.stage} · ${appPhrase(n.app)}` : n.virtual
@@ -1465,7 +1465,7 @@ function init() {
       // covering the label or the track line beneath. Virtual nodes use the
       // same badge anatomy; provenance lives in the tooltip (no 孤 badge).
       s += `<g class="node${ghost}${virtualCls} ${n.is_current ? "current" : ""}" transform="translate(${p2.x},${p2.y})">
-        ${!n.virtual ? "" : withApps ? `<title>申請案 ${escapeHtml(n.case_id)}　${escapeHtml((n.app || {}).status || "")}（不是公報核定）</title>` : `<title>孤兒案例（orphan-case-anchoring）· 案${escapeHtml(n.case_id)}</title>`}
+        ${!n.virtual ? "" : withApps ? `<title>申請案 ${escapeHtml(n.case_id)}　${escapeHtml((n.app || {}).status || "")}（不是公報核定）${n.app && isJoined(p, n.app) ? `　${escapeHtml(joinedText(n.app))}` : ""}</title>` : `<title>孤兒案例（orphan-case-anchoring）· 案${escapeHtml(n.case_id)}</title>`}
         <circle r="9"></circle>
         <text class="title" x="14" y="3">${escapeHtml(title)}</text>
         <text class="sub" x="14" y="15">${escapeHtml(sub)}</text>

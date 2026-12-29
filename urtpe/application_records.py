@@ -27,6 +27,8 @@ KINDS = {"事業計畫": ("申請計畫日期", "plan_app_date", ("核定日期"
          "權利變換": ("申請權變日期", "plan_app_date2", ("權變核定日期",)),
          "事業概要": ("申請概要日期", "outline_app_date", ("概要核准日期",))}
 _APPLIED = {label: field for label, field, _ in KINDS.values()}
+#: A case number whose order says which one is earlier; 20120612 is none. `caseOrder` in the viewer has the same form.
+_NUMBER = re.compile(r"(08|09|1\d)\d{6}")
 #: A gazette row this many days from an approval date of the platform can be the same case under another number.
 NEAR_DAYS = 10
 
@@ -200,6 +202,20 @@ def _maybe(a, project, entries, printed: set[str]) -> str:
     return near[0] if len(near) == 1 else ""
 
 
+def _joined(a, project, entries) -> dict:
+    """How a person joined a case that declares another parcel count (joined-application-notice, O15). The strength is the word of the
+    identity ledger. The rest is compared here, and the page only says it. It holds no name.
+
+    The applicant is compared with every approval: the one of `09308111` had the first approval of 康寧430-48 and not the latest."""
+    seen = {pending.compare_applicants(a["applicant"], n.get("implementer") or "") for n in project["nodes"]}
+    own = [e["case_id"] for e in entries if e["placement"]["project_id"] == project["project_id"] and "joined" not in e["placement"]]
+    first = min(filter(_NUMBER.fullmatch, [*own, *((project.get("links") or {}).get("candidate_names") or {})]), default="")
+    declared = links._name_counts(a["case_name"])
+    return {"strength": a["placement"]["joined"], "applicant": next(v for v in ("same", "different", "unknown") if v in seen),
+            **({"declared": declared[0]} if declared else {}), "counts": list(identity.unit_of(project).own_counts),
+            **({"later": True} if first and a["case_id"] > first else {})}
+
+
 def _rows(entry) -> list[applications.DistrictRow]:
     return [applications.DistrictRow(**r) for r in entry.get("printed", ())] or [applications.DistrictRow(
         district=entry["district"], case_id=entry["case_id"], case_name=entry["case_name"], place=entry["place"],
@@ -250,6 +266,8 @@ def _record(a, by_id, holders, old: str, lead: bool, same_number, entries, cache
         rec["project_id"] = pid
         if not inside and place["known_as"]:
             rec["known_as"] = place["known_as"]
+        if "joined" in place:
+            rec["joined"] = _joined(a, project, entries)
     if old:
         rec["printed_as"] = a["case_id"]
     if others := [o["case_name"] for o in same_number[a["case_id"]] if o is not a]:

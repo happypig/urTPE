@@ -278,8 +278,10 @@ No link breaks, because no `application_id` is published yet. The mock keeps the
 ```text
 application = {id, case_id, case_name, district, place, applicant, applied, status, group, step, stage, track,
                header: {state: phrase|word_only|none|not_held, text?, at?, differs?}, on?: node|orphan, late?, printed_as?, conflict?, maybe?, why?, fits?, held_by?, project_id?, known_as?,
+               joined?: {strength: parcels_most|parcels_part|parcel_named, applicant: same|different|unknown, declared?, counts: [n], later?: true},
                detail?: {at?, dates: {label: date}, plan: {}|null, rewards: {}|null}, platform_name?, platform_note?: unknown|other_case,
                platform_approval?: {label: date}, gazette_near?: {date, cases}}      -- applied: the date by the kind of the case; null: nobody asked
+                                        -- joined: a person put the case into this project although it declares another parcel count (board, O15)
 window.PROJECTS            + applications_observed_at;  each project + project_uid?, links.applications: [application]
 window.APPLICATIONS        = {schema_version, observed_at, payload, counts, steps, units: [{name, district, members, project_uid?, applicant_changes?, possible_same?}], applications}
 window.APPLICATIONS_STAMP  = {schema_version, confirmed_at, observed_at, data_sha256}

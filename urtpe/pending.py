@@ -268,24 +268,58 @@ def draft_applications(apps, projects, state: identity.State, made: identity.Dra
     return out
 
 
+def _names_a_parcel(app: Application, project) -> bool:
+    """Does the case name state the full number of a parcel that an approval of the project holds? This is the land rule
+    without its parcel count (joined-application-notice, O15). It reads every approval and not only the own parcels: the reader
+    dropped 546 from the latest approval of 學府516, and two cases of that unit name it."""
+    unit = identity.unit_of(project)
+    section = next(n["section"] for n in project["nodes"] if n["recno"] == project["anchor_recno"])
+    held = [str(q) for n in project["nodes"] if n["recno"] in (project.get("member_recnos") or [n["recno"]]) and n["section"] == section
+            for q in n.get("parcels") or ()]
+    unit = links.Unit(unit.land_core, tuple(dict.fromkeys([*unit.own_parcels, *held])))
+    return app.district == unit.land_core[:3] and links._names_a_full_own_parcel(unit, land_name(app.case_name))
+
+
+def sharing_parcel(app: Application, projects) -> tuple[str, ...]:
+    """Every project with an approval that holds the parcel of the case name. 159 was one of 福和10-1 and of 福和165."""
+    return tuple(p["project_id"] for p in projects if _names_a_parcel(app, p))
+
+
 def draft_application_by_hand(apps, projects, state: identity.State, project_id: str, case_id: str,
-                              gazette_date: str = "") -> identity.Entry:
+                              gazette_date: str = "", strength: str = "") -> identity.Entry:
     """One application that a person decided for a unit, or the new name of one that the unit has already. The reason is
-    empty, and an append refuses it so."""
-    if project_id not in {p["project_id"] for p in projects}:
+    empty, and an append refuses it so. `strength` joins a case that names a parcel of the unit with a count that the unit
+    never declared; it says how much of the land was confirmed, and the page shows it."""
+    project = next((p for p in projects if p["project_id"] == project_id), None)
+    if project is None:
         raise identity.IdentityError(f"no project {project_id}")
+    if strength and strength not in identity.JOIN_STRENGTHS:
+        raise identity.IdentityError(f"{strength} is none of " + "、".join(identity.JOIN_STRENGTHS))
     uid = _single_uids(projects, state).get(project_id)
     if not uid:
         raise identity.IdentityError(f"{project_id} has no uid of its own: append its approvals first")
     places = Places(projects)
-    renamed = {a.application_id for a in apps if a.case_id == case_id and state.uid_of(a.member) == uid and other_case(a, state)}
-    found = [a for a in apps if a.case_id == case_id and not a.meeting_label
-             and (a.application_id in renamed or project_id in places.place(a).fits)]
+    printed = [a for a in apps if a.case_id == case_id and not a.meeting_label]
+    renamed = {a.application_id for a in printed if state.uid_of(a.member) == uid and other_case(a, state)}
+    found = [a for a in printed if a.application_id in renamed
+             or (_names_a_parcel(a, project) if strength else project_id in places.place(a).fits)]
+    if not found and strength and printed:
+        raise identity.IdentityError(f"{case_id} names no parcel of an approval of {project_id}")
+    if not found:
+        raise identity.IdentityError(f"no application {case_id} fits {project_id}" + (
+            ": it names a parcel of the project with another parcel count, and --strength joins such a case"
+            if any(_names_a_parcel(a, project) for a in printed) else ""))
     if len(found) != 1:
-        raise identity.IdentityError(f"no application {case_id} fits {project_id}" if not found
-                                     else f"{case_id} names {len(found)} cases that fit {project_id}")
+        raise identity.IdentityError(f"{case_id} names {len(found)} cases that fit {project_id}")
     if len(found[0].names) > 1:
         raise identity.IdentityError(f"{case_id} is printed with two case names in {found[0].district}: " + "、".join(found[0].names))
     if (known := state.uid_of(found[0].member)) and found[0].application_id not in renamed:
         raise identity.IdentityError(f"{case_id} has the uid {known}")
-    return identity.Entry("assign", uid, (found[0].member,), evidence="manual", gazette_date=gazette_date)
+    app = found[0]
+    by_land = links.membership_verdict(land_name(app.case_name), identity.unit_of(project), "application").accept
+    if strength and (by_land or places.place(app).action == "unit"):        # a notice about another count would be false
+        raise identity.IdentityError(f"the land rule takes {case_id} for {project_id if by_land else places.place(app).project_id}"
+                                     ": draft it without a strength")
+    before = state.evidence.get(identity.key(app.member), "")               # the city can correct the name of a joined case
+    kept = before if before in identity.JOIN_STRENGTHS and not by_land else "manual"
+    return identity.Entry("assign", uid, (app.member,), evidence=strength or kept, gazette_date=gazette_date)

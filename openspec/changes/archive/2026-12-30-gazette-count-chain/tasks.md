@@ -23,4 +23,4 @@
 
 ## 5. Observation
 
-- [ ] 5.1 After the next published report: the served page holds the section, and its last line is the count of the viewer. Then archive
+- [x] 5.1 After the next published report: the served page holds the section, and its last line is the count of the viewer. Then archive *(observed 2026-12-30 on the served page: 1459 printed, 0 excluded, read 681 / 1459, 0 recovered, viewer 681 / 1459)*

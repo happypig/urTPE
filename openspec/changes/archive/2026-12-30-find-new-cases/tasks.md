@@ -32,4 +32,4 @@ The measurement that a POC would give is done (2026-12-23): 59 candidates from t
 - [x] 5.1 Full suite on the changed caches, smoke, `post_ingest_check.py --check-only`, `baseline_silent_failures.py`, the sweep guard's dry run
 - [x] 5.2 Docs: `docs/pipeline/etl_process.md`, `AGENTS.md`, `docs/portals/urotpe_district_pages.md`; the board (step 5m)
 - [x] 5.3 `openspec validate --strict`; rehearse the archive on a copy; commit path by path
-- [ ] 5.4 Observe the first cycle that ingests a gazette: the step's result, its time, and the total against two hours. Archive after that
+- [x] 5.4 Observe the first cycle that ingests a gazette: the step's result, its time, and the total against two hours. Archive after that *(observed 2026-12-30, gazette 2026-12-23: 681 of 681 projects asked, no failed request, no page problem; 1 joined (`11512014`, 敦化510), 18 closed, 7 out of date; 00:36 to 00:54, about 18 minutes; the whole cycle 51 minutes of its two hours)*

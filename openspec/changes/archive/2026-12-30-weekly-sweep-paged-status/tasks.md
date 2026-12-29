@@ -18,5 +18,5 @@
 
 ## 4. Observed
 
-- [ ] 4.1 The first night of the new schedule (2026-12-25) and the first weekly sweep (Wednesday 2026-12-30)
-- [ ] 4.2 Review the interval and the day of the sweep after four weekly runs (U-D13; register row "Interval of the national sweep")
+- [x] 4.1 The first night of the new schedule (2026-12-25) and the first weekly sweep (Wednesday 2026-12-30) *(observed: the nights from 2026-12-25 kept their order; 2026-12-30: cycle 00:30 to 01:21, pending lane 03:00, sweep 03:30 to 03:43, 23 of 27 projects asked, 1 link added (振興128), published `3d00f60`)*
+- [ ] 4.2 Review the interval and the day of the sweep after four weekly runs (U-D13; register row "Interval of the national sweep") *(open on purpose: it stays the register row "Interval of the national sweep" of the board, after four weekly runs)*

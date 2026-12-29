@@ -27,7 +27,7 @@
 
 ## 5. Observed
 
-- [ ] 5.1 The first scheduled cycle with the new code writes `poll_causes`. A real failed 168 poll cannot be planned; when one comes, compare its row with this change
+- [x] 5.1 The first scheduled cycle with the new code writes `poll_causes`. A real failed 168 poll cannot be planned; when one comes, compare its row with this change *(observed 2026-12-30: the first gazette night with the new code wrote `poll_causes` (empty, both polls good). No failed 168 poll came yet)*
 
 ## 6. Amendment, tests first: the city host is asked before the ingest
 

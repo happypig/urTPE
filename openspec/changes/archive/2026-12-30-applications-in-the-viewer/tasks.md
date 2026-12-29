@@ -27,4 +27,4 @@
 ## 4. Observation
 
 - [x] 4.1 After the push of this change: the public page is as before *(2026-12-25: `check_deploy.py` read all 14 artifacts fresh; Chrome shows the header of before, no application and no error)*
-- [ ] 4.2 After step 14b: the public page shows the applications. Then archive
+- [x] 4.2 After step 14b: the public page shows the applications. Then archive *(observed: the public page shows the applications since 2026-12-27; `check_deploy.py` found all 16 files fresh on 2026-12-30)*

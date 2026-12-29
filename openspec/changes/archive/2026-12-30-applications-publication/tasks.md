@@ -44,7 +44,7 @@ A goes to `main` with B1 as one merge (the operator's word of 2026-12-26), then 
 - [x] 5.4 The operator: merge B1 with A; after one good run of 03:00, one publication by hand (`--dry-run` first), then `scripts/check_deploy.py` (2026-12-27: `dc8d65e`, 3,667 applications, every artifact fresh)
 - [x] 5.5 The switch: the loader in `viewer/index.html`, `viewer/deploy.json`, `viewer/about.html`, `python -m urtpe.viewer`, documents and board. Written on 2026-12-26 before the first publication, so two tests are red on this branch until the two files are on `main` (`tests/test_deploy_target.py` and `tests/test_viewer_dashboard.py` ask if Git knows every file of `deploy.json`)
 - [x] 5.6 Take `main` with the two files into the branch; full suite; look at the page in a browser with these files, wide and narrow; the operator: merge B2 (after step 24), then add `--publish` to the task `urtpe-pending` (2026-12-27: `09bed0f`, 3,719 passed; only the arguments of the task changed)
-- [ ] 5.7 Observe two scheduled publications and one gazette night beside the lane; then `applications-in-the-viewer` can be archived. *Good: 2026-12-28 (`9a1be41`) and 2026-12-29 (`a82eba5`). Still due: the gazette night*
+- [ ] 5.7 Observe two scheduled publications and one gazette night beside the lane; then `applications-in-the-viewer` can be archived. *Good: 2026-12-28 (`9a1be41`) and 2026-12-29 (`a82eba5`). Still due: the gazette night* *(the gazette night of 2026-12-30: the lane refused the pages, because the city printed `517-1` as a case number, and the page went on with the files of 2026-12-29. A good publication beside a gazette is still due: a register row of the board (step 14b) keeps it)*
 
 ## 6 and 7. Part C
 
@@ -53,4 +53,4 @@ Removed on 2026-12-29: the operator decided against part C (O-D17). The text sta
 ## 8. Close
 
 - [x] 8.1 The operator dropped part C (2026-12-29, O-D17): its two requirements and the groups 6 and 7 are out of this change. The board has the decision
-- [ ] 8.2 Rehearse the archive on a copy after `application-key` and `applications-in-the-viewer`, then archive on the operator's word
+- [x] 8.2 Rehearse the archive on a copy after `application-key` and `applications-in-the-viewer`, then archive on the operator's word *(2026-12-30, on the user's word of 2026-12-29)*

@@ -23,4 +23,4 @@
 
 ## 5. Observation
 
-- [ ] 5.1 After the first cycle with a new gazette: `data/ledger_outcome.json` is in the live tree, its `generated_at` is the one of the payload, and the page shows what the ingest printed. Then archive
+- [x] 5.1 After the first cycle with a new gazette: `data/ledger_outcome.json` is in the live tree, its `generated_at` is the one of the payload, and the page shows what the ingest printed. Then archive *(observed 2026-12-30: `generated_at` is the one of the payload, 2026-12-30T00:33:08; the page says that all 14 entries were applied; 0 without a match)*

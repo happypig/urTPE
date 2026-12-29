@@ -8,12 +8,12 @@ The branch `uid-on-the-page` starts from `join-other-count` (`089fd99`), so the 
 
 ## 2. Tests first (new files `tests/test_project_uid_file.py` and `tests/test_project_uid_page.py`; offline; red before 3)
 
-- [ ] 2.1 Domain: `uid_list()`: a settled and a partial project; a project without an application; a project without a uid; two uids in one project; one uid on two projects; a chain of two merges; an empty ledger. Ledger states made in the test
-- [ ] 2.2 Domain: the file: one project on each line, sorted; the same bytes when the projects come in another order; `parse()` gives the list back; a document without a list is the file of today, byte for byte; `problems()` finds nothing new
-- [ ] 2.3 Adapter: the publisher in a temporary repository: the list comes from the ledger whose digest was checked; an appended uid is in the next file; a doubtful uid is left out, the exit code is 0, and the note names the project; the published list and the digest come from one read of the ledger
-- [ ] 2.4 Adapter: the daily command keeps the note of a good publication and nothing else of its output; no note when nothing is in doubt; after a failure the error stands first, and an error alone reads as before; the status page prints it in the row of the run
-- [ ] 2.5 Acceptance: the page (node harness): each scenario of `viewer-applications`: the title, the search with a current and a retired uid and with a number that a uid holds, each form of the link, a renamed project, a missing file, a unit; the uid is escaped like every text of a file
-- [ ] 2.6 Confirm that 2.1 to 2.5 are red for the right reason, and name the ones that are green because they hold what must not change
+- [x] 2.1 Domain: `uid_list()`: a settled and a partial project; a project without an application; a project without a uid; two uids in one project; one uid on two projects; a chain of two merges; an empty ledger. Ledger states made in the test
+- [x] 2.2 Domain: the file: one project on each line, sorted; the same bytes when the projects come in another order; `parse()` gives the list back; a document without a list is the file of today, byte for byte; `problems()` finds nothing new
+- [x] 2.3 Adapter: the publisher in a temporary repository: the list comes from the ledger whose digest was checked; an appended uid is in the next file; a doubtful uid is left out, the exit code is 0, and the note names the project; the published list and the digest come from one read of the ledger
+- [x] 2.4 Adapter: the daily command keeps the note of a good publication and nothing else of its output; no note when nothing is in doubt; after a failure the error stands first, and an error alone reads as before; the status page prints it in the row of the run
+- [x] 2.5 Acceptance: the page (node harness): each scenario of `viewer-applications`: the title, the search with a current and a retired uid and with a number that a uid holds, each form of the link, a renamed project, a missing file, a unit; the uid is escaped like every text of a file
+- [x] 2.6 Confirm that 2.1 to 2.5 are red for the right reason, and name the ones that are green because they hold what must not change *(2026-12-29: 34 of 44 red: no function, no field, no link, no note. Ten were green: no text about uids on a good day, an error alone, no uid in the list or for a project that the page does not have, a project without a uid, a search for a number, an unknown uid, an old link, an application link, and the page without the file)*
 
 ## 3. Domain
 

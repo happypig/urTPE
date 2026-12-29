@@ -18,20 +18,20 @@ The branch `uid-on-the-page` starts from `join-other-count` (`089fd99`), so the 
 ## 3. Domain
 
 - [x] 3.1 Read `application_records.py`, `identity.py` and `viewer/applications.js` of step 25 again; correct the design where they changed *(2026-12-29: no signature that this change uses is different; `joined` and `State.evidence` are new and stay out of the list. The search rule D9 is new)*
-- [ ] 3.2 `urtpe/application_records.py`: `uid_list()`, `document()`, `data_file()`
+- [x] 3.2 `urtpe/application_records.py`: `uid_list()`, `document()`, `data_file()`
 
 ## 4. Adapters
 
-- [ ] 4.1 `urtpe/identity_store.py`: a reader that takes a text; `load_entries()` uses it, with the same errors
-- [ ] 4.2 `scripts/publish_applications.py` and `_publish()` of `scripts/pending_applications.py`
-- [ ] 4.3 `viewer/applications.js`, `viewer/app.js`, `viewer/app.css` (behind `.with-applications`), then `python -m urtpe.viewer` for the new `?v=`
+- [x] 4.1 `urtpe/identity_store.py`: a reader that takes a text; `load_entries()` uses it, with the same errors
+- [x] 4.2 `scripts/publish_applications.py` and `_publish()` of `scripts/pending_applications.py`
+- [x] 4.3 `viewer/applications.js`, `viewer/app.js`, `viewer/app.css` (behind `.with-applications`), then `python -m urtpe.viewer` for the new `?v=`
 
 ## 5. Proof and documents
 
-- [ ] 5.1 On copies: the publisher makes the file from the live payload and a copy of the ledger; every application record is the same as in the file of the day; the length of the whole run
-- [ ] 5.2 `node scripts/viewer_smoke.js` with and without the folder of the daily file; the page in a browser, wide and narrow; a picture and the words of the page for the operator
-- [ ] 5.3 `AGENTS.md` (the entries of the identity ledger, the publication and the page), `docs/viewer/applications-page-design.md` §5, `docs/pipeline/etl_process.md` and its page; the state of the board rows goes to the session that writes the board
-- [ ] 5.4 Full suite (one at a time in all sessions), both `sync_*.py --check`, `openspec validate --all --strict`
+- [x] 5.1 On copies: the publisher makes the file from the live payload and a copy of the ledger; every application record is the same as in the file of the day; the length of the whole run *(2026-12-29, read-only on the live files and on a copy of the ledger: without the list the new file is equal to the published one of today, byte by byte; 680 projects, 680 different uids, no note, 44,106 bytes more; the files are made in 1.6 s)*
+- [x] 5.2 `node scripts/viewer_smoke.js` with and without the folder of the daily file; the page in a browser, wide and narrow; a picture and the words of the page for the operator *(2026-12-29: both smoke runs are good. In Chrome, at 1440 and 504 pixels, each of the 680 links `#uid=…` opened its project with one selected row, no title was wider than its place, and no error came; 60 old links and 60 links with a changed name opened too. Four pictures for the operator)*
+- [x] 5.3 `AGENTS.md` (the entries of the identity ledger, the publication and the page), `docs/viewer/applications-page-design.md` §5, `docs/pipeline/etl_process.md` and its page; the state of the board rows goes to the session that writes the board
+- [x] 5.4 Full suite (one at a time in all sessions), both `sync_*.py --check`, `openspec validate --all --strict` *(2026-12-29, on `6e8ab22`: 3,865 passed, 1 skipped, 2 xfailed of 3,868. After it only documents changed. The archive was rehearsed on a copy after the three changes before it: + 4, and no line lost)*
 
 ## 6. Release
 

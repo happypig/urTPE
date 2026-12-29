@@ -378,7 +378,7 @@ REFUSED = {
     "a case newly reads 無": (put("links", "case_schedules", "11000002", "無"), ["11000002", "無"]),
     "the link is gone": (put("links", "twur", ""), ["links.twur"]),
     "the link names another page": (put("links", "twur", "https://x/view/8"), ["links.twur"]),
-    "a node is gone": (drop("nodes", 1), ["nodes"]),
+    "a node is gone": (lambda p: p["nodes"].pop(), ["nodes"]),
     "the nodes changed places": (lambda p: p["nodes"].reverse(), ["nodes"]),
     "an edge": (put("edges", [{"from": 1, "to": 2}]), ["edges"]),
 }
@@ -460,7 +460,7 @@ NEVER = {
     "links": {"twur", "search_rejected", "adopted_from_view", "foreign_cases"},
     "node": {"recno", "date", "stage", "track", "area", "stage_index", "is_current", "case_name", "name_raw", "land", "section",
              "first_parcel", "parcels", "aliases", "land_count", "orig_count", "named_anchor", "area_section", "implementer",
-             "planner", "auto_fixes", "district", "district_land", "stage_事業計畫", "stage_權利變換"},
+             "planner", "auto_fixes", "recovery", "district", "district_land", "stage_事業計畫", "stage_權利變換"},
 }
 
 

@@ -70,18 +70,12 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from urtpe import cycle  # noqa: E402
+from urtpe.city_host import KNOWN_CASES, city_answers as _city_answers  # noqa: E402,F401
 from urtpe.lock import LockHeld, SingleWriterLock  # noqa: E402
 
 LOG_NAME = "cycle_log.jsonl"
 STATE_NAME = "cycle_state.json"
 PAYLOAD = ROOT / "viewer" / "projects.data.js"
-
-#: What the city host is asked before an ingest: (case, section, first parcel). Three finished cases
-#: of 2002 and 2005 in three districts, each found by its own parcel (measured 2026-12-24). More than
-#: one, because the city gives a case a new number at times and empties the old one.
-KNOWN_CASES = (("08907101", "仁愛段四小段", "54"),
-               ("08909161", "龍泉段一小段", "712"),
-               ("09001120", "榮星段六小段", "53"))
 
 
 @dataclass
@@ -479,35 +473,6 @@ def _real_git_dirty(paths: tuple) -> list:
     if proc.returncode:
         raise RuntimeError("git status failed: %s" % proc.stderr.strip())
     return [line[3:].strip().strip('"') for line in proc.stdout.splitlines() if line.strip()]
-
-
-def _city_answers() -> tuple[bool, str]:
-    """Does the city host answer what the refresh will ask it: (answered, why not).
-
-    The three questions of the refresh about one known case: the parcel search, the case header and
-    the dates. A failed request or an error page ends the question at once. An EMPTY answer about a
-    case that the city certainly holds is no answer either (the refresh would read it as "the case is
-    gone" and mark it with 無), but it can also mean that the city moved this one case, so the next
-    known case is asked. It never asks for the 168 list, which decides nothing about a gazette."""
-    from urtpe import links                                   # only on a night with a gazette
-    empty = []
-    for cid, section, parcel in KNOWN_CASES:
-        questions = (
-            ("parcel search", lambda: any(e.get("case_id") == cid for e in
-                                          links.search_taipei_cases_for_node(section, parcel, strict=True))),
-            ("case header", lambda: links.fetch_taipei_case_header_api(cid, strict=True).get("CASE_NAME")),
-            ("case dates", lambda: links.fetch_taipei_milestones_api(cid, strict=True)))
-        for what, ask in questions:
-            try:
-                good = ask()
-            except Exception as exc:  # noqa: BLE001 - whatever failed, the host gave no answer
-                return False, cycle.one_line("%s of case %s: %s: %s" % (what, cid, type(exc).__name__, exc))
-            if not good:
-                empty.append("%s of case %s" % (what, cid))
-                break
-        else:
-            return True, ""
-    return False, "empty answers: " + ", ".join(empty)
 
 
 def _dataset_date() -> str:

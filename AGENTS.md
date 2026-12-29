@@ -308,6 +308,8 @@ Violating any of these corrupts output silently rather than raising.
   all (exit 1, the old file stays). The identity ledger decides before the rule. A pending unit has members and **no durable id**; never key on its
   position. An empty `application_date` means that the payload holds none. "Not printed any more" names the new number of a corrected case. `SCHEMA_VERSION` is one
   number for the dataset and for the readings: a new one refuses every kept reading.
+  **One exception to "whole or not at all"** (`wrong-case-number-row`, O20; 2026-12-29 printed `517-1` as a case number): a case row whose number alone is wrong is set aside, at most 3 on one page. It gets no application and
+  nobody guesses its number; the optional key `set_aside` of the reading, the run record and the status page name it. The row must have its own district and land in its name, so a page of another form is still refused.
 - `scripts/pending_applications.py daily`, `urtpe/pending_daily.py` — one day of the pending lane (`pending-daily-run`, board item O9 part 1): read, compare, build, ask the case platform (next entry), record. The
   Windows task `urtpe-pending` (03:00, ten minutes at most, so the city part stops itself after 7, on one clock from the start of the run; `docs/pipeline/etl_process.md` §11.6) runs it, then `cycle_status.py`; no gazette cycle and no sweep calls it, and its failure never
   touches them (O-D4). A reading is kept only when an application differs; the dataset is built only when its `source` digests (reading, payload, identity ledger) differ from the

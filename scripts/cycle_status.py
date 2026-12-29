@@ -543,6 +543,14 @@ def _hours(since, now_iso: str) -> float | None:
         return None
 
 
+def _set_aside(run: dict) -> str:
+    """The rows of the city's pages that this run did not use (wrong-case-number-row). A damaged value says nothing."""
+    apart = run.get("set_aside")
+    named = [f"{r.get('district', '')} {r['case_id']} {r.get('case_name', '')}" for r in apart
+             if isinstance(r, dict) and "case_id" in r] if isinstance(apart, list) else []
+    return f"未採用 {len(named)} 列，案件編號有誤：{'；'.join(named)}" if named else ""
+
+
 def _render_pending(records: list[dict], now_iso: str) -> str:
     """The pending lane: its warning, the age of its data and its newest runs. The warning counts from the newest GOOD
     run: a lane that fails every day writes a new record every day."""
@@ -563,7 +571,7 @@ def _render_pending(records: list[dict], now_iso: str) -> str:
     for r in shown:
         result = str(r.get("result", ""))
         klass, label = PENDING_STYLE.get(result, ("stopped", result))
-        word, reasons = str(r.get("publish") or ""), [str(r.get("reason", ""))]
+        word, reasons = str(r.get("publish") or ""), [str(r.get("reason", "")), _set_aside(r)]
         if word:                                            # a good reading that was not published is no quiet row
             style, published = PUBLISH_STYLE.get(word, ("stopped", word))
             klass = style or klass

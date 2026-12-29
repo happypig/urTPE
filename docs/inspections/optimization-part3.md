@@ -848,7 +848,9 @@ Example: the platform states an approval of 2026-12-23 for `10304127` (振興128
 2. One project on each line. `data_file()` writes every other key into the first line, and one change would then rewrite all of it.
 3. A check of its own: `problems()` looks at applications and units only. Leave out a doubtful UID and name it; do not refuse the whole publication for it.
 4. After a gazette night the payload is newer than the list until 03:00. So the page checks that the project exists, and `#uid=` falls back to `#project=`.
+   *Corrected 2026-12-29 (session "UID in gen-2 viewer"):* a link with the UID alone gives nothing to fall back to. The draft writes `#project=<project_id>&uid=<uid>`: the UID decides, then the project. `#uid=<uid>` alone opens too.
 5. A merge retires a UID, so the file must also give the retired ones, or an old link finds nothing. There is none today.
+   *Added 2026-12-29:* "name it" (point 3) needs one more line of code: today the lane keeps the text of the publisher only after a failure. *Measured by the same session* over the payloads of the last seven gazettes: nine `project_id`s went away, and each UID stands on another id; no `project_id` came to name another UID.
 6. No new number of a schema is needed. Do not raise the one of `pending_dataset`: it refuses every kept reading.
 
 ### O19 — one graph, one list and one detail for the three kinds of rows
@@ -881,7 +883,20 @@ So the same facts have two forms: the cards of an approved case, and the block o
 
 The five open ones with a lower number are `11310201` to `11310203` (成功3), `10806141` (虎林38) and `10405281` (西松54). All five read 申請報府核定中 in the list, and for two (`11310203`, `10405281`) the 審議平台 already states an approval. The one that only the number finds is `10705046` (通化497): open, filed before the latest approval.
 
-**Open (O-D18).** (1) Does the table belong to the detail? Recommendation: no. The graph and the table keep every case. (2) What is "newer"? Recommendation: the case number, as in the order of the graph.
+**Decided 2026-12-29 (O-D18):** the graph and the table keep every application. Only the cards follow the rule.
+
+**What is "newer"? Decided 2026-12-29: either one,** a later date or a higher number. Measured before on the user's word. The history gives the test: 776 approvals followed an approval of an earlier day in the same project. Each one was an open application before. Which rule would have shown it then?
+
+| Rule | Hidden, of 776 | Today: shown, of 111 |
+|---|---:|---:|
+| case number higher than each approved case | 35 (4.5%) | 106 |
+| application date later than the latest approval | 10 (1.3%) | 101, and 4 without a date |
+| **either one** | **4 (0.5%)** | **106** |
+
+- **The number alone fails** when the city approves two parts of a unit out of their order. *Limit:* the numbers are the ones of today, and the city gives some cases a new number at the approval, so the real result of the number is not better than this.
+- **The date alone fails** when two plans were filed together. `10705046` (通化497) was filed on 2023-09-18, three weeks after the plan that was approved on 2024-08-15. It is still in 聽證, and the date would hide it.
+- **The 5 that either rule hides are not open any more.** Each has the application date of a case that is approved in the same project: `11310201` to `11310203` with `11505036` to `11505038`, `10806141` with `11510017`, `10405281` with `11505015`. The city's list still prints the old number.
+- An application without a date is judged by its number.
 
 **Design points.**
 

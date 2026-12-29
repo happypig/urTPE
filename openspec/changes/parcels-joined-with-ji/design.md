@@ -66,9 +66,10 @@ numbers with 及, and an alias has a weight in the merge that nobody measured fo
 ## Migration Plan
 
 1. Tests, code, full suite on the present payload and on the payload of an offline ingest.
-2. Merge, on the user's word, after `permit-files-renewed` and `join-other-count`, and after the repeated comparisons. It changes
-   no emitted file.
-3. An ingest of the newest gazette and its publication in one sitting, by day, on the user's word. Without it, the parcels
-   arrive with the next gazette.
+2. After `permit-files-renewed` and `join-other-count` are on `main`: the repeated comparisons, together with
+   `parcel-cell-print-faults` (board step 8r), which stands on this change.
+3. One merge of both changes, one ingest of the newest gazette and its publication, in one sitting by day, on the user's word of that
+   day (decided 2026-12-29). This change alone changes no emitted file at its merge, but `parcel-cell-print-faults` does, so no
+   scheduled run may start between the merge and the end of the ingest.
 
 Rollback: `git revert`, and an ingest of the same gazette.

@@ -1,0 +1,28 @@
+The measurement that a POC would give is done (2026-12-29, offline, see `design.md`): each rule alone and both together, over all 15
+archived gazettes and through a PDF ingest on a copy.
+
+## 1. Tests first (offline)
+
+- [x] 1.1 Red: a blank between two numbers in real cells: a start printed twice (`298 298-1`), a parcel printed twice (`814 814`), a lost separator (`163 164`), a lost hyphen (`680 11`)
+- [x] 1.2 Red: the last parcel in front of each printed form of the closing phrase (`383-3 號等26筆`, `916 地號等22土地`, 共, no 地號, printed twice, cut)
+- [x] 1.3 Red: `202 等 1 筆` gives its parcel without the flag for a missing list; the later steps read the right parcels; a two-section cell is corrected at a rebuild
+- [x] 1.4 Guards, green before and after: `573 -6` is one parcel, the count of the record, the usual closing phrase, a rebuild keeps the list of a one-section cell
+- [x] 1.5 Confirm that 1.1 to 1.3 are red for the right reason, and 1.4 green
+
+## 2. Domain (`urtpe/cleanse.py`)
+
+- [x] 2.1 The blank between two numbers
+- [x] 2.2 The closing phrase
+
+## 3. Proof on copies (no request, nothing live)
+
+- [ ] 3.1 The final code against the measured rules: every record of the 15 gazettes and of `raw.tsv`
+- [ ] 3.2 A rebuild from the present payload changes 公訓360 only; a PDF ingest gives the predicted lists and no other difference
+- [ ] 3.3 Full suite on the present payload, and on the payload of the ingest
+- [ ] 3.4 `openspec validate --strict`; rehearse the archive of both changes on a copy; the test count in `AGENTS.md`
+
+## 4. Live, together with `parcels-joined-with-ji` (each step on the user's word)
+
+- [ ] 4.1 After `permit-files-renewed` and `join-other-count` are on `main`: repeat on copies the comparison of the permits and of the place of each application
+- [ ] 4.2 In one sitting by day, with no scheduled run between: a backup, the merge of both changes, one ingest of the newest gazette, its publication
+- [ ] 4.3 Archive

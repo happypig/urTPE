@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 3762 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 3824 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3762 collected**;
-  the full run reports **3759 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3824 collected**;
+  the full run reports **3821 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -284,9 +284,11 @@ Violating any of these corrupts output silently rather than raising.
   changed text between two gazettes, and no land core did. `status` and `draft` are read-only; only a person runs
   `append`, and no scheduled task calls the script. A line that cannot be read stops the reader (a skipped one would
   make a known unit look new). Two uids in one project, or one uid on two, is reported and never resolved. **The live
-  file holds its first 23 entries since 2026-12-24** (nine units, board item O7). `draft --only <project_id>` (repeatable) limits a
+  file holds 1,368 entries since 2026-12-27**, and each of the 680 projects has one uid (its first 23 came on 2026-12-24, board item O7). `draft --only <project_id>` (repeatable) limits a
   draft to named units, and `--reading <file>` adds their applications in entries of their own (`draft-named-units`). The
-  drafts of these entries and the evidence are in `docs/inspections/identity-draft-2026-12-24/`: they are appended, so do not append them again.
+  drafts of these entries and the evidence are in `docs/inspections/identity-draft-2026-12-24/` and `…-2026-12-27/`: they are appended, so do not append them again.
+  `draft --application <case_id> --strength <code>` joins a case that names a parcel of the project with another parcel count (`joined-application-notice`, O15). The code is
+  the evidence of the entry, and the page says it beside the case; the land rule itself never takes such a case.
 - `urtpe/applications.py` — one application of the district pages (`application-identity`, board item O2; the key since `application-key`, O14). **The key is
   the case number and the 行政區 of the page that prints the row**, and `application_id` comes from these two. Never group by `case_id` alone: four printed ids name
   two cases each. Never group by name either: 316 names stand under two or more ids, and the city corrects names. A conflict is flagged on both sides and never repaired

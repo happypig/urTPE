@@ -93,4 +93,4 @@ could see why it was found.
 
 ## Open Questions
 
-None that stops the work. The words on the page (the tooltip, and the text for a uid that is not found) go to the user with a picture before the merge.
+None that stops the work. The words on the page (the tooltip, and the text for a uid that is not found) go to the user with a picture before the merge. On 2026-12-29 the user changed 「這個編號不變」 of the tooltip to 「這個編號原則上不變」, because a merge of two units retires one number; the old link still opens.

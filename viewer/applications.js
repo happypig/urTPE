@@ -106,7 +106,7 @@ const uidsOf = p => p.uid ? [p.uid, ...p.oldUids] : [];
 const rowOfUid = (rows, uid) => rows.find(p => uidsOf(p).includes(uid));
 // Only a text that starts as a uid finds one: its random digits hold a part of many case numbers, and the row does not show it.
 const uidTexts = (p, query) => query.startsWith("u-") ? uidsOf(p).join(" ") : "";
-const uidLink = p => p.uid ? `<a class="uid" href="#uid=${escapeHtml(encodeURIComponent(p.uid))}" title="本站的永久編號，不是市府的編號。專案代碼會隨新的公報改變，這個編號不變。">${escapeHtml(p.uid)}</a>` : "";
+const uidLink = p => p.uid ? `<a class="uid" href="#uid=${escapeHtml(encodeURIComponent(p.uid))}" title="本站的永久編號，不是市府的編號。專案代碼會隨新的公報改變，這個編號原則上不變。">${escapeHtml(p.uid)}</a>` : "";
 
 const rowKind = p => !isUnit(p) ? "approval" : p.apps.some(a => a.group === "review") ? "review" : "ended";
 // A unit has no durable id, so its link names its newest application. It still opens after the approval, in the project.

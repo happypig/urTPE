@@ -55,6 +55,7 @@ def test_the_uid_stands_beside_the_title(page):
     (mark,) = re.findall(r"<a [^>]*>[^<]*</a>", head)
     assert 'class="uid"' in mark and f'href="#uid={U}"' in mark and mark.endswith(f">{U}</a>")
     assert "本站的永久編號，不是市府的編號" in mark                                       # nobody must take it for a case number
+    assert "這個編號原則上不變。" in mark                                               # a merge of two units retires one number (the user's words, 2026-12-29)
     assert head.index(LATE) < head.index(U) and detail.count(U) == 2
 
 

@@ -420,10 +420,32 @@ These follow from them, and the user has not seen them one by one: 公報核定 
 - The text 「階段與平台案件狀態不一致」 (267 approvals) comes from the pipeline and stands in the payload. It is not changed here.
 - **Open:** the dashed circle is also the sign of a closed case. In 907 rows (301 projects, 606 units) every dashed circle is closed, and 「審議中（見更新審議辦理情形）」 is not true there. Proposal for the legend: 「審議案件（見更新審議辦理情形）」.
 
+### Title, legend and table
+
+**Decided 2026-12-29 (the user, on the mock).**
+
+- **Title:** 「臺北市都市更新核定(審議)案件 · 專案歷史圖」. `dashboard.html` and `about.html` have the same first words with another end, and the user has not spoken about them.
+- **Legend:** a solid dark red circle 「現況」, when the project has an approval. The graph draws that circle already.
+- **Cards:** no case number, because it stands in the title of the section. *Exception:* 18 projects have two or three cases in one row of the gazette. There the title names more than one, so each card keeps its number.
+- **Columns, in this order:** 核定表編號, 案件編號, 現況, 階段, 事業種類, 案名, 申請日期, 核定日期, 目前辦理情形, 地號, 區段, 實施者, 更新規劃單位, 審查標記, 自動修正, 復原, 國土管理署. 「展開全部」 still adds the six others at the end.
+- **國土管理署** was 里程碑. It holds only the badge 國 with the link to the view page. The badge 北 goes, because the case number has the same link.
+- **目前辦理情形 is one column.** With the same word on both pages it stands once (2,355 applications). With two words: 「事業計畫階段─業已辦理公開展覽(審議)/實施者自行撤回(進度)」 and the mark 「與更新審議辦理情形不同」 (161). 「(審議)」 and 「(進度)」 have the full name of the page as a tooltip. The second word leaves out the
+  stage when it is the same. When only the list is read, its word has 「(審議)」 (1,151), so that nobody reads it as the word of both.
+- **A joined case** (step 25) stands in the graph and in the table, with 「人工併入」. The mock shows it with the code of step 25 on 永昌446-1 (`09412011`). The entry in the ledger is not appended, so the join there is a trial.
+
+### A case is open when one of the two pages says so
+
+**Decided 2026-12-29 (the user).** A case has a section with the data of the tabs when 更新審議辦理情形 **or** 更新案件進度查詢 has it under review. When the two differ, the section says so.
+
+- Today this adds one case: `11506010` (延吉85), which the list calls 「其他」 and the platform 「業已提出申請審查」. The platform is asked only about cases that the list has open and about cases of a project, so for a closed unit nobody can know more.
+- **18 sections of projects have no 執行階段 and no 獎勵資料 today** (17 have only the dates). The daily run does not ask about a case that the link cache holds (`platform_answers.wanted`), and the cache holds only the dates of these. So `wanted` must also take a case whose tabs are missing, and `leads` a case that only the platform has open. That is 18 more
+  cases in a round of seven days. Three more sections stay empty: the platform does not know the number of two, and names another case for the third.
+- This is a change of the daily run, with its own red tests, and not only of the page.
+
 ### The other parts
 
 - **The list** does not change. It has one form since step 16.
-- **The graph** changes in one point. An approved 事業概要 is drawn dashed (`app.js`, class `ghost`; 20 circles in 20 projects). That style is older than the applications, and today a dashed circle means "application". With applications on the page these circles are solid.
+- **The graph** changes in one point beside the names. An approved 事業概要 is drawn dashed (`app.js`, class `ghost`; 20 circles in 20 projects). That style is older than the applications, and today a dashed circle means "application". With applications on the page these circles are solid.
 - **What the sections leave out** is said once, below them: 「其他已結束或未列核定表的申請 N 件。只列在上方的圖與表格。」 (361 projects). A case that is not newer, but that the list still calls 審議中, is named there with its number (5 cases in 3 projects: `11310201` to `11310203`, `10806141`, `10405281`).
 - **No warning gets lost.** The section keeps each text of today's block: 「更新案件進度查詢已有 核定日期 …」 with the near approval of the gazette, two different words of the two sources, 「查無這個編號」, 「另一件案件」, and the difference between "the city has nothing" and "nobody asked". A case without a section
   gives its warning to the notes above the table (`11310203`, `10405281`).
@@ -446,7 +468,7 @@ after `10705045`, it is still open, and `10705045` was approved in the meantime.
 
 **Proposed 2026-12-29, not decided:** compare only the first seven digits of the number, and count the same seven digits as newer, because the last digit is not a safe order (64 of 1,357 pairs of one project were filed the other way round). Today the result is the same 106 applications in 98 projects; of the 776 of the past it hides 1 and not 4.
 
-**The user gives more points on the mock.** This section is not complete before that.
+**Not clear yet:** the user's point 8, "keep the following at the bottom of table", came without the text that it speaks of.
 
 ### For the change, after the user's word
 
@@ -456,4 +478,5 @@ after `10705045`, it is still open, and `10705045` was approved in the meantime.
 4. The change modifies the spec `viewer-applications`. The archive of `applications-in-the-viewer` creates it, so that archive comes first.
 5. The new field of the rewards and the rebuilt payload reach `main` in one sitting. Otherwise the explained-diff guard of the weekly sweep refuses its publication, or a gazette night brings the field unplanned. When step 8 (`nightly-city-refresh`) is on `main`, the field must also be sorted in `urtpe/nightly.py`.
 6. All names change in one commit, after steps 25 and 28. Search the texts of step 22 (`uid-for-units`) too.
-7. The counts of this section are from the gazette of 2026-12-17. Measure them again after the next one.
+7. The change touches the page, the emission (rewards of the current node) and the daily run (`platform_answers`). Decide in the proposal if this is one change or three.
+8. The counts of this section are from the gazette of 2026-12-17. Measure them again after the next one.

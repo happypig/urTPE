@@ -440,7 +440,7 @@ These follow from them, and the user has not seen them one by one: 公報核定 
 - Today this adds one case: `11506010` (延吉85), which the list calls 「其他」 and the platform 「業已提出申請審查」. The platform is asked only about cases that the list has open and about cases of a project, so for a closed unit nobody can know more.
 - **18 sections of projects have no 執行階段 and no 獎勵資料 today** (17 have only the dates). The daily run does not ask about a case that the link cache holds (`platform_answers.wanted`), and the cache holds only the dates of these. So `wanted` must also take a case whose tabs are missing, and `leads` a case that only the platform has open. That is 18 more
   cases in a round of seven days. Three more sections stay empty: the platform does not know the number of two, and names another case for the third.
-- This is a change of the daily run, with its own red tests, and not only of the page.
+- These questions are a step of their own: board step 31 (O21), proposed 2026-12-29, not yet decided by the user. Step 29 only uses its data. Step 31 comes first, because the answers need up to seven days.
 
 ### The other parts
 
@@ -478,5 +478,5 @@ after `10705045`, it is still open, and `10705045` was approved in the meantime.
 4. The change modifies the spec `viewer-applications`. The archive of `applications-in-the-viewer` creates it, so that archive comes first.
 5. The new field of the rewards and the rebuilt payload reach `main` in one sitting. Otherwise the explained-diff guard of the weekly sweep refuses its publication, or a gazette night brings the field unplanned. When step 8 (`nightly-city-refresh`) is on `main`, the field must also be sorted in `urtpe/nightly.py`.
 6. All names change in one commit, after steps 25 and 28. Search the texts of step 22 (`uid-for-units`) too.
-7. The change touches the page, the emission (rewards of the current node) and the daily run (`platform_answers`). Decide in the proposal if this is one change or three.
+7. The change holds the page and the rewards of the 現況 case in the payload. The questions of the daily run are step 31.
 8. The counts of this section are from the gazette of 2026-12-17. Measure them again after the next one.

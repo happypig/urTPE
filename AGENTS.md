@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 3848 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 3852 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3848 collected**;
-  the full run reports **3845 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3852 collected**;
+  the full run reports **3849 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -61,7 +61,7 @@ help text for a reason.
   serialises writers, after the 2026-08-24 incident where four concurrent runs each
   treated a half-populated cache as authoritative and 47 project caches were wiped. One
   run per output tree. A new tool that writes the cache takes it with `run_exclusive(cache.parent, work)`. Stale after 6h or a dead PID. Before deleting a lock, check the
-  PID is actually gone.
+  PID is actually gone. `release()` tries for two seconds, because Windows refuses to delete a file that a reader has open (2026-12-30); a file that stays is named with `[WARN]`.
 - **`data/` is only half-ignored, and the tracked half is huge.** `.gitignore` has
   `data/*`, but `projects.json` (11.7 MB), `raw.tsv`, `clean.tsv`, `merged.tsv` and
   `review_report.txt` are already tracked, so the rule does not apply to them — gitignore

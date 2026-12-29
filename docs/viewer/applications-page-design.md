@@ -368,10 +368,9 @@ No question of this design is open. The board holds these decisions as `O-D9` to
 
 Today an open case has a block and an approved case has loose cards. In the new form each case has a **section**: a title with the case number and its mark, the case name, the 實施者, the 位置 of an application, the source and its time, and then the cards.
 
-- The cards have one order: 階段辦理過程, 推動歷程（國土署）(approvals only), 計畫數據, 獎勵資料. They stand side by side, and one below the other on a narrow page. A value of 0 is not listed.
-- An application has the dashed violet bar and 「（申請中）」 on its cards. An approval has a solid bar and 「公報核定 <date>」. The open case stands first, because it is the newer one.
-- **Each card of an approval names its case.** The figures come from the newest approved case in only 260 of 680 projects; in the others an older case has more fields.
-- A split unit keeps its card with one column for each area (step 8k).
+- The cards have one order: 階段辦理過程, 推動歷程（國土署）(approvals only), 執行階段, 獎勵資料. The titles are the names of the tabs of 更新案件進度查詢, also for an open case. They stand side by side, and one below the other on a narrow page. A value of 0 is not listed.
+- An application has the dashed violet bar and the title 「審議中案件」. An approval has a solid bar and 「核定 <date>，見核定表」. The open case stands first, because it is the newer one.
+- A split unit keeps its card with one column for each area (step 8k). In 18 of the 19 units one row of the gazette stands for all their areas.
 
 ### What the cards of an approval may show
 
@@ -385,24 +384,51 @@ Today an open case has a block and an approved case has loose cards. In the new 
 
 Example: 福和472-1 shows ten dates and all rewards of `11412029`, which is under review.
 
-**Proposed rule.** The section of an approval shows only dates and figures of approved cases. A case is approved when it stands on a gazette circle, or when the city's list calls it 核定／核准 or 執行階段. Six cases stand in no list of the city. There the word of the payload decides
-(`case_schedules`): `10001252` and `09511211` are 施工中 and stay; `10205151` is 已失效, and `11512012`, `11512011` and `11510014` are 審查中, and leave.
+**Decided 2026-12-29 (the user, on the mock):** the section of an approval shows only the data of its **現況** case, because an older approval can hold other data. The older approvals stay in the graph and in the table.
 
-- The payload keeps the dates of each case (`case_milestones`), so the page can do this alone. The payload does not change.
-- 167 projects get another dates card. 557 dates become the date of an approved case. 552 dates leave, 357 of them from a listed case under review. In 252 more places the date is equal and only its case was another one.
-- No date of 建照, 開工 or 使照 leaves or changes, so the card and the pink points of the graph agree.
-- When the approved cases have no figures or no rewards (13 projects), the section says 「核定案件的…未收錄」.
-- The split units pass the rule: each column of `implementation_by_area` is an approved case.
+| Card | Where the data of the 現況 case is | Projects |
+|---|---|---:|
+| 階段辦理過程 | in the payload (`links.case_milestones`) | 680 |
+| 執行階段 | in the payload (`implementation` of the current node) | 677 |
+| 獎勵資料 | in the link cache for 656 projects; in the payload for only 263, because it keeps one set for each project | 656 |
+
+- **The rewards need a new field in the payload** (the rewards of the current node, as `implementation` has it). That is a change of the emission: a change of the spec `history-graph`, a rebuild and a publication, on the user's word. No request to the city is needed.
+- The dates card gets shorter: the median goes from 26 dates to 10, and 174 projects show three or fewer.
+- In 412 projects the dates of 建照, 開工 or 使照 belong to an older case, so they leave the cards. The pink points of the graph still show them. A 使照 date that a permit gave to the 現況 case (43 projects) stands only in the merged list, and the card must take it from there (`milestones_source`).
+- The card of the 國土署 belongs to the whole unit and names no case. It stays as it is.
+- When the 現況 case has no figures or no rewards, the section says so.
+
+### The names of the sources
+
+**Decided 2026-12-29 (the user).** The page uses the names that the city gives to its own pages.
+
+| Today | New |
+|---|---|
+| 更新處列表 | 更新審議辦理情形 |
+| 審議平台 | 更新案件進度查詢 |
+| 核定公報 | 事業計畫核定一覽表 (short: 核定表) |
+| 公報編號 | 核定表編號 |
+| 公報沒有找到 | 未列核定表 |
+| 審議中，尚無公報核定 | 審議中，見更新審議辦理情形 |
+| 申請（不在核定公報中） | 審議中（見更新審議辦理情形） |
+| 申請中的案件 | 審議中案件 |
+| 計畫數據（申請中）, 獎勵資料（申請中） | 執行階段, 獎勵資料 |
+
+These follow from them, and the user has not seen them one by one: 公報核定 → 核定（見事業計畫核定一覽表）; 公報尚無核定 → 未列核定表; 公報已有核定 → 核定表已列; 列表記載 → 辦理情形記載; 平台記載 → 進度查詢記載; 與列表不同 → 與更新審議辦理情形不同; 列表仍列審議中 → 更新審議辦理情形仍列審議中.
+
+- The names change only behind the gate. The page without applications keeps its words.
+- The text 「階段與平台案件狀態不一致」 (267 approvals) comes from the pipeline and stands in the payload. It is not changed here.
+- **Open:** the dashed circle is also the sign of a closed case. In 907 rows (301 projects, 606 units) every dashed circle is closed, and 「審議中（見更新審議辦理情形）」 is not true there. Proposal for the legend: 「審議案件（見更新審議辦理情形）」.
 
 ### The other parts
 
 - **The list** does not change. It has one form since step 16.
 - **The graph** changes in one point. An approved 事業概要 is drawn dashed (`app.js`, class `ghost`; 20 circles in 20 projects). That style is older than the applications, and today a dashed circle means "application". With applications on the page these circles are solid.
-- **What the sections leave out** is said once, below them: 「其他已結束或公報沒有的申請 N 件。只列在圖與表。」 (361 projects). A case that is not newer, but that the list still calls 審議中, is named there with its number (5 cases in 3 projects: `11310201` to `11310203`, `10806141`, `10405281`).
-- **No warning gets lost.** The section keeps each text of today's block: 「審議平台已有 核定日期 …」 with the near approval of the gazette, two different words of the two sources, 「查無這個編號」, 「另一件案件」, and the difference between "the city has nothing" and "nobody asked". A case without a section
-  gives its warning 「審議平台已有…」 to the notes above the table (`11310203`, `10405281`).
-- **A closed unit** shows the word of the city's list, the applicant and the place. It has no cards, because the site asks the 審議平台 only about open cases, and the text says so. To ask about them would need about 2,400 questions, and nobody has asked for that data.
-- **Step 27:** the list of links says 「審議平台：自行撤回」 and not only 「[自行撤回]」. The word itself does not change.
+- **What the sections leave out** is said once, below them: 「其他已結束或未列核定表的申請 N 件。只列在上方的圖與表格。」 (361 projects). A case that is not newer, but that the list still calls 審議中, is named there with its number (5 cases in 3 projects: `11310201` to `11310203`, `10806141`, `10405281`).
+- **No warning gets lost.** The section keeps each text of today's block: 「更新案件進度查詢已有 核定日期 …」 with the near approval of the gazette, two different words of the two sources, 「查無這個編號」, 「另一件案件」, and the difference between "the city has nothing" and "nobody asked". A case without a section
+  gives its warning to the notes above the table (`11310203`, `10405281`).
+- **A closed unit** shows the word of the city's list, the applicant and the place. It has no cards, because the site reads 更新案件進度查詢 only for open cases, and the text says so. To ask about them would need about 2,400 questions, and nobody has asked for that data.
+- **Step 27:** the list of links says 「更新案件進度查詢：自行撤回」 and not only 「[自行撤回]」. The word itself does not change.
 - **The UID** (step 28) stands behind the title, small, only where a UID exists.
 - **The notice of step 25** stands in the graph, in the table and in the notes above the table. The sections do not repeat it, because none of its 60 cases is open.
 - **Two marks must not look alike.** 人工修正 (step 20b) is about a value: a filled mark directly behind the value, which opens on a click or a tap. 人工併入 (step 25) is about a case: a dashed outline behind the case number, like 審議中. So filled means "a changed value", and a dashed outline means "a fact about a case".
@@ -418,11 +444,13 @@ Example: 福和472-1 shows ten dates and all rewards of `11412029`, which is und
 The test of point 2 on the past, repeated here from the payload alone: of 776 later approvals, the number alone would have hidden 35 while they were open, the date alone 11 (the board has 10), and both together 4. `10705046` (通化497) shows why the date alone is not enough: it was filed three weeks
 after `10705045`, it is still open, and `10705045` was approved in the meantime.
 
-**Open: one question, new from the finding above.** Do the dates and figures of cases under review leave the section of the approval? *Recommended: yes.* If not, the cards stay mixed, and the same date stands in two sections, once as an approval.
+**Proposed 2026-12-29, not decided:** compare only the first seven digits of the number, and count the same seven digits as newer, because the last digit is not a safe order (64 of 1,357 pairs of one project were filed the other way round). Today the result is the same 106 applications in 98 projects; of the 776 of the past it hides 1 and not 4.
+
+**The user gives more points on the mock.** This section is not complete before that.
 
 ### For the change, after the user's word
 
-1. Red tests first: the five rows, the rule for "newer" (also the four of the past that it hides), the origin of each date and figure, the closed unit, the page without the file (equal to the commit before), a phone width.
+1. Red tests first: the five rows, the rule for "newer" (also the four of the past that it hides), that each date, figure and reward belongs to the 現況 case, the names of the sources, the closed unit, the page without the file (equal to the commit before), a phone width.
 2. Files: `viewer/applications.js` (the sections replace `renderLead`), `viewer/app.js` (three calls and the class `ghost`), `viewer/app.css`. Steps 25 and 28 change `applications.js` too, so 29 comes after 25 and agrees with 28 on the head.
 3. The prototype drew all 1,759 rows without an error. It is not the code of the change.
 4. The change modifies the spec `viewer-applications`. The archive of `applications-in-the-viewer` creates it, so that archive comes first.

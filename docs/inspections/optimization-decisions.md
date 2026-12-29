@@ -1,0 +1,69 @@
+# Optimization board — the decided questions (the "Decisions table")
+
+> Part of the optimization board. The state of every item is in the "Status register" of `optimization.md`.
+> Moved here from `optimization.md` on 2026-12-29 without a change of the text, because that file was too large to read in one call.
+
+The open questions stay in `optimization.md`, "Decisions to make". When the user decides one, its row comes here.
+
+## Decisions to make
+
+| # | Question | Recommendation | Status |
+|---|---|---|---|
+| U-D1 | May a scheduled coordinator initiate ingestion after hash acquisition? | yes, through an OpenSpec change and all existing gates | **ratified 2026-11-22** |
+| U-D2 | Does the first coordinator stop before git publication? | **A: generate and stop first** | **ratified 2026-11-22** |
+| U-D3 | If automatic publication is later approved, who owns `release-diff.html`? | one cycle owner; serialize or supersede the report-only publisher | **ratified 2026-11-22** |
+| U-D4 | Should city-only refresh have its own cadence? | measure the need separately; do not couple it to PDF ingestion | **ratified 2026-11-22** |
+| U-D5 | Should a diagnostic agent receive a failure bundle? | only after deterministic logs prove a triage need | **ratified 2026-11-22** |
+| U-D6 | What happens to the `urtpe-nightly-sweep` task until A8 lands (U9)? | keep it running. Nights with no candidate exit at once and write nothing. Land A8 before about 2026-11-28, when the 2026-11-14 probes leave the 14-day window. Other options: pause it, or keep it and add a check step after its rebuild. | **decided 2026-11-22: keep it running.** The user said "start A8, keep the sweep running". |
+| U-D7 | Do the two pollers run daily instead of weekly? | yes, after A3. They write nothing under `data/`. `publish_release_diff.py` strips its stamp and exits 0 when the report is unchanged. Not read: `check_tree()`. | **decided 2026-11-23: daily.** The pollers run daily inside the cycle. The cycle (`urtpe-cycle`) runs at 04:00, after a sweep window of 00:30 to 03:30. The user first chose 06:00 and then moved the cycle to 04:00. `urtpe-poll` is disabled, not deleted. |
+| U-D8 | Does the national sweep stay its own task, or join the A4 coordinator? | stay its own task until A8 is done and A4 is proven. Both would write the same cache. | **decided 2026-11-23: its own task.** The cycle checks the lock first and stops with exit 5 recorded if a writer holds it. |
+| U-D9 | Is `refresh_whole_corpus.py` scheduled? | no. Run it on demand. A schedule needs its own OpenSpec change, a window outside 02:00–05:00, a start after ingest, and an explicit checkpoint reset. | **decided 2026-12-25: no.** No scheduled refresh of the whole corpus; U-D14 is the answer. The tool stays for a run by hand |
+| U-D10 | After a productive sweep night, who publishes the two rebuilt payload files (`data/projects.json`, `viewer/projects.data.js`)? | the sweep hands them to `publish_emission.py`, triggered by its own `rebuild: ok`; the sweep gains no publisher of its own (see U10) | **decided 2026-11-29** (the user's word to proceed; two sub-choices reviewed the same day: a failed publication shows as a failed run, exit 1; the mode refuses when it cannot count the links added); A9 archived 2026-11-29; `--publish` added to the Windows task the same day |
+| U-D11 | Where does the person see the night's sweep result? | the existing cycle status page reads the newest `sweep_runs.jsonl` records, read-only (see U11) | **decided 2026-11-29** (the user's word to log it and open the change) |
+| U-D12 | Must a sweep-made or gazette-made move of a pinned count of the live payload stop the next ingest? | no: validate by a differential check, invariants, frozen-fixture counts and, for a sweep, an explained-diff guard in the publisher; no person re-pins (see U12) | **decided 2026-11-29** (the user accepted the recommendation: no stop for sweep- or gazette-made drift; four layers, no re-pin by a person; and, the same day, option A: the explained-diff guard may stay closed after a refusal until a person commits or reverts the extra change) |
+| U-D13 | When do the scheduled jobs run? | one after the other, each 30 minutes after the limit of the one before it: cycle daily 00:30 (2 h), pending lane daily 03:00 (10 min), national sweep weekly on Wednesday 03:30 (to 05:30), because the city uploads most gazettes on a Tuesday afternoon and the cycle ingests them that night. A start 30 minutes after a start would let a gazette night meet the next job. It replaces the times in U-D7; U-D8 stays. | **decided 2026-12-24** |
+| U-D14 | In which rhythm is every project asked again? | each project at least once in 28 days: about 29 projects a night on the six nights without a sweep, at 03:30, one hour at most; first the projects whose status changed in `pending/changes.jsonl`, then those asked longest ago. No scheduled whole-corpus run, which also answers U-D9. Fix the numbers after 8c. | **decided 2026-12-25: yes**, with 30 minutes at most and not one hour. Each project at least once in 28 days, about 29 projects a night, at 03:30 on the six nights without a sweep. The same day, on the design: the first nights ask more (about 70) so that the first round keeps the 28 days; the job stops when `main` holds unpushed work of somebody else; 8d is a change of its own |
+| D11 | Does S1's own-parcel form adopt the count rule? | **A** | **decided 2026-11-15: A.** Implemented 2026-11-24 (`d11-search-guard-count-rule`; see Part II). |
+| S3/S5 | Does S5 adopt the gate rule? | measure first (M4), then decide | **decided 2026-12-23** by the user's word: S5-2 (the gate rule) and S3-1 (keep). Before that, on 2026-11-15: measure first; M4, M10 and M12 are the measurements. |
+| F8-C | Remove a cross-listed case from the wrong holder? | wait for D11 and the S3/S5 choice | **decided 2026-12-23** by the user's word: end the wait of 2026-11-15, remove the nine foreign holdings and add the two own cases of 玉成253-1. The rule is in the status register (step 5j). |
+| O-D1 | Where does the identity ledger live, and who may append? | a separate append-only file with the correction ledger's rules (keyed on land core and date, never on 編號 or `case_id` alone) | **ratified 2026-11-22** |
+| O-D2 | What evidence assigns a record to a `project_uid`? | the `membership_verdict` land-core rule, the same district, and manual review for every ambiguous match (O5 measured one) | **ratified 2026-11-22** |
+| O-D3 | Does any of the four conflicting IDs get a ledger correction? | no. Record the evidence; let the city correct its own ID | **ratified 2026-11-22** |
+| O-D4 | Do the approved lane and the pending lane fail independently (O9)? | yes. A pending-lane failure stops that lane only. The old pending file stays and is marked stale with its observation time. | **ratified 2026-11-22** |
+| O-D5 | Where does the pending lane write? | its own output tree with its own lock. It reads `data/projects.json` at one named revision and never writes `data/`. | **ratified 2026-11-22** |
+| O-D6 | Does the district crawl have its own cadence? | yes. This answers U-D4 for the pending lane. Decide the interval after the change rate is measured. | **ratified 2026-11-22** |
+| O-D7 | Where does the original value of a patched field live (O11)? | a sidecar keyed by land core and approval date, written at apply time. It does not rewrite `projects.json`. | **ratified 2026-11-22** |
+| O-D8 | Is O9 one change? | no. Part 1 (step 14) is a daily local run: read, compare, build, record. Part 2 (step 14b) is the publication, and it runs with O8. O8 may start after part 1. | **decided 2026-12-24** |
+| O-D9 | Is gen-2 a page of its own (O8)? | the design of 2026-12-24 first proposed a page of its own. The user did not accept it: applications and approvals share the existing viewer, with one list, one graph, one detail and one filter bar. An application looks different (dashed, violet), and a pending application never reads as an approval. | **decided 2026-12-24** |
+| O-D10 | Which file holds an application, and who publishes it (O9 part 2)? | an application without an approval: a file of its own, published each day by the pending lane. An application of a project with approvals: in the project, published with the gazette. | **decided 2026-12-24**; its second half is replaced on 2026-12-29 by O-D17 |
+| O-D11 | Which units get a UID now (O1)? | the approved projects: all that the existing rule can draft (664 on that day), appended by the user. The 472 units under review: in a step of their own after 14b (step 22). The doubtful ones wait for a person. | **decided 2026-12-24** |
+| O-D12 | What does a reader see first (O8)? | the projects and the units under review, the newest date first; the 608 other units are one click away. A project stands at its latest approval. A unit stands at the application date that the kind in the case name selects: 申請計畫日期 for 事業計畫 and 併送, 申請權變日期 for 權利變換, 申請概要日期 for 事業概要. The names of applicants are printed as the city prints them. | **decided 2026-12-24**, the date rule 2026-12-25 |
+| O-D13 | Where do the 7 cases stand that the 審議平台 shows as withdrawn or rejected, while the list of the city says 審議中 (O8)? | they stay under 審議中, with a warning in the row and in the detail. The list is the source of this group. | **decided 2026-12-25** |
+| O-D14 | What is the key of an application (O2, O14)? | the case number and the 行政區, in place of the case number and the case name. | **decided 2026-12-25** |
+| O-D15 | How is the publication of O-D10 built (step 14b)? | the daily file first, with all applications (parts A and B). The payload fields (part C) are decided after one gazette with it; if they come, the newer reading wins, and there is no snapshot file. The 審議平台 is asked about 68 times a day, each case once in seven days. One unattended commit each good day, also without a change. Only the public switch waits for step 24. The tests come first in each part. The sentence of the about page is in the design of the change. | **decided 2026-12-25**; part C: no (O-D17, 2026-12-29) |
+| O-D16 | Does an application join a project when it names a parcel of the project and declares another count (O15)? | yes, by a person's entry in the identity ledger, and each one shows a notice that says how strong the evidence is. The history of a unit must show all its cases, also the ones before a change of its boundary. It holds for the 38 cases of another applicant and for the 22 of the same applicant. The placement rule does not change. | **decided 2026-12-29** |
+| O-D17 | Does part C of step 14b come: do the applications of approved projects move from the daily file into the payload? | **no.** The page already joins the two files, part C keeps the short record of the payload, it adds a step to the gazette night, and the UIDs can stand in the daily file (O18). A no replaces the second half of O-D10. The analysis is in Part III, O9 | **decided 2026-12-29: no.** It replaces the second half of O-D10 and answers the open part of O-D15: all applications stay in the daily file |
+| N-D1 | Does the sweep read every result page, and raise the probe limit of 8? | yes: read pages until one is empty, keep the limit per run, and probe the results whose list title names the parcel first (without the screen, paging fixes none of the five). The spec fixes only the default of 8. | **decided 2026-11-26** by the user's word: one OpenSpec change for N-D1 and N-D2, proceed. The change is `twur-sweep-coverage`. |
+| N-D2 | May a title with no 等N筆 match by section and parcel alone? | yes, but only when the page text outside the title also names the parcel, and only for the whole parcel (a sibling such as 51-3 never matches 51-13). The count check already skips when a side has no count. | **decided 2026-11-26**, with N-D1. |
+| N-D3 | Does a shared city case id count as identity evidence for a title that fails only on the count? | measure first (N5, after N1, N2 and N4). A shared id can come from a sibling project (§39), so never alone. | **decided 2026-12-23** by the user's word: no: N3 is not built. The state is in the status register. |
+| N-D4 | Do the nine Class A and Class B links (5 + 4) go in `twur_overrides.json` now, before any code change? | only after a parcel-level check of each. Four need it (see N4). The three Class C rows have no link to record. | **decided 2026-12-23** by the user's word: yes, for the rows that pass the parcel check. The state is in the status register. |
+
+*Replaced on 2026-12-14: see the status register. The paragraph below is dated; U-D7 and U-D8
+were decided on 2026-11-23.*
+
+**Ratified 2026-11-22.** The user chose "Ratify recommendations" for the 12 rows above that read
+"ratified": the recommendation column of U-D1 to U-D5 and O-D1 to O-D7 is now the decision.
+The user also gave a standing word to run Parts I to III in the order of the Order table,
+one OpenSpec change in flight at a time, with the test-first gate. Limits that stay:
+
+- Nothing is committed, pushed or published without a separate word (U-D2 = A).
+- Rows added 2026-11-22 (U9, A8, U-D6 to U-D9) are outside this word. A8 does not widen A1.
+  The user gave a separate word for A8 ("start A8") and for U-D6 ("keep the sweep running").
+  U-D7, U-D8 and U-D9 are still proposed. Each one waits for the user.
+- Part IV rows (steps 7a to 7e, N1 to N5, N-D1 to N-D4, added 2026-11-26) are outside this word.
+  Each decision and each OpenSpec change waits for a separate word. N4 also writes tracked
+  configuration (`data/twur_overrides.json`).
+- U-D3 leaves "serialize or supersede" to the change that implements it.
+- U-D4 and U-D5 ratify "measure first" and "only after logs prove a need". They defer A6 and A7.
+- **S3/S5 is not ratified.** It stays open and moved to an architecture exploration of the
+  seven checkers (S1 to S7). F8-C still waits for it.

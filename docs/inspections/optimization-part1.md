@@ -1,7 +1,7 @@
 # Optimization board — Part I: the deterministic update cycle (U1–U15, A1–A19)
 
-> Part of the optimization board. The order table, the decisions table, Part II and
-> Part IV are in `optimization.md`. Item ids (U, A, M, D, O, N) are unchanged.
+> Part of the optimization board. The order table and the open questions are in `optimization.md`, the
+> decided ones in `optimization-decisions.md`. Item ids (U, A, M, D, O, N) are unchanged.
 >
 > **The state of every item is in the "Status register" of `optimization.md` (started
 > 2026-12-14).** The paragraphs below are true on their dates only.
@@ -752,3 +752,8 @@ status register there.
 **If Part III goes ahead.** The district tables add a second lane to this cycle. See O9. Part I
 stays correct for the approved lane and is not rewritten.
 
+### Step 8q — parcels joined with 及 (the register text until 2026-12-29)
+
+**The cause:** `_parse_land` (`urtpe/cleanse.py`) reads `516、543、546 及 546-1地號等4筆` as 516 and 543. With 、 in place of 及 it reads all four. **Measured offline on 2026-12-29** (payload of the 2026-12-17 gazette): 84 of 1,457 approvals in 34 projects; in 80 of the 84 the declared count fits when the two parcels are added; 49 parcels in 26 projects are in no approval of their project. The PDF holds the parcels, so this is a fault of the reader and not a cut cell. **What it costs:** two applications (`09710091`, `09712101`) name 546, which 學府516 does not own without this repair (their count keeps them outside in any case, see O15). No published application names one of the 49 parcels as its first one. The effect on the links and the permits is not measured
+
+**Next action:** the user's word to open the change. The repair: (1) `_parse_land` reads 及 between two parcels as it reads 、; (2) tests with real cells, the one of 學府516 among them, and one where 及 stands before a second section (`及康寧段四小段11`), which must not change; (3) measure on a copy which links, searches and use permits change, because the parcel list decides them; (4) ingest the newest gazette again, because a rebuild with `--from-js` keeps the old parcel lists. It does not wait for step 25, and step 25 does not wait for it

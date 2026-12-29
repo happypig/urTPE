@@ -2,7 +2,7 @@
 
 ### Requirement: The page shows, finds and opens a unit by its uid
 
-When the application file names a uid for a unit, the detail SHALL show it beside the title, as for a project, with a text that says that the number stays in principle, also when the unit is approved or the city corrects a case number. It SHALL NOT promise more, because a merge of two units retires one number; a link with the retired one still opens. The search by a text that starts with `u-` SHALL find the unit by it, and by each retired uid that leads to it. The row of the list SHALL NOT show it.
+When the application file names a uid for a unit, the detail SHALL show it beside the title, as for a project, with a text that says that the number stays in principle, also when the unit is approved or the city corrects a case number. Neither this text nor the one of a project SHALL promise more, because a merge of two units retires one number; a link with the retired one still opens. The search by a text that starts with `u-` SHALL find the unit by it, and by each retired uid that leads to it. The row of the list SHALL NOT show it.
 
 Selecting such a unit SHALL write `#application=<id>&uid=<uid>`, with its newest application. When a link holds both, the page SHALL open the row that holds the application, and SHALL follow the uid only when no row holds it. A link that holds only the uid SHALL open the unit, and after its approval the project. A unit without a uid SHALL look and link as before.
 

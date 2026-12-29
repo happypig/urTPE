@@ -11,7 +11,7 @@ from urllib.parse import quote
 import pytest
 
 from tests.test_project_uid_page import V, found, link, opened, own
-from tests.test_viewer_applications import FROM_FILE, SHOW_ALL, UNIT, Page, _own, _text
+from tests.test_viewer_applications import FROM_FILE, LATE, SHOW_ALL, UNIT, Page, _own, _text
 
 pytestmark = pytest.mark.skipif(not shutil.which("node"), reason="node not available")
 
@@ -49,6 +49,13 @@ def test_the_uid_stands_beside_the_title_of_a_unit(page):
     assert "本站的永久編號，不是市府的編號" in mark and "核定" in mark and "更正" in mark
     assert "專案代碼" not in mark, "a unit has no 專案代碼"
     assert "這個編號原則上不變" in mark, "a merge of two units retires one number (the user's words, 2026-12-29)"
+
+
+def test_the_text_of_a_project_promises_no_more(page):
+    """A merge can retire the uid of a project too (the user's words, 2026-12-29)."""
+    detail = page.detail(LATE, applications=data())
+    (mark,) = re.findall(r'<a class="uid"[^>]*>', detail)
+    assert "專案代碼會隨新的公報改變，這個編號原則上不變。" in mark
 
 
 def test_without_a_uid_a_unit_looks_as_before(page):

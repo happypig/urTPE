@@ -8,7 +8,6 @@ one of them entered the turn of the other, a publication would be refused or wou
 """
 from __future__ import annotations
 
-import json
 import subprocess
 import sys
 import time

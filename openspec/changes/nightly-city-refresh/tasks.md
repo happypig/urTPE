@@ -45,15 +45,15 @@ Adapters:
 
 ## 4. Documents (in the same commit as the code)
 
-- [x] 4.1 `docs/pipeline/etl_process.md`: the table of tasks, a section for the job, the results and exit codes, what a person does for `foreign_change`, `unpushed_work`, `refused` and a held-back project, and the rule for a change of the code that changes a rebuild (one sitting, not between 03:00 and 04:00)
+- [x] 4.1 `docs/pipeline/etl_process.md`: the table of tasks, a section for the job, the results and exit codes, what a person does for `foreign_change`, `unpushed_work`, `refused` and a held-back project, and the rule for a change of the code that changes a rebuild (one sitting, not between 03:00 and 06:00: the job can wait for 90 minutes)
 - [x] 4.2 `docs/etl_process.html`, English and zh_TW, the same content
 - [x] 4.3 `AGENTS.md`: the job, the mode, the lock, the exit codes, the test counts
 - [ ] 4.4 The board: rows 8, A6 and U7; then `python scripts/check_board.py --check` *(the coordinator session writes the rows; this session sends it their state)*
 
 ## 5. Proof
 
-- [ ] 5.1 The rule over the real pairs of design D4 again, with the finished code, both files
-- [ ] 5.2 A night offline on copies of the live tree of that day, with a double for the city: quiet, one change, one held back, a kill in the middle. Compare the bytes with `HEAD` after each
+- [x] 5.1 The rule over the real pairs of design D4 again, with the finished code, both files *(2026-12-29: nine pairs, both files, the same answers as the table of D4)*
+- [x] 5.2 A night offline on copies of the live tree of that day, with a double for the city: quiet, one change, one held back, a kill in the middle. Compare the bytes with `HEAD` after each *(2026-12-29, on `02fc5ee`, every connection refused and none tried. The rebuild, the check of the viewer, the publisher, Git and the locks were the real ones. Quiet: 31 asked, no commit, 45 s. One change: one commit with the two payload files, on the remote of the copy, 121 s. One lost case: held back with its reason, no commit. A stop while asking, a stop between the rebuild and the commit, and a stop after the push: the next night published or closed the rest. The tree was clean after each complete night)*
 - [ ] 5.3 Full suite in two processes (ask the other sessions first); both `sync_*.py --check`; `node scripts/viewer_smoke.js`; `openspec validate --all --strict`; a rehearsal of the archive on a copy
 - [ ] 5.4 On the user's word, in the main checkout: `--dry-run`, then a run of three projects without `--publish`, then one with it
 - [ ] 5.5 On the user's word: register `urtpe-refresh` (03:30, every day but Wednesday; `--wait-minutes 90 --max-minutes 25 --deadline 00:15 --publish`; then `cycle_status.py`; limit 2 h 30; the settings of `urtpe-pending`). Save the XML of all tasks before

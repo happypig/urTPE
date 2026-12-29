@@ -10,10 +10,8 @@ at it. Nothing here touches the real repository or the network.
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 import sys
-import types
 from pathlib import Path
 
 import pytest

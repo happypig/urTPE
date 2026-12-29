@@ -63,7 +63,7 @@ The first version said that one time axis is not possible, because 498 of the 62
 | 申請 | 目前辦理情形 (8 groups) · 審議進度 (11 phrases) · 標記 (9) | **one** application must pass all of them |
 
 - A status that only the closed units have switches these units on. When a hidden type has a match, the page says 「另有 … 個符合，但類型未勾選」, and one click shows it.
-- The search also reads the case numbers, the names of all applications, the applicant, the place and the UID.
+- The search also reads the case numbers, the names of all applications, the applicant and the place. It reads the UID only for a text that starts with `u-` (§5).
 - 審議中 gives 621 applications in 591 rows. In 22 of them, the gazette already has the approval of that case. They have the mark 「列表仍列審議中」.
 
 ## 3. The graph and the detail
@@ -117,7 +117,7 @@ One line above the table gives the time of each source. The page never picks one
 | Nobody asked the platform, or nobody recorded when | 「未讀取」, or 「讀取時間未記錄」 |
 | No application date, applicant or place | 「—」. Never calculated |
 
-**Links.** `#uid=` when the unit has a UID. If not, `#project=` for a project and `#application=<application_id>` for a unit. A unit gets no link of its own, because it has no durable id.
+**Links.** `#project=<project_id>&uid=<uid>` for a project with a UID: the UID decides, and the `project_id` is for a page without the daily file. `#uid=<uid>` alone opens too. Without a UID, `#project=` for a project and `#application=<application_id>` for a unit. A unit gets no link of its own, because it has no durable id.
 An application link still opens after the approval, inside the project. With the key of §7 it also opens after the city corrects a name. When the city corrects the **number**, the link finds nothing and says so. It must never open another case.
 
 ## 4. The change boxes
@@ -152,6 +152,13 @@ Measured on the 681 projects of today:
 - The ledger format already allows a UID for a unit that has applications only. Checked in memory: the later approval can join the same UID, and after a `merge` entry the application has the UID of the project.
 - A merge retires a UID. So the payload must also give the retired ones, or an old `#uid=` link finds nothing.
 - The viewer does not wait for this. Without a UID, a project uses `project_id`, and a unit uses the id of its newest application.
+
+**Built on 2026-12-29 (step 28, `project-uid-on-the-page`).** All 680 projects have a UID since 2026-12-27, and part C of step 14b does not come. So the daily file holds the list and not the payload:
+
+- `project_uids` is {`project_id`: UID}, and `retired_uids` is {old UID: the UID that holds the unit now}. The publisher makes both each day from the ledger.
+- The UID stands behind the title of the detail, small, as a link to `#uid=<uid>`. The row of the list does not show it. A unit has none (step 22).
+- A project whose UID is in doubt has none on the page. The row of the run on the status page names it.
+- The digits of a UID are random. In 680 of them a text of two digits stands about 24 times by chance, so the search reads a UID only for a text that starts with `u-`.
 
 ## 6. Step 14b: two ways of publication
 
@@ -282,8 +289,8 @@ application = {id, case_id, case_name, district, place, applicant, applied, stat
                detail?: {at?, dates: {label: date}, plan: {}|null, rewards: {}|null}, platform_name?, platform_note?: unknown|other_case,
                platform_approval?: {label: date}, gazette_near?: {date, cases}}      -- applied: the date by the kind of the case; null: nobody asked
                                         -- joined: a person put the case into this project although it declares another parcel count (board, O15)
-window.PROJECTS            + applications_observed_at;  each project + project_uid?, links.applications: [application]
-window.APPLICATIONS        = {schema_version, observed_at, payload, counts, steps, units: [{name, district, members, project_uid?, applicant_changes?, possible_same?}], applications}
+window.PROJECTS            + applications_observed_at;  each project + links.applications: [application]
+window.APPLICATIONS        = {schema_version, observed_at, payload, counts, steps, project_uids?: {project_id: uid}, retired_uids?: {uid: uid}, units: [{name, district, members, project_uid?, applicant_changes?, possible_same?}], applications}
 window.APPLICATIONS_STAMP  = {schema_version, confirmed_at, observed_at, data_sha256}
 ```
 
@@ -345,7 +352,7 @@ No question of this design is open. The board holds these decisions as `O-D9` to
 - **No mark is cut off.** The mock lost 15 warnings at a width of 1280 pixels. Now the name of the row gives way.
 - **「申請報府核定中」** (45 applications) stands in 列表記載「…」 too, because it contains 核定 (§3; the user agreed on 2026-12-25).
 - **The column of the 審議平台 says 「—」** for a drawn case that the 更新處列表 does not print. The mock repeated the text of the other source there.
-- **No UID.** The title, the search and the links do not use `project_uid` yet (§5).
+- **No UID.** The title, the search and the links did not use `project_uid`. Step 28 added it (§5).
 - **No loader.** The page has no tag for `applications.stamp.js` and `applications.data.js`, because a tag for a missing file is a 404. 14b adds them before `applications.js`, and it must write its times in local time (`2026-12-25T03:04:05+08:00`), because the page prints them as they are.
 - Without the application file, the header does not call the number a total of the city, and no case reads 「未刊載」. The file alone, without applications in the payload, gives the same page as both: this is the first state after 14b (§6).
 - **A platform date such as `2016/09/12` is compared as a date.** The older code compared it as a text, so 13 pairs of circles and execution dates stood the wrong way round. A separate fix of 2026-12-25 corrects the page without applications too.

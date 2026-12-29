@@ -67,3 +67,4 @@ The lowest pair of `parcels_most` is 42 beside 34 (0.81) with 11 of 12, and the 
 2. After one good night the user appends the entries, one for each case.
 3. The next run at 03:00 builds again, because the digest of the ledger differs, and publishes. Check: 60 records with `joined`, `problems()` empty.
 4. Back: an entry that withdraws a join, or a revert of the viewer commit. The ledger stays readable for the code before this change (D1).
+5. Archive this change after `applications-publication` and `applications-in-the-viewer`. Two of its deltas add to specifications that those two create; before them the archive would create both files with one requirement and no purpose.

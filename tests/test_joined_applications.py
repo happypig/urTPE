@@ -170,6 +170,9 @@ def test_a_case_that_declares_a_count_of_the_unit_takes_no_strength(printed, cou
     with pytest.raises(I.IdentityError, match=f"10202232 declares {count} parcels, as an approval of {re.escape(PID)} does"):
         hand("10202232", "parcel_named", changed=changed)
     assert hand("10202232", entries=joined("10202232"), changed=changed).evidence == "manual"
+    with pytest.raises(I.IdentityError, match="no application 10202232 fits") as e:             # the two refusals do not name each other
+        hand("10202232", changed=changed)
+    assert "--strength" not in str(e.value)
 
 
 def test_a_strength_that_nobody_knows_is_refused():

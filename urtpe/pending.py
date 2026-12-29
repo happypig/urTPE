@@ -280,6 +280,11 @@ def _names_a_parcel(app: Application, project) -> bool:
     return app.district == unit.land_core[:3] and links._names_a_full_own_parcel(unit, land_name(app.case_name))
 
 
+def _own_counts_of(app: Application, project) -> set[int]:
+    """The parcel counts in a case name that an approval of the project declared too. Such a case needs no notice about another count."""
+    return set(links._name_counts(app.case_name)) & set(identity.unit_of(project).own_counts)
+
+
 def sharing_parcel(app: Application, projects) -> tuple[str, ...]:
     """Every project with an approval that holds the parcel of the case name. 159 was one of 福和10-1 and of 福和165."""
     return tuple(p["project_id"] for p in projects if _names_a_parcel(app, p))
@@ -308,7 +313,7 @@ def draft_application_by_hand(apps, projects, state: identity.State, project_id:
     if not found:
         raise identity.IdentityError(f"no application {case_id} fits {project_id}" + (
             ": it names a parcel of the project with another parcel count, and --strength joins such a case"
-            if any(_names_a_parcel(a, project) for a in printed) else ""))
+            if any(_names_a_parcel(a, project) and not _own_counts_of(a, project) for a in printed) else ""))
     if len(found) != 1:
         raise identity.IdentityError(f"{case_id} names {len(found)} cases that fit {project_id}")
     if len(found[0].names) > 1:
@@ -320,7 +325,7 @@ def draft_application_by_hand(apps, projects, state: identity.State, project_id:
     if strength and (by_land or places.place(app).action == "unit"):        # a notice about another count would be false
         raise identity.IdentityError(f"the land rule takes {case_id} for {project_id if by_land else places.place(app).project_id}"
                                      ": draft it without a strength")
-    own = set(links._name_counts(app.case_name)) & set(identity.unit_of(project).own_counts) if _names_a_parcel(app, project) else set()
+    own = _own_counts_of(app, project) if _names_a_parcel(app, project) else set()
     if strength and own:                                                    # 永昌142-1: no land core, and the count of the unit
         raise identity.IdentityError(f"{case_id} declares {min(own)} parcels, as an approval of {project_id} does: a strength is for another count")
     before = state.evidence.get(identity.key(app.member), "")               # the city can correct the name of a joined case

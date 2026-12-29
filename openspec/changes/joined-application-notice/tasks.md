@@ -29,10 +29,11 @@
 - [x] 5.1 With today's ledger: the dataset and `applications.data.js` are the same as before *(2026-12-29: equal to the live dataset, and to the published file byte by byte)*
 - [x] 5.2 With all 60 on a copy of the ledger, through the command: exactly 60 records change, `problems()` is empty, and each case shows its notice in the graph, the table and the notes; no label is cut off *(2026-12-29: 60 records change, each in `project_id` and `joined` only; pending units 1,072 to 1,026; in Chrome each of the 60 shows its notice in the three places, 43 rows have the mark, no label is cut off and none covers another one, at 1482 and 504 pixels)*
 - [x] 5.3 `docs/viewer/applications-page-design.md`: the field *(`docs/pipeline/domain_model.md` does not name the evidence of an entry)*
-- [ ] 5.4 Full suite; `openspec validate --all --strict`; both `sync_*.py --check`; rehearse the archive on a copy
-- [ ] 5.5 The file of the 60 entries for the user, one entry for each case
+- [x] 5.4 Full suite; `openspec validate --all --strict`; both `sync_*.py --check`; rehearse the archive on a copy *(2026-12-29, on `2f86900`: 3,821 passed, 1 skipped, 2 xfailed of 3,824. After it one message of the command changed, checked with its six test files. The merged tree needs a full suite of its own. Rehearsal: + 4, ~ 1, and no line lost)*
+- [x] 5.5 The file of the 60 entries for the user, one entry for each case *(git-ignored: `docs/temp.join-60-draft-not-yet.jsonl` of the main tree; it holds the 38 of the older file too, so append only this one)*
 
 ## 6. After the merge (the user's word for each step)
 
 - [ ] 6.1 The first good night after the merge publishes the same records as before
 - [ ] 6.2 The user appends the entries; after the next night 60 records have the field, and the public page shows the notices
+- [ ] 6.3 Archive after `applications-publication` and `applications-in-the-viewer` (design, Migration Plan 5)

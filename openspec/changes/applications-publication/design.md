@@ -1,3 +1,5 @@
+*Part C, the payload fields, does not come: the operator decided so on 2026-12-29 (O-D17, D8). The points that planned it are cut here. Their text stands in Git at `9e2cce9`.*
+
 ## Context
 
 **The flows.** PDF → `raw.tsv` → cleanse → `clean.tsv` → merge → `projects.json` and the viewer (the gazette cycle, daily 00:30). District pages → reading → placement → `pending/projects.pending.json` (the pending lane, daily 03:00).
@@ -21,7 +23,7 @@ This change adds: the case platform → answers → records → two published fi
 | From the commit to the end of the push, unattended publishers | 3 to 9 s, once 16 s |
 | `git ls-remote` | 1.1 to 1.5 s |
 | The status page (second action of the task) | 4 s, 17 s with a cold disk, 52 s beside two test runs |
-| The daily file with all 3,667 applications | 2.98 MB, 372 KB compressed. With part C: 1.53 MB, 223 KB |
+| The daily file with all 3,667 applications | 2.98 MB, 372 KB compressed |
 | Git, 30 days with 80 changed lines each | 15 KB a day when packed |
 | The payload with the new fields | 9.98 → 11.40 MB; 913 → 1,091 KB compressed |
 
@@ -35,14 +37,13 @@ This change adds: the case platform → answers → records → two published fi
 
 ### 1. Parts that can go to `main` one by one
 
-The order is A, B, C. The payload fields come last, because the page does not need them: step 16 proved that the daily file alone gives the same page as both files.
+The order is A, B1, B2. The payload gets no new field, because the page does not need one: step 16 proved that the daily file alone gives the same page as both files.
 
 | Part | Content | What a reader sees after the merge | Needs |
 |---|---|---|---|
 | **A** | the store of the answers, the choice of the cases, the time limit | nothing | the operator copies the first store **before** the merge (point 3) |
 | **B1** | the records, the daily file, the publisher, the option `--publish`, the status page | nothing: the option is off and the page has no loader | A |
 | **B2** | the switch: loader in `index.html`, `deploy.json`, the about page, the tests that pin the old state | **the applications** | B1, and the first two files on `main` |
-| **C** | the option of the cycle's rebuild, and the fields that every other rebuild carries | nothing until the next gazette | B2, the gazette night of point 5 |
 
 **The order on `main`, changed by the operator on 2026-12-26: A and B1 go in as one merge, with one full suite.** Each act needs the operator's word on its day:
 
@@ -106,32 +107,15 @@ When the cache holds header and dates but no plan data, a record takes the missi
 
 The copy into `D:\project\urTPE\pending\platform_answers.jsonl` is a data step. The operator does it, or gives the word for it. It comes before the merge of part A: no code of today reads that file, and a run between the merge and the copy would start an empty store.
 
-### 4. A sweep changes no new field, and its guard stays closed
+### 4. The sweep
 
-Tested on 2026-12-25 with the 2,066 applications in a copy of the payload and the real `explain_change()`:
-
-| Change between the committed payload and the rebuilt one | What the guard says |
-|---|---|
-| the fields are lost, as in the loader of today | refused, 1,372 violations |
-| the fields are the same, and one project has a new national link | **accepted** |
-| the same, and one status of one application differs | refused, and the project is named |
-| the same, and the time of the applications differs | refused, and the field is named |
-
-So the guard needs no change, if a rebuild keeps the fields exactly. D8 makes this true by construction: a rebuild without the option copies the fields from the payload that it reads. It looks at no file of `pending/`, no ledger and no cache for them.
+The payload gets no new field, so the guard of the sweep's publication needs no change.
 
 ### 5. The gazette night
 
-These seven changes wait for the next gazette: `find-new-cases`, `poll-168-not-fatal`, `last-asked-record`, `stop-on-unreadable-ledger-line`, `gazette-count-chain`, `patched-value-sidecar` and `unmatched-ledger-warning`. The night also joins 萬隆519 and 萬隆623.
-
-1. **Part A does not touch that night.** It changes only code that the lane alone runs. `find_new_cases.py` belongs to the seven items, so the lane gets its own time-limited page reader and that script stays as it is.
-   Part B1 changes one file that the night also uses, `cycle_status.py`, and only its pending section. A test compares the other sections with the page of before. The publisher only looks at the locks, and gives way.
-2. **Part C goes to `main` after the night, when the seven are observed.** If the night fails, no one must ask if part C was the cause.
-3. The city uploads most gazettes on Tuesday afternoon, and the last two were ingested on Wednesday 2026-12-16 and 2026-12-23. The next possible night is Wednesday 2026-12-30 at 00:30. The first weekly sweep runs at 03:30 of the same night.
-4. So the earliest day for part C is Wednesday 2026-12-30, by day. It does not go on a Tuesday evening.
-5. **Part C is neutral on the day of its merge.** Without the option, a rebuild of a payload without the fields gives the same file. So the rule "merge, data step, rebuild and publication in one sitting" does not apply, and the sweep of the next week makes no strange diff.
-6. Part C proves itself at the gazette after that. The cycle runs the whole suite on the new payload, so this was tried now: with the 2,066 applications in the payload of `main`, 1,062 tests of 47 files passed, and so did the smoke check and the two standing checks.
-   Two tests failed, and neither because of the fields. One hit its limit of 60 seconds under load and passed alone. The other fails with the payload of `main` too, because the cache copy of this worktree is from 2026-12-24 (犁和102, step 7h).
-   *Not tried:* the tests that use Git, `post_ingest_check` as a whole, and the two reports. They are task 6.4.
+- Part A changes only code that the lane alone runs. `find_new_cases.py` runs in the gazette night, so the lane gets its own time-limited page reader and that script stays as it is.
+- Part B1 changes one file that the night also uses, `cycle_status.py`, and only its pending section. A test compares the other sections with the page of before. The publisher only looks at the locks, and gives way.
+- After a gazette the daily file still belongs to the payload of the day before, until 03:00. D10 says what this means for the tests.
 
 ### 6. Archive order
 
@@ -140,7 +124,7 @@ These seven changes wait for the next gazette: `find-new-cases`, `poll-168-not-f
 | done | `pending-daily-run` | archived 2026-12-25; its requirements are the text that this change modifies | — |
 | 1 | `application-key` | its text of `pending-dataset` must be live first | one good daily run (2026-12-26 03:00) |
 | 2 | `applications-in-the-viewer` | it creates the spec `viewer-applications`, and its last task is "the public page shows the applications" | part B2 |
-| 3 | `applications-publication` (this one) | it is complete only after part C, or after the operator drops part C | part C at its gazette |
+| 3 | `applications-publication` (this one) | its last task is the gazette night beside the lane | that night (task 5.7), and order 2 |
 
 - This change writes nothing into `viewer-applications`. So it does not depend on a spec that exists only in an open change.
 - It modifies three requirements, and no other open change modifies one of them: "Write only in a tree of its own" and "State an application date only when the payload holds it" of `pending-dataset`, and "The site carries an about page" of `viewer-related-links`.
@@ -161,14 +145,13 @@ one seventh of all cases, the oldest answers first. One question gives the date 
 
 **D4. An answer that did not come is no answer.** A failed request, a page that is not JSON and a stop at the limit write nothing. The old answer stays with its time. None of them makes the reading of the list bad.
 
-**D5. One pure function makes every record.** `urtpe/application_records.py` takes the dataset, the projects, the headers and dates of the link cache, and the answers. Both files come from it, so they cannot disagree about a group, a stage or a mark. It writes no `on`, because the viewer finds the
+**D5. One pure function makes every record.** `urtpe/application_records.py` takes the dataset, the projects, the headers and dates of the link cache, and the answers. So no second place decides about a group, a stage or a mark. It writes no `on`, because the viewer finds the
 circle itself (step 16). Times are local with `+08:00`. The date is the one of the kind in the case name (O-D12), and never `applied_on()`: that gives the earliest of three dates, another one in 530 of 1,560 held cases.
 
-**D6. The daily file holds every application that the committed payload does not hold.** Before part C that is all 3,667. The page puts each into its project by `project_id`. The two files are compared as the page compares them: by the number that is shown and the 行政區.
+**D6. The daily file holds every application that the committed payload does not hold.** The payload holds none, so that is all 3,667. The page puts each into its project by `project_id`. For a payload that holds some nevertheless, the two files are compared as the page compares them: by the number that is shown and the 行政區.
 
 - *A corrected name:* the key stays (step 23), so it is the same application.
 - *A corrected number:* the record keeps the number that the project holds, and names the new one in `printed_as`. The page then shows one circle, as for `11509015` in the mock. The check for "once" must therefore use the shown number and not the `application_id`, which changes with the number.
-- *After part C,* the payload already holds such a case, so its new number and its new status show only at the next gazette. This is the cost of "the payload wins", and the reason for decision 1: before part C is built, this rule changes so that the newer reading wins.
 
 **D7. The publisher is a command of its own, `scripts/publish_applications.py`.** `daily --publish` starts it as a child after a good day, with its own limits (`publish_emission` waits up to 120 s for each Git command, which is too long here). A person can start it by hand, also with `--dry-run`. It copies the files
 into `viewer/` only after all checks, makes one path-limited commit, and pushes. It refuses, and copies nothing, when one of these is true:
@@ -183,15 +166,14 @@ into `viewer/` only after all checks, makes one path-limited commit, and pushes.
 - Refusal 5 protects other sessions: a push sends **every** commit that is ahead, also one that waits for the operator's word.
 - After a late start, Windows starts the cycle and the lane together. A quiet cycle takes 20 seconds, and the lane needs more than a minute before it publishes. In a gazette night the lane gives way, and the page is one day older.
 
-**D8. No snapshot file. The payload carries its fields.** The design of 2026-12-24 wanted `data/applications_snapshot.json`, because the loader loses new fields. A simpler way: the rebuild copies `links.applications`, `project_uid` and `applications_observed_at` from the payload that it reads, by `project_id`.
-Only the rebuild **inside the gazette cycle** gets the option `--take-applications`, and it makes the fields again from `pending/`, the identity ledger and the cache. This has four advantages:
+**D8. The payload holds no applications (O-D17, decided by the operator on 2026-12-29).** The design of 2026-12-24 wanted them in the payload for the projects with approvals, and a snapshot file for the rebuilds. A part C was designed for it and is not built:
 
-- There is no second state that can be lost, become old or need a lock.
-- The PDF ingest does not change at all.
-- The step runs after the refresh, so the header of a case that was approved this week is the new one. The ingest runs before the refresh.
-- A read time in a record cannot trouble the sweep. If each rebuild read the cache again, a hand refresh without a change would move the times, and the sweep's publisher would refuse the whole night.
+- The page joins the two files each time it loads, by case number and 行政區. A reader would see nothing new.
+- The payload keeps its short record of each held case, so the case would still stand twice.
+- The rebuild of the gazette night would get one more step. Today a fault of the applications cannot stop a gazette.
+- The download would not get smaller (1,285 KB today, 1,314 KB with part C, compressed), and the word of the list would become as old as the gazette.
 
-`pending/readings/` keeps its newest reading also when the lane fails for weeks, so "no good reading" means that the folder is lost. Then the payload has no applications, the run prints a warning, the cycle goes on (O-D4), and the daily file holds them all the next morning.
+*The cost:* without the daily file the page shows no applications, and `projects.json` alone does not hold them.
 
 **D9. The page loads the stamp first.** Two short inline scripts in `index.html`: `applications.stamp.js?t=<hour>`, then `applications.data.js?v=<digest from the stamp>`. A new time then never stands over old data. Both come before `applications.js`, because the page asks once if data is there. The stamp changes after
 each good run, because only the clock of the reader can say that a job has stopped (36 hours).
@@ -206,29 +188,28 @@ each good run, because only the clock of the reader can say that a job has stopp
 
 | # | Question | Decision | Not chosen, and why |
 |---:|---|---|---|
-| 1 | When does part C come? | **A and B now. The operator decides about C after one gazette with B.** If C comes, the newer reading wins | C at once with "the payload wins": the 105 open applications of 99 projects would show a status that is 7 to 12 days old |
+| 1 | When does part C come? | **A and B now.** *Decided on 2026-12-29 (O-D17): part C does not come* | C at once with "the payload wins": the 105 open applications of 99 projects would show a status that is 7 to 12 days old |
 | 2 | How often is the 審議平台 asked? | **About 68 questions a day, each case once in seven days**, and up to three more for a case that changed. The rhythm is looked at again after four weeks, together with O-D6 | 34 a day, or only new and changed cases: the platform and the list differed for 81 of 494 open cases of units, and a step that only the platform shows would come late or never |
 | 3 | One unattended commit on `main` each day? | **Yes, after each good day**, also without a change | only on a change: the page could not tell a quiet week from a job that stopped |
 | 4 | What waits for step 24? | **Only the switch B2** | all of 14b: A and B1 show nothing to a reader |
 | 5 | The sentence of the about page | 「專案與統計只收已核定的案件。申請中的案件取自更新處的各區案件頁，每日更新，另以虛線標示，不計入核定。」 | a longer and a shorter form |
-| 6 | A snapshot file for part C? | **No (D8)** | a second copy that can be lost or become old |
-| 7 | The test-first gate | **For each part.** In each part all tests are red before its first line of code | the gate for the whole change: red tests of part C would stand on `main` and stop a gazette. Three changes: three archives without a gain |
+| 6 | A snapshot file for part C? | **No.** *Without part C the question falls away* | a second copy that can be lost or become old |
+| 7 | The test-first gate | **For each part.** In each part all tests are red before its first line of code | the gate for the whole change: red tests of a later part would stand on `main` and stop a gazette. Three changes: three archives without a gain |
 
-**Still open, each a word of its own on its day:** the copy of the first store, each merge, the first publication by hand, and `--publish` in the Windows task.
+**Each a word of its own on its day, and all done by 2026-12-27:** the copy of the first store, each merge, the first publication by hand, and `--publish` in the Windows task.
 
 ## Risks / Trade-offs
 
-- [After a gazette and before 03:00, an application can be in neither file] → only with part C, for about two hours, when a project of the old payload is gone. The lane corrects it at 03:00.
+- [After a gazette and before 03:00, the daily file can name a project that is gone] → the application stands in a row of its own, with a note, and no application is lost. The lane corrects it at 03:00. Seen on 2026-12-27 with two applications, when 萬隆519 and 萬隆623 became one project.
 - [`main` moves at 03:01 while another session merges] → the publisher refuses during a merge, and a session merges with `--ff-only`, which stops without damage.
 - [The nightly refresh of step 8 (`nightly-city-refresh`, 03:30, designed 2026-12-25) pushes the same `main`] → each of the two jobs refuses when the other has an unpushed commit, and each looks before its own commit. So only one of them can be ahead, and it sends that commit on its next night. A failed push of one costs the other at most one publication.
-  That job also finds "a foreign change" when a rebuild gives other projects than the committed payload. D8 prevents this for part C, because every rebuild outside the gazette cycle carries the fields.
 - [The status page of the operator and the public page can both warn on one day] → true, and both name the lane.
 - [The file grows with the list] → 15 new rows in 35 days.
 - [The platform prints data of applications that are not approved] → each card says 「申請中」 and names the source and its time (step 16).
 
 ## Migration Plan
 
-Part A, B1 and B2 as in point 1; part C as in point 5. **Rollback:** take `--publish` out of the task; revert the commit of B2, and the page is as before, because of the gate of step 16. For part C, take the option out of the step `rebuild`; the next gazette then has no fields.
+Part A, B1 and B2 as in point 1. **Rollback:** take `--publish` out of the task; revert the commit of B2, and the page is as before, because of the gate of step 16.
 
 ## Open Questions
 

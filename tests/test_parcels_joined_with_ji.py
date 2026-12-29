@@ -2,9 +2,8 @@
 parcels-joined-with-ji, optimization board step 8q).
 
 The city ends many cells with 及: `516、543、546 及 546-1地號等4筆`. The cleanser split at `、` only, so
-`546及546-1` was one token that no rule could read, and both parcels were dropped without a word. Two
-applications of 學府516 were then refused, because the latest approval did not name 546. The cells are
-the city's own, some of them shortened.
+`546及546-1` was one token that no rule could read, and both parcels were dropped without a word. The
+latest approval of 學府516 held 516 and 543 only. The cells are the city's own, some of them shortened.
 """
 
 from __future__ import annotations

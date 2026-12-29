@@ -6,8 +6,9 @@ holds 516 and 543 only. 犁和302, 南港531 and 南港531-4 have nothing but su
 of the 案名, and the record carries the flag 地號無法解析(缺少地號清單) for a cell that is complete.
 
 Every later step reads that list. The parcel search never asks the city for a dropped parcel, and the permit match and the
-unit rule do not know it: two applications of 學府516 were refused because the approval did not name 546 (board step 25). The
-viewer shows the short list beside a count that contradicts it.
+unit rule do not know it. It is one of the two reasons that keep two applications on 546 outside 學府516; the other one, their
+parcel count, belongs to board step 25 and keeps them outside after this change too. The viewer shows the short list beside a
+count that contradicts it.
 
 Board step 8q asked for a measurement first. It was done on 2026-12-29, offline, on copies (see `design.md`).
 

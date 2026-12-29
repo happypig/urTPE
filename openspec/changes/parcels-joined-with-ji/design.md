@@ -58,13 +58,16 @@ numbers with 及, and an alias has a weight in the merge that nobody measured fo
   same families, ids and anchors.
 - [A longer list can give a project a permit or a case of its neighbour] → compared over all projects, also with the code of
   `permit-files-renewed`. Repeat it when that change is on `main`, before the ingest.
+- [The place of the applications was compared with the count rule of today, and board step 25 (`join-other-count`) changes that
+  rule] → repeat it on the merged tree, before the merge.
 - [Two tests describe the old reading] → `test_name_fallback_partial_parcel_preserves_key` used a 及 cell as its unreadable cell.
   It gets a cell that is still unreadable, so the fallback for a count above one keeps its test.
 
 ## Migration Plan
 
 1. Tests, code, full suite on the present payload and on the payload of an offline ingest.
-2. Merge, on the user's word, after `permit-files-renewed`. It changes no emitted file.
+2. Merge, on the user's word, after `permit-files-renewed` and `join-other-count`, and after the repeated comparisons. It changes
+   no emitted file.
 3. An ingest of the newest gazette and its publication in one sitting, by day, on the user's word. Without it, the parcels
    arrive with the next gazette.
 

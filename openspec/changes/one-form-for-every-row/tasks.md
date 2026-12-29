@@ -1,0 +1,43 @@
+"The operator" marks a task that needs the operator's word on that day. No test counts live data (U-D12), no test reads the published files of the live tree, and no test reaches the network. Red tests never go to `main`.
+
+The branch `one-form-for-every-row` starts from `uid-on-the-page` (`8e8c630`, the user's word of 2026-12-29), so the code of steps 25 and 28 is in it.
+
+## 1. Measurement (read-only, done before the build)
+
+- [x] 1.1 The five kinds of rows, the wrong cards, the two pages, the rule for "newer" on the past (`docs/viewer/applications-page-design.md` §11), and the special cases of the current row (`design.md`, D2 to D5)
+
+## 2. Tests first (new files `tests/test_one_form.py` and `tests/test_rewards_by_case.py`; offline; red before 3)
+
+- [ ] 2.1 Domain: `rewards_by_case`: another case has the rewards of the project; two cases on one row; a new current approval; a failed request; the loader and the emission without links
+- [ ] 2.2 Acceptance, the page (node harness): each scenario of `viewer-applications` that this change adds or changes: the section of each kind of row, the 現況 case only, open and newer, the notice, the closed unit, the line below the sections, the table, the header, the legend, the title
+- [ ] 2.3 Acceptance: no old name on any row; the list of links; every value of the city is escaped
+- [ ] 2.4 The page without application data: title, legend, table, cards, list of links and the dashed 事業概要 as before
+- [ ] 2.5 Confirm that 2.1 to 2.4 are red for the right reason, and name the ones that are green because they hold what must not change
+
+## 3. The names of the sources (one commit)
+
+- [ ] 3.1 `viewer/applications.js`, `viewer/app.js`, and every existing test that holds a name, also in a negative assertion
+
+## 4. Domain
+
+- [ ] 4.1 `rewards_by_case` in `urtpe/models.py`, `urtpe/links.py`, `urtpe/graph.py`, `urtpe/cli.py`
+
+## 5. Adapter: the page
+
+- [ ] 5.1 The sections in place of `renderLead`, the rule for a section, the notes
+- [ ] 5.2 The table, the legend, the header, the title, the solid circle, the list of links
+- [ ] 5.3 `viewer/app.css`, `scripts/viewer_smoke.js`, then `python -m urtpe.viewer`
+
+## 6. Proof and documents
+
+- [ ] 6.1 A rebuild from a copy of the cache with the network closed: the code before gives the live payload byte for byte, and the new code differs only in `rewards_by_case`
+- [ ] 6.2 Without application data the page is equal to `8e8c630` for every project; with it, every row renders, and every card belongs to a case of its section
+- [ ] 6.3 `viewer_smoke.js` on the payload of today and on the rebuilt one; pictures at 1500, 1280 and 390 pixels
+- [ ] 6.4 `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html` (both languages), the design document
+- [ ] 6.5 The full suite (after a turn from session O9); `openspec validate --all --strict`; the archive rehearsed on a copy after the four changes before it
+- [ ] 6.6 The operator sees the finished page
+
+## 7. Later, each on the operator's word
+
+- [ ] 7.1 The operator: merge, rebuild and publication in one sitting (`design.md`, Migration Plan), after steps 25 and 28, and some days after step 26
+- [ ] 7.2 `check_deploy.py` and a look at the public page; the first weekly sweep and the first gazette night after it are good. Then archive

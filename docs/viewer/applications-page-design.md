@@ -357,9 +357,9 @@ No question of this design is open. The board holds these decisions as `O-D9` to
 - Without the application file, the header does not call the number a total of the city, and no case reads 「未刊載」. The file alone, without applications in the payload, gives the same page as both: this is the first state after 14b (§6).
 - **A platform date such as `2016/09/12` is compared as a date.** The older code compared it as a text, so 13 pairs of circles and execution dates stood the wrong way round. A separate fix of 2026-12-25 corrects the page without applications too.
 
-## 11. Step 29: one form for the three kinds of rows (2026-12-29, proposed)
+## 11. Step 29: one form for the three kinds of rows (2026-12-29, decided)
 
-*With step 27, the source of a status in the list of links. Design and mock only: `docs/temp.o8-step29-mock.html` (git-ignored). No code is written, and no OpenSpec change is open. The code starts after step 25 is on `main`.*
+*With step 27, the source of a status in the list of links. The mock is `docs/temp.o8-step29-mock.html` (git-ignored). The OpenSpec change is `one-form-for-every-row`, built on a branch from `uid-on-the-page` (steps 25 and 28). Its merge waits for the user's word.*
 
 **The user's word (2026-12-29, through the coordinator session):** the graph, the list and the detail follow one form for approvals only, approvals with applications, and applications only. While a project has an approval, its detail shows only a newer and open application.
 
@@ -419,7 +419,7 @@ Example: 福和472-1 shows ten dates and all rewards of `11412029`, which is und
 | 公報編號 | 核定表編號 |
 | 公報沒有找到 | 未列核定表 |
 | 審議中，尚無公報核定 | 審議中，見更新審議辦理情形 |
-| 申請（不在核定公報中） | 審議中（見更新審議辦理情形） |
+| 申請（不在核定公報中） | 審議案件（見更新審議辦理情形） |
 | 申請中的案件 | 審議中案件 |
 | 計畫數據（申請中）, 獎勵資料（申請中） | 執行階段, 獎勵資料 |
 
@@ -427,13 +427,14 @@ These follow from them, and the user has not seen them one by one: 公報核定 
 
 - The names change only behind the gate. The page without applications keeps its words.
 - The text 「階段與平台案件狀態不一致」 (267 approvals) comes from the pipeline and stands in the payload. It is not changed here.
-- **Open:** the dashed circle is also the sign of a closed case. In 907 rows (301 projects, 606 units) every dashed circle is closed, and 「審議中（見更新審議辦理情形）」 is not true there. Proposal for the legend: 「審議案件（見更新審議辦理情形）」.
+- **The legend says 審議案件 and not 審議中** (decided 2026-12-29): the dashed circle is also the sign of a closed case. In 907 rows (301 projects, 606 units) every dashed circle is closed.
 
 ### Title, legend and table
 
 **Decided 2026-12-29 (the user, on the mock).**
 
 - **Title:** 「臺北市都市更新核定(審議)案件 · 專案歷史圖」. `dashboard.html` and `about.html` have the same first words with another end, and the user has not spoken about them.
+- **Header:** two lines beside the title, together as high as the title. Each name is a link to the page of the city. 「事業計畫核定一覽表：680 個專案、1457 筆核定，統計至 2026-12-17」 and 「更新審議辦理情形：3,667 案件，審議中 621 件（22 件已有核定案件）。2026-12-29 03:00 確認」.
 - **Legend:** a solid dark red circle 「現況」, when the project has an approval. The graph draws that circle already.
 - **Cards:** no case number, because it stands in the title of the section. *Exception:* 18 projects have two or three cases in one row of the gazette. There the title names more than one, so each card keeps its number.
 - **Columns, in this order:** 核定表編號, 案件編號, 現況, 階段, 事業種類, 案名, 申請日期, 核定日期, 目前辦理情形, 地號, 區段, 實施者, 更新規劃單位, 審查標記, 自動修正, 復原, 國土管理署. 「展開全部」 still adds the six others at the end.
@@ -470,14 +471,13 @@ These follow from them, and the user has not seen them one by one: 公報核定 
 **Decided 2026-12-29 (the user, through the coordinator session):**
 
 1. The graph and the table keep every application. Only the sections follow the rule.
-2. An application is **newer** when its number is higher than each approved case, **or** its application date is later than the latest approval. Without a date the number decides. Today that is 106 applications in 98 projects.
+2. An application is **newer** when the first seven digits of its number are the same as or higher than those of each approved case, **or** its application date is later than the latest approval. Without a date the number decides. Today that is 106 applications in 98 projects.
 
 The test of point 2 on the past, repeated here from the payload alone: of 776 later approvals, the number alone would have hidden 35 while they were open, the date alone 11 (the board has 10), and both together 4. `10705046` (通化497) shows why the date alone is not enough: it was filed three weeks
 after `10705045`, it is still open, and `10705045` was approved in the meantime.
 
-**Proposed 2026-12-29, not decided:** compare only the first seven digits of the number, and count the same seven digits as newer, because the last digit is not a safe order (64 of 1,357 pairs of one project were filed the other way round). Today the result is the same 106 applications in 98 projects; of the 776 of the past it hides 1 and not 4.
-
-**Not clear yet:** the user's point 8, "keep the following at the bottom of table", came without the text that it speaks of.
+**Seven digits** (decided 2026-12-29): the last digit is not a safe order, because 64 of 1,357 pairs of one project were filed the other way round. With the whole number the rule would hide 4 of the 776 applications of the past while they were open, and with seven digits it hides 1. Today the result is the same: 106
+applications in 98 projects.
 
 ### For the change, after the user's word
 

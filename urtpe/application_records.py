@@ -206,14 +206,15 @@ def _joined(a, project, entries) -> dict:
     """How a person joined a case that declares another parcel count (joined-application-notice, O15). The strength is the word of the
     identity ledger. The rest is compared here, and the page only says it. It holds no name.
 
-    The applicant is compared with every approval: the one of `09308111` had the first approval of 康寧430-48 and not the latest."""
+    The applicant is compared with every approval: the one of `09308111` had the first approval of 康寧430-48 and not the latest.
+    The last digit of a number says nothing about the order: 09608222 is the outline of 2007 and 09608220 the plan of 2008."""
     seen = {pending.compare_applicants(a["applicant"], n.get("implementer") or "") for n in project["nodes"]}
     own = [e["case_id"] for e in entries if e["placement"]["project_id"] == project["project_id"] and "joined" not in e["placement"]]
     first = min(filter(_NUMBER.fullmatch, [*own, *((project.get("links") or {}).get("candidate_names") or {})]), default="")
     declared = links._name_counts(a["case_name"])
     return {"strength": a["placement"]["joined"], "applicant": next(v for v in ("same", "different", "unknown") if v in seen),
             **({"declared": declared[0]} if declared else {}), "counts": list(identity.unit_of(project).own_counts),
-            **({"later": True} if first and a["case_id"] > first else {})}
+            **({"later": True} if first and a["case_id"][:7] > first[:7] else {})}
 
 
 def _rows(entry) -> list[applications.DistrictRow]:

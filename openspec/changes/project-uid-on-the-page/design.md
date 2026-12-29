@@ -58,7 +58,7 @@ A uid whose `project_id` is not in the payload opens the project of the link, or
 **D7. A retired uid still opens.** The page follows `retired_uids` first, for a link and for the search. A split keeps the old uid on the part that stays. A withdrawn uid opens nothing, and the page says so.
 
 **D8. Where it stands on the page.** In the detail, behind the title in the `h2`, small and muted. Not in the row of the list: 64 pixels hold three lines, and no mark may be cut off. The style stands behind `.with-applications`. Step 29 makes a new form of the head, and
-its mock has the same place, the same style and the same tooltip.
+its mock has the same place, the same style and the first sentence of the tooltip.
 
 **D9. The search reads a uid only when the search text starts with `u-`.** A uid holds ten random hexadecimal digits, and many readers search a part of a case number or a parcel. In 680 uids a text of three digits stands about once by chance, and one of two digits about 24 times. The row does not show the uid, so nobody
 could see why it was found.

@@ -2,12 +2,14 @@
 
 *The user's word of 2026-12-29: start the tests and the code now. So 0.1 and 0.6 hold the **merge** and no longer the code. No live run, no merge and no push without another word. Since the design was written: part C of `applications-publication` does not come (O-D17), so the payload gets no fields of applications; step 26 runs in the pending lane alone (O-D19), so this job has no group for open cases; `permit-files-renewed` (step 8n) changes `scripts/cycle_status.py` too and goes to `main` first.*
 
-- [ ] 0.1 The first weekly sweep (2026-12-30 03:30) is observed: `waited_s`, `stop_at`, `errors` *(holds the merge)*
+- [x] 0.1 The first weekly sweep (2026-12-30 03:30) is observed: `waited_s`, `stop_at`, `errors` *(good: 03:30:01 to 03:43:47, `waited_s` 60 (only the settle time, nobody was in the way), `stop_at` 05:31:01, 23 of 27 projects asked, 0 failed, 0 errors, 1 link, rebuild ok, published as `3d00f60`)*
 - [x] 0.2 The next gazette night with the code of 8a, 8b and 8f is observed *(the run by hand of 2026-12-27 showed each step: the board, "What the run by hand of 2026-12-27 proved")*
 - [x] 0.3 8i is merged, and its offline pass, rebuild and publication are done *(2026-12-25, payload `649b3a4`)*
 - [x] 0.4 8j is merged, rebuilt and published. Then a rebuild on an unchanged cache gives the committed bytes again (design D6) *(2026-12-25, payload `00a239b`: both files equal, 10.2 s, no connection, no cache file changed)*
 - [x] 0.5 The three open questions of the design are answered *(2026-12-25: 8d is a change of its own, the faster start, stop at unpushed work; the specs say the same already)*
 - [ ] 0.6 Measure again on the live tree of that day, offline: requests for one project, the simulation of D2 with the real start date, and the lines of `pending/changes.jsonl` for one day (the limit of 30) *(holds the merge)*
+
+*A risk that this change shares with the sweep, not repaired here (board: "A released lock can stay", proposed). Windows keeps the lock file when a reader has it open at the moment of the release. This job frees the lock of `data/` and lives on while its child rebuilds, so the lock then names a live process and the child is refused with exit 5. Measured 2026-12-30 in a temporary folder: without a reader the child ends with 0, with a reader with 5. The night ends as `rebuild_failed` with the earlier data back, and the next night asks the same projects. The repair belongs to `SingleWriterLock.release()`.*
 
 ## 1. Tests first (red before any implementation)
 

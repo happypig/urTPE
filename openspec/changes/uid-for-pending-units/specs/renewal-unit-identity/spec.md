@@ -5,7 +5,7 @@
 On request, the system SHALL draft an entry for each pending unit that has an application under review and no uid. The entry SHALL make a new uid and SHALL hold every application of the unit, the closed ones too. For a unit that has a uid, the entry SHALL assign only the applications that have none. A unit without an application under review and without a uid SHALL get none.
 The draft SHALL read a reading of the district pages and the ledger, SHALL write nothing to the ledger, and SHALL NOT change what the other drafts give.
 
-The draft SHALL list a unit for a person, with the reason, and SHALL NOT hold it when one of its numbers is printed for two cases, when two applicants have an application under review at once, when the ledger holds its land for a unit that stands on a project, or when its land fits two units that stand on none. A person SHALL be able to draft one unit by one of its
+The draft SHALL list a unit for a person, with the reason, and SHALL NOT hold it when one of its numbers is printed for two cases, when two applicants have an application under review at once, when the ledger holds its land for a unit that stands on a project, in a case name or in an approval, when only an approval states it for a unit that the gazette dropped, or when its land fits two units that stand on none. A person SHALL be able to draft one unit by one of its
 case numbers, and to state the uid of the unit that it belongs to. Such an entry SHALL have no reason, and an append SHALL refuse it until a reason is written.
 
 #### Scenario: A unit with a closed and an open case
@@ -32,6 +32,16 @@ case numbers, and to state the uid of the unit that it belongs to. Such an entry
 
 - **WHEN** a person joined a case of another parcel count to a project, and the list prints the same land under a new number that fits no project
 - **THEN** the unit is listed for a person with the uid of the ledger, and no new uid is drafted
+
+#### Scenario: Land that only an older approval states
+
+- **WHEN** a gazette gave a project another name and other parcels, and the list prints a case for the land of its first approval, which no project holds any more
+- **THEN** the unit of that case is listed for a person with the uid of the project, and no new uid is drafted
+
+#### Scenario: The gazette dropped the project
+
+- **WHEN** a uid holds approvals only, the gazette does not print them any more, and a case for the same land is under review
+- **THEN** its unit is listed for a person with that uid, and a person can draft the case for it
 
 #### Scenario: A number of two cases
 

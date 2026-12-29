@@ -57,6 +57,7 @@ number stays in its unit. An application that fits two waiting uids stands alone
 - a number that is printed for two cases (4 units today): O-D11 says that a doubtful unit waits;
 - two applicants under review at once;
 - the land of the unit is one that the ledger holds for a project. A person joined a case of another parcel count (step 25), and the city can print the same case under a new number. The land rule leaves it outside, so a new uid would be the second one;
+- the land is one that only an approval of the ledger states: the project has another name and other parcels now, or the gazette dropped it. This was true for 0 of the 469 units on 2026-12-29, but the draft is repeated with each reading;
 - the land fits two waiting uids.
 
 `draft --units --reading <file> --application <case_id>` drafts such a unit by hand, with an empty reason. `--uid <uid>` gives it to a unit that has a uid. When the unit has another waiting uid, this is a merge.
@@ -92,6 +93,9 @@ note says so. A uid never stands on a project and on a unit; the project goes fi
 - **A pending unit is no fact of the city.** The land rule joins applications, and it can be wrong. → The operator can split or merge, and an old uid still opens. The 1,072 units are grouped this way on the page today.
 - **The draft gets old.** A gazette between the draft and the append can approve a unit, and the append does not see it. → The draft is made on the day of the append. A unit that was approved in between has a waiting uid, and D5 takes it.
 - **New units come with each reading.** → This is a regular act of the operator, as with new projects. A unit without a uid looks as today.
+
+- **The page is quicker than the draft.** Between the gazette and the append, the list names a new project with the waiting uid also when its case names one parcel of the project only. The draft gives such a project to the operator. If the operator then decides for `--uid new`, a uid that was public for some days
+  changes its row. → No such project came in the backtests. The operator sees the public uid before the decision, and a kept link with the application still opens.
 
 ## Migration Plan
 

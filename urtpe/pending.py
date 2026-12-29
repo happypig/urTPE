@@ -187,6 +187,16 @@ def _uids_by_land(names: dict[str, tuple[str, ...]]) -> _SameLand:
     return out
 
 
+def _ledger_land(state: identity.State) -> _SameLand:
+    """Every uid under each land that the ledger states for it, in a case name or in an approval. A project can have another
+    name now, and the gazette can have dropped it: then the land rule does not find it, and only its approvals say so."""
+    out = _uids_by_land(identity.names_of(state))
+    for m in state.assigned:
+        if m[0] == "approval" and not m[1].startswith("cell:"):
+            out.add(m[1], state.uid_of(m))
+    return out
+
+
 def _order(app: Application) -> tuple[str, str]:
     return app.case_id, app.district
 
@@ -432,7 +442,7 @@ def draft_units(apps, projects, state: identity.State, gazette_date: str = "") -
     a unit in doubt goes to a person: a second uid for one unit is what this draft must never make without a word."""
     out, waiting = UnitDraft(), identity.waiting(projects, state)
     units, moved = _pending(apps, projects, state, waiting)
-    held = _uids_by_land(identity.names_of(state))
+    held = _ledger_land(state)
     for a in moved:
         uid = state.uid_of(a.member)
         out.review.append(UnitReview((a.case_id,), _land_core(a) or a.case_name, f"the ledger holds this number in {uid} as {other_case(a, state)}"))
@@ -479,7 +489,8 @@ def draft_unit_by_hand(apps, projects, state: identity.State, case_id: str, gaze
     new = tuple(a.member for a in u.members if not state.uid_of(a.member))
     if not new:
         raise identity.IdentityError(f"{case_id} has the uid {u.uid}")
-    held = sorted({x for a in u.members for x in _uids_by_land(identity.names_of(state)).of(land_name(a.case_name))} - {u.uid})
+    land = _ledger_land(state)
+    held = sorted({x for a in u.members for x in land.of(land_name(a.case_name))} - {u.uid})
     if held and not (uid or u.uid):
         raise identity.IdentityError(f"the ledger holds the land of {case_id} in {'、'.join(held)}: say which with --uid, or --uid new")
     into = u.uid or uid.removeprefix("new")

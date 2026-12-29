@@ -241,6 +241,31 @@ def test_land_that_the_ledger_holds_for_a_project_is_for_a_person(cid):
     assert d.entries == [] and [(r.case_ids, T in r.reason) for r in d.review] == [((cid,), True)]
 
 
+#: The newest approval gave TOWN another name, and its parcels do not hold 166-2 any more.
+RENAMED = project("166-9", 40, ("2017-01-05", ["166-2", "168-3"], 34, 35, "甲建設股份有限公司"), ("2026-12-01", ["166-9"], 40, 34, "甲建設股份有限公司"))
+
+
+@pytest.mark.parametrize("entries, rows, projects, uid", [
+    ([approved(T, RENAMED)], [row("11401012", "166-2", 50, land="北投區振興段四小段")], (RENAMED,), T),     # an older approval states the land
+    ([*BASE, approved(U, NEW)], [OLD_CASE, OPEN_CASE], (TOWN,), U),                                          # the gazette dropped the project
+])
+def test_land_that_an_approval_of_the_ledger_states_is_for_a_person(entries, rows, projects, uid):
+    """The rule places neither case, and no application of the ledger has the land. A new uid would be the second one."""
+    assert all(e["placement"]["action"] == "pending" for e in build(entries, rows, projects)["applications"])
+    d = units(entries, rows, projects)
+    assert d.entries == [] and [uid in r.reason for r in d.review] == [True]
+    cid = rows[-1].case_id
+    with pytest.raises(I.IdentityError, match=f"{uid}.*--uid"):
+        by_hand(entries, cid, rows=rows, projects=projects)
+    assert by_hand(entries, cid, "new", rows=rows, projects=projects).new_unit
+
+
+def test_the_unit_of_a_dropped_project_by_hand():
+    entries = [*BASE, approved(U, NEW)]
+    e = by_hand(entries, "11301011", U, rows=[OLD_CASE, OPEN_CASE])
+    assert (e.project_uid, e.new_unit, held(e)) == (U, False, ["10501011", "11301011"])
+
+
 def test_a_number_of_two_cases_and_two_applicants_are_for_a_person():
     twin = row("11301011", "9", land="士林區百齡段三小段")
     rival = row("11401012", "300", who="己建設股份有限公司")

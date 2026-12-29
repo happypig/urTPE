@@ -17,6 +17,7 @@ Part II. Everything below was measured offline unless it says it made requests. 
 2026-11-20 re-measurements read three live case headers (3 requests, read-only).
 *Added 2026-12-25:* O12, O13 and O14, so there are fourteen items. The design of O8 is
 [`docs/viewer/applications-page-design.md`](../viewer/applications-page-design.md), and it changed O4, O9 (part 2) and O10. "The design" below is that document.
+*Added 2026-12-29:* O15, the fifteenth item.
 
 ### O1 — one `project_uid` for applications and approval records
 
@@ -690,6 +691,64 @@ states the land of the ledger's name (the land-core rule of the pending units); 
 *Corrected 2026-12-25:* two case names hold no district, and not three. `09910151` states 中山區 without 臺北市.
 
 **When.** Before the append of the 664 project UIDs and before step 14b. It does not wait for an ingest: the ingest does not read the identity ledger, and no entry there names 萬隆519 or 萬隆623. The append waits for both. It changes no file under `viewer/`.
+
+### O15 — applications of a unit that declare another parcel count
+
+*Added 2026-12-29 (step 25), from decisions of the user on that day (O-D16).*
+
+**The question.** `10202232` names 振興段四小段168-3, and 168-3 is in all five approvals of 振興166-2. Why does it stand outside the project?
+
+**The cause.** The rule of O5 asks for two things: a full parcel number of the unit, **and** a parcel count that the unit declared. 振興166-2 declared 34 and 35 (`166-2(原168-3)地號等34筆(原35筆)`). `10202232` declares 42, so the rule
+refuses it. The next plan, `10211301`, names the same parcel with 35 and is in the project. So the land is right, and the unit became smaller between the outline and the plan. The rule cannot tell this from a neighbour, and it leaves such a case outside.
+
+**Measured 2026-12-29**, offline, on the payload of the 2026-12-17 gazette and the reading of 2026-12-24:
+
+| | Result |
+|---|---|
+| Applications outside each project that name a parcel of one | 60, for 43 projects. None is under review |
+| Refused because of the count only | 58. With a declared count the rule accepts each of them |
+| Refused because of the count and of the fault of step 8q | 2 (`09710091`, `09712101`: the reader dropped 546 from the latest approval of 學府516) |
+| Applicant is another one than those of the project | 38, for 29 projects |
+| Applicant is the same | 22, for 16 projects (2 projects are in both groups) |
+| The named parcel is in every approval of the project | 57. The other three are the two cases of 學府516 (step 8q: the gazette prints 546 in all three approvals) and `09206051` of 萬隆623, where 623 is the new number of 519 |
+
+The first and the last row need a word of care. The 60 were found by their named parcel, so "in one approval" holds by construction, and only "in every approval" is a finding. The other parcels of a case are not proven by it. The city gives no parcel list for a
+project case, so its parcel search was asked for 4 to 12 parcels of each of the 29 projects on 2026-12-28 and 2026-12-29. A row with only the number of a renewal area (`R091207`) proves nothing.
+
+**The notice.** Three strengths, tried on a copy of the page:
+
+| Code | Notice | Cases of another applicant |
+|---|---|---:|
+| `parcels_most` | 抽查的地號多數相同，筆數相近 | 6 |
+| `parcels_part` | 抽查的地號有相同者，但筆數不同，可能是範圍調整 | 11 |
+| `parcel_named` | 只確認案名的地號在本單元內，其他範圍未確認 | 21 |
+
+Each notice also says that a person joined the case, whether the applicant differs, both parcel counts, and whether the case number is later than the first application of the project (8 of the 38). The row of the project gets the mark 含人工併入的申請, and 標記 gets a filter for it.
+
+**The cases.** Project: applications.
+
+- `parcels_most`: 大業712-1: `10203011`; 振興166-2: `09511191`; 臨沂363: `09306292`; 長安356: `09511241`; 南港412-2: `09407113`; 大安421: `09803282`.
+- `parcels_part`: 石潭479: `09410071`; 正義115: `09612141`; 學府516: `09710091`, `09712101`; 南港379-1: `09407112`, `09607092`; 玉成711-3: `09306171`; 玉泉874: `09603091`; 萬大468: `09607181`; 敦化41: `09505150`, `09505151`.
+- `parcel_named`: 永昌446-1: `09412011`; 永昌46-4: `09706301`, `09812282`, `09902021`; 永昌332: `09308180`, `09308181`; 通化336: `09702270`, `09702271`; 懷生475: `10105212`; 三玉449: `09701171`; 雙連208: `09611291`; 南港522: `09509071`;
+  南港720: `09306280`; 木柵65: `09205231`; 長春559-5: `09012312`; 萬隆623: `09206051`; 市府613: `08909241`; 北安877: `09703011`; 南港601: `09709251`, `09804121`, `09905041`.
+- Same applicant, strength **not measured** (except `10202232`: the city lists it on 31 of 32 asked parcels, so `parcels_most`): 振興166-2: `10202232`; 福和10-1: `09508300`, `09508301`; 雙連203-1: `10412151`; 市府613: `10105161`; 圓環103-2: `09907161`; 橋北574-1: `09808291`;
+  正義418: `09810291`, `09909011`, `09909131`; 青年130: `10301111`; 犁和302: `11212191`; 光華508-6: `09710301`; 蘭雅52: `09701111`; 康寧430-48: `09308111`, `09508171`; 康寧626: `09212311`; 新光134: `09503230`, `09503231`; 木柵388: `09705260`, `09706061`; 興隆555-6: `09612210`.
+
+**Rehearsed 2026-12-29** with the 38, on a copy of the ledger. In a project: 2,106 to 2,144 applications; pending units: 1,072 to 1,042, and none loses only a part of its cases. `problems()` of the published file finds none. On a trial page each of the 38 shows its notice, and
+the graph draws no line of succession from or to a joined case. Without the trial code the page shows the joins and no notice.
+
+**Design points for the change.**
+
+1. **The order.** The notice comes to `main` first, and the entries after it. The lane builds again when the digest of the ledger differs, so an append is public after the next 03:00 run.
+2. **Where the strength is held.** The parcel search gave it, so no build can compute it. The field `evidence` of the entry takes the code (`replay` accepts any text there), and `why` holds the facts. `identity.State` gives only the uid and the name of a member today; it must also give this.
+3. **A field of its own in the record.** Not `why`: that one prints 待人工確認 and sets its filter, and here a person has decided. Strength and applicant are two facts, because the 22 have the same applicant.
+4. **The tool.** `identity_ledger.py draft --application` refuses all 60 ("no application fits"). It needs a way for a person to name such a case with its strength. One entry for each case, so that one can be withdrawn alone.
+5. **Neighbours.** An application has one unit. `09407113`, `09607092` and `09509071` were also found on parcels of other 南港 projects. 福和10-1 and 福和165 both held 159 in an approval; the applicant and the latest parcels name 福和10-1.
+6. **No private name** in the ledger, in this board or in a notice.
+7. **Part C of 14b.** When the payload carries the applications, it must carry this field too.
+8. **The specs.** `renewal-unit-identity` holds the rule and the draft. `viewer-applications` and `applications-publication` exist only in open changes, so their requirements are ADDED ones.
+
+**Not in this item.** The placement rule stays as it is. A wider rule would also take neighbours, and nobody measured how many.
 
 
 ---

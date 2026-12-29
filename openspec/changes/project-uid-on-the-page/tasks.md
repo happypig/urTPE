@@ -35,6 +35,6 @@ The branch `uid-on-the-page` starts from `join-other-count` (`089fd99`), so the 
 
 ## 6. Release
 
-- [ ] 6.1 The operator, after a picture of the page and after the merge of step 25: merge by day, not on a Tuesday evening. The merged tree needs a full suite of its own
+- [ ] 6.1 The operator, after a picture of the page and after the merge of step 25: merge by day, not on a Tuesday evening. The merged tree needs a full suite of its own *(2026-12-29: the operator saw the pictures and approved the place, the style and the words. 2026-12-30: `main` with step 25 is in the branch; the merge itself is still a word of the operator)*
 - [ ] 6.2 Observe the first publication with the list: the commit adds the list and nothing unexpected, `check_deploy.py` is fresh, one link of each form opens on the public page
 - [ ] 6.3 The operator: archive, after `applications-publication` and `applications-in-the-viewer`; rehearse it on a copy first

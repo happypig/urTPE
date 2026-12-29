@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from scripts import pending_applications as CLI
-from tests.test_pending_dataset import DUNHUA, PAGES, PROJECTS, City, member, unit_with
+from tests.test_pending_dataset import DUNHUA, PAGES, PROJECTS, WRONG, City, member, unit_with, with_wrong
 from urtpe import applications as A
 from urtpe import pending_daily as P
 from urtpe.identity_store import IdentityLedger
@@ -334,6 +334,43 @@ def test_a_bad_day_is_recorded_and_keeps_the_old_files(day, fetch, result, cause
     assert r["data_age_hours"] == 48 and r["data_confirmed_at"].startswith("2026-12-25")
     # a run that compared nothing states no numbers: zeros would read as a quiet day
     assert r["changes"] == ({"new": 0, "gone": 8, "changed": 0} if cause == "--accept-drop" else None)
+
+
+NAMED = [{"district": "北投區", "case_id": "517-1", "case_name": WRONG[2], "status": WRONG[5]}]
+
+
+def test_a_day_with_a_wrong_number_is_good_and_names_the_row(day):
+    """The page of 2026-12-29: one cell of 3,676 rows was wrong, and the day was lost."""
+    day()
+    assert day(with_wrong(WRONG, pages=MOVED)) == 0, day.said.err
+    r = day.runs()[-1]
+    assert (r["result"], r["changes"], r["set_aside"]) == ("updated", {"new": 0, "gone": 0, "changed": 1}, NAMED)
+    assert "517-1" in day.said.out and "set_aside" not in day.runs()[0]
+    assert "517-1" not in {e["case_id"] for e in day.data()["applications"]}
+    assert day(with_wrong(WRONG, pages=MOVED)) == 0                          # the row still stands on the page
+    r = day.runs()[-1]
+    assert (r["result"], r["reading"], r["set_aside"], len(day.kept())) == ("unchanged", "unchanged", NAMED, 2)
+    assert day(MOVED) == 0 and "set_aside" not in day.runs()[-1]             # the city corrected it
+
+
+def test_a_wrong_number_alone_is_no_change(day):
+    day()
+    assert day(with_wrong(WRONG, pages=BASE)) == 0
+    assert (day.runs()[-1]["reading"], day.runs()[-1]["set_aside"], len(day.kept()), day.log()) == ("unchanged", NAMED, 1, [])
+
+
+def test_a_refused_day_names_the_row_too(day):
+    day()
+    assert day(with_wrong(WRONG, pages=edited(lose(8)))) == 1
+    r = day.runs()[-1]
+    assert (r["result"], r["set_aside"]) == ("refused", NAMED) and "--accept-drop" in r["reason"]
+
+
+def test_a_damaged_number_of_a_known_case_is_gone(day):
+    day()
+    assert day(edited(put(LOST, "10900001", 1, "乙1"))) == 0
+    r = day.runs()[-1]
+    assert r["changes"] == {"new": 0, "gone": 1, "changed": 0} and [x["case_id"] for x in r["set_aside"]] == ["乙1"]
 
 
 def test_an_accepted_drop_is_kept_and_recorded_once(day):

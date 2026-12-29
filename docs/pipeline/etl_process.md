@@ -1233,6 +1233,9 @@ Windows shows the exit code of the second action. Read the result of the lane in
    option in the task.
 5. If the page is cut or its form changed, do not accept it. The old files stay.
 
+**When a run says 「未採用 … 案件編號有誤」** (`wrong-case-number-row`, 2026-12-29): the city printed something that is no case number, for example `517-1`. The run is good, and all other rows are used. The row has no application and is not on the public page. It
+goes away when the city corrects the cell. Nobody repairs the number here. `set_aside` in `runs.jsonl` holds the district, the printed number, the name and the state. More than 3 such rows on one page refuse the reading (step 5).
+
 Rules that outlast any single run:
 
 - One run per output tree. The lock (`data/.pipeline.lock`) is stale after 6 h

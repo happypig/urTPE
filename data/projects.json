@@ -119856,7 +119856,8 @@
             "StateLand5_Area": "0.0",
             "StateLand6_Area": "0.0",
             "case_id": "10304126"
-          }
+          },
+          "national_badges": true
         },
         {
           "recno": 1,
@@ -119960,13 +119961,16 @@
         }
       ],
       "links": {
-        "twur": "",
+        "twur": "https://twur.nlma.gov.tw/zh/urban/rebuild/view/811",
         "taipei": [
           "10304124",
           "10304126",
           "10304127"
         ],
-        "milestones_national": {},
+        "milestones_national": {
+          "事業計畫申請日期": "103.08.20",
+          "事業計畫核定日期": "110.08.11"
+        },
         "milestones_taipei": {
           "計畫公聽會日期": "2022/03/27",
           "申請計畫日期": "2022/06/15",
@@ -120078,6 +120082,7 @@
           "10304126": "已核定",
           "10304127": "已核定"
         },
+        "twur_name": "擬訂臺北市北投區振興段一小段128地號等1筆土地都市更新事業計畫案",
         "view_verified_case_ids": [],
         "orphan_nodes": [
           {

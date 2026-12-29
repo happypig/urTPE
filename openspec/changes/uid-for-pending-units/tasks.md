@@ -6,13 +6,13 @@
 
 ## 2. Tests first (new files `tests/test_unit_uid.py` and `tests/test_unit_uid_page.py`; offline; red before 3)
 
-- [ ] 2.1 Domain, the dataset: a uid without an approval; the days between the gazette and the append; a project that has another uid; a uid on two projects; a project that the gazette dropped; the group by uid, by land, by a name of a number that is gone; land that fits two uids; without such an entry the same bytes
-- [ ] 2.2 Domain, the draft of the units: a new unit with its closed cases; a unit that has a uid; a unit without a case under review; the four reasons for a person; by hand, with a uid, and as a merge
-- [ ] 2.3 Domain, the draft of the approvals: one waiting uid by land core; two; by one parcel only; a uid that fits two projects; by hand without and with a uid; the merge into a project, and its refusals; the applications of the same draft
-- [ ] 2.4 Domain, the file: the uid of a unit; the project between the gazette and the append; a uid never stands twice; the note about a merge; `problems()`; without a uid of a unit the same bytes
-- [ ] 2.5 Adapter: the command `draft --units`, its options and refusals, the append of its output; the text of `status` and of the build
-- [ ] 2.6 Acceptance: the page (node harness): each scenario of `viewer-applications`; and from the command to the page
-- [ ] 2.7 Confirm that 2.1 to 2.6 are red for the right reason, and name the ones that are green because they hold what must not change
+- [x] 2.1 Domain, the dataset: a uid without an approval; the days between the gazette and the append; a project that has another uid; a uid on two projects; a project that the gazette dropped; the group by uid, by land, by a name of a number that is gone; land that fits two uids; without such an entry the same bytes
+- [x] 2.2 Domain, the draft of the units: a new unit with its closed cases; a unit that has a uid; a unit without a case under review; the four reasons for a person; by hand, with a uid, and as a merge
+- [x] 2.3 Domain, the draft of the approvals: one waiting uid by land core; two; by one parcel only; a uid that fits two projects; by hand without and with a uid; the merge into a project, and its refusals; the applications of the same draft
+- [x] 2.4 Domain, the file: the uid of a unit; the project between the gazette and the append; a uid never stands twice; the note about a merge; `problems()`; without a uid of a unit the same bytes
+- [x] 2.5 Adapter: the command `draft --units`, its options and refusals, the append of its output; the text of `status` and of the build
+- [x] 2.6 Acceptance: the page (node harness): each scenario of `viewer-applications`; and from the command to the page
+- [x] 2.7 Confirm that 2.1 to 2.6 are red for the right reason, and name the ones that are green because they hold what must not change *(2026-12-29: 68 of 80 red. Twelve were green: no uid and nothing changes, the ledger that knows the approvals, a new unit without a known one, the third case for a person (a lost approval is found today), a unit that fits two projects, by hand as before; and on the page: a unit without a uid, the row, a search for a number, the link of an application, an unknown link, the links inside the page)*
 
 ## 3. Domain
 

@@ -39,6 +39,7 @@ def build(root: Path, files: dict[str, str]) -> types.SimpleNamespace:
     box.git("commit", "-qm", "base")
     box.git("branch", "-M", "main")
     box.git("init", "-q", "--bare", "--template=", str(box.remote))
+    box.git("config", "receive.autogc", "false", cwd=box.remote)      # a push runs it there, where the setting of conftest.py does not reach
     box.git("remote", "add", "origin", "../remote.git")
     box.git("push", "-q", "origin", "main")
     assert box.git("ls-remote", "origin", "refs/heads/main").stdout.split()[0] == box.git("rev-parse", "HEAD").stdout.strip()

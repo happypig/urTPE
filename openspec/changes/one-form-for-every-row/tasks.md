@@ -16,7 +16,7 @@ The branch `one-form-for-every-row` starts from `uid-on-the-page` (`8e8c630`, th
 
 ## 3. The names of the sources (one commit)
 
-- [ ] 3.1 `viewer/applications.js`, `viewer/app.js`, and every existing test that holds a name, also in a negative assertion
+- [x] 3.1 `viewer/applications.js`, `viewer/app.js`, and every existing test that holds a name, also in a negative assertion
 
 ## 4. Domain
 

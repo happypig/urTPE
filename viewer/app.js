@@ -932,7 +932,7 @@ function init() {
     if (withApps) {
       rcount.innerHTML = `顯示 ${shown.length.toLocaleString("en")} / ${total.toLocaleString("en")}` +
         (fit.length > shown.length ? `<br><button type="button" class="linkish" id="show-hidden">另有 ${(fit.length - shown.length).toLocaleString("en")} 個符合，但類型未勾選</button>` : "") +
-        (sel.year.size || sel.stage.size ? "<br>核定條件只適用於公報核定專案" : "");
+        (sel.year.size || sel.stage.size ? "<br>核定條件只適用於核定專案" : "");
       const more = document.getElementById("show-hidden");
       if (more) more.onclick = () => { fit.forEach(p => { view.kinds[rowKind(p)] = true; }); showKinds(); renderList(); };
     } else rcount.textContent = `顯示 ${shown.length} / ${total}`;
@@ -1243,7 +1243,7 @@ function init() {
     const nodeText = (n) => {
       const secTok = areaTokenFromName(n.case_name);
       const cases = !withApps ? "" : n.virtual ? ` · ${n.case_id}${n.app && isJoined(p, n.app) ? " · 人工併入" : ""}`
-        : ((n.links || {}).taipei || []).some(cid => { const a = applicationOf(p, cid); return a && isLate(p, a); }) ? "　列表仍列審議中" : "";
+        : ((n.links || {}).taipei || []).some(cid => { const a = applicationOf(p, cid); return a && isLate(p, a); }) ? "　更新審議辦理情形仍列審議中" : "";
       return {
         title: n.app ? `${n.stage} · ${appPhrase(n.app)}` : n.virtual
           ? `${n.undated ? "(未核定) " : ""}${n.stage}${scheduleBadgeText(n.schedule)}`
@@ -1465,7 +1465,7 @@ function init() {
       // covering the label or the track line beneath. Virtual nodes use the
       // same badge anatomy; provenance lives in the tooltip (no 孤 badge).
       s += `<g class="node${ghost}${virtualCls} ${n.is_current ? "current" : ""}" transform="translate(${p2.x},${p2.y})">
-        ${!n.virtual ? "" : withApps ? `<title>申請案 ${escapeHtml(n.case_id)}　${escapeHtml((n.app || {}).status || "")}（不是公報核定）${n.app && isJoined(p, n.app) ? `　${escapeHtml(joinedText(n.app))}` : ""}</title>` : `<title>孤兒案例（orphan-case-anchoring）· 案${escapeHtml(n.case_id)}</title>`}
+        ${!n.virtual ? "" : withApps ? `<title>申請案 ${escapeHtml(n.case_id)}　${escapeHtml((n.app || {}).status || "")}（未列核定表）${n.app && isJoined(p, n.app) ? `　${escapeHtml(joinedText(n.app))}` : ""}</title>` : `<title>孤兒案例（orphan-case-anchoring）· 案${escapeHtml(n.case_id)}</title>`}
         <circle r="9"></circle>
         <text class="title" x="14" y="3">${escapeHtml(title)}</text>
         <text class="sub" x="14" y="15">${escapeHtml(sub)}</text>
@@ -1604,7 +1604,7 @@ function init() {
       const tier = essentialCols.includes(col) ? "essential" : "full";
       const label = {
         ...Object.fromEntries(Object.entries(APPLICATION_COLUMNS).map(([k, c]) => [k, c[0]])),
-        recno: withApps ? "公報編號" : "編號", date: "核定日期", stage: "階段", track: "事業種類",
+        recno: withApps ? "核定表編號" : "編號", date: "核定日期", stage: "階段", track: "事業種類",
         is_current: "現況", case_name: "案名", land: "地號", section: "區段",
         implementer: "實施者", planner: "更新規劃單位",
         review_flags: "審查標記", auto_fixes: "自動修正",
@@ -1733,8 +1733,8 @@ function init() {
       if (!withApps) return;
       activeKey = null;
       renderList();
-      const why = app ? "申請案。案件編號可能已更正，或更新處列表已不再刊載"
-        : uid ? `專案。目前的資料沒有永久編號 ${escapeHtml(uid)}` : "專案。專案代碼會隨新的公報改變";
+      const why = app ? "申請案。案件編號可能已更正，或更新審議辦理情形已不再刊載"
+        : uid ? `專案。目前的資料沒有永久編號 ${escapeHtml(uid)}` : "專案。專案代碼會隨新的核定表改變";
       document.getElementById("detail").innerHTML = `<div class="empty">找不到連結指定的${why}。請改用搜尋。</div>`;
       return;
     }

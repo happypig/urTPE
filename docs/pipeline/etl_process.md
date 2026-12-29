@@ -1147,7 +1147,7 @@ The run compares the input files and not the code. **After a change of the code 
 | `platform_answers.jsonl` | one line for each answer of the case platform: the number, the question, the time, and the row as the city gave it. `more` holds further rows of that answer, each once and only when it differs (since 2026-12-28; six lines of 2026-12-27 hold up to 588 repeats and stay so). Do not delete it: it is not a cache |
 | `runs.jsonl` | one line for each run: result, exit code, cause, counts, the age of the data, what the run asked the case platform (`platform`), and with `--publish` what became of the publication (`publish`, `publish_reason`) |
 
-**The case platform** (審議平台, `gis.uro.taipei`; `applications-publication` part A). The district pages give no application date, and they are often behind the platform. So after the
+**The case platform** (審議平台, on the page 更新案件進度查詢, `gis.uro.taipei`; `applications-publication` part A). The district pages give no application date, and they are often behind the platform. So after the
 build the run asks the platform about the newest case under review of each pending unit. For a project it asks only when the link cache does not hold that case.
 
 - The first question of a case gives its row, its dates and its present step. The run asks the other three (dates of the process, plan, rewards) only when they were never read or when the first answer changed after them.

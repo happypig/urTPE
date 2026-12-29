@@ -402,6 +402,6 @@ def test_the_page_shows_each_application_once(tmp_path):
     text = json.dumps(shown, ensure_ascii=False)
     assert "中山區甲段一小段3地號等5筆" in text and "申請計畫日期 2025-01-02" in text
     detail = page.detail(p["project_id"], projects=payload, applications=doc, stamp=stamp)
-    assert "更新處列表印為 11410009" in json.dumps(detail, ensure_ascii=False)
+    assert "更新審議辦理情形印為 11410009" in json.dumps(detail, ensure_ascii=False)
     late = page.detail(q["project_id"], projects=payload, applications=doc, stamp=stamp)
-    assert "公報已有核定" in json.dumps(late, ensure_ascii=False) and "11412002" in json.dumps(late, ensure_ascii=False)
+    assert "核定表已列" in json.dumps(late, ensure_ascii=False) and "11412002" in json.dumps(late, ensure_ascii=False)

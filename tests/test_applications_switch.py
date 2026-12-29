@@ -129,7 +129,7 @@ def _header(out: str) -> str:
 def test_with_both_files_the_page_shows_the_applications(published, approvals):
     out = _smoke(approvals, published)
     assert "applications: both files loaded" in out
-    assert "更新處列表：" in _header(out) and "2026-12-26 03:04 確認" in _header(out)
+    assert "更新審議辦理情形：" in _header(out) and "2026-12-26 03:04 確認" in _header(out)
 
 
 @needs_node

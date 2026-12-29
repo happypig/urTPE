@@ -45,4 +45,4 @@
 
 ## 8. Observed
 
-- [ ] 8.1 The first gazette night: `last_answered.json` in the refreshed projects, the number of second readings in the output of the step, and the length of the night
+- [x] 8.1 The first gazette night: `last_answered.json` in the refreshed projects, the number of second readings in the output of the step, and the length of the night *(observed 2026-12-30: 681 of 683 `last_answered.json` files hold an answer of this night; the cycle took 51 minutes. The number of second readings is not known, because the Windows task keeps no output of a step)*

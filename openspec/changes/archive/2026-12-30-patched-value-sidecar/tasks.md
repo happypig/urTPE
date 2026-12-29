@@ -40,4 +40,4 @@
 
 ## 7. Observation
 
-- [ ] 7.1 After the first cycle with a new gazette: `data/patched_values.json` is in the live tree, its `generated_at` is the one of the payload, and its entries are explained. Then archive
+- [x] 7.1 After the first cycle with a new gazette: `data/patched_values.json` is in the live tree, its `generated_at` is the one of the payload, and its entries are explained. Then archive *(observed 2026-12-30: `generated_at` is the one of the payload; 19 entries, 13 of `auto_fix` and 6 of the ledger, the same fields as the trial ingest of 2026-12-29 gave)*

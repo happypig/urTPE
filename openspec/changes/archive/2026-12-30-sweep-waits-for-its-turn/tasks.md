@@ -32,4 +32,4 @@
 
 ## 5. Observed
 
-- [ ] 5.1 The first weekly run with the new arguments: the record holds `waited_s` and `stop_at`, and no job met another one
+- [x] 5.1 The first weekly run with the new arguments: the record holds `waited_s` and `stop_at`, and no job met another one *(observed 2026-12-30: `waited_s` 60.0, `stop_at` 05:31:01, status ok; the cycle had ended at 01:21 and the lane at 03:00:03, so no job met another one)*

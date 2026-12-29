@@ -100,7 +100,7 @@ are possibly the same unit with both place texts. A pending unit SHALL NOT have 
 ### Requirement: State an application date only when the payload holds it
 
 The entry SHALL state the application date that an emitted project holds for the same case. When there is none, the field SHALL be empty and the entry SHALL be flagged. The
-system SHALL NOT request a case header, and SHALL NOT derive a date from the `case_id`.
+build of the dataset SHALL make no request, and SHALL NOT derive a date from the `case_id`. The daily command MAY ask the case platform after the reading (`applications-publication`). Those answers SHALL stand in a file of their own in the pending tree and SHALL NOT fill this field, because this field says what the payload holds.
 
 #### Scenario: A pending application
 
@@ -111,6 +111,11 @@ system SHALL NOT request a case header, and SHALL NOT derive a date from the `ca
 
 - **WHEN** a project holds `11510016` for the 大安區 case with a date
 - **THEN** the 信義區 application of `11510016` has no date
+
+#### Scenario: The platform gave a date
+
+- **WHEN** the case platform answered with an application date for a case that no project holds
+- **THEN** the field in the dataset is still empty and flagged, and the date stands with the answer of the platform
 
 ### Requirement: Name the inputs of the dataset
 
@@ -129,8 +134,8 @@ the payload differs from the committed one.
 
 ### Requirement: Write only in a tree of its own
 
-The system SHALL write the readings, the change log, the run log and the dataset only under the pending tree, under a lock of that tree. A person or the daily task of the pending lane starts a command; the gazette cycle and the nightly sweep SHALL NOT start one. It SHALL NOT write under `data/` or `viewer/` or to
-a ledger. A second run at the same time SHALL be refused. The record of a refused second run is the only line that is written without the lock. A failure of the pending lane SHALL NOT stop or change the gazette cycle.
+The system SHALL write the readings, the change log, the run log, the answers of the case platform and the dataset only under the pending tree, under a lock of that tree. A person or the daily task of the pending lane starts a command; the gazette cycle and the nightly sweep SHALL NOT start one. It SHALL NOT write under `data/` or to
+a ledger. Under `viewer/` it SHALL write only the two published files of the applications, and only when it was asked to publish (`applications-publication`). A second run at the same time SHALL be refused. The record of a refused second run is the only line that is written without the lock. A failure of the pending lane SHALL NOT stop or change the gazette cycle.
 
 #### Scenario: Another run is active
 
@@ -141,6 +146,11 @@ a ledger. A second run at the same time SHALL be refused. The record of a refuse
 
 - **WHEN** a daily run fails
 - **THEN** no file outside the pending tree is written, and the next gazette cycle runs as before
+
+#### Scenario: A run that was not asked to publish
+
+- **WHEN** a daily run is good and was not asked to publish
+- **THEN** no file outside the pending tree is written
 
 ### Requirement: Do one day of the pending lane with one command
 
@@ -245,4 +255,14 @@ observed. A run that was refused, that failed for any reason, or that found the 
 
 - **WHEN** the daily command finds the lock of the pending tree held
 - **THEN** the run is recorded as locked with exit code 5, and nothing else is written
+
+### Requirement: Stop a read that takes too long
+
+The command SHALL stop asking the city when 7 minutes have passed since the first page was asked for, and SHALL then record the run as failed with that cause. A stopped read SHALL keep nothing, and the old files SHALL stay.
+
+#### Scenario: The city answers very slowly
+
+- **WHEN** 7 minutes have passed and pages are still to be read
+- **THEN** no further page is asked for, the run is recorded as failed, and its cause names the limit
+- **AND** the readings, the change log and the dataset are unchanged
 

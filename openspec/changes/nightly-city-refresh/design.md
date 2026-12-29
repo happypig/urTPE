@@ -84,8 +84,10 @@ A night whose copy still equals the committed payload ends after the first rebui
 
 | Scope | Project | `links` | Node |
 |---|---|---|---|
-| `city` | `implementation`, `implementation_by_area`, `base_area`, `rewards` | `taipei`, `case_milestones`, `case_schedules`, `milestones_taipei`, `milestones_source`, `orphan_nodes`, `superseded_by`, `permit`, `view_verified_case_ids`, `view_rejected` | `links`, `implementation`, `implementation_by_case`, `national_badges`, `review_flags` |
+| `city` | `implementation`, `implementation_by_area`, `base_area`, `rewards` | `taipei`, `case_milestones`, `case_schedules`, `milestones_taipei`, `milestones_source`, `orphan_nodes`, `superseded_by`, `permit`, `view_verified_case_ids`, `view_rejected`, `candidate_names` | `links`, `implementation`, `implementation_by_case`, `national_badges`, `review_flags` |
 | `page` adds | — | `milestones_national`, `twur_name` | — |
+
+`links.candidate_names` came in with the code (2026-12-29). It holds the 案名 of a case that no approval of the gazette names, and for a few cases that name comes from the header of the city. A header that names the case in another way would hold its project back for no reason.
 
 4. Its nodes are the same, in the same order. What the PDF gave (dates, names, parcels, edges) is in no scope, so it cannot differ.
 5. **It loses nothing:** each case of the old `links.taipei` and `links.case_milestones` is still there, `links.twur` is the same, and no case newly reads 無.
@@ -221,10 +223,13 @@ So the order is: first the pages of projects whose city data changed at least 28
 |---|---:|---|
 | `published`, `unchanged` | 0 | yes |
 | `foreign_change`, `unpushed_work`, `refused`, `rebuild_failed`, `publish_failed` | 1 | no |
+| `not_published`: a run without `--publish` that found changes | 0 | no |
 | wrong usage (no record) | 2 | — |
 | `lock_held` | 5 | no |
 | `dirty_tree` | 6 | no |
 | `city_unavailable` | 7 | no |
+
+**`not_published`** came in with the code. A person starts the first live run without `--publish` (task 5.4). It rebuilds nothing in the tree, so a gazette meets a clean one. The caches keep the new data and the list stays, so the next run with `--publish` publishes them. Until then a sweep that links a project is refused, as after a broken night: do not leave this state over a Wednesday.
 
 The section stands between the pending lane and the sweep. It warns when no good run is newer than 60 hours, because Tuesday to Thursday is 48, and when an answer of the city is older than 28 days. The task has a second action, `cycle_status.py`, as the pending lane has.
 

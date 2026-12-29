@@ -200,6 +200,11 @@ Each run with valid options that is no dry run SHALL append one record: start, f
 - **WHEN** a new permit value makes the card of an asked project take its statistics from another case
 - **THEN** the change is published, and the record names the project with both case numbers
 
+#### Scenario: A run that was not told to publish
+
+- **WHEN** a person starts the job without the option to publish, and a project changed
+- **THEN** no emitted file changes, the record says `not_published`, and the next run that may publish publishes the change
+
 #### Scenario: A dry run
 
 - **WHEN** a person starts the job with the dry-run option

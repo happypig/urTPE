@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from scripts.publish_applications import GRACE, run_bounded  # noqa: E402
-from urtpe import identity, links, new_cases, pending_daily, pending_dataset, platform_answers  # noqa: E402
+from urtpe import application_records, identity, links, new_cases, pending_daily, pending_dataset, platform_answers  # noqa: E402
 from urtpe.identity_store import IdentityLedger  # noqa: E402
 from urtpe.lock import LockHeld, SingleWriterLock  # noqa: E402
 
@@ -280,6 +280,9 @@ def do_build(args) -> str:
         if e["placement"].get("rule_disagrees") is not None:
             lines.append(f"  ! {e['case_id']} {e['case_name']}: the ledger says {e['project_uid']}, "
                          f"and the name fits {e['placement']['rule_disagrees']}")
+    lines += [f"  ! {pid}: merge {'、'.join(uids)} into {own} (identity_ledger.py draft --project {pid} --uid {uids[0]})"
+              for pid, (own, uids) in application_records.merges_due(data).items()]
+    lines += [f"  ! {u['name']}: {u['for_a_person']}" for u in data["pending_units"] if u["for_a_person"].startswith("its land")]
     for x in data["not_printed_any_more"]:
         lines.append(f"  - {x['case_id']} in {x['district']} {x['case_name']} ({x['project_uid']}) is not printed any more")
         lines += [f"    the exact name now stands under {n['case_id']} in {n['district']}"

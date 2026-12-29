@@ -468,7 +468,7 @@ def test_a_case_with_other_land_keeps_the_link_of_its_uid():
     _, doc, faults = file([*BASE, entry(U, OPEN_CASE)], [row("11301011", "888", 4)])
     assert faults == [] and [(len(u["members"]), u.get("uid")) for u in doc["units"]] == [(1, U)]
     _, doc, faults = file(KNOWN, [OLD_CASE, row("11301011", "888", 4)])
-    assert faults == [] and sorted((u["name"][-7:], u.get("uid", "")) for u in doc["units"]) == [("0地號等6筆", U), ("8地號等4筆", "")]
+    assert faults == [] and {u["name"][-8:]: u.get("uid", "") for u in doc["units"]} == {"300地號等6筆": U, "888地號等4筆": ""}
 
 
 def test_the_check_finds_a_uid_that_stands_twice_and_a_placement_without_a_project():
@@ -492,8 +492,7 @@ def town(tmp_path):
     """A payload, a reading and a ledger, and the command over them."""
     from urtpe import new_cases
     pages = {d: [list(r) for r in ROWS if r.district == d] or [[d, "08000001", "擬訂某案", "", "", "無"]] for d in new_cases.DISTRICTS}
-    (tmp_path / "reading.json").write_text(json.dumps(
-        {"schema_version": D.SCHEMA_VERSION, "observed_at": SEEN, "pages": pages}, ensure_ascii=False), encoding="utf-8")
+    (tmp_path / "reading.json").write_text(json.dumps(D.make_reading(pages, SEEN), ensure_ascii=False), encoding="utf-8")
     ledger = tmp_path / "l" / "i.jsonl"
     IdentityLedger(ledger).append(BASE)
 

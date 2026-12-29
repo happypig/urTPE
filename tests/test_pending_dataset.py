@@ -207,11 +207,13 @@ def test_a_disagreement_of_the_ledger_and_the_name_is_shown():
     assert e["placement"]["project_id"] == RENAI5 and e["placement"]["rule_disagrees"] == "內湖區-文德段二小段-232地號等4筆"
 
 
-def test_a_pending_application_that_the_ledger_holds_is_not_pending():
+def test_a_pending_application_that_the_ledger_holds_stays_pending():
+    """Its uid stands on no project, so it cannot say where the application belongs (uid-for-pending-units, O13). Until 2026-12-29 the
+    action was `unit` with an empty project, and the page showed each application of the unit as a row of its own."""
     data = dataset([I.Entry("assign", U, (member("11510012", "信義區"),), new_unit=True, evidence="manual", why="w", by="b")])
     e = entry(data, "11510012")
-    assert (e["placement"]["action"], e["placement"]["project_id"], e["project_uid"]) == ("unit", "", U)
-    assert e["application_id"] not in [i for u in data["pending_units"] for i in u["members"]]
+    assert (e["placement"]["action"], e["placement"]["project_id"], e["project_uid"]) == ("pending", "", U)
+    assert [u["project_uid"] for u in data["pending_units"] if e["application_id"] in u["members"]] == [U]
 
 
 # ── the command ──────────────────────────────────────────────────────────────

@@ -454,3 +454,6 @@ after `10705045`, it is still open, and `10705045` was approved in the meantime.
 2. Files: `viewer/applications.js` (the sections replace `renderLead`), `viewer/app.js` (three calls and the class `ghost`), `viewer/app.css`. Steps 25 and 28 change `applications.js` too, so 29 comes after 25 and agrees with 28 on the head.
 3. The prototype drew all 1,759 rows without an error. It is not the code of the change.
 4. The change modifies the spec `viewer-applications`. The archive of `applications-in-the-viewer` creates it, so that archive comes first.
+5. The new field of the rewards and the rebuilt payload reach `main` in one sitting. Otherwise the explained-diff guard of the weekly sweep refuses its publication, or a gazette night brings the field unplanned. When step 8 (`nightly-city-refresh`) is on `main`, the field must also be sorted in `urtpe/nightly.py`.
+6. All names change in one commit, after steps 25 and 28. Search the texts of step 22 (`uid-for-units`) too.
+7. The counts of this section are from the gazette of 2026-12-17. Measure them again after the next one.

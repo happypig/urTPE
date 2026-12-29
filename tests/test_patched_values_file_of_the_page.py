@@ -119,6 +119,8 @@ def test_an_ingest_writes_the_file_beside_the_payload_of_the_viewer(tree):
     assert set(entry) == FIELDS and entry["original"] == patched_rows()[0][3] and entry["source"] == "auto_fix"
     [node] = [n for p in payload["projects"] for n in p["nodes"] if (n["case_name"], n["date"]) == (entry["case_name"], entry["date"])]
     assert node[entry["field"]] == entry["new"]
+    # the payload stays what the dataset is: the patched values have a file of their own (O-D7)
+    assert payload == json.loads((tree / "data" / "projects.json").read_text(encoding="utf-8"))
     other = tree / "elsewhere"
     assert ingest(tree, "--viewer", str(other)) == 0
     assert read_js(other / PAGE_FILE)["entries"] == doc["entries"]

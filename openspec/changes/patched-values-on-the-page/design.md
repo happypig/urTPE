@@ -8,6 +8,7 @@
 
 **Measured on 2026-12-29, read-only.** The live sidecar exists since the ingest of 2026-12-27 and has the `generated_at` of the published payload, also after the rebuild of 2026-12-28 (`71ffe34`). Its 19 entries each find one
 approval of the payload by 案名 and approval date, and the new value stands there. 案名 and date together name one approval each, for all 1,457.
+The payload already holds the printed 案名 of every approval in `name_raw`, so 11 of the 17 published originals stand there too. It does not say which name was patched, or by what, and it has no original of a date, a stage, a count, a district or a parcel.
 
 ## Goals / Non-Goals
 

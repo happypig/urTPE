@@ -9,7 +9,7 @@ Part 1 goes to `main` alone. Part 2 starts after board step 29. The test-first g
 ## 2. Part 1, tests first (offline; red before 3)
 
 - [x] 2.1 Domain: the entry of the page for each source, no note of the ledger, no `stage_index`, two patches on one field, an original that is not recorded, no patch at all
-- [x] 2.2 Acceptance through the CLI: an ingest writes the file with `--viewer` and into the sibling viewer; it has the generation time of the payload; `--from-js` keeps it and makes none; exit 2 keeps it; the payload does not change
+- [x] 2.2 Acceptance through the CLI: an ingest writes the file with `--viewer` and into the sibling viewer; it has the generation time of the payload; `--from-js` keeps it and makes none; exit 2 keeps it; the payload of the viewer is still the one of `projects.json`
 - [x] 2.3 Adapter: the command gives the same bytes as the ingest; it refuses a missing sidecar, a damaged one, another generation time and a held lock, and writes nothing then
 - [x] 2.4 Adapter: the emission publisher commits the file with the payload; the cycle watches it; the sweep mode refuses a changed one; `viewer/deploy.json` names it
 - [x] 2.5 Confirm that 2.1 to 2.4 are red for the right reason
@@ -21,8 +21,8 @@ Part 1 goes to `main` alone. Part 2 starts after board step 29. The test-first g
 - [x] 3.3 The lists: `scripts/publish_emission.py`, `urtpe/cycle.py`, `viewer/deploy.json`
 - [x] 3.4 The first file, from a copy of the live sidecar; each entry finds one approval of the committed payload, and its last new value stands there (2026-12-29: 17 entries of the 19 of the record, all 17 fit, on 17 approvals of 12 projects; the other 2 are `stage_index`)
 - [x] 3.5 `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html` (both languages), in the same commit
-- [ ] 3.6 Full suite, the smoke check, both `sync_*.py --check`, `openspec validate --strict`; the board through the session that holds it
-- [ ] 3.7 The operator: merge part 1. If a gazette was ingested after 2026-12-27, make the file again in the live tree and commit it with the merge
+- [ ] 3.6 Full suite, the smoke check, both `sync_*.py --check`, `openspec validate --strict`; the board through the session that holds it. 2026-12-29: 3,781 passed, 1 failed, because the copy of the link cache was older than the payload (萬隆623; the live cache agrees). Tick this after a clean run
+- [ ] 3.7 The operator: merge part 1. Before it: a new copy of the link cache, and a clean full suite of the merged tree. If the payload has another `generated_at` than the file (a new gazette, or an ingest by hand), make the file again and commit it
 - [ ] 3.8 Observe the first cycle with a new gazette: the file is in the commit of the emission, with the generation time of the payload; `scripts/check_deploy.py` reports it fresh
 
 ## 4. Part 2, tests first (offline; only after step 29; red before 5)

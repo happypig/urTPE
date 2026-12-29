@@ -399,6 +399,19 @@ def test_the_draft_of_the_applications_names_the_merge():
     assert all(U in r.reason and V in r.reason and "merge" in r.reason for r in d.review)
 
 
+def test_the_merge_is_named_when_the_uid_of_the_project_stands_on_two():
+    """萬隆519 and 萬隆623 had one uid on 2026-12-09, and a pending outline of 519 had another. The build named the merge, and the draft
+    did not."""
+    one, two, both = halves()
+    entries = [*BASE, I.replace(both, project_uid=V), entry(U, OPEN_CASE)]
+    state, projects = I.replay(entries), [TOWN, one, two]
+    assert R.merges_due(build(entries, projects=projects)) == {one["project_id"]: (V, [U])}
+    d = P.draft_applications(apps(projects=projects), projects, state, I.draft(projects, state))
+    assert [(r.project_id, U in r.reason and V in r.reason) for r in d.review if r.case_id == "11301011"] == [(one["project_id"], True)]
+    e = I.draft_by_hand(projects, state, one["project_id"], uid=U)
+    assert (e.action, e.project_uid, e.from_uid) == ("merge", V, U)
+
+
 def test_joining_a_case_that_has_a_waiting_uid_names_the_merge():
     """Step 25 joins a case of another parcel count. When its unit has a uid, the unit is merged and not one case."""
     outline = row("10202232", "168-3", 42, OUT, land="北投區振興段四小段")

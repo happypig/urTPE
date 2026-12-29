@@ -260,15 +260,21 @@ class ApplicationDraft:
     review: list[ApplicationReview] = field(default_factory=list)
 
 
-def _single_uids(projects, state: identity.State, made: identity.Draft | None = None) -> dict[str, str]:
-    """project -> its uid in the ledger, or the one that this draft makes. A uid on two projects is none."""
+def _uids(projects, state: identity.State, made: identity.Draft | None = None) -> tuple[dict[str, str], set[str]]:
+    """({project: its uid in the ledger, or the one that this draft gives it}, the uids on two projects)."""
     report = identity.compare(projects, state)
     uids = {**report.settled, **{pid: uid for pid, (uid, _) in report.partial.items()}}
     new = {m: e.project_uid for e in (made.entries if made else ()) for m in e.members}       # a new uid, or one that waited
     for p in projects:
         if found := {new[k] for n in p["nodes"] if (k := identity.approval(n)) in new}:
             uids.setdefault(p["project_id"], min(found))
-    return {pid: uid for pid, uid in uids.items() if uid not in report.spread}
+    return uids, set(report.spread)
+
+
+def _single_uids(projects, state: identity.State, made: identity.Draft | None = None) -> dict[str, str]:
+    """As `_uids`, and a uid on two projects is none: an application cannot say which of them it belongs to."""
+    uids, spread = _uids(projects, state, made)
+    return {pid: uid for pid, uid in uids.items() if uid not in spread}
 
 
 def _why_a_person(place: Placement) -> str:
@@ -288,17 +294,17 @@ def draft_applications(apps, projects, state: identity.State, made: identity.Dra
     which can make the unit. An application with a uid is passed over while it names the same land, and a pending one
     belongs to no unit. When its uid stands on no project and the project has another one, the two units are one: a person
     merges them."""
-    out, places, uids = ApplicationDraft(), Places(projects), _single_uids(projects, state, made)
+    out, places, uids, all_uids = ApplicationDraft(), Places(projects), _single_uids(projects, state, made), _uids(projects, state, made)[0]
     on, sure, waiting = {uid: pid for pid, uid in uids.items()}, defaultdict(list), identity.waiting(projects, state)
     for a in sorted((a for a in apps if not a.meeting_label), key=_order):
         held, other = state.uid_of(a.member), other_case(a, state)
         if held and not other:
             place = places.place(a) if held in waiting else None
             pid = place.project_id if place and place.action == "unit" else ""
-            if uids.get(pid, held) != held and (only is None or pid in only):
+            if all_uids.get(pid, held) != held and (only is None or pid in only):
                 who, builder = a.rows[-1].implementer, places.implementer(pid)
                 out.review.append(ApplicationReview(
-                    pid, a.case_id, a.case_name, a.status, f"it has the uid {held}, which stands on no project, and this project has {uids[pid]}: "
+                    pid, a.case_id, a.case_name, a.status, f"it has the uid {held}, which stands on no project, and this project has {all_uids[pid]}: "
                     f"merge them with --project {pid} --uid {held}", place.known_as, who, builder, compare_applicants(who, builder)))
             continue
         place = places.place(a)

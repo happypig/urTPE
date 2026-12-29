@@ -15,5 +15,5 @@
 
 - [x] 3.1 The 12 pages of 2026-12-29 (saved, no request): the reading is used, 5 new, 15 changed, 0 gone, one row set aside; the kept reading of 2026-12-24 gives the same rows as before *(2026-12-29: exactly these numbers; the old reading, built again from its own pages, is equal)*
 - [x] 3.2 `AGENTS.md`, `docs/pipeline/etl_process.md` §11.6 and `docs/etl_process.html`
-- [ ] 3.3 Full suite on the merged tree; `openspec validate --all --strict`
-- [ ] 3.4 After the merge: one daily run by hand, and the status page names the row (each on the user's word)
+- [x] 3.3 Full suite on the merged tree; `openspec validate --all --strict` *(2026-12-30: 3781 passed, 1 skipped, 2 xfailed; 42 items valid)*
+- [x] 3.4 After the merge: one daily run by hand, and the status page names the row (each on the user's word) *(2026-12-30 05:58, on the user's word: one row set aside and named, 5 new, 15 changed, 0 gone, published as `e6dd100`)*

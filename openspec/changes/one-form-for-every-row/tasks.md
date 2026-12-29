@@ -20,7 +20,7 @@ The branch `one-form-for-every-row` starts from `uid-on-the-page` (`8e8c630`, th
 
 ## 4. Domain
 
-- [ ] 4.1 `rewards_by_case` in `urtpe/models.py`, `urtpe/links.py`, `urtpe/graph.py`, `urtpe/cli.py`
+- [x] 4.1 `rewards_by_case` in `urtpe/models.py`, `urtpe/links.py`, `urtpe/graph.py`, `urtpe/cli.py`
 
 ## 5. Adapter: the page
 

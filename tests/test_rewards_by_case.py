@@ -7,11 +7,17 @@ import copy
 
 import pytest
 
-from tests.test_rebuild_renews_cached_values import A, B, PID, _disc, _load, _payload
+from tests.test_rebuild_renews_cached_values import FIX, _load, _payload
+from tests.test_rebuild_renews_cached_values import _disc as _disc_of
 from urtpe import graph as G
 from urtpe import links as L
 
+PID, A, B = FIX["names"]["大龍265"], "10908271", "10908272"          # three approvals; one binds more than one case
 OLD = {"F": "1", "case_id": A}
+
+
+def _disc(**fields):
+    return _disc_of(PID, **fields)
 
 
 def _rebuild(tmp_path, disc, on=(), doc=None):
@@ -39,9 +45,10 @@ def test_the_rewards_belong_to_the_case_of_the_approval(tmp_path, monkeypatch):
     """The set of the project may come from another case; it stays as it is, because other pages read it."""
     monkeypatch.setattr(L, "_match_case_by_date", lambda *a, **k: None)
     monkeypatch.setattr(L, "resolve_node_cases", lambda *a, **k: [A])
-    p, now, others = _rebuild(tmp_path, _disc(rewards={A: {"F": "5"}, B: {"F": "7", "F0": "3", "F3": "2"}}))
+    p, now, others = _rebuild(tmp_path, _disc(rewards={B: {"F": "7"}}))
+    assert p.rewards == {"F": "7", "case_id": B} and not now.rewards_by_case, "B is no case of this approval"
+    p, now, others = _rebuild(tmp_path, _disc(rewards={A: {"F": "5"}, B: {"F": "7"}}))
     assert now.rewards_by_case == {A: {"F": "5", "case_id": A}}
-    assert p.rewards["case_id"] == B
     assert others and not any(m.rewards_by_case for m in others)
 
 

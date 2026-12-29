@@ -105,6 +105,9 @@ def build_project_graph(project: Project, implementer: str, name: str, published
         impl_by_case = getattr(r, "implementation_by_case", None)
         if impl_by_case:
             node["implementation_by_case"] = impl_by_case
+        # one-form-for-every-row: the rewards of the current approval, by case (additive)
+        if getattr(r, "rewards_by_case", None):
+            node["rewards_by_case"] = r.rewards_by_case
         # Recovery provenance (additive, recovered rows only — the flag-less
         # emission must stay byte-identical, so this key exists only here)
         recovery = getattr(r, "recovery", None)

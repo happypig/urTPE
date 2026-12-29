@@ -5995,6 +5995,15 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
             if answered or len(by_case) >= 2:
                 member.implementation_by_case = by_case if len(by_case) >= 2 else {}
 
+            # one-form-for-every-row (O19): `project.rewards` is one set over all cases, and in 11 projects it came
+            # from a case that nobody had approved. The page shows the current approval only, so that node carries the
+            # rewards of its own cases. Assigned on every answered run, on the other approvals as empty: an approval
+            # that is not the current one any more must not keep them.
+            paid = getattr(disc, "rewards", None) or {}
+            if answered or not member.rewards_by_case:
+                member.rewards_by_case = {cid: {**paid[cid], "case_id": cid} for cid in node_links["taipei"] if paid.get(cid)} \
+                    if member.recno == project.anchor_recno else {}
+
         anchored_case_ids = set()
         for member in project.members:
             for cid in (member.links or {}).get("taipei", []):

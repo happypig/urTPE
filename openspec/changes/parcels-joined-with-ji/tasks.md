@@ -16,10 +16,10 @@ old and the new rule, and all 15 gazettes merged with both.
 
 ## 3. Proof on copies (no request, nothing live)
 
-- [ ] 3.1 The final rule against the measured one: every record of the 15 gazettes
-- [ ] 3.2 A rebuild from the present payload gives the present payload; a PDF ingest gives the predicted 85 approvals and no other difference
-- [ ] 3.3 Full suite on the present payload, and on the payload of the ingest
-- [ ] 3.4 `openspec validate --strict`; rehearse the archive on a copy; the test count in `AGENTS.md`
+- [x] 3.1 The final rule against the measured one: every record of the 15 gazettes
+- [x] 3.2 A rebuild from the present payload gives the present payload; a PDF ingest gives the predicted 85 approvals and no other difference
+- [x] 3.3 Full suite on the present payload, and on the payload of the ingest
+- [x] 3.4 `openspec validate --strict`; rehearse the archive on a copy; the test count in `AGENTS.md`
 
 ## 4. Live (each step on the user's word)
 

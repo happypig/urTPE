@@ -18,14 +18,14 @@ The unchanged code gives the published file of that morning again, record by rec
 | Cases of projects that the link cache holds, so nobody asks | 99 |
 | of these: with an answer in the store already (`11509021`, `11510016`) | 2 |
 | of these: no plan and no rewards in the cache | 18 |
-| of these: no plan and no rewards in the published record | 16 |
+| Open cases of projects without a plan and without rewards in the published record | 18 |
+| of these: nobody asked | 16 |
+| of these: the list prints the number of another case (`11510011`, `11510015`) | 2 |
 | Cases that only the platform calls open | 1 (`11506010`) |
 | Time of one question, with its pause | 1.07 to 1.21 s |
 | The first question starts after | 39 to 53 s |
 
-So one night has room for about 200 questions. A case without an answer needs four. The 97 cases need 388, and a normal night of 576 cases needs 83 more.
-
-*Why 16 and not 18.* On 2026-12-29 the mock of step 29 counted 18. The two others are `11509021` and `11510016`: the cache lacks their plan too, but the lane has an answer.
+So one night has room for about 200 questions. A case without an answer needs four. The first round has 100 cases (97 of the 99, the two with another number, and `11506010`), which is 400 questions. A normal night of 580 numbers needs 83 more.
 
 ## Goals / Non-Goals
 
@@ -39,7 +39,15 @@ So one night has room for about 200 questions. A case without an answer needs fo
 night refreshes each project with an open case, so with the time of the cache such a case would always look new, and the lane would never ask for its plan again.
 
 **D2. The first round has a limit of 20 cases a night.** They stand behind the new cases and before the changed ones, and a case whose plan or rewards the cache lacks comes first. Twenty cases are 80 questions; with the 83 of the normal turn a night has about 163, which is about three minutes. The round takes five nights.
-The limit is a constant and no state: what is due comes from the store, so a night that ends early loses nothing. *Alternative:* the cases take their first turn in the normal seventh, with the time of the cache as their age. Measured: 95 of the 99 have one time (the gazette night of 2026-12-30), so 83 of them would
+The limit is a constant and no state: what is due comes from the store, so a night that ends early loses nothing. Simulated with the real command, on copies and with a stub of the city:
+
+| Seconds for one answer | Questions in a night of the round | The last question starts at | Nights | Questions after the round |
+|---|---:|---:|---:|---:|
+| 0.15 (as today) | 163 | 234 s | 5 | 83 (142 s) |
+| 2 | 85, of which 80 for the round | 299 s | 5 | 83 (293 s) |
+
+With the slow city only five other cases have their turn in a night of the round. They come first by their age after it.
+ *Alternative:* the cases take their first turn in the normal seventh, with the time of the cache as their age. Measured: 95 of the 99 have one time (the gazette night of 2026-12-30), so 83 of them would
 come on one night, with 332 questions. *Alternative:* ask only the first question when the cache holds the dates and the plan. See D4: nobody knows how old such a plan is.
 
 **D3. The newer reading counts, part by part.** A record has four parts, and each has a time of its own.
@@ -62,12 +70,15 @@ The list wins in one direction: a case that it calls approved or in execution is
 
 The rule holds for a pending unit and for a case that waits for a person too. When the list closes a case and the last answer still calls it open, the case is asked again within seven days, and the new answer ends it. Without this it would stay open for ever.
 
-**D6. One function names the open cases.** `application_records.to_ask()` gives the lane its numbers, and `records()` uses the same leads. The lane needs the cache and the store for it, so it reads the cache of all projects with the reader of the publisher.
+**D6. The number of the project is the second question.** The city's list prints some cases of 松山區 under a number that is a case of another 行政區 (O2): 敦化449-12 stands under `11509011`, and the platform and the project have it under `11510011`. The answer for the printed number names the other case, so it never counts, and the
+plan would stay unread for ever. When the newest answer for the printed number does not name the case, and the project holds the case under another number, the lane asks about that number too. The printed number goes first when both name the case, because the city empties an old number (無).
+
+**D7. One function names the open cases.** `application_records.to_ask()` gives the lane its numbers, and `records()` uses the same leads. The lane needs the cache and the store for it, so it reads the cache of all projects with the reader of the publisher.
 
 ## Risks / Trade-offs
 
 - **The first nights are longer.** The end of a night is still 300 seconds for the last question. A slow city makes the round longer and not the night: at 2 seconds for each answer a night has 80 questions, and the round has them first.
-- **An answer can be emptier than the cache.** When the newest answer holds no plan, the record says so. This is the newer fact. The real answers for the 97 cases are not known before the first live night, so its commit needs a look.
+- **An answer can be emptier than the cache.** When the newest answer holds no plan, the record says so. This is the newer fact. The real answers for the 100 cases are not known before the first live night, so its commit needs a look.
 - **Two jobs read the same cases** after step 8. The newer one counts, so they do not disagree. After four weeks of step 8, compare the two ages and drop this part if it adds nothing (O16).
 
 ## Migration Plan

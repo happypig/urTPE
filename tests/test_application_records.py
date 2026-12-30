@@ -301,6 +301,34 @@ def test_a_corrected_number_has_the_cache_under_the_old_one_and_the_answers_unde
     assert R.to_ask(data, [p], cache, store) == ({new: {r["id"]}}, {new: True})              # the question has the number that the list prints
 
 
+def numbered(answers, cid):
+    return [{**a, "id": cid, "row": {**a["row"], **({"CASE_ID": cid} if a["what"] == "top" else {})}} for a in answers]
+
+
+def test_a_case_that_the_list_prints_under_the_number_of_another_case():
+    """The list prints 敦化449-12 under 11509011. The platform has a case of 大同區 there, and 敦化449-12 under 11510011, as the project does.
+    So the question about the printed number never helps, and its plan would stay unread for ever."""
+    p, cache = held_case()
+    del cache[p["project_id"]]["rewards"][CID]
+    printed, rows = "11509011", [row("11509011", CHANGE)]
+    of_another = numbered(answered(MON, case_name=name(9)), printed)
+    data, (r,), store = make(rows, [p], cache, of_another)
+    assert R.to_ask(data, [p], cache, store) == ({printed: {r["id"]}, CID: {r["id"]}}, {printed: False, CID: False})
+    assert r["detail"]["rewards"] is None and (r["case_id"], r["printed_as"]) == (CID, printed) and "platform_note" not in r
+    data, (r,), store = make(rows, [p], cache, [*of_another, *answered(THU)])
+    assert r["detail"]["rewards"] == {"TIME_REWARD": 4.0} and r["header"]["at"] == THU and list(R.to_ask(data, [p], cache, store)[0]) == [printed, CID]
+
+
+def test_the_number_of_the_project_is_asked_only_when_the_printed_one_does_not_help():
+    p, cache = held_case()
+    rows, new = [row("11512009", CHANGE)], "11512009"
+    for answers, numbers in (([], [new]), (numbered(answered(MON), new), [new]), ([P.record(new, "top", [], MON)], [new, CID])):
+        data, _, store = make(rows, [p], cache, answers)
+        assert list(R.to_ask(data, [p], cache, store)[0]) == numbers
+    both = [*numbered(answered(MON), new), *answered(THU, "無")]                             # the city emptied the old number
+    assert one(rows, [p], cache, both)["detail"]["plan"] == {"Base_Area": 15.0} and one(rows, [p], cache, both)["header"]["text"] == REVIEW
+
+
 def test_a_held_case_that_is_closed_uses_the_newer_word_too():
     """Its old answer is not compared with the list of today, as for a unit."""
     p, cache = held_case(status="事業計畫階段─自行撤回")
@@ -383,16 +411,17 @@ def test_a_part_that_the_cache_lacks_comes_from_the_store():
     cid = "11510016"
     n = "變更(第二次)臺北市大安區仁愛段五小段480地號等2筆(原1筆)土地都市更新權利變換計畫案"
     p = next(p for p in copy.deepcopy(PROJECTS) if p["project_id"] == "大安區-仁愛段五小段-480地號等2筆")
+    refreshed = dict.fromkeys(CACHE_AT, "2026-12-30T00:30:00+08:00")
     entry = {"case_headers": {cid: {"NAME": "權利變換計畫階段─業已提出申請審查"}}, "case_milestones": {cid: {"申請權變日期": "2026/10/13"}},
-             "last_answered": CACHE_AT}
+             "last_answered": refreshed}
     at = {a["what"]: a["at"] for a in frozen(cid)}
     dataset, _, _ = make([row(cid, n, district="大安區")], [p])
     dataset["applications"][0]["placement"].update(action="unit", project_id=p["project_id"])
     store = P.Store([json.dumps(a, ensure_ascii=False) for a in frozen(cid)])
     (r,) = R.records(dataset, [p], {p["project_id"]: entry}, store)
-    assert r["header"]["at"] == CACHE_AT["headers"] and r["detail"]["dates"] == {"申請權變日期": "2026-10-13"}
+    assert r["header"]["at"] == refreshed["headers"] and r["detail"]["dates"] == {"申請權變日期": "2026-10-13"}
     assert r["detail"]["plan"]["Base_Area"] == 1800.0 and r["detail"]["rewards"]["TIME_REWARD"] == 630.95
-    assert r["detail"]["read"] == {"dates": CACHE_AT["dates"], "plan": at["third"], "rewards": at["fourth"]} and r["detail"]["at"] == CACHE_AT["dates"]
+    assert r["detail"]["read"] == {"dates": refreshed["dates"], "plan": at["third"], "rewards": at["fourth"]} and r["detail"]["at"] == at["third"]
     other = P.Store([json.dumps(a, ensure_ascii=False).replace("仁愛段五小段480", "仁愛段六小段48") for a in frozen(cid)])
     (r,) = R.records(dataset, [p], {p["project_id"]: entry}, other)
     assert r["detail"]["plan"] is None and r["detail"]["rewards"] is None and "platform_note" not in r

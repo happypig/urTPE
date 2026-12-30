@@ -339,6 +339,12 @@ def test_a_case_that_a_gazette_row_holds_is_not_open_for_the_project():
     assert P.wanted(dataset(others=[a]), [PROJECT]) == P.wanted(dataset(others=[a]), [PROJECT], {a["application_id"]}) == {}
 
 
+def test_a_second_number_of_an_application_is_asked_too():
+    a = app("11509011", action="unit", project="大同區-甲")
+    assert P.wanted(dataset([app("11509020")], others=[a]), [PROJECT], (), {a["application_id"]: "11510011", "a-other": "11512001"}) == {
+        "11510011": {a["application_id"]}, "11509020": {"a-11509020-大同區"}, "11509011": {a["application_id"]}}
+
+
 def test_an_application_of_the_ledger_without_one_project_is_left_out():
     assert P.wanted(dataset(others=[app("11301001", action="unit", project="")]), [PROJECT]) == {}
 

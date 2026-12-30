@@ -19,18 +19,20 @@ import pytest
 from scripts import pending_applications as CLI
 from tests.test_application_records import REVIEW, name, project
 from tests.test_pending_daily import BASE, LOST, MOVED, City, day, edited  # noqa: F401 - `day` is a fixture
-from tests.test_pending_dataset import PROJECTS
-from urtpe import pending_daily
+from tests.test_pending_dataset import PROJECTS, reading
+from urtpe import identity, pending_daily
+from urtpe import pending_dataset as D
 from urtpe import platform_answers as P
 
 FROZEN = Path(__file__).parent / "fixtures" / "platform_answers.jsonl"
 
 
 class Platform:
-    """The case platform. It knows every number, and a status that a test can change."""
+    """The case platform. It knows every number with the name that the list prints, and a status that a test can change."""
 
-    def __init__(self, status=None, unknown=(), broken=None):
+    def __init__(self, status=None, unknown=(), broken=None, names=None):
         self.status, self.unknown, self.broken, self.asked = dict(status or {}), unknown, broken or (lambda what, cid: None), []
+        self.names = {**PRINTED, **(names or {})}
 
     def __call__(self, what, case_id, _seconds=20):
         self.asked.append((what, case_id))
@@ -40,7 +42,7 @@ class Platform:
             return bad
         if case_id in self.unknown:
             return "[]"
-        return json.dumps([{"CASE_ID": case_id, "CASE_NAME": "某案", "NAME": self.status.get(case_id, "甲")}] if what == "top" else [])
+        return json.dumps([{"CASE_ID": case_id, "CASE_NAME": self.names.get(case_id, "某案"), "NAME": self.status.get(case_id, "甲")}] if what == "top" else [])
 
     def cases(self):
         return [c for w, c in self.asked if w == "top"]
@@ -197,7 +199,7 @@ HELD_PAGES = edited(lambda p: p["中山區"].extend(["中山區", OPEN[i], name(
 def held(day):  # noqa: F811
     """`day` with these projects in the payload and in the link cache."""
     def emit(date="2026-12-17"):
-        projects = [*PROJECTS, *(project(i, on_row=(f"10901{i}",)) for i in PARCELS)]
+        projects = [*PROJECTS, *(project(i, on_row=(f"10901{i}",), held={OPEN[i]: name(i, verb="變更")}) for i in PARCELS)]
         (day.root / "data" / "projects.json").write_text(json.dumps({"published_date": date, "projects": projects}, ensure_ascii=False), encoding="utf-8")
     emit()
     day.cache = {}
@@ -210,6 +212,9 @@ def held(day):  # noqa: F811
     return day
 
 
+PRINTED = {r[1].zfill(8): r[2] for rows in HELD_PAGES.values() for r in rows}
+
+
 def of_projects(city):
     return [c for c in city.cases() if c in day_cases]
 
@@ -220,30 +225,19 @@ NEWEST_FIRST = sorted(day_cases - set(BARE), reverse=True)
 
 def test_the_first_nights_ask_about_the_held_cases_too(held):
     before = {p: p.read_bytes() for p in (held.root / "data").rglob("*") if p.is_file()}
-    cities = [Platform() for _ in range(4)]
+    cities = [Platform() for _ in range(3)]
     for city in cities:
         assert held(HELD_PAGES, ask=city) == 0, held.said.err
-    first, second, third, fourth = map(of_projects, cities)
+    first, second, _ = map(of_projects, cities)
     assert first == [*sorted(BARE, reverse=True), *NEWEST_FIRST[:17]] and P.FIRST_ROUND == 20
     others = [c for c in cities[0].cases() if c not in day_cases]
     assert cities[0].cases() == others + first and len(others) > 40                  # what nobody holds comes before them
     assert second[:6] == NEWEST_FIRST[17:]
     assert [w for w, c in cities[1].asked if c == second[0]] == list(P.QUESTIONS)
-    assert {w for city in cities[2:] for w, _ in city.asked} == {"top"}              # and then one question in its turn
+    assert {w for w, _ in cities[2].asked} == {"top"}                                # and then one question in its turn
     p = held.runs()[0]["platform"]
     assert (p["due"], p["not_reached"], p["stopped"]) == (len(cities[0].cases()), 0, "")           # 6 wait, and nobody failed to reach them
     assert {p: p.read_bytes() for p in (held.root / "data").rglob("*") if p.is_file()} == before
-
-
-def test_a_held_case_has_its_turn_once_in_seven_nights(held):
-    for _ in range(3):
-        held(HELD_PAGES, ask=Platform())
-    seen = []
-    for _ in range(7):
-        city = Platform()
-        held(HELD_PAGES, ask=city)
-        seen += of_projects(city)
-    assert sorted(seen) == sorted(day_cases)
 
 
 def test_a_new_case_of_a_project_comes_before_the_first_round(held):
@@ -253,6 +247,16 @@ def test_a_new_case_of_a_project_comes_before_the_first_round(held):
     held(pages, ask=city)
     assert city.cases().index("11512001") < city.cases().index(of_projects(city)[0]) and len(of_projects(city)) == 20
     assert OPEN[101] not in city.cases()                    # it is not the newest open case of its project any more
+
+
+def test_a_case_under_the_number_of_another_case_is_asked_under_the_number_of_its_project(held):
+    """敦化449-12: the list prints it under 11509011, which is a case of 大同區 at the platform. The project holds it as 11510011."""
+    pages = edited(lambda p: next(r for r in p["中山區"] if r[1] == OPEN[101]).__setitem__(1, "11512050"), HELD_PAGES)
+    for expected in ([], [OPEN[101]], []):
+        city = Platform(names={"11512050": name(9), OPEN[101]: name(101, verb="變更")})
+        held(pages, ask=city)
+        assert [c for c in city.cases() if c == OPEN[101]] == expected
+    assert {x["what"] for x in lines(held) if x["id"] == OPEN[101]} == set(P.QUESTIONS)
 
 
 def test_a_damaged_cache_is_no_cache(held):
@@ -343,25 +347,28 @@ def test_the_table_of_the_design(day, clock, monkeypatch, seconds, at_least, end
     assert p["requests"] == len(started) and (p["not_reached"] == 0 or "limit" in p["stopped"])
 
 
-@pytest.mark.parametrize("seconds,nights", [(0.12, 2), (1, 2), (2, 4), (5, 9)])
-def test_the_first_round_never_makes_a_night_longer(held, clock, monkeypatch, seconds, nights):
-    """A slow city makes the round longer and not the night."""
+@pytest.mark.parametrize("seconds,at_least", [(0.12, 20), (1, 20), (2, 20), (5, 8)])
+def test_the_first_round_never_makes_a_night_longer(held, clock, monkeypatch, seconds, at_least):
+    """A slow city makes the round longer and not the night. The others have their answers already."""
+    held.out.mkdir()
+    others = {a["case_id"] for a in D.build(D.rows_of(reading(HELD_PAGES), PROJECTS), PROJECTS, identity.replay([]), observed_at="", source={})["applications"]} - day_cases
+    (held.out / CLI.ANSWERS).write_text("".join(json.dumps(P.record(c, w, {"CASE_ID": c, "CASE_NAME": PRINTED[c]} if w == "top" else [], "2026-12-20T03:00:00+08:00")) + "\n"
+                                                for c in others for w in P.QUESTIONS), encoding="utf-8")
+    monkeypatch.setattr(CLI, "PAUSE", 3.0)
     monkeypatch.setattr(CLI, "ASK_PAUSE", 1.0)
-    held(HELD_PAGES, ask=Platform())                        # the units have their answers, and the round starts
-    (held.out / CLI.ANSWERS).write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lines(held) if x["id"] not in day_cases), encoding="utf-8")
-    seen, needed = set(), 0
-    while not day_cases <= seen:
-        started, answers, needed, clock["s"] = [], Platform(), needed + 1, clock["s"] + 5000
-        begin = clock["s"]
+    started, answers, pages = [], Platform(), City(HELD_PAGES)
 
-        def ask(what, cid, _limit, answers=answers, started=started, begin=begin):
-            started.append(clock["s"] - begin)
-            clock["s"] += seconds
-            return answers(what, cid)
-        assert held(HELD_PAGES, ask=ask) == 0 and needed < 12
-        assert all(s <= pending_daily.ASK_SECONDS for s in started)
-        seen |= {x["id"] for x in lines(held) if x["what"] == "fourth"}
-    assert needed <= nights
+    def slow(url):
+        clock["s"] += seconds
+        return pages(url)
+
+    def ask(what, cid, _limit):
+        started.append(clock["s"] - 1000)
+        clock["s"] += seconds
+        return answers(what, cid)
+    assert held(HELD_PAGES, fetch=slow, ask=ask) == 0
+    whole = [c for c in day_cases if ("fourth", c) in answers.asked]
+    assert at_least <= len(whole) <= 20 and answers.cases()[0] == max(BARE) and all(s <= pending_daily.ASK_SECONDS for s in started)
 
 
 def test_a_city_that_needs_33_seconds_gives_no_reading(day, clock, monkeypatch):  # noqa: F811

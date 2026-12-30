@@ -15,17 +15,18 @@ The branch `platform-answers-of-projects` starts from `main` (`7d0eb85`, with st
 
 ## 3. Domain
 
-- [ ] 3.1 `urtpe/platform_answers.py`: `is_open()`, `leads()`, `wanted()`, `due()`
-- [ ] 3.2 `urtpe/application_records.py`: the newer reading, `to_ask()`
+- [x] 3.1 `urtpe/platform_answers.py`: `is_open()`, `leads()`, `wanted()`, `due()`
+- [x] 3.2 `urtpe/application_records.py`: the newer reading, `to_ask()`
+- [x] 3.3 The number that the project holds, when the list prints the number of another case (three more red tests first). The simulation of 5.1 found it: two of the 18 sections had no figures after the round
 
 ## 4. Adapter
 
-- [ ] 4.1 `scripts/pending_applications.py`
+- [x] 4.1 `scripts/pending_applications.py`
 
 ## 5. Proof and documents
 
-- [ ] 5.1 On copies, through the real command with a stub of the city: the questions and the end of each of ten nights, also with a slow city; which published records change on the day of the merge, and which ones after the first round
-- [ ] 5.2 The page code of step 29 on the new records: each open section has its data
+- [x] 5.1 On copies, through the real command with a stub of the city: the questions and the end of each night, also with a slow city; which published records change on the day of the merge, and which ones after the first round *(2026-12-30, 3,672 records: on the day of the merge one record changes (`11506010` gets its data). After five nights the 18 cases have an answer, and with a city that says what the cache says no other value changes, only the times. What the city really says about the 100 cases is not known)*
+- [x] 5.2 The page code of step 29 on the new records: each open section has its data *(1,154 rows, 574 open sections: 19 with a part that nobody read before, 18 on the day of the merge, 0 after the round)*
 - [ ] 5.3 `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html` (English and zh_TW), the board rows of step 26
 - [ ] 5.4 Full suite (one at a time in all sessions, a turn from the session O9), both `sync_*.py --check`, `check_board.py --check`, `openspec validate --all --strict`, a rehearsal of the archive on a copy
 

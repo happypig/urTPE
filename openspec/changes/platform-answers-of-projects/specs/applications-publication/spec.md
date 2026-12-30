@@ -3,7 +3,7 @@
 ### Requirement: Ask the case platform about the newest case under review
 
 After a good reading of the district pages, the daily run of the pending lane SHALL ask the case platform about the newest open case of each pending unit, of each project, and about each open case that waits for a person. A case is open when the district pages show it as under review, or when the newest word of the platform for it is a step before a decision and the district pages do not call it approved or in execution. A case on a gazette row SHALL NOT be open.
-It SHALL ask about the case of a project also when the link cache holds it. It SHALL ask for the first answer of a case (the case row with its dates and its present step), and SHALL ask for each of the other three only when it was never read or when its newest answer is older than the last change of the first answer. It SHALL NOT ask about a closed case of a unit.
+It SHALL ask about the case of a project also when the link cache holds it. When the answer for the printed number does not name the case, and the project holds the case under another number, it SHALL ask about that number too. It SHALL ask for the first answer of a case (the case row with its dates and its present step), and SHALL ask for each of the other three only when it was never read or when its newest answer is older than the last change of the first answer. It SHALL NOT ask about a closed case of a unit.
 A case that only the platform calls open SHALL keep the status and the group of the district pages.
 
 #### Scenario: A unit with two open cases
@@ -30,6 +30,11 @@ A case that only the platform calls open SHALL keep the status and the group of 
 
 - **WHEN** the link cache holds the header and the dates of the newest case of a project and not its plan or its rewards, and the lane holds an answer of the platform that names the same case
 - **THEN** the record takes the missing part from the answer, with the time of the answer
+
+#### Scenario: The list prints the number of another case
+
+- **WHEN** the district pages print a case of 松山區 under `11509011`, the platform has a case of 大同區 under that number, and the project holds the case under `11510011`
+- **THEN** the platform is asked about `11510011` too, and the record has the data of that answer
 
 #### Scenario: Only the platform calls a case open
 
@@ -69,8 +74,8 @@ Cases that were not reached SHALL come first by their age on the next day, and S
 
 #### Scenario: The first night with the cases of the projects
 
-- **WHEN** the link cache holds 99 cases that the lane never asked about, and 16 of them have no plan and no rewards
-- **THEN** the night asks about these 16 and four others, and the next night about 20 more
+- **WHEN** the link cache holds 100 cases that the lane never asked about, and 18 of them have no plan and no rewards
+- **THEN** the night asks about these 18 and two others, and the next night about 20 more
 
 #### Scenario: After the first round
 

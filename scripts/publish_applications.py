@@ -185,7 +185,7 @@ def remote_main(git: Git) -> str:
     return said[0]
 
 
-def _held(cache: Path, projects) -> dict[str, dict]:
+def read_link_cache(cache: Path, projects) -> dict[str, dict]:
     """What the link cache holds of each project, with the times at which the city last answered."""
     out = {}
     for p in projects:
@@ -211,7 +211,7 @@ def make_files(pending: Path, ledger, confirmed_at: str) -> tuple[dict[str, str]
         raise Refused(f"the pending dataset is not the newest ({', '.join(reasons)}); run `pending_applications.py build` or wait for the next run")
     projects = payload["projects"]
     store = platform_answers.Store(_lines(pending / "platform_answers.jsonl"))
-    records = application_records.records(dataset, projects, _held(ROOT / "data" / ".link_cache", projects), store)
+    records = application_records.records(dataset, projects, read_link_cache(ROOT / "data" / ".link_cache", projects), store)
     state = identity.replay(parse_entries((ledger_bytes or b"").decode("utf-8"), path))
     uids, retired, doubtful = application_records.uid_list(projects, state)
     data = application_records.data_file(application_records.document(dataset, projects, records, uids, retired))

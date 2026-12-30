@@ -14,19 +14,20 @@
 
 ## 3. Domain
 
-- [ ] 3.1 `urtpe/ledger.py`: the key, exactly one row, `key_of` and `default_key()` go away
-- [ ] 3.2 `urtpe/ledger_land_cores.json` and the dated script that made it
+- [x] 3.1 `urtpe/ledger.py`: the key, exactly one row, `key_of` and `default_key()` go away
+- [x] 3.2 `urtpe/ledger_land_cores.json` and the dated script that made it
 
 ## 4. Adapters
 
-- [ ] 4.1 `urtpe/cli.py` and `scripts/release_diff_report.py` call `apply(records)`; `scripts/publish_release_diff.py` names the table as a source of the report
+- [x] 4.1 `urtpe/cli.py` and `scripts/release_diff_report.py` call `apply(records)`; `scripts/publish_release_diff.py` names the table as a source of the report
 
 ## 5. Proof and documents
 
-- [ ] 5.1 All 15 lines of a copy of the live ledger, superseded ones too: each side fits exactly one row in each of the nine payloads and in the newest gazette
-- [ ] 5.2 An ingest of the newest gazette on two equal copies, with the code of `main` and of the branch: the same payload byte for byte, and the same record of the ledger
-- [ ] 5.3 The release-diff report with both codes over all archived gazettes: the same, or each difference is named here
-- [ ] 5.4 `docs/pipeline/etl_process.md`, `docs/pipeline/domain_model.md`, the board; the text for `AGENTS.md` goes to the user as a patch
+- [x] 5.1 All 15 lines of a copy of the live ledger, superseded ones too: each side fits exactly one row in each of the nine payloads and in the newest gazette *(2026-12-30: 24 of 24 sides in all nine, also the six field corrections. By the cell, line 15 loses a side in the six payloads before 2026-12-09, and line 3 in the three since)*
+- [x] 5.2 An ingest of the newest gazette on two equal copies, with the code of `main` and of the branch: the same payload byte for byte, and the same record of the ledger *(2026-12-30, gazette 2026-12-23, `main` 06c3c24, the flags of the nightly cycle, no request needed: 3,406 files with the same bytes, 14 entries applied, 1,459 records in 681 projects, and each project equals the live payload)*
+- [x] 5.2a Control: the same ingest with a ledger without line 15, which is the state of 2026-12-16 *(`main`: 13 applied, 682 projects, 萬隆519 and 萬隆623 apart. The branch: 14 applied, 681 projects, one)*
+- [x] 5.3 The release-diff report with both codes over all archived gazettes: the same, or each difference is named here *(2026-12-30, 14 releases: the page is the same line for line, with the same members of each project. One difference below it, in the gazettes of 2026-08-11, -20 and -27: the city printed both approvals of 景美501 with the date 2005-03-18. Lines 10 and 11 fit two rows and lines 12 and 13 none, so none of the four is applied. Before, lines 10 and 11 set 擬訂 on both rows, also on the 變更)*
+- [x] 5.4 `docs/pipeline/etl_process.md`, `docs/pipeline/domain_model.md`, the board; the text for `AGENTS.md` goes to the user as a patch (`docs/temp.agents-md-step8s.patch`, not tracked)
 - [ ] 5.5 Full suite; `openspec validate --all --strict`; rehearse the archive on a copy
 
 ## 6. After the merge (each step on the user's word)

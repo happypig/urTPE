@@ -928,7 +928,7 @@ its rewards are those of `11412029`, which is under review. The page can separat
 | The zones of one plan as one circle, one row, one card with columns (O-D22) | 18 groups of applications (13 open): the same stage, kind of plan and name, and each case has a zone of its own. A case without a zone never joins (`10310281` of 敦化363-1). 47 gazette rows have two or more cases, 18 of them 現況; every case has its own zone. 階段辦理過程 is equal for all zones in 10 of the 18; a date differs in one (吉林508) | for the open zones, step 32 part A |
 | The licence numbers in the graph (O-D23) | see "Step 8v" in Part I | step 8v |
 
-The new fields of the payload are `rewards_by_case` (built), the tabs of step 32 and the licence of step 8v. One rebuild can bring all of them.
+The new fields of the payload are `rewards_by_case` (built), the tabs of step 32 and the licence of step 8v. *Later the same day the user chose two parts (O-D24):* part 1 has the first three points, with the cards and the zones that have data today, and brings `rewards_by_case`. Part 2 has the two new cards, planner and architect, and the licence numbers.
 
 ---
 

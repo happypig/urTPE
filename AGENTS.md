@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 4051 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 4065 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **4051 collected**;
-  the full run reports **4048 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **4065 collected**;
+  the full run reports **4062 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -267,6 +267,8 @@ Violating any of these corrupts output silently rather than raising.
   (`permit-of-another-project`, board step 8m). A permit goes to the neighbour when another project holds more of its parcels **and** its building licence is of a later year than both construction dates of the city (福和165 showed the permit of
   福和10-1). Never use the parcels alone: a gazette can split one unit into two projects (萬隆519 with 萬隆623, 2026-12-16), and one half would lose its own permit. What another project holds is counted from the gazette alone, so a refresh
   of one project never changes the permit of another. The 使照 date of a portal never takes part: the permit is its witness.
+  The files write some sections in another way (`permit-section-names`, board step 8u): `permit_sources.section_name()` reads 犂 as 犁 on both sides, and a section that the files do not know counts without its leading
+  place name (崇仁新村青年段 is 青年段 there). Never shorten a section that the files know, and never compare a section name that did not go through `section_name()`.
   **The two files stand in `permits/` of the archive root, and only `scripts/renew_permit_files.py` replaces them** (`permit-files-renewed`, board step 8n). A newer file changes the payload, so the cycle runs it directly before its rebuild and
   no other job does; never move it before the ingest, because a refused ingest would leave new files beside an old payload. A new pair must hold every held permit with each filled field. That rule is for the change of the year, when the current file
   starts again: do not weaken it to compare numbers only. By hand (`--apply`): rebuild and publish in the same sitting. The cycle never passes `--accept-loss`.

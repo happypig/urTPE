@@ -6,8 +6,8 @@ The gazette and the permit files of the building authority can write the name of
 as `犁` in the name of a section, in the files and in the gazette.
 
 When the files hold no permit at all in the section that the gazette prints, in that district, the system SHALL also compare the section without its leading
-place name. The place name SHALL come from the 案名 of the same row, by the rule that the search of the city's platform uses. The shorter name SHALL count
-only when the files hold a permit in it, in the same district. When the files know the printed section, the system SHALL compare that name alone.
+place name. The place name SHALL come from the 案名 of the same row, by the rule that the search of the city's platform uses. When the files know the
+printed section, the system SHALL compare that name alone.
 
 The district, the 小段 and the full parcel number SHALL agree as before. What a project holds of a permit SHALL be counted with the same names, also where
 two projects are compared.

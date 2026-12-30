@@ -846,6 +846,10 @@ The raw PDFs do not show this fault: read alone, all 16 archived PDFs keep the c
 **The approach (a small OpenSpec change):** `犂` reads as `犁`, and a section fits without its leading place name (the rule of `_section_variants`). It is a change and not a fix, because the requirement "The building-authority permit record witnesses the 使照 date" states the key (district, section, full parcel number); step 5p, of the same kind, was a change too. Tests with the real texts. Then measure on a copy: exactly these two projects may change.
 
 **Three more of the 282 sections of the payload stand in none of the four files:** 中正區河堤五小段, 信義區吳興一小段 and 大同區南海段二小段. Their cause was not looked at.
+*Looked at on 2026-12-30 (use-permit files):* the files write 河堤段五小段 and 吳興段一小段. 河堤399 has its number already, because its older rows print 河堤段五小段, and 吳興330 has no use permit yet. 大同區南海段二小段 is one row of
+南海段二小段41-4 under a wrong district in the gazette; its other row says 中正區. So no project misses a number today for one of the three. `permit-section-names` does not cover the additional 段: that is a question to the user.
+
+**Built on 2026-12-30** (branch `permit-section-names`, not merged): the two rules above, and exactly the two projects change.
 
 **Order.** After 8n, because both change `urtpe/permit_sources.py`. Before 8v, which needs the same names. It changes the payload, so the merge and a rebuild stand in one sitting.
 

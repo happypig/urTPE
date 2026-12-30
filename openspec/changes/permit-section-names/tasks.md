@@ -12,19 +12,19 @@
 
 ## 2. Domain
 
-- [ ] 2.1 `urtpe/permit_sources.py`: `section_name()`, used by the parser of the files
-- [ ] 2.2 `urtpe/links.py`: the keys of a project use it, and the shorter name when the files do not know the printed one
+- [x] 2.1 `urtpe/permit_sources.py`: `section_name()`, used by the parser of the files
+- [x] 2.2 `urtpe/links.py`: the keys of a project use it, and the shorter name when the files do not know the printed one
 
 ## 3. Proof on a copy, network off
 
-- [ ] 3.1 The rebuild with the held files: exactly two projects differ from the published payload, each in `links.permit` only
-- [ ] 3.2 The same with the files of 2026-12-26: 玉泉40 is the only third one
-- [ ] 3.3 The two project pages and the dashboard, before and after
+- [x] 3.1 The rebuild with the held files: exactly two projects differ from the published payload, each in `links.permit` only *(2026-12-30, 681 projects, no connection tried: 犁和段三小段302 gets 112使字第0183號, 崇仁新村711-3 gets 097使字第0005號; both payload files; the TSV files and the review report stay)*
+- [x] 3.2 The same with the files of 2026-12-26: 玉泉40 is the only third one
+- [x] 3.3 The two project pages and the dashboard, before and after *(both pages show 執照 with number and day beside 使照核發日期; the other 679 pages and the dashboard stay)*
 
 ## 4. Documents and checks
 
-- [ ] 4.1 `AGENTS.md` (the entry about the use permit, the test count) and the board rows of 8u
-- [ ] 4.2 The related tests; `scripts/check_board.py --check`; both `sync_*.py --check`; `openspec validate --all --strict`; rehearse the archive on a copy
+- [x] 4.1 `AGENTS.md` (the entry about the use permit, the test count) and the board rows of 8u
+- [x] 4.2 The related tests; `scripts/check_board.py --check`; both `sync_*.py --check`; `openspec validate --all --strict`; rehearse the archive on a copy *(510 passed in one process; the archive after `permit-files-renewed`: 1 added, none changed or removed)*
 - [ ] 4.3 Full suite before the merge (one turn for all sessions)
 
 ## 5. Release (the user's word)

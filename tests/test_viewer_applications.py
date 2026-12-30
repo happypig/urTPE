@@ -151,7 +151,7 @@ def test_the_styles_of_the_old_parts_are_behind_the_class():
     css = (VIEWER / "app.css").read_text(encoding="utf-8").replace("\r\n", "\n")
     new = css.split("/* ═══ applications", 1)
     assert len(new) == 2, "the styles of the applications stand in one block at the end"
-    own = r"\.(?:mark|unit|hollow|fgroup|kind|linkish|sort|times|stale|flag-app|case-section|lead-cards|lead-line|dot|rest|from|app)\b"
+    own = r"\.(?:mark|unit|hollow|fgroup|kind|linkish|sort|times|stale|flag-app|case-section|lead-cards|zone|other|lead-line|dot|rest|from|app)\b"
     for selectors in re.findall(r"([^{}]+)\{", re.sub(r"/\*.*?\*/|@media[^{]*\{", "", "/*" + new[1], flags=re.S)):
         for s in selectors.split(","):
             assert ".with-applications" in s or re.search(own, s), s.strip()
@@ -464,8 +464,8 @@ def test_the_two_sources_differ(page):
     detail = page.detail(CLOSED)
     (cells,) = _table(detail)
     status = next(a["status"] for a in _own()["applications"] if a["case_id"] == "11309191")
-    assert cells["目前辦理情形"] == f"{status}(審議)/實施者自行撤回(進度)與更新審議辦理情形不同"
-    assert "兩個頁面的目前辦理情形不同" in _text(detail)
+    assert cells["目前辦理情形"] == f"{status}(審議)/事業計畫階段─實施者自行撤回(進度)與更新審議辦理情形不同"
+    assert f"目前辦理情形：{status}(審議)/事業計畫階段─實施者自行撤回(進度)與更新審議辦理情形不同" in _text(detail), "the section says it in the form of the table"
 
 
 def test_the_platform_has_a_date_that_the_list_does_not_know(page):

@@ -517,6 +517,12 @@ table.recs tr.app td:first-child { border-left: 3px dashed #8250df; }
 .case-section .milestone-row { grid-template-columns: minmax(8em, 1fr) auto; }
 .lead-cards > .wide { grid-column: 1 / -1; min-width: 0; }          /* one column for each area needs the whole width */
 .lead-cards > .wide .area-table td { white-space: normal; }          /* a long list of owners pushed the other areas out of sight */
+.zone { display: inline-block; padding: 0 5px; border-radius: 4px; background: #eee8fb; color: #5b34a8; font-size: 10.5px; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+.case-section.approved .zone, tr:not(.app) > td .zone { background: #f3ece4; color: #7a4a12; }
+.other { display: block; margin-top: 3px; padding-left: 6px; border-left: 2px solid #d9a441; font-size: 11px; color: #7c5a12; }          /* the value of another page of the city */
+.other b, .case-section .flag b { text-decoration: underline; text-underline-offset: 2px; }
+.lead-cards > .wide .area-table thead th { font-size: 11.5px; line-height: 1.5; vertical-align: bottom; }
+.lead-cards .area-table td.unread { text-align: center; vertical-align: middle; color: var(--muted); background: #faf9f7; }
 .with-applications header h1 { line-height: 30px; }
 .with-applications .meta { flex: 1 0 auto; font-size: 11.5px; line-height: 15px; white-space: nowrap; }
 .with-applications #filter { min-width: 150px; max-width: 260px; flex: 1 1 150px; }          /* the two lines of the header stay two lines at 1280 pixels */

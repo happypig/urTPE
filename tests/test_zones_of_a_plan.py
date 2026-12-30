@@ -123,11 +123,14 @@ def test_a_drawn_case_and_one_of_the_list_join(page):
 def test_an_execution_date_of_each_zone_leads_to_the_circle(page):
     doc = _drawn_zones()
     ls = _project(doc, SPLIT)["links"]
+    drawn = []
     for cid in (OPEN, "11510012"):
         ls["milestones_taipei"]["建照核發日期"], ls["milestones_source"]["建照核發日期"] = "2026/10/10", cid
         detail = page.detail(SPLIT, projects=doc)
-        x, y = re.search(r'<g class="node virtual[^"]*" transform="translate\(([-\d.]+),([-\d.]+)\)">(?:(?!</g>).)*case_id=11510012', detail, re.S).groups()
-        assert f'<line class="event-edge taipei" x1="{x}" y1="{y}"' in detail, cid
+        y = re.search(r'<g class="node virtual[^"]*" transform="translate\([-\d.]+,([-\d.]+)\)">(?:(?!</g>).)*case_id=11510012', detail, re.S)[1]
+        assert re.search(rf'<line class="event-edge taipei" x1="[-\d.]+" y1="{re.escape(y)}"', detail), cid
+        drawn.append(re.findall(r'<line class="event-edge[^>]*>', detail))
+    assert drawn[0] == drawn[1], "the number of either zone finds the one circle"
 
 
 def test_a_drawn_case_that_the_list_does_not_print_stays_alone(page):
@@ -277,11 +280,12 @@ def test_the_columns_of_a_split_unit_are_the_same_in_every_card(page):
 
 def test_two_dates_of_one_field_stand_in_two_columns(page):
     s = next(s for s in _sections(page.detail(FROM_FILE, projects=_two_cases())) if s["cls"] == "approved")
-    assert _columns(s, "階段辦理過程")[1]["申請計畫日期"][1] == "2023-03-04"
+    heads, rows = _columns(s, "階段辦理過程")
+    assert [h[:8] for h in heads] == ["11112065", "11112063"] and rows["申請計畫日期"] == ["2023-03-04", "2023-02-18"], "without a zone the newer case is first"
     doc = _two_cases()
     del _current(_project(doc, FROM_FILE))["rewards_by_case"]["11112065"]
     s = next(s for s in _sections(page.detail(FROM_FILE, projects=doc)) if s["cls"] == "approved")
-    assert next(iter(_columns(s, "獎勵資料")[1].values()))[1] == "本站沒有資料"
+    assert next(iter(_columns(s, "獎勵資料")[1].values()))[0] == "本站沒有資料"
 
 
 # --- the marks ----------------------------------------------------------------------------------

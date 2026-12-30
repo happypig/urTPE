@@ -178,7 +178,7 @@ function getNodeMilestoneBadges(node, project) {
   const names = (project && project.links && project.links.candidate_names) || {};
   for (const cid of cases) {
     const label = nodeAreaLabel(names[cid] || "");
-    badges.push(`<a class="node-milestone-badge taipei badge-link" href="https://gis.uro.taipei/r_progress_detail.aspx?case_id=${cid}" target="_blank" rel="noopener" title="案${cid}${label}">北${label ? `<span class="badge-area">${escapeHtml(label)}</span>` : ""}</a>`);
+    badges.push(`<a class="node-milestone-badge taipei badge-link" href="https://gis.uro.taipei/r_progress_detail.aspx?case_id=${cid}" target="_blank" rel="noopener" title="案${cid}${escapeHtml(label)}">北${label ? `<span class="badge-area">${escapeHtml(label)}</span>` : ""}</a>`);
   }
   return badges.join("") + nationalBadge(node, project);
 }
@@ -1001,7 +1001,7 @@ function init() {
     // the platform records an approval date). Undated named orphans join their
     // stage cluster tagged (未核定) instead of the interim column.
     const orphans = (p.links || {}).orphan_nodes || [];
-    const virtualNodes = orphans
+    const drawn = orphans
       .filter(g => g.case_name && g.stage && g.track)
       .map(g => ({
         recno: "v" + g.case_id,
@@ -1024,6 +1024,8 @@ function init() {
         app: applicationOf(p, g.case_id),
       }))
       .concat(applicationNodes(p));
+    // with applications the zones of one plan are one circle, and `zones` holds their applications
+    const virtualNodes = withApps ? joinZones(p, drawn) : drawn;
     // §4: nameless 孤 anchors with no stage/track render no row (§4 decision 4 —
     // the 3 current nameless anchors are §8 defects removed by wave 3b).
     const columns = {};
@@ -1185,7 +1187,9 @@ function init() {
         if (t.n.virtual && orphanBetweenRecnos(t.n, i)) x += NODE_ROW / 2; // §4: 32px right shift when its row sits between 2 recno rows of the same swimlane
         posRaw[t.n.recno] = { x, y: rowYs[i] };
         if (t.n.virtual) {
-          if (!t.n.added || !orphanSources[t.n.case_id]) orphanSources[t.n.case_id] = posRaw[t.n.recno];
+          for (const cid of t.n.zones ? t.n.zones.map(a => a.case_id) : [t.n.case_id]) {
+            if (!t.n.added || !orphanSources[cid]) orphanSources[cid] = posRaw[t.n.recno];
+          }
           const to = nearestRecnoRowAbove(i)
             // D4b (user decision 2026-11-05): the under-fallback must not point
             // out of a closed case — a dead-end orphan above every recno row
@@ -1246,10 +1250,10 @@ function init() {
     // can never be longer than the canvas knows.
     const nodeText = (n) => {
       const secTok = areaTokenFromName(n.case_name);
-      const cases = !withApps ? "" : n.virtual ? ` · ${n.case_id}${n.app && isJoined(p, n.app) ? " · 人工併入" : ""}`
+      const cases = !withApps ? "" : n.virtual ? `${n.zones ? "" : ` · ${n.case_id}`}${casesOf(n).some(a => isJoined(p, a)) ? " · 人工併入" : ""}`
         : ((n.links || {}).taipei || []).some(cid => { const a = applicationOf(p, cid); return a && isLate(p, a); }) ? "　更新審議辦理情形仍列審議中" : "";
       return {
-        title: n.app ? `${n.stage} · ${appPhrase(n.app)}` : n.virtual
+        title: n.app ? `${n.stage} · ${circlePhrase(p, n)}` : n.virtual
           ? `${n.undated ? "(未核定) " : ""}${n.stage}${scheduleBadgeText(n.schedule)}`
           : `${n.recno} · ${n.date}${perTrackStageText(n)}${scheduleBadgeText(caseScheduleOf(p, ((n.links || {}).taipei || [])[0]))}`,
         sub: `${n.track}${n.area ? `（${n.area}區段）` : secTok ? `（${secTok}）` : ""}${cases}`,
@@ -1470,7 +1474,7 @@ function init() {
       // covering the label or the track line beneath. Virtual nodes use the
       // same badge anatomy; provenance lives in the tooltip (no 孤 badge).
       s += `<g class="node${ghost}${virtualCls} ${n.is_current ? "current" : ""}" transform="translate(${p2.x},${p2.y})">
-        ${!n.virtual ? "" : withApps ? `<title>申請案 ${escapeHtml(n.case_id)}　${escapeHtml((n.app || {}).status || "")}（未列核定表）${n.app && isJoined(p, n.app) ? `　${escapeHtml(joinedText(n.app))}` : ""}</title>` : `<title>孤兒案例（orphan-case-anchoring）· 案${escapeHtml(n.case_id)}</title>`}
+        ${!n.virtual ? "" : withApps ? `<title>${escapeHtml(circleTip(p, n))}</title>` : `<title>孤兒案例（orphan-case-anchoring）· 案${escapeHtml(n.case_id)}</title>`}
         <circle r="9"></circle>
         <text class="title" x="14" y="3">${escapeHtml(title)}</text>
         <text class="sub" x="14" y="15">${escapeHtml(sub)}</text>
@@ -1579,6 +1583,8 @@ function init() {
         let val = "";
         if (withApps && APPLICATION_COLUMNS[col]) {
           val = applicationCell(col, p, n);
+        } else if (withApps && COMPARED_COLUMNS.includes(col)) {
+          val = comparedCell(p, n, col);
         } else if (withApps && col === "milestones") {
           val = nationalBadge(n.virtual ? n : rec, p) || "—";
         } else if (n.virtual) {
@@ -1610,7 +1616,7 @@ function init() {
     const headerCells = allCols.map(col => {
       const tier = essentialCols.includes(col) ? "essential" : "full";
       const label = {
-        ...Object.fromEntries(Object.entries(APPLICATION_COLUMNS).map(([k, c]) => [k, c[0]])),
+        ...APPLICATION_COLUMNS,
         recno: withApps ? "核定表編號" : "編號", date: "核定日期", stage: "階段", track: "事業種類",
         is_current: "現況", case_name: "案名", land: "地號", section: "區段",
         implementer: "實施者", planner: "更新規劃單位",

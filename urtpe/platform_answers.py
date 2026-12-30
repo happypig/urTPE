@@ -156,6 +156,38 @@ def leads(dataset, projects, open_there=frozenset()) -> dict[str, dict]:
 
     One for each pending unit, each open case that waits for a person, and for a project the newest one that no gazette
     row holds."""
+    newest = [max(g, key=_order) for g in _open_cases(dataset, projects, open_there)]
+    return {a["application_id"]: a for a in newest}
+
+
+def with_their_zones(dataset, projects, open_there=frozenset()) -> set[str]:
+    """The ids of `leads` and of the other zones of the same plan. The city gives a case to each zone, and the page shows them
+    as one (one-form-for-every-row D8). This asks nothing: `wanted` still names the newest case only.
+
+    The zones of a plan have the same stage, kind of plan and name without the zone. Of two cases of one zone the newer one counts."""
+    found = set()
+    for group in _open_cases(dataset, projects, open_there):
+        first, *others = sorted(group, key=_order, reverse=True)
+        found.add(first["application_id"])
+        zones = {links.area_of_case(first["case_name"])}
+        for a in others if "" not in zones else ():
+            if (zone := links.area_of_case(a["case_name"])) and zone not in zones and _plan(a) == _plan(first):
+                zones.add(zone)
+                found.add(a["application_id"])
+    return found
+
+
+def _order(a) -> int:
+    return case_order(a["case_id"])
+
+
+def _plan(a) -> tuple[str, str, str]:
+    name = a["case_name"]
+    return links.derive_stage_from_case_name(name), links.derive_track_from_case_name(name), identity.normal_name(links.name_without_area(name))
+
+
+def _open_cases(dataset, projects, open_there) -> list[list[dict]]:
+    """The open applications of each row of the list; no row without one."""
     apps = {a["application_id"]: a for a in dataset["applications"] if a["under_review"] or a["application_id"] in open_there}
     groups = [[apps[i] for i in u["members"] if i in apps] for u in dataset["pending_units"]]
     groups += [[a] for a in apps.values() if a["placement"]["action"] == "person"]
@@ -167,8 +199,7 @@ def leads(dataset, projects, open_there=frozenset()) -> dict[str, dict]:
         if mine := of_project.get(p["project_id"]):
             approved = _on_a_gazette_row(p)
             groups.append([a for a in mine if a["case_id"] not in approved])
-    newest = [max(g, key=lambda a: case_order(a["case_id"])) for g in groups if g]
-    return {a["application_id"]: a for a in newest}
+    return [g for g in groups if g]
 
 
 def wanted(dataset, projects, open_there=frozenset(), second=None) -> dict[str, set[str]]:

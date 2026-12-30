@@ -150,6 +150,65 @@ def test_a_reading_that_is_not_whole_is_refused(damage):
         D.rows_of(bad, PROJECTS)
 
 
+# ── one row with a wrong case number (wrong-case-number-row) ─────────────────
+
+#: the first row of 北投區 on 2026-12-29. The page prints 11412054 with the same name and an earlier state too.
+WRONG = ["北投區", "517-1", "擬訂臺北市北投區振興段四小段656地號等24筆土地都市更新事業計畫及權利變換計畫案",
+         "位於臺北市北投區東華街二段102巷以西、東華街二段以東及立農街二段以南街廓，屬於完整街廓", "璞永建設股份有限公司",
+         "事業計畫及權利變換計畫階段─業申請幹事會審查"]
+
+
+def with_wrong(*rows, pages=PAGES):
+    new = copy.deepcopy(pages)
+    new["北投區"][:0] = [list(r) for r in rows]
+    return new
+
+
+def test_a_row_with_a_wrong_number_stands_apart_in_the_reading():
+    printed = with_wrong(WRONG)
+    assert D.parse_page("北投區", html(printed["北投區"])) == printed["北投區"]
+    r = reading(printed)
+    assert r["set_aside"] == {"北投區": [WRONG]} and r["pages"] == PAGES
+    assert r["row_counts"]["北投區"] == len(PAGES["北投區"])
+    assert D.rows_of(r, PROJECTS) == D.rows_of(reading(), PROJECTS)
+    assert D.set_aside(r) == [A.DistrictRow(*WRONG)]
+    assert "517-1" not in {a["case_id"] for a in dataset(pages=printed)["applications"]}
+
+
+def test_a_reading_without_such_a_row_has_the_form_that_it_had():
+    assert set(reading()) == {"schema_version", "source", "observed_at", "columns", "row_counts", "pages"}
+    assert D.set_aside(reading()) == [] and D.SCHEMA_VERSION == 1
+
+
+@pytest.mark.parametrize("number", ["517-1", "", "無", "123456", "123456789", "1141205４"])
+def test_only_the_number_may_be_wrong(number):
+    wrong = [WRONG[0], number, *WRONG[2:]]
+    good = [WRONG[0], "11412054", *WRONG[2:]]
+    assert D.parse_page("北投區", html([good, wrong])) == [good, wrong]
+    for other in (["北投區", number, "516次審議會", *WRONG[3:]], ["北投區", number, "", *WRONG[3:]], wrong[:5], ["大安區", *wrong[1:]]):
+        with pytest.raises(D.ReadingError):
+            D.parse_page("北投區", html([good, other]))
+
+
+def test_many_wrong_numbers_are_a_changed_page():
+    rows = [[WRONG[0], f"517-{i}", *WRONG[2:]] for i in range(4)]
+    good = [WRONG[0], "11412054", *WRONG[2:]]
+    assert len(D.parse_page("北投區", html([good, *rows[:3]]))) == 4
+    with pytest.raises(D.ReadingError, match="4 rows.*517-0"):
+        D.parse_page("北投區", html([good, *rows]))
+    with pytest.raises(D.ReadingError):                                      # a page needs a case row
+        D.parse_page("北投區", html(rows[:3]))
+
+
+@pytest.mark.parametrize("damage", [
+    [], "517-1", {"北投區": "517-1"}, {"北投區": [WRONG[:5]]}, {"大安區": [WRONG]}, {"某區": [WRONG]},
+    {"北投區": [[WRONG[0], "11412054", *WRONG[2:]]]}, {"北投區": [WRONG] * 4}])
+def test_a_kept_reading_with_damaged_rows_apart_is_refused(damage):
+    bad = {**reading(), "set_aside": damage}
+    with pytest.raises(D.ReadingError):
+        D.rows_of(bad, PROJECTS)
+
+
 # ── the dataset ──────────────────────────────────────────────────────────────
 
 def test_every_application_is_an_entry_and_labels_are_counted():

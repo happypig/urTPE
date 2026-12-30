@@ -190,7 +190,9 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
    snapshot, also when a write breaks off. The cycle then goes on (section 11.5).
    `poll_gazette.py` asks again before it fails (section 2). A check that fails
    every try stops the cycle.
-2. The sweep takes the lock for the crawl and releases it before the rebuild. It
+2. The sweep takes the lock for the crawl and releases it before the rebuild. A
+   release tries for two seconds to delete the lock file, because Windows refuses
+   while another program reads it; a file that stays is named with `[WARN]`. The sweep
    starts the rebuild only after a run that updated a project. It writes one
    line per run to `sweep_runs.jsonl`. Exit 1: the rebuild failed, or the
    `--publish` publication failed. Exit 5: the lock is held, or a cycle is running,
@@ -1248,6 +1250,9 @@ Windows shows the exit code of the second action. Read the result of the lane in
 4. If the city really removed them, run once with the option that the cause prints, for example `--accept-drop 大安區:8`. Never put the
    option in the task.
 5. If the page is cut or its form changed, do not accept it. The old files stay.
+
+**When a run says 「未採用 … 案件編號有誤」** (`wrong-case-number-row`, 2026-12-29): the city printed something that is no case number, for example `517-1`. The run is good, and all other rows are used. The row has no application and is not on the public page. It
+goes away when the city corrects the cell. Nobody repairs the number here. `set_aside` in `runs.jsonl` holds the district, the printed number, the name and the state. More than 3 such rows on one page refuse the reading (step 5).
 
 Rules that outlast any single run:
 

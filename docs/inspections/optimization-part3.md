@@ -919,6 +919,17 @@ its rewards are those of `11412029`, which is under review. The page can separat
 5. `viewer-applications` stands only in the open change `applications-in-the-viewer`. So the archive of this change comes after that one.
 6. **A mock with one example of each of the five rows** goes to the user before the code. *Ready 2026-12-29:* `docs/temp.o8-step29-mock.html` in the worktree `urTPE-o8` (git-ignored); the design is section 11 of `applications-page-design.md` on the branch `applications-without-part-c`.
 
+**The points of 2026-12-30** (the user on the finished page; none is built). The decisions are O-D20 to O-D23. The approach for each is a part of the open change `one-form-for-every-row`, except where a step is named.
+
+| Point | Measured that day, on copies | Needs |
+|---|---|---|
+| The base of a case, and a mark at each difference (O-D20) | under review: 94 of 477 cases have a difference (目前辦理情形 85, 案名 8, 位置 3, 實施者 1). Approvals: 184 of 705 (案名 158, of which 39 only in small words; 實施者 27; 核定日期 12) | for 實施者 and 位置 of an open case, two fields that the answer `top` holds already (`urtpe/application_records.py`, after 26) |
+| Up to six cards (O-D21) | 655 of 681 projects have data of 國土管理署 | step 32 |
+| The zones of one plan as one circle, one row, one card with columns (O-D22) | 18 groups of applications (13 open): the same stage, kind of plan and name, and each case has a zone of its own. A case without a zone never joins (`10310281` of 敦化363-1). 47 gazette rows have two or more cases, 18 of them 現況; every case has its own zone. 階段辦理過程 is equal for all zones in 10 of the 18; a date differs in one (吉林508) | for the open zones, step 32 part A |
+| The licence numbers in the graph (O-D23) | see "Step 8v" in Part I | step 8v |
+
+The new fields of the payload are `rewards_by_case` (built), the tabs of step 32 and the licence of step 8v. *Later the same day the user chose two parts (O-D24):* part 1 has the first three points, with the cards and the zones that have data today, and brings `rewards_by_case`. Part 2 has the two new cards, planner and architect, and the licence numbers.
+
 ---
 
 ## Appendix — method
@@ -1070,23 +1081,52 @@ The search of the gazette night (`new_cases.parse_district_page`) passes over su
 | `11302061` → `11504009` | 業經幹事會審查 | the same |
 | `11311281` → `11501027` | 業經幹事會複審完竣 | the same |
 
+**Corrected on 2026-12-30 by the design** (session O8, the change `case-moved-to-a-new-number`; the design holds the rules and the proofs):
+
+- With one rule for all pairs there are 76 open cases with 80 newer numbers (four cases have two), and the lane must ask about 78 numbers more, once in seven days. The 75 pairs above hold three old numbers that stand on a gazette row, and they lack four cases (`09905014`, `11205151`, `11406011`, `11408023`). The seven moved cases are the same.
+- Dates prove nothing: `11509018` is 無 and has four dates that differ from the ones of the open case `11312091`. The rule compares the steps.
+- Both approved new numbers (`11505015`, `11501002`) stand on a gazette row already.
+
 **The proposal.**
 
-1. The lane asks about the newer number too: the same case name and the same 行政區, and 無 in the list. This is about 11 questions more a day (75 numbers in seven days).
-2. The page takes the step and the dates of the new number only when the platform has a step for it **and** has 無 or nothing for the old one. It names the old number and the word of the list beside it.
-3. In every other case nothing changes. A newer number alone proves nothing: 67 of 75 are empty so far, and the city can fill them later.
-4. A case that the platform calls approved under its new number does not count as under review.
+1. The lane asks about each newer number of an open case: the same case name, 行政區 and place, and no step in the list. The old number stays among the asked ones.
+2. A case has moved when the platform has nothing for the old number and a step or a decision for exactly one newer number. Then the page shows the step and the dates of that number, and names the old number with the word of the list.
+3. In every other case nothing changes. A newer number alone proves nothing.
+4. How such a case counts when the platform calls it approved and the gazette does not have it yet is a question for the user. The first text of this point ("it does not count as under review") was against O-D13.
 
-**To decide in the change.** How the page counts the case when the two pages disagree, and the pair whose new number says 其他. The city can have a pair whose name changed with the number; this measurement does not see it.
+**Not in it.** The identity ledger does not change: both numbers belong to the same unit in each pair, and the land rule places them. A pair whose name changed with the number stays unseen; one candidate is known (`10407112` with `11507001`).
 
-**Not in it.** The identity ledger does not change: both numbers belong to the same unit in each pair, and the land rule places them.
+**Order.** After step 26, because both change `leads()`, and after step 29: with the page of today the section says 審議平台的資料未讀取 as soon as the newer number leads.
 
-**What step 26 gives, and what stays open** (read and tried on copies by the session of O8, 2026-12-30, with invented answers):
+### O22 — the tabs of the case page that no job reads, and every zone of a plan
 
-- The way to ask fits: `wanted(..., second)` takes one further number for an application. Step 26 fills it only from the number that the project holds, so step 31 adds its own pairs in `to_ask()`.
-- The way to read does not fit. `_asked()` takes the first number whose answer names the case, and the printed number goes first. In a moved case both numbers name the same case, so the dead number would win. Step 31 must compare the steps of the two answers.
-- When the store holds an answer with an open step for the new number, `leads()` takes that number by itself. Then the old number is not asked any more and its record loses its details. It must stay as the second number, or "無 under the old one" is known only from its last answer.
-- When the new number says 業經本府核定 (`10405281`, `11303011`), the old number stays the lead. Point 4 needs a rule of its own.
-- The list still calls the old application under review, so the page shows two rows for one case. It must join them or name the other number.
+*Added 2026-12-30 (step 32), from the user's word on the page of step 29: "do make sure every field from every tab of detail had been fetched". Read and measured by the session of O8, five cases with all their tabs. Proposed; nothing is open or built. The decision about the page is O-D21.*
 
-**Order.** After step 26, because both change `leads()`.
+**The case page of the 審議平台 (`r_progress_detail.aspx`) has ten tabs.** The site reads three of them and the header.
+
+| Tab | Handler `Get_project168_…` | Fields | Read today | On our page (O-D21) |
+|---|---|---:|---|---|
+| 1 基本資料 | `First` | 16 | only what the header repeats | planner and architect below the case name; no telephone number and no address |
+| 2 階段辦理過程 | `second` | 36 | 34; 近期召開審議會日期 and its 權變 form are missing | card |
+| 3 執行階段 | `third` | 43 | all | card |
+| 4 獎勵資料 | `fourth` | 41 | all | card |
+| 5 土地使用及環境設計資料 | `fifth` | 34 | none | new card |
+| 6 費用資料 | `sixth` | 12 | none | new card |
+| 7 更新前後基地照片 | `seventhbefore`, `seventhafter` | – | none | no, so it is not read |
+| 8 公告公文 | `eighth` | – | none | no, so it is not read |
+| 9 168專案 | `Ninth`, `Ninth_bottom` | 25 | none | **open:** the user did not decide it. *Recommendation:* read it for the cases of the 168 list, and add its filled dates to 階段辦理過程. Empty for the five cases |
+| 10 公開計畫書 | `ten` | – | none | no, so it is not read; the city warns that the files can hold personal data |
+
+**The switch of the city.** `Get_project168_release` answers 1 or 0 for a case. With 0 the page hides the tabs 3 to 10. No job of ours reads it. On 2026-12-30 it was 1 for all 531 open cases whose figures we publish; the approvals were not asked. **The rule:** read it with the figures, and show nothing that the city hides.
+
+**The zones.** `leads()` asks about the newest open case of a unit only. 13 plans under review have a case for each zone, and 17 of these cases have no figures. For 13 of the 17 nobody asked even the header, so they have no application date either.
+
+**The approach (one OpenSpec change in two parts, tests first):**
+
+- **Part A, the open cases.** The lane also asks `First`, `fifth`, `sixth`, the switch, and `Ninth` for a case of the 168 list, as follow-up questions after a changed header, and it asks every zone of a plan. The daily file gets the new fields. After step 26, which changes the same functions.
+- **Part B, the approvals.** The refresh reads the same tabs for each 現況 case and for each case that is a column of 執行階段, and the payload gets them. `STAGE_FIELD_MAP` gets the two missing dates. Step 8 reads them again.
+- **The first reading** is done by hand and not by the lane, because the lane starts no question after 300 seconds. About 6,500 requests: 2,600 for the open cases and 3,500 for the approvals, and some for the 168 list. The 531 requests of 2026-12-30 took 6 minutes, so about one and a half hours. It writes the link cache, so it needs the lock, a backup and the user's word on the day.
+
+**To settle in the design:** the time of the lane (each case gets up to five questions more, no question starts after 300 seconds, and the first nights of step 26 already need about 260); the size (tabs 5 and 6 are about 1.3 KB for a case, so about 0.9 MB in the payload and 0.8 MB in the daily file, before the zeros are taken out); telephone numbers and addresses must not reach the cache, the answers file or Git; an answer of an older form of the page.
+
+**All fields with their labels** are in `docs/temp.step29/tabs-and-licences-2026-12-30.md` of the worktree `urTPE-29` (git-ignored). The change must take the list into its design.

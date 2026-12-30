@@ -52,7 +52,7 @@ The page (`tests/test_cycle_status.py`):
 
 ## 6. Release (the user's word, not before 2026-12-31)
 
-- [ ] 6.1 Merge to `main`
-- [ ] 6.2 Only on a separate word: renew the live files by hand in one sitting (design, Migration Plan)
+- [x] 6.1 Merge to `main` *(2026-12-31, the user's word of 2026-12-30; the code is the tree `93c2c8a`, and no payload commit came after the proof)*
+- [x] 6.2 Only on a separate word: renew the live files by hand in one sitting (design, Migration Plan) *(2026-12-31, on the operator's word, in the sitting of 8q, 8r and 8u: backup, 36 new permits, only `links.permit` of 玉泉40 changed)*
 - [ ] 6.3 The next gazette night is observed: the word in the record and the row on the page
 - [ ] 6.4 Archive *(the order of the design is met: `find-new-cases` and `poll-168-not-fatal` are archived since 2026-12-30; rehearsed on a copy that day: 3 added, 1 modified, none removed)*

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Which cases the case platform is asked about, and whose answer it is (openspec applications-publication, part A).
+"""Which cases the case platform is asked about, and whose answer it is (openspec applications-publication, part A;
+platform-answers-of-projects).
 
 `fixtures/platform_answers.jsonl` holds real answers of 2026-12-25, in the form of the file that became the first store.
 No count of live data is pinned (U-D12)."""
@@ -199,6 +200,57 @@ def test_answers_of_one_day_do_not_come_due_together():
     assert sorted(seen) == sorted(IDS)
 
 
+# ── the first round of the cases of the projects (platform-answers-of-projects, board step 26) ──
+
+HELD = [f"114{m:02d}{i:03d}" for m in (12, 11) for i in range(29, 1, -1)]        # 56 numbers, the newest first
+MANY = {**WANTED, **{i: {"a-" + i} for i in HELD}}
+BARE = HELD[40:46]                                                              # the cache has no plan of these
+IN_CACHE = {i: i not in BARE for i in HELD}
+
+
+def test_a_night_asks_twenty_held_cases_and_first_the_ones_without_a_plan():
+    s = store(*(asked(i) for i in IDS))
+    found = P.due(MANY, s, {}, IN_CACHE)
+    assert found[:6] == BARE and found[6:20] == HELD[:14] and P.FIRST_ROUND == 20
+    assert found[20:] == IDS[:11] and len(MANY) == 77                            # and then one seventh of all
+
+
+def test_a_case_that_nobody_holds_stands_before_the_first_round_and_outside_its_limit():
+    s = store(*(asked(i) for i in IDS if i != "11512015"), line("11512020", at=DAY2, status="乙"))
+    found = P.due(MANY, s, {}, IN_CACHE)
+    assert found[:2] == ["11512020", "11512015"] and found[2:22] == [*BARE, *HELD[:14]]
+
+
+def test_the_first_round_stands_before_the_changed_cases():
+    s = store(*(asked(i) for i in IDS))
+    found = P.due(MANY, s, {"a-11512011": DAY2, "a-" + HELD[50]: DAY2}, IN_CACHE)
+    assert found[20] == "11512011" and HELD[50] not in found                     # a case that waits for its first turn is not "changed"
+
+
+def test_a_case_of_the_first_round_that_was_cut_comes_first_on_the_next_night():
+    s = store(*(asked(i) for i in IDS), line(BARE[0], at=DAY2))                  # one of its four questions
+    found = P.due(MANY, s, {}, IN_CACHE)
+    assert found[0] == BARE[0] and found[1:21] == [*BARE[1:], *HELD[:15]]
+
+
+def test_the_first_round_ends_and_each_case_then_has_its_turn_once_in_seven_nights():
+    s, nights = store(*(asked(i) for i in IDS)), []
+    for day in range(1, 18):
+        found = P.due(MANY, s, {}, IN_CACHE)
+        nights.append((found, sum(4 if s.newest(i, "top") is None else 1 for i in found)))
+        for i in found:
+            for x in asked(i, at=f"2027-01-{day:02d}T03:00:00+08:00"):
+                s.add(json.loads(x))
+    new = [len([i for i in found if i in HELD and all(i not in n for n, _ in nights[:k])]) for k, (found, _) in enumerate(nights)]
+    assert new[:4] == [20, 20, 16, 0] and max(q for _, q in nights) == 20 * 4 + 11
+    assert sorted(i for found, _ in nights[3:10] for i in found) == sorted(MANY) and all(q == 11 for _, q in nights[3:])
+
+
+def test_a_held_case_without_an_answer_is_new_when_the_cache_loses_it():
+    s = store(*(asked(i) for i in IDS))
+    assert P.due(MANY, s, {}, {i: v for i, v in IN_CACHE.items() if i != HELD[55]})[0] == HELD[55]
+
+
 def test_a_day_asks_each_case_once_and_no_case_that_nobody_wants():
     s = store(asked("11512030"), asked("10000001"))
     found = P.due(WANTED, s, {"a-11512030": DAY2, "a-10000001": DAY2})
@@ -226,44 +278,79 @@ def dataset(*units, others=()):
 
 def test_a_unit_asks_about_its_newest_open_case():
     d = dataset([app("11410001"), app("11509001"), app("11512001", review=False)], [app("11303011", review=False)])
-    assert P.wanted(d, [], {}) == {"11509001": {"a-11509001-大同區"}}
+    assert P.wanted(d, []) == {"11509001": {"a-11509001-大同區"}}
 
 
 def test_the_newest_case_is_not_the_largest_number():
     """20120612 is a printed number of another form."""
-    assert list(P.wanted(dataset([app("20120612"), app("11509001"), app("09908111")]), [], {})) == ["11509001"]
+    assert list(P.wanted(dataset([app("20120612"), app("11509001"), app("09908111")]), [])) == ["11509001"]
 
 
 def test_one_number_of_two_districts_is_one_question_for_both():
     d = dataset([app("11510016")], [app("11510016", "信義區")])
-    assert P.wanted(d, [], {}) == {"11510016": {"a-11510016-大同區", "a-11510016-信義區"}}
+    assert P.wanted(d, []) == {"11510016": {"a-11510016-大同區", "a-11510016-信義區"}}
 
 
 def test_a_case_for_a_person_is_asked_about():
-    assert list(P.wanted(dataset(others=[app("11509014", action="person"), app("11509011", action="person", review=False)]), [], {})) == ["11509014"]
+    assert list(P.wanted(dataset(others=[app("11509014", action="person"), app("11509011", action="person", review=False)]), [])) == ["11509014"]
 
 
 PROJECT = {"project_id": "大同區-甲", "nodes": [{"links": {"taipei": ["11301001"]}}, {"links": {}}, {}]}
 
 
-def test_a_project_is_asked_about_only_what_its_cache_does_not_hold():
+def test_a_project_is_asked_about_its_newest_open_case():
+    """Until step 26 a case that the link cache held was left out, and its status got as old as the last refresh."""
     mine = [app(i, action="unit", project="大同區-甲") for i in ("11301001", "11410001", "11509001")]
-    d = dataset(others=mine)
-    assert list(P.wanted(d, [PROJECT], {})) == ["11509001"]
-    assert list(P.wanted(d, [PROJECT], {"大同區-甲": {"11410001"}})) == ["11509001"]
-    assert P.wanted(d, [PROJECT], {"大同區-甲": {"11509001"}}) == {}
+    assert P.wanted(dataset(others=mine), [PROJECT]) == {"11509001": {"a-11509001-大同區"}}
+
+
+@pytest.mark.parametrize("word", [
+    "事業計畫階段─業已提出申請審查", "業申請幹事會審查", "事業計畫及權利變換計畫階段─申請報府核定中", "業經審議會審議通過", "業已辨理聽證",
+    "業已函請實施者第二次補正", "實施者已完成第一次補正", "審查中"])
+def test_a_step_before_a_decision_is_open(word):
+    """The platform has steps that the list of the city does not have (補正), so the ends are named and not the steps."""
+    assert P.is_open(word)
+
+
+@pytest.mark.parametrize("word", [
+    "", "無", "其他", "事業計畫階段─實施者自行撤回", "申請人自行撤回", "業經本府駁回", "事業概要階段─事業概要業已失效", "業經本府撤銷核准", "業經本府核定",
+    "事業概要階段─業經本府核准", "執行階段_更新案施工中", "執行階段_更新案已完工", "執行階段_更新案完成成果備查",
+    "已核准", "已核定", "已完工", "完成成果備查", "施工中", "自行撤回", "已失效", "已駁回", "已撤銷"])
+def test_an_end_or_no_word_is_not_open(word):
+    """The last nine are the short words of the link cache."""
+    assert not P.is_open(word)
+
+
+def test_a_case_that_only_the_platform_calls_open():
+    """11506010 of 延吉85: the list prints 其他, and the platform 業已提出申請審查."""
+    other = app("11509001", action="unit", project="大同區-甲", review=False)
+    older = app("11410001", action="unit", project="大同區-甲")
+    unit = [app("11302001"), app("11402001", review=False)]
+    person = app("11403001", action="person", review=False)
+    d = dataset(unit, others=[other, older, person])
+    assert set(P.wanted(d, [PROJECT])) == {"11410001", "11302001"}
+    there = {a["application_id"] for a in (other, unit[1], person)}
+    assert list(P.wanted(d, [PROJECT], there)) == ["11509001", "11403001", "11402001"]
+    assert set(P.leads(d, [PROJECT], there)) == there
 
 
 def test_a_case_that_a_gazette_row_holds_is_not_open_for_the_project():
-    assert P.wanted(dataset(others=[app("11301001", action="unit", project="大同區-甲")]), [PROJECT], {}) == {}
+    a = app("11301001", action="unit", project="大同區-甲")
+    assert P.wanted(dataset(others=[a]), [PROJECT]) == P.wanted(dataset(others=[a]), [PROJECT], {a["application_id"]}) == {}
+
+
+def test_a_second_number_of_an_application_is_asked_too():
+    a = app("11509011", action="unit", project="大同區-甲")
+    assert P.wanted(dataset([app("11509020")], others=[a]), [PROJECT], (), {a["application_id"]: "11510011", "a-other": "11512001"}) == {
+        "11510011": {a["application_id"]}, "11509020": {"a-11509020-大同區"}, "11509011": {a["application_id"]}}
 
 
 def test_an_application_of_the_ledger_without_one_project_is_left_out():
-    assert P.wanted(dataset(others=[app("11301001", action="unit", project="")]), [PROJECT], {}) == {}
+    assert P.wanted(dataset(others=[app("11301001", action="unit", project="")]), [PROJECT]) == {}
 
 
 def test_the_numbers_come_with_the_newest_first():
-    assert list(P.wanted(dataset([app("09908111")], [app("11512001")], [app("10405281")]), [], {})) == ["11512001", "10405281", "09908111"]
+    assert list(P.wanted(dataset([app("09908111")], [app("11512001")], [app("10405281")]), [])) == ["11512001", "10405281", "09908111"]
 
 
 # ── whose answer it is ───────────────────────────────────────────────────────

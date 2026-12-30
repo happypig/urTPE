@@ -833,6 +833,10 @@ Example: the platform states an approval of 2026-12-23 for `10304127` (振興128
 *Added 2026-12-29 (evening), from the user's points on the mock of step 29:* a case is open when one of the two pages says so. So (6) 18 sections of projects have no 執行階段 and no 獎勵資料 today, because the link cache holds the case and only its dates: ask these first. (7) `leads()` reads only the word of the list and skips `11506010` (延吉85),
 which only the platform calls open. Step 29 shows these data, so step 26 comes before it.
 
+**Built 2026-12-30** as the OpenSpec change `platform-answers-of-projects` (state: see the status register). Way A. Measured on copies, with a stub of the city: 100 cases need a first answer; at 20 a night the round takes five nights with 163 questions each, and the last question starts at 234 of the 300 seconds. After it a night has 83 questions.
+On the day of the merge one published record changes (`11506010`). Two of the 18 cases without figures (`11510011` 敦化449-12, `11510015` 寶清353-2) needed one more rule: the list prints them under numbers that are other cases at the platform (O2), so the lane now asks about the number of the project too.
+The plan of an open case in the link cache has no known time: a refresh passes over it and still notes the time `permits` for the project.
+
 ### O17 — the source of a status in the list of links
 
 *Added 2026-12-29 (step 27). From the session of O9, in the talk about part C. Proposed.*
@@ -1114,7 +1118,7 @@ The search of the gazette night (`new_cases.parse_district_page`) passes over su
 | 6 費用資料 | `sixth` | 12 | none | new card |
 | 7 更新前後基地照片 | `seventhbefore`, `seventhafter` | – | none | no, so it is not read |
 | 8 公告公文 | `eighth` | – | none | no, so it is not read |
-| 9 168專案 | `Ninth`, `Ninth_bottom` | 25 | none | **open:** the user did not decide it. *Recommendation:* read it for the cases of the 168 list, and add its filled dates to 階段辦理過程. Empty for the five cases |
+| 9 168專案 | `Ninth`, `Ninth_bottom` | 25 | none | **decided 2026-12-30:** read it only for the 476 cases of the 168 list, and add its filled dates to 階段辦理過程. Empty for the five cases |
 | 10 公開計畫書 | `ten` | – | none | no, so it is not read; the city warns that the files can hold personal data |
 
 **The switch of the city.** `Get_project168_release` answers 1 or 0 for a case. With 0 the page hides the tabs 3 to 10. No job of ours reads it. On 2026-12-30 it was 1 for all 531 open cases whose figures we publish; the approvals were not asked. **The rule:** read it with the figures, and show nothing that the city hides.

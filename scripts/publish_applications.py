@@ -185,7 +185,7 @@ def remote_main(git: Git) -> str:
     return said[0]
 
 
-def _held(cache: Path, projects) -> dict[str, dict]:
+def read_link_cache(cache: Path, projects) -> dict[str, dict]:
     """What the link cache holds of each project, with the times at which the city last answered."""
     out = {}
     for p in projects:
@@ -211,16 +211,16 @@ def make_files(pending: Path, ledger, confirmed_at: str) -> tuple[dict[str, str]
         raise Refused(f"the pending dataset is not the newest ({', '.join(reasons)}); run `pending_applications.py build` or wait for the next run")
     projects = payload["projects"]
     store = platform_answers.Store(_lines(pending / "platform_answers.jsonl"))
-    records = application_records.records(dataset, projects, _held(ROOT / "data" / ".link_cache", projects), store)
+    records = application_records.records(dataset, projects, read_link_cache(ROOT / "data" / ".link_cache", projects), store)
     state = identity.replay(parse_entries((ledger_bytes or b"").decode("utf-8"), path))
-    uids, retired, doubtful = application_records.uid_list(projects, state)
+    uids, retired, doubtful = application_records.uid_list(projects, state, dataset)
     data = application_records.data_file(application_records.document(dataset, projects, records, uids, retired))
     if bad := application_records.problems(dataset, projects, records, application_records.parse(data)):
         raise Refused(f"{len(bad)} faults in the file: " + "; ".join(bad[:3]))
     counts = dataset["counts"]
     return ({FILES[0]: data, FILES[1]: application_records.stamp_file(data, observed_at=dataset["observed_at"], confirmed_at=confirmed_at)},
             f"chore: publish the applications of {confirmed_at[:10]} ({counts['applications']:,}, {counts['under_review']:,} under review)",
-            application_records.uid_note(doubtful))
+            application_records.uid_note(doubtful, application_records.merges_due(dataset)))
 
 
 # ── the publication ──────────────────────────────────────────────────────────

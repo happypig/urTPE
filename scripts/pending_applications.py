@@ -9,8 +9,8 @@ and no sweep calls it. It writes only under pending/ (git-ignored), under a lock
 changes.jsonl, projects.pending.json, platform_answers.jsonl and runs.jsonl. It reads data/projects.json, the link cache
 and the identity ledger and changes none of them. A page or a reading that is not complete is not kept, and the old files stay.
 
-After the build, `daily` asks the city's case platform (gis.uro.taipei) about the open cases that are due: about 68
-questions, one a second (openspec applications-publication, part A). An answer that does not come leaves the reading good.
+After the build, `daily` asks the city's case platform (gis.uro.taipei) about the open cases that are due: about 83
+questions, one a second (openspec applications-publication, part A; platform-answers-of-projects). An answer that does not come leaves the reading good.
 
 A reading is kept only when an application differs from the last kept one. A page that lost more than a few applications is
 refused; `--accept-drop 大安區:8` accepts a real drop for one run. Never put that option in the task.
@@ -38,8 +38,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from scripts.publish_applications import GRACE, run_bounded  # noqa: E402
-from urtpe import identity, links, new_cases, pending_daily, pending_dataset, platform_answers  # noqa: E402
+from scripts.publish_applications import GRACE, read_link_cache, run_bounded  # noqa: E402
+from urtpe import application_records, identity, links, new_cases, pending_daily, pending_dataset, platform_answers  # noqa: E402
 from urtpe.identity_store import IdentityLedger  # noqa: E402
 from urtpe.lock import LockHeld, SingleWriterLock  # noqa: E402
 
@@ -285,6 +285,9 @@ def do_build(args) -> str:
         if e["placement"].get("rule_disagrees") is not None:
             lines.append(f"  ! {e['case_id']} {e['case_name']}: the ledger says {e['project_uid']}, "
                          f"and the name fits {e['placement']['rule_disagrees']}")
+    lines += [f"  ! {pid}: merge {'、'.join(uids)} into {own} (identity_ledger.py draft --project {pid} --uid {uids[0]})"
+              for pid, (own, uids) in application_records.merges_due(data).items()]
+    lines += [f"  ! {u['name']}: {u['for_a_person']}" for u in data["pending_units"] if u["for_a_person"].startswith("its land")]
     for x in data["not_printed_any_more"]:
         lines.append(f"  - {x['case_id']} in {x['district']} {x['case_name']} ({x['project_uid']}) is not printed any more")
         lines += [f"    the exact name now stands under {n['case_id']} in {n['district']}"
@@ -302,24 +305,14 @@ def _dataset(out: Path):
         return None
 
 
-def _cached(payload: Path, project_id: str) -> set[str]:
-    """The numbers whose header and dates the link cache of a project holds."""
-    try:
-        held, _ = _load(payload.parent / ".link_cache" / project_id / "result.json")
-        return set(held["case_headers"]) & set(held["case_milestones"])
-    except (OSError, ValueError, KeyError, TypeError):
-        return set()
-
-
 def _questions(args, said: dict) -> None:
     """Ask what is due today. Each answer is kept at once, because a run can be stopped."""
     data, projects = _dataset(args.out), _load(args.payload)[0]["projects"]
     path = args.out / ANSWERS
     store = platform_answers.Store(path.read_text(encoding="utf-8", errors="replace").splitlines() if path.exists() else ())
     said["unreadable_lines"] = store.unreadable
-    open_in = {a["placement"]["project_id"] for a in data["applications"] if a["under_review"]} - {""}
-    wanted = platform_answers.wanted(data, projects, {pid: _cached(args.payload, pid) for pid in open_in})
-    cases = platform_answers.due(wanted, store, platform_answers.last_changes(_records(args.out / CHANGES)))
+    wanted, in_cache = application_records.to_ask(data, projects, read_link_cache(args.payload.parent / ".link_cache", projects), store)
+    cases = platform_answers.due(wanted, store, platform_answers.last_changes(_records(args.out / CHANGES)), in_cache)
     said["due"] = said["not_reached"] = len(cases)
     failures = 0
     for case_id in cases:

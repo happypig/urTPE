@@ -35,6 +35,6 @@ The branch `uid-on-the-page` starts from `join-other-count` (`089fd99`), so the 
 
 ## 6. Release
 
-- [ ] 6.1 The operator, after a picture of the page and after the merge of step 25: merge by day, not on a Tuesday evening. The merged tree needs a full suite of its own *(2026-12-29: the operator saw the pictures and approved the place, the style and the words. 2026-12-30: `main` with step 25 is in the branch; the merge itself is still a word of the operator)*
-- [ ] 6.2 Observe the first publication with the list: the commit adds the list and nothing unexpected, `check_deploy.py` is fresh, one link of each form opens on the public page
-- [ ] 6.3 The operator: archive, after `applications-publication` and `applications-in-the-viewer`; rehearse it on a copy first
+- [x] 6.1 The operator, after a picture of the page and after the merge of step 25: merge by day, not on a Tuesday evening. The merged tree needs a full suite of its own *(2026-12-29: the operator saw the pictures and approved the place, the style and the words. 2026-12-30: `main` with step 25 is in the branch; the merge itself is still a word of the operator)* *(2026-12-30, 08:13, `7d0eb85`, on the operator's word; the suite on the same tree: 3,893 passed, 1 skipped, 2 xfailed of 3,896)*
+- [x] 6.2 Observe the first publication with the list: the commit adds the list and nothing unexpected, `check_deploy.py` is fresh, one link of each form opens on the public page *(2026-12-31, `be5a5d4`: 680 UIDs for 680 projects, no note; on the public page the uid alone, project and uid, the old project link, a changed name with a uid, an unknown uid and a project without a uid all give the correct page)*
+- [x] 6.3 The operator: archive, after `applications-publication` and `applications-in-the-viewer`; rehearse it on a copy first *(2026-12-31, on the operator's word)*

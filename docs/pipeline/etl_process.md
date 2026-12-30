@@ -1199,11 +1199,15 @@ The run compares the input files and not the code. **After a change of the code 
 | `runs.jsonl` | one line for each run: result, exit code, cause, counts, the age of the data, what the run asked the case platform (`platform`), and with `--publish` what became of the publication (`publish`, `publish_reason`) |
 
 **The case platform** (審議平台, `gis.uro.taipei`; `applications-publication` part A). The district pages give no application date, and they are often behind the platform. So after the
-build the run asks the platform about the newest case under review of each pending unit. For a project it asks only when the link cache does not hold that case.
+build the run asks the platform about the newest open case of each pending unit and of each project. Since `platform-answers-of-projects` (board step 26) it asks about the case of a project also when the link cache holds it, because no refresh reads that case between two gazettes.
 
 - The first question of a case gives its row, its dates and its present step. The run asks the other three (dates of the process, plan, rewards) only when they were never read or when the first answer changed after them.
-- The order of a day is: cases without an answer or with an open question, cases that changed on the district pages since their last answer, then one seventh of all cases with the oldest answers first. A normal day
-  has about 68 questions, one a second.
+- The order of a day is: cases without an answer or with an open question, the first round, cases that changed on the district pages since their last answer, then one seventh of all cases with the oldest answers first. A normal day
+  has about 83 questions, one a second.
+- The first round holds the cases that the link cache holds and the lane never asked about: 100 on 2026-12-30. Each needs four questions, so a night takes 20 of them, first the ones without a plan or rewards. These nights have about 163 questions, and the round ends after five nights. `due` in `runs.jsonl` does not count the cases that wait.
+- A case is open when the city's list or the newest word of the platform says so. A case that the list calls approved is not open. The status and the counts stay the ones of the list.
+- When the list prints a case of a project under a number that is another case at the platform (`11509011` for 敦化449-12), the run also asks about the number that the project holds (`11510011`).
+- The published record takes the newer of the two readings, the link cache or the answer, for each part. The plan of an open case in the link cache has no known time, because a refresh passes over it, so an answer goes before it.
 - The run has one clock. No question starts after 300 seconds. A question waits 20 seconds at most and is not repeated. After five failures in a row the run asks no more on that day.
 - The reading of the 12 pages ends at 420 seconds. Each try for a page gets only the time that is left.
 - A failure of the platform never makes the run bad. The old answers stay with their old times, and the next run goes on. `platform` in `runs.jsonl` holds the numbers: `due`, `requests`, `answers`, `not_reached`,
@@ -1224,7 +1228,7 @@ Bad usage gives exit code 2 and no record.
 **The publication** (`scripts/publish_applications.py`, `applications-publication` part B). `daily --publish` starts it after a good day. The Windows task has this option since 2026-12-27, so the first scheduled publication is the run of 2026-12-28.
 
 - `viewer/applications.data.js` holds each application that the payload does not hold, one on each line. Today the payload holds none, so all of them are in this file.
-  It also names the permanent `project_uid` of each project, one on each line, and each retired uid (`project-uid-on-the-page`). An entry that the operator appends to the identity ledger is public after the next good run.
+  It also names the permanent `project_uid` of each project, one on each line, and each retired uid (`project-uid-on-the-page`). A unit without a project has its `uid` in its own line, when the identity ledger holds one (`uid-for-pending-units`). An entry that the operator appends to the identity ledger is public after the next good run.
 - `viewer/applications.stamp.js` holds the time at which the pages last confirmed the data, and the digest of the data file. It changes on each good day, also when no application changed.
 
 `viewer/index.html` loads the stamp first, with the hour in its address, and then the data file with the digest that the stamp names. So a new time never stands over older data, and the time is at most one hour old. When one of the two files is missing or damaged, the page shows the approvals only.
@@ -1232,7 +1236,7 @@ Bad usage gives exit code 2 and no record.
 | `publish` in `runs.jsonl` | Exit code of `daily` | Meaning |
 | --- | --- | --- |
 | no such field | as before | the run was not asked to publish, or its reading was not good |
-| `published` | 0 | the remote holds the two files. `publish_reason` is empty, or it names the projects whose uid is in doubt |
+| `published` | 0 | the remote holds the two files. `publish_reason` is empty, or it names the projects whose uid is in doubt or waits for a merge |
 | `skipped` | 0 | the dataset was ready later than 420 seconds after the start. The files of the day before stay |
 | `refused` | 1 | a check said no, and no file was changed. `publish_reason` names the check |
 | `failed` | 1 | the commit or the push did not land. The next good day publishes the newest state |
@@ -1251,7 +1255,23 @@ Bad usage gives exit code 2 and no record.
 
 1. Run `python scripts/identity_ledger.py status`. It names each project with two uids and each uid on two projects.
 2. Find the cause. A gazette can part one unit into two projects, or join two units.
-3. Write the `merge` or `split` entry into a file (`identity_ledger.py draft` does not make one). Only the operator appends it. The next run publishes the uid.
+3. Write the `merge` or `split` entry into a file (`identity_ledger.py draft` does not make one for two projects). Only the operator appends it. The next run publishes the uid.
+
+**When a publication names a project that waits for a merge:** the project has a uid, and a unit with another uid is the same one. The page shows the applications in the project. A link with the uid of the unit alone can find nothing until the merge.
+
+1. Run `python scripts/identity_ledger.py draft --project <project_id> --uid <uid of the unit> --out one.jsonl`.
+2. Read the rows of both. Write the reason into `why`.
+3. Run `python scripts/identity_ledger.py append one.jsonl --by "<name>"`. Only the operator does this. The other uid is retired, and it still opens the project.
+
+**To give the units under review a permanent uid** (`uid-for-pending-units`). Do this only when the code of that change is on `main`. New units come with each reading, so repeat it from time to time.
+
+1. Do all steps on one day, after the run of 03:00. A gazette or a new reading makes an old draft wrong.
+2. First append the approvals and the applications that `draft --reading <file>` gives.
+3. Run `python scripts/identity_ledger.py draft --units --reading pending/readings/<newest>.json --out units.jsonl`.
+4. Look at the units that the command lists for a person. Leave them, or draft one with `--units --reading <file> --application <case_id>`. Add `--uid <uid>` when it is a unit that the ledger has already, or `--uid new` when it is not.
+5. Run `python scripts/identity_ledger.py append units.jsonl --by "<name>"`. The next run publishes the uids.
+
+When the gazette approves such a unit, `draft` gives its approvals the same uid. Until the operator appends them, the page shows the project with the uid of its applications.
 
 The task was registered on 2026-12-24. On 2026-12-27 only its arguments changed: `daily` became `daily --publish`. Its description is still the text of 2026-12-24 and says "publishes nothing"; the option decides, not this text.
 The definition of before stands in `D:\project\urtpe-gazettes\scheduler_backup_20261123\urtpe-pending.before-publish-20261227.xml`. **To register it again**, run this in PowerShell:

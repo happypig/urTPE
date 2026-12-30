@@ -30,7 +30,7 @@ The branch `platform-answers-of-projects` starts from `main` (`7d0eb85`, with st
   - *The whole night: the live nights need 39 to 53 s before the first question, 1.07 to 1.16 s for each question and 14 to 15 s after the last one, the publication included. So a night of the first round (163 questions) ends after about 260 s. With a slow city the last question starts before 300 s and ends before 320 s, so the publication ends at about 335 s of the 510.*
 - [x] 5.2 The page code of step 29 on the new records: each open section has its data *(1,154 rows, 574 open sections: 19 with a part that nobody read before, 18 on the day of the merge, 0 after the first night, also with the names of the platform)*
 - [x] 5.3 `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html` (English and zh_TW), the board rows of step 26
-- [x] 5.4 Full suite (one at a time in all sessions, a turn from the session O9), both `sync_*.py --check`, `check_board.py --check`, `openspec validate --all --strict`, a rehearsal of the archive on a copy *(2026-12-30: 3,967 passed, 1 skipped, 2 xfailed; all checks are good)*
+- [x] 5.4 Full suite (one at a time in all sessions, a turn from the session O9), both `sync_*.py --check`, `check_board.py --check`, `openspec validate --all --strict`, a rehearsal of the archive on a copy *(2026-12-30: 3,967 passed, 1 skipped, 2 xfailed; all checks are good. Again on 2026-12-31 with `main` `eb1d284`: 4,108 collected, 4,105 passed, 1 skipped, 2 xfailed. One test of step 8s failed at first, because its path depends on the first file that imports `urtpe`; `LAND_CORES_PATH` is resolved now)*
 
 ## 6. Release
 

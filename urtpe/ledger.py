@@ -37,7 +37,7 @@ DEFAULT_LEDGER_PATH = Path(
 
 # The land core of the 案名 for each line of the ledger that holds the text of a cell: the 15 lines before 2026-12-30.
 # A new line states the land core itself and needs no name here (scripts/ledger_land_cores_20261230.py, stable-ledger-key).
-LAND_CORES_PATH = Path(__file__).with_name("ledger_land_cores.json")
+LAND_CORES_PATH = Path(__file__).resolve().with_name("ledger_land_cores.json")      # five test files import urtpe through tests/..
 
 # Fields a correction may set on a CleanRecord.
 CORRECTABLE_FIELDS = (

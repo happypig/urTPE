@@ -541,9 +541,11 @@ function notesOf(p) {
 // ---------- which applications have a section ----------
 
 // Open: one of the two pages of the city has the case under review, the first page does not call it approved, and no gazette row holds it.
-const PLATFORM_SHUT = /撤回|駁回|失效|撤銷|執行階段|業經本府核[定准]/;
+// The words of an end are those of `platform_answers.is_open()`, which decides what the lane asks; a test compares them.
+const PLATFORM_SHUT = /撤回|駁回|失效|撤銷|廢止|執行階段|業經本府核|^已核|完工|備查|施工/;
+const stillOpenThere = a => !["", "其他"].includes(platformWord(a)) && !PLATFORM_SHUT.test(platformWord(a));
 const isOpen = (p, a) => p.drawn.get(a) !== "node" && !isLate(p, a) &&
-  (a.group === "review" || (!["approved", "execution"].includes(a.group) && !!platformWord(a) && !PLATFORM_SHUT.test(platformWord(a))));
+  (a.group === "review" || (!["approved", "execution"].includes(a.group) && stillOpenThere(a)));
 // Newer than the approvals (O-D18): the first seven digits of the number, or the application date. The last digit is not a safe order:
 // 10705046 was filed three weeks after 10705045, and 64 of 1,357 pairs stand the other way round. A number of another form is no order.
 const sevenDigits = cid => Math.floor(caseOrder(cid) / 10);

@@ -412,6 +412,18 @@ NAMES = [PLAN, PLAN + "-A區", PLAN + "(甲區段)(A1基地)", PLAN + "-東區(�
          PLAN + "-成功段辦公", PLAN + "(原468地號等58筆)", PLAN + "(含釐正圖冊)", "公館地區都市更新", "臺北市某案(含釐正圖冊)案-A區", ""]
 
 
+def test_an_open_word_of_the_platform_is_the_same_in_both_languages():
+    """The lane asks about a case that only the platform calls open, and the page opens its section. Both must read one word alike (step 26)."""
+    from urtpe import platform_answers
+    words = ["", "無", "其他", WORD, OTHER_WORD, "事業計畫階段─業經本府核定", "事業概要階段─業經本府核准", "事業計畫階段─實施者自行撤回", "事業計畫階段─業經本府駁回", "執行階段_更新案施工中", "施工中", "已完工", "完成成果備查",
+             "已核定", "已核准", "已失效", "事業計畫階段─業經本府撤銷核准", "更新審議階段─原核准已廢止", "審查中", "事業計畫及權利變換計畫階段─申請報府核定中"]
+    code = (VIEWER / "applications.js").read_text(encoding="utf-8").replace("\r\n", "\n")
+    parts = [re.search(p, code)[0] for p in (r"const platformText = [\s\S]*?;\n", r"const platformWord = .*\n", r"const PLATFORM_SHUT = .*\n", r"const stillOpenThere = .*\n")]
+    prog = "\n".join([*parts, f"console.log(JSON.stringify({json.dumps(words)}.map(text => stillOpenThere({{ header: {{ state: 'phrase', text }} }}))));"])
+    theirs = json.loads(subprocess.run(["node", "-e", prog], capture_output=True, text=True, encoding="utf-8", timeout=60, check=True).stdout)
+    assert theirs == [platform_answers.is_open(w) for w in words]
+
+
 def test_a_name_without_its_zone_reads_the_same_in_both_languages():
     code = (VIEWER / "app.js").read_text(encoding="utf-8")
     parts = [re.search(p, code)[0] for p in (r"function nodeAreaLabel[\s\S]*?\n\}\n", r"function caseTail[\s\S]*?\n\}\n", r"function caseSites[\s\S]*?\n\}\n", r"function casePartKey[\s\S]*?\n\}\n")]

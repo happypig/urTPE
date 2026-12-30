@@ -225,7 +225,7 @@ The generator SHALL only read the cache directory and the payload. It SHALL NOT 
 
 ### Requirement: The page shows the recent runs of the pending lane
 
-The page SHALL list the newest 60 runs of the pending lane, newest first, read from the lane's own run record: the time, the result, the exit code, the numbers of new, gone and changed applications, whether the dataset was built, and the cause of a refused or failed run. A refused or failed
+The page SHALL list the newest 60 runs of the pending lane, newest first, read from the lane's own run record: the time, the result, the exit code, the numbers of new, gone and changed applications, whether the dataset was built, and the cause of a refused or failed run. The page SHALL name each row that a run set aside for a wrong case number. A refused or failed
 run SHALL be visibly different from a good one, a day without a change SHALL be shown as quiet, and a held lock as waiting. The page SHALL show when the data was last confirmed, its age when the page was written, and when its reading was first observed. The generator SHALL only read the record. A missing, unreadable or partly
 damaged record SHALL give a page that still renders completely, and SHALL NOT change the other sections or the result of the cycle that generated the page.
 
@@ -248,6 +248,11 @@ damaged record SHALL give a page that still renders completely, and SHALL NOT ch
 
 - **WHEN** the record does not exist
 - **THEN** the section says so, and the cycle and sweep tables are as they were
+
+#### Scenario: A row was set aside
+
+- **WHEN** a good pending run set the row 517-1 of 北投區 aside
+- **THEN** the run keeps its good style, and its explanation names the district, the printed number and the case name
 
 ### Requirement: The page warns when the pending lane has no good run
 
@@ -425,4 +430,26 @@ It SHALL show a warning of its own when publication is in use and no publication
 
 - **WHEN** no run was asked to publish
 - **THEN** the section is the same as before this change
+
+### Requirement: The page names a ledger line that cannot be read
+
+Each time the page is generated, the generator SHALL read the correction ledger. When a line cannot be read, the page SHALL show a warning in the part of the PDF cycle that names every such line by its number and the reason, and says that no gazette is ingested before the line is repaired. The warning is separate from the other warnings of the page.
+
+When every line can be read, or when there is no ledger, the page SHALL be the same as without this requirement. A ledger that cannot be opened SHALL be shown as such. The generator SHALL NOT write the ledger.
+
+#### Scenario: A line is damaged before a gazette comes
+
+- **WHEN** the page is generated while line 4 of the ledger cannot be read
+- **THEN** the page shows a warning that names line 4 and the reason
+- **AND** the ledger is byte-for-byte unchanged
+
+#### Scenario: The ledger is readable
+
+- **WHEN** every line can be read
+- **THEN** the page shows no warning about a line and nothing else on it changes
+
+#### Scenario: Text of the ledger is shown as text
+
+- **WHEN** the reason holds markup from the damaged line
+- **THEN** the page shows it as text and does not interpret it
 

@@ -30,4 +30,4 @@
 
 ## 6. After the merge
 
-- [ ] 6.1 The next gazette is ingested with the whole ledger. Then archive
+- [x] 6.1 The next gazette is ingested with the whole ledger. Then archive *(2026-12-30: the scheduled cycle ingested the gazette of 2026-12-23 (`cd60c7c`) and ended with 0; of the 15 lines, 14 entries were applied, 1 is superseded and 0 did not match, and the status page says so. No line was damaged, so the refusal itself has its proof in the tests only)*

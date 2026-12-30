@@ -190,7 +190,9 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
    snapshot, also when a write breaks off. The cycle then goes on (section 11.5).
    `poll_gazette.py` asks again before it fails (section 2). A check that fails
    every try stops the cycle.
-2. The sweep takes the lock for the crawl and releases it before the rebuild. It
+2. The sweep takes the lock for the crawl and releases it before the rebuild. A
+   release tries for two seconds to delete the lock file, because Windows refuses
+   while another program reads it; a file that stays is named with `[WARN]`. The sweep
    starts the rebuild only after a run that updated a project. It writes one
    line per run to `sweep_runs.jsonl`. Exit 1: the rebuild failed, or the
    `--publish` publication failed. Exit 5: the lock is held, or a cycle is running,

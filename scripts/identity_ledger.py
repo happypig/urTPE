@@ -5,6 +5,7 @@
     python scripts/identity_ledger.py draft --project <project_id> --out one.jsonl
     python scripts/identity_ledger.py draft --only <project_id> --reading pending/readings/<time>.json --out some.jsonl
     python scripts/identity_ledger.py draft --project <project_id> --reading <file> --application <case_id> --out one.jsonl
+    python scripts/identity_ledger.py draft --project … --reading … --application <case_id> --strength parcels_most --out one.jsonl
     python scripts/identity_ledger.py append draft.jsonl --by "<name>"
 
 `status` and `draft` are read-only. Only `append` writes, and only a person runs it: no scheduled
@@ -12,6 +13,9 @@ task calls this script. A draft for one project holds the approvals that the evi
 to a person; write its `why` before the append. `--only` (repeatable) limits the draft to named projects, and
 `--reading` adds the applications of the district pages (`pending_applications.py read`). When the city prints other land under
 a number that the ledger holds, the draft lists it for a person; `--application` then drafts the new name for the same unit.
+`--strength` joins a case that names a parcel of the project and declares a parcel count that the project never had. The land rule leaves
+such a case outside, so a person says how much was confirmed, and the page shows it: `parcels_most` (at least 3 of 4 asked parcels, and a
+similar count), `parcels_part` (at least 2 of them) or `parcel_named` (only the parcel of the case name).
 Exit 0 is done, 1 is a refusal (nothing written).
 """
 from __future__ import annotations
@@ -52,6 +56,8 @@ def _check_options(args) -> None:
         raise identity.IdentityError("--project drafts one project by hand; it does not go with --only")
     if args.application and not (args.project and args.reading):
         raise identity.IdentityError("--application needs --project and --reading")
+    if args.strength and not args.application:
+        raise identity.IdentityError("--strength needs --application")
     if args.project and args.reading and not args.application:
         raise identity.IdentityError("--project with --reading needs --application")
 
@@ -66,7 +72,11 @@ def make_draft(args, doc, ledger) -> None:
         reading = json.loads(args.reading.read_text(encoding="utf-8"))
         apps = applications.applications(pending_dataset.rows_of(reading, projects), projects)
     if args.application:
-        entries, review = [pending.draft_application_by_hand(apps, projects, state, args.project, args.application, day)], []
+        entry = pending.draft_application_by_hand(apps, projects, state, args.project, args.application, day, args.strength)
+        entries, review = [entry], []
+        app = next(a for a in apps if a.member == entry.members[0])
+        if args.strength and (others := [pid for pid in pending.sharing_parcel(app, projects) if pid != args.project]):
+            print(f"note: an approval of {'、'.join(others)} holds the parcel of this case too", file=sys.stderr)
     elif args.project:
         entries, review = [identity.draft_by_hand(projects, state, args.project, day)], []
     else:
@@ -105,6 +115,8 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--only", action="append", metavar="PROJECT_ID", help="draft this project only; repeat for more")
     d.add_argument("--reading", type=Path, help="a reading of the district pages: draft the applications too")
     d.add_argument("--application", metavar="CASE_ID", help="with --project and --reading: one application that a person decided")
+    d.add_argument("--strength", default="", choices=identity.JOIN_STRENGTHS,
+                   help="with --application: join a case that declares another parcel count, and say how much was confirmed")
     a = sub.add_parser("append", help="append a checked draft to the ledger")
     a.add_argument("draft", type=Path)
     a.add_argument("--by", default="", help="who decided")

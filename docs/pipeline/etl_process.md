@@ -158,7 +158,7 @@ keeps a late start away from the cycle of 00:30. The pending lane does not wait.
 | `refresh_whole_corpus.py` [3] | 6 | Taipei platform, with `--national` also the national portal | Whole-corpus refresh, in resumable slices. | per slice | `data/.link_cache/`, a checkpoint |
 | `python -m urtpe.cli --from-js viewer/projects.data.js … --links` | 6–8 | Payload | Rebuild: reload the payload and re-emit links, graph and viewer. | yes | `data/*`, `viewer/projects.data.js` |
 | `post_ingest_check.py` [4] | after 8 | Checks | Verify an emission, apply bounded existing repairs, then update the reports. | — | The documentation pages and reports |
-| `publish_applications.py` | apart from 1–8 | The pending dataset, the committed payload, the link cache and the answers of the case platform (read only) | Publish the applications: one commit of two files and one push (§11.6). `daily --publish` starts it too. `--dry-run` makes every check and writes nothing. | looks at the locks of the cycle, `data/` and `pending/`, and takes none | `viewer/applications.data.js`, `viewer/applications.stamp.js` (commit and push) |
+| `publish_applications.py` | apart from 1–8 | The pending dataset, the committed payload, the link cache, the answers of the case platform and the identity ledger (read only) | Publish the applications: one commit of two files and one push (§11.6). `daily --publish` starts it too. `--dry-run` makes every check and writes nothing. | looks at the locks of the cycle, `data/` and `pending/`, and takes none | `viewer/applications.data.js`, `viewer/applications.stamp.js` (commit and push) |
 | `check_deploy.py` | after 8 | Served site | Compare the published site against the build this repository holds. | — | nothing |
 
 **By hand: one-off passes and repair tools. Read the script's docstring before running one.**
@@ -191,7 +191,9 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
    snapshot, also when a write breaks off. The cycle then goes on (section 11.5).
    `poll_gazette.py` asks again before it fails (section 2). A check that fails
    every try stops the cycle.
-2. The sweep takes the lock for the crawl and releases it before the rebuild. It
+2. The sweep takes the lock for the crawl and releases it before the rebuild. A
+   release tries for two seconds to delete the lock file, because Windows refuses
+   while another program reads it; a file that stays is named with `[WARN]`. The sweep
    starts the rebuild only after a run that updated a project. It writes one
    line per run to `sweep_runs.jsonl`. Exit 1: the rebuild failed, or the
    `--publish` publication failed. Exit 5: the lock is held, or a cycle is running,
@@ -1190,6 +1192,7 @@ Bad usage gives exit code 2 and no record.
 **The publication** (`scripts/publish_applications.py`, `applications-publication` part B). `daily --publish` starts it after a good day. The Windows task has this option since 2026-12-27, so the first scheduled publication is the run of 2026-12-28.
 
 - `viewer/applications.data.js` holds each application that the payload does not hold, one on each line. Today the payload holds none, so all of them are in this file.
+  It also names the permanent `project_uid` of each project, one on each line, and each retired uid (`project-uid-on-the-page`). An entry that the operator appends to the identity ledger is public after the next good run.
 - `viewer/applications.stamp.js` holds the time at which the pages last confirmed the data, and the digest of the data file. It changes on each good day, also when no application changed.
 
 `viewer/index.html` loads the stamp first, with the hour in its address, and then the data file with the digest that the stamp names. So a new time never stands over older data, and the time is at most one hour old. When one of the two files is missing or damaged, the page shows the approvals only.
@@ -1197,7 +1200,7 @@ Bad usage gives exit code 2 and no record.
 | `publish` in `runs.jsonl` | Exit code of `daily` | Meaning |
 | --- | --- | --- |
 | no such field | as before | the run was not asked to publish, or its reading was not good |
-| `published` | 0 | the remote holds the two files |
+| `published` | 0 | the remote holds the two files. `publish_reason` is empty, or it names the projects whose uid is in doubt |
 | `skipped` | 0 | the dataset was ready later than 420 seconds after the start. The files of the day before stay |
 | `refused` | 1 | a check said no, and no file was changed. `publish_reason` names the check |
 | `failed` | 1 | the commit or the push did not land. The next good day publishes the newest state |
@@ -1211,6 +1214,12 @@ Bad usage gives exit code 2 and no record.
 3. If local `main` holds a commit that is not pushed, find its owner. Push it only when it may be public.
 4. If the payload or the code has an uncommitted change, commit it or ask its owner. Never discard it.
 5. Run `python scripts/publish_applications.py --dry-run`. If it passes, wait for the next run, or run it without the option.
+
+**When a publication names a doubtful uid:** the file is public, and only the named projects have no uid on the page. Their links still open by the `project_id`.
+
+1. Run `python scripts/identity_ledger.py status`. It names each project with two uids and each uid on two projects.
+2. Find the cause. A gazette can part one unit into two projects, or join two units.
+3. Write the `merge` or `split` entry into a file (`identity_ledger.py draft` does not make one). Only the operator appends it. The next run publishes the uid.
 
 The task was registered on 2026-12-24. On 2026-12-27 only its arguments changed: `daily` became `daily --publish`. Its description is still the text of 2026-12-24 and says "publishes nothing"; the option decides, not this text.
 The definition of before stands in `D:\project\urtpe-gazettes\scheduler_backup_20261123\urtpe-pending.before-publish-20261227.xml`. **To register it again**, run this in PowerShell:
@@ -1242,6 +1251,9 @@ Windows shows the exit code of the second action. Read the result of the lane in
 4. If the city really removed them, run once with the option that the cause prints, for example `--accept-drop 大安區:8`. Never put the
    option in the task.
 5. If the page is cut or its form changed, do not accept it. The old files stay.
+
+**When a run says 「未採用 … 案件編號有誤」** (`wrong-case-number-row`, 2026-12-29): the city printed something that is no case number, for example `517-1`. The run is good, and all other rows are used. The row has no application and is not on the public page. It
+goes away when the city corrects the cell. Nobody repairs the number here. `set_aside` in `runs.jsonl` holds the district, the printed number, the name and the state. More than 3 such rows on one page refuse the reading (step 5).
 
 Rules that outlast any single run:
 

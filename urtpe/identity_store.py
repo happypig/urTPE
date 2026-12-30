@@ -19,10 +19,11 @@ DEFAULT_IDENTITY_PATH = Path(
 )
 
 
-def load_entries(path: Path | str) -> list[identity.Entry]:
-    """Every entry of a file, a draft included; the line number is in the error."""
+def parse_entries(text: str, path: Path | str) -> list[identity.Entry]:
+    """Every entry of a text that was read from `path`; the line number is in the error. A caller that also needs the digest
+    of the file gives the text of the bytes that it counted, because the operator can append between two reads."""
     out = []
-    for number, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
+    for number, line in enumerate(text.splitlines(), 1):
         if not line.strip():
             continue
         try:
@@ -30,6 +31,11 @@ def load_entries(path: Path | str) -> list[identity.Entry]:
         except ValueError as exc:  # JSONDecodeError and IdentityError
             raise identity.IdentityError(f"{path}, line {number}: {exc}") from None
     return out
+
+
+def load_entries(path: Path | str) -> list[identity.Entry]:
+    """Every entry of a file, a draft included."""
+    return parse_entries(Path(path).read_text(encoding="utf-8"), path)
 
 
 def dump_entries(entries) -> str:

@@ -1,7 +1,7 @@
 # Optimization board — Part III: gen-2 viewer, plus appendix, corrections and provenance
 
-> Part of the optimization board. The order table, the decisions table, Part II and
-> Part IV are in `optimization.md`. Item ids (U, A, M, D, O, N) are unchanged.
+> Part of the optimization board. The order table and the open questions are in `optimization.md`, the
+> decided ones in `optimization-decisions.md`. Item ids (U, A, M, D, O, N) are unchanged.
 >
 > **The state of every item is in the "Status register" of `optimization.md` (started
 > 2026-12-14).** The paragraphs below are true on their dates only.
@@ -17,6 +17,8 @@ Part II. Everything below was measured offline unless it says it made requests. 
 2026-11-20 re-measurements read three live case headers (3 requests, read-only).
 *Added 2026-12-25:* O12, O13 and O14, so there are fourteen items. The design of O8 is
 [`docs/viewer/applications-page-design.md`](../viewer/applications-page-design.md), and it changed O4, O9 (part 2) and O10. "The design" below is that document.
+*Added 2026-12-29:* O15, the fifteenth item.
+*Added 2026-12-29, later on the day:* O16 to O19, and the talk about part C in O9.
 
 ### O1 — one `project_uid` for applications and approval records
 
@@ -470,6 +472,27 @@ Open it as one OpenSpec change after O6, because it extends `gazette-cadence`.
 
 **Before step 14b: the key of an application (step 23, O14).** The links, the snapshot and the identity ledger hold it. The user decided it on 2026-12-25 (O-D14). *Built the same day:* the change `application-key` (see O14).
 
+**Part C: the talk of 2026-12-29 (O-D17). The user decided on the same day: no.** Part C moves the applications of approved projects from the daily file into the payload. The user asked for the reasons, and whether a nightly replacement or a join is better.
+
+| | Applications of approved projects, 2026-12-29 |
+|---|---:|
+| in the daily file | 2,111 |
+| on a gazette circle of the payload | 1,512 |
+| on a dashed circle of the payload | 546 |
+| drawn from the daily file only | 53 |
+| drawn in two projects | 0 |
+
+- **What the page does today.** It joins the two files each time it loads (`mergeRows`, by case number and 行政區) and draws one circle for each case. The payload gives the approval, or a short record of the case. The daily file gives the word of the city's list, the applicant and the marks.
+  So the same case in both files is two facts and no error. When the two sources of the city disagree, the page shows both and names them.
+- **Why not part C.** (1) The reader gets nothing new. (2) The short record stays in the payload, so the case still stands twice. (3) The rebuild of the gazette night gets one more step; today a fault of the applications cannot stop a gazette.
+  (4) The download does not get smaller: 1,285 KB today and 1,314 KB with part C, compressed (measured for the design on 2026-12-25). (5) The word of the list would get as old as the gazette, so the page would first need the rule "the newer reading wins". (6) The UIDs do not need it (O18).
+- **What a no costs.** Without the daily file the page shows no applications. `projects.json` alone does not hold them. The daily file stays at 3 MB and not 1.5 MB.
+- **No reason for or against:** the status of the 審議平台. For approved projects it is not newer without part C either (O16).
+- **Also examined: the 03:00 job replaces the applications in the payload each night. Not recommended.** The payload belongs to the paths of the cycle, so a failed night can leave a change that stops a gazette (`dirty_tree`). It is against O-D4 and O-D5. The dataset names the digest of the payload, so a write would make it
+  old at once. And the loader of `--from-js` keeps none of the new fields, so the next rebuild would lose them (D8 of the design; not tried). Step 8 will write the payload at night, with a safe way back of its own.
+- **Also examined: the word of the daily file in the list of links and in the lines of succession. Not recommended.** The two words come from two sources. `11112064` (百齡212-1) reads 自行撤回 at the 審議平台 and 業已辦理公開展覽 in the list. Only a label is missing (O17).
+- **After the no:** task 8.1 of the change takes the two requirements and the groups 6 and 7 out, and point 7 of O15 falls away.
+
 ### O10 — a reconciliation page: from the release-diff count to the Viewer count
 
 **The question.** The release-diff report and the Viewer give two counts for the same
@@ -651,6 +674,14 @@ A merge retires a UID, so the published file must also give the retired ones. Th
 
 **Limits.** The 598 other pending units get none. The UIDs of the 664 approved projects are another item with no step (see the status register): the existing rule drafts them, after step 23 (O14) and after the next ingest of a gazette, which joins 萬隆519 and 萬隆623.
 
+*Added 2026-12-29, from a trial in memory on 2026-12-28 (the unit 福和段二小段60-19地號等6筆, three applications, one invented entry).* The sentence "The ledger format allows it already" is right, but the format alone is not enough:
+
+- `pending_dataset.build()` gives the three applications the action `unit` with an empty `project_id`. The unit leaves the pending units (1,072 to 1,071), and its pairs of "possible same unit" go with it.
+- `application_records.document()` then makes three units of one member each, and `problems()` reports nothing.
+- `identity.draft()` does not look at a uid that only applications have. An invented later approval of the same land gets **another** uid, and nothing goes to a person. After that, the three applications stay off the approved project until a `merge`. Without the uid they join it by the rule.
+
+So the change needs code in these three places, and tests for them, before the first entry. **Append nothing before it.**
+
 ### O14 — the key of an application: case number and 行政區
 
 *Added 2026-12-25 (step 23), from an idea of the user of 2026-12-24 (O-D14).*
@@ -691,6 +722,202 @@ states the land of the ledger's name (the land-core rule of the pending units); 
 
 **When.** Before the append of the 664 project UIDs and before step 14b. It does not wait for an ingest: the ingest does not read the identity ledger, and no entry there names 萬隆519 or 萬隆623. The append waits for both. It changes no file under `viewer/`.
 
+### O15 — applications of a unit that declare another parcel count
+
+*Added 2026-12-29 (step 25), from decisions of the user on that day (O-D16).*
+
+**The question.** `10202232` names 振興段四小段168-3, and 168-3 is in all five approvals of 振興166-2. Why does it stand outside the project?
+
+**The cause.** The rule of O5 asks for two things: a full parcel number of the unit, **and** a parcel count that the unit declared. 振興166-2 declared 34 and 35 (`166-2(原168-3)地號等34筆(原35筆)`). `10202232` declares 42, so the rule
+refuses it. The next plan, `10211301`, names the same parcel with 35 and is in the project. So the land is right, and the unit became smaller between the outline and the plan. The rule cannot tell this from a neighbour, and it leaves such a case outside.
+
+**Measured 2026-12-29**, offline, on the payload of the 2026-12-17 gazette and the reading of 2026-12-24:
+
+| | Result |
+|---|---|
+| Applications outside each project that name a parcel of one | 60, for 43 projects. None is under review |
+| Refused because of the count only | 58. With a declared count the rule accepts each of them |
+| Refused because of the count and of the fault of step 8q | 2 (`09710091`, `09712101`: the reader dropped 546 from the latest approval of 學府516) |
+| Applicant is another one than those of the project | 38, for 29 projects |
+| Applicant is the same | 22, for 16 projects (2 projects are in both groups) |
+| The named parcel is in every approval of the project | 57. The other three are the two cases of 學府516 (step 8q: the gazette prints 546 in all three approvals) and `09206051` of 萬隆623, where 623 is the new number of 519 |
+
+The first and the last row need a word of care. The 60 were found by their named parcel, so "in one approval" holds by construction, and only "in every approval" is a finding. The other parcels of a case are not proven by it. The city gives no parcel list for a
+project case, so its parcel search was asked for 4 to 12 parcels of each of the 29 projects on 2026-12-28 and 2026-12-29. A row with only the number of a renewal area (`R091207`) proves nothing.
+
+**The notice.** Three strengths, tried on a copy of the page:
+
+| Code | Notice | Cases of another applicant |
+|---|---|---:|
+| `parcels_most` | 抽查的地號多數相同，筆數相近 | 6 |
+| `parcels_part` | 抽查的地號有相同者，但筆數不同，可能是範圍調整 | 11 |
+| `parcel_named` | 只確認案名的地號在本單元內，其他範圍未確認 | 21 |
+
+Each notice also says that a person joined the case, whether the applicant differs, both parcel counts, and whether the case number is later than the first application of the project (8 of the 38). The row of the project gets the mark 含人工併入的申請, and 標記 gets a filter for it.
+
+**The cases.** Project: applications.
+
+- `parcels_most`: 大業712-1: `10203011`; 振興166-2: `09511191`; 臨沂363: `09306292`; 長安356: `09511241`; 南港412-2: `09407113`; 大安421: `09803282`.
+- `parcels_part`: 石潭479: `09410071`; 正義115: `09612141`; 學府516: `09710091`, `09712101`; 南港379-1: `09407112`, `09607092`; 玉成711-3: `09306171`; 玉泉874: `09603091`; 萬大468: `09607181`; 敦化41: `09505150`, `09505151`.
+- `parcel_named`: 永昌446-1: `09412011`; 永昌46-4: `09706301`, `09812282`, `09902021`; 永昌332: `09308180`, `09308181`; 通化336: `09702270`, `09702271`; 懷生475: `10105212`; 三玉449: `09701171`; 雙連208: `09611291`; 南港522: `09509071`;
+  南港720: `09306280`; 木柵65: `09205231`; 長春559-5: `09012312`; 萬隆623: `09206051`; 市府613: `08909241`; 北安877: `09703011`; 南港601: `09709251`, `09804121`, `09905041`.
+- Same applicant, strength **not measured** (except `10202232`: the city lists it on 31 of 32 asked parcels, so `parcels_most`): 振興166-2: `10202232`; 福和10-1: `09508300`, `09508301`; 雙連203-1: `10412151`; 市府613: `10105161`; 圓環103-2: `09907161`; 橋北574-1: `09808291`;
+  正義418: `09810291`, `09909011`, `09909131`; 青年130: `10301111`; 犁和302: `11212191`; 光華508-6: `09710301`; 蘭雅52: `09701111`; 康寧430-48: `09308111`, `09508171`; 康寧626: `09212311`; 新光134: `09503230`, `09503231`; 木柵388: `09705260`, `09706061`; 興隆555-6: `09612210`.
+
+**Rehearsed 2026-12-29** with the 38, on a copy of the ledger. In a project: 2,106 to 2,144 applications; pending units: 1,072 to 1,042, and none loses only a part of its cases. `problems()` of the published file finds none. On a trial page each of the 38 shows its notice, and
+the graph draws no line of succession from or to a joined case. Without the trial code the page shows the joins and no notice.
+
+**Design points for the change.**
+
+1. **The order.** The notice comes to `main` first, and the entries after it. The lane builds again when the digest of the ledger differs, so an append is public after the next 03:00 run.
+2. **Where the strength is held.** The parcel search gave it, so no build can compute it. The field `evidence` of the entry takes the code (`replay` accepts any text there), and `why` holds the facts. `identity.State` gives only the uid and the name of a member today; it must also give this.
+3. **A field of its own in the record.** Not `why`: that one prints 待人工確認 and sets its filter, and here a person has decided. Strength and applicant are two facts, because the 22 have the same applicant.
+4. **The tool.** `identity_ledger.py draft --application` refuses all 60 ("no application fits"). It needs a way for a person to name such a case with its strength. One entry for each case, so that one can be withdrawn alone.
+5. **Neighbours.** An application has one unit. `09407113`, `09607092` and `09509071` were also found on parcels of other 南港 projects. 福和10-1 and 福和165 both held 159 in an approval; the applicant and the latest parcels name 福和10-1.
+6. **No private name** in the ledger, in this board or in a notice.
+7. ~~**Part C of 14b.** When the payload carries the applications, it must carry this field too.~~ *Falls away: part C does not come (O-D17, 2026-12-29).*
+8. **The specs.** `renewal-unit-identity` holds the rule and the draft. `viewer-applications` and `applications-publication` exist only in open changes, so their requirements are ADDED ones.
+
+**Not in this item.** The placement rule stays as it is. A wider rule would also take neighbours, and nobody measured how many.
+
+**Coordination (2026-12-29, the session of O9).** The eight design points were read against the code of the lane, and no conflict was found. Nothing was built or tried again.
+
+- **Point 7** falls away: the user said no to part C (O-D17).
+- **Step 29 (O19)** gives the detail a new rule. The notice must stay visible after it: in the graph, in the table and in the notes below them.
+- **Point 2 and step 22** change the same part, `identity.State`. So 25 comes first, and 22 uses its result.
+- **One after the other with 28, 27 and 26:** see reason 16 of "Why this order". The published record and the page belong to the change of 14b, so its session (O8) is the one to ask.
+- **What replaces what:** the plan of 2026-12-28, one entry for `10202232` alone and `09511191` left separate, is replaced by O-D16.
+- **The files of the draft** are git-ignored and exist in `D:\project\urTPE\docs` only: `temp.join-38-draft-not-yet.jsonl` (the first 38), `temp.same-applicant-candidates.csv` (the 22) and two pictures of the trial page. Append none of them before the notice is on `main`.
+
+**How often the applicant changes (measured 2026-12-28 by the ledger session).** 29 of the 680 projects have an application of another applicant outside the project; these are the 38 cases above. In 102 projects the applicant changes inside the project: in 56 between approvals, in 46 in an application only.
+Three projects are in both groups, so it is 128 projects. *Limits:* another applicant on the same land can be a competitor and no handover. 17 doubtful projects (a possible rename) are left out, and nobody read a company register.
+
+*Built 2026-12-29 (session of the ledger, branch `join-other-count`).* The parcel search of the 22 cases with the same applicant is done: 181 questions, no failure. The strength of all 60: 14 `parcels_most`, 15 `parcels_part`, 31 `parcel_named`. The strength stands in the field `evidence` of the ledger entry,
+and the page says it in the graph, in the table and in the notes. Pending units go from 1,072 to 1,026 on the copy. The full suite passed on `2f86900` (3,821); after it only a message, one test and documents changed. With today's ledger the published file stays the same byte by byte; with all 60 on a copy, exactly 60 records change. *Checked by the coordinator:* the 60 are different cases in 43 units, and none is in the live ledger. For step 29: the cards must not be the only place of the notice.
+*After the 72 other entries* (the cases that the UID draft of 2026-12-27 left for a person), `node scripts/viewer_smoke.js viewer/projects.data.js <folder>` fails at "related-links list" (3 expected, 1 marked). The page is right: `10205151` and `09608222` have a circle then, and the check did not read the daily file. The corrected check is on the branch of step 22. The gazette cycle gives no folder and does not see it.
+
+### O16 — the status of the 審議平台 for the open cases of approved projects
+
+*Added 2026-12-29 (step 26). From the session of O9, in the talk about part C. Proposed.*
+
+**The question.** How old can the status be that the page shows for an application of an approved project?
+
+**The cause.** Two sources give a status. The city's list is read each night. The 審議平台 is asked by the lane only when the link cache does not hold the case (`platform_answers.wanted()`), because "the gazette night reads those again". So for an approved project its answer gets as old as the last refresh.
+Example: the platform states an approval of 2026-12-23 for `10304127` (振興128), and the list still says 申請報府核定中. The page knows it because a refresh by hand read the case on 2026-12-25.
+
+**Measured 2026-12-29**, on the files of that night:
+
+| | |
+|---|---|
+| Open applications in approved projects | 133, in 118 projects |
+| Projects with a newest open case that no gazette row holds | 101 |
+| When the platform was read for the 133 | 2026-12-25: 29; 2026-12-27: 101; never: 3 |
+| Records of projects that changed in the two scheduled nights | 0 of 68 each |
+| Questions in seven days | 476 today, 572 with these cases: 82 a day in place of 68 |
+
+**Step 8 covers a part of it.** It asks each project at least once in 28 days, and first the ones whose row in the list changed. A status that changes at the platform only can then be 28 days old.
+
+| Way | What | For | Against |
+|---|---|---|---|
+| A, alone (recommended) | the daily lane asks about these cases too, each once in seven days | about 14 more questions a day, one request each, less than 30 seconds; writes only under `pending/`, so a fault cannot touch the payload; the answer is public the same night; it does not wait for step 8 | two jobs read the same cases; it needs the rule "the newer answer wins"; the list of links and the cards of the payload stay old until step 8 asks the project |
+| B, inside step 8 | a third group: projects with an open case, each once in seven days | one reader and one time for the whole project; it also renews the dates, the cards, the permits and the list of links | about 13 more projects a night, about 100 requests and 2 to 3 minutes, for a status that seldom changes (0 changes of the list in the five days to 2026-12-29); it changes the payload, with a rebuild and a commit; step 8 has no code yet |
+| C, step 8 as it is | no work of its own: every project once in 28 days, first the ones whose row in the list changed | nothing to build | a status that only the platform knows can be 28 days old, and this is the case of the question |
+
+*The numbers of B:* 101 projects on six nights are 17 a night. The normal turn of 28 days already takes about 4 of them. One project is 8.1 requests (design of `nightly-city-refresh`).
+
+**A and B do not exclude each other.** A can come first, because it is small. After step 8 is observed for four weeks, compare the two ages and drop A if it adds nothing.
+
+**Design points for A.** (1) The newer of the cache and the answer wins; today `application_records` takes the cache when it holds the case. (2) Only one of the 96 cases has a stored answer, and a case without an answer comes first with up to four questions. That is more than the 300 seconds of one night, so spread the first round.
+(3) It changes "about 68" of O-D15. (4) The requirement stands only in the open change `applications-publication`, so this change comes after its archive. (5) An answer still counts only when `same_case()` says yes.
+
+*Added 2026-12-29 (evening), from the user's points on the mock of step 29:* a case is open when one of the two pages says so. So (6) 18 sections of projects have no 執行階段 and no 獎勵資料 today, because the link cache holds the case and only its dates: ask these first. (7) `leads()` reads only the word of the list and skips `11506010` (延吉85),
+which only the platform calls open. Step 29 shows these data, so step 26 comes before it.
+
+### O17 — the source of a status in the list of links
+
+*Added 2026-12-29 (step 27). From the session of O9, in the talk about part C. Proposed.*
+
+**The question.** Why can the list of links (相關連結) say something else than the circle of the same case? The list of links shows the word of the 審議平台 from the payload (`case_schedules`), and it names no source. A circle of an application shows the word of the city's list. Both are right for their source.
+
+**Proposed form.** A short label, for example 「審議平台：自行撤回」. It needs no new data. It stands behind `hasApplications()`, because the page without application data must not change (step 16). Do not replace the word with the one of the list: `11112064` would then read as open, and the platform calls it withdrawn.
+
+### O18 — the UID of a project in the daily file and on the page
+
+*Added 2026-12-29 (step 28). From the survey of the session "UID in gen-2 viewer" on 2026-12-28. Proposed.*
+
+**The question.** All 680 projects have a `project_uid` since 2026-12-27. How does it reach the page without a new gazette? The design of 14b gives it to the payload with part C. The daily file can carry it instead: a list "project to UID".
+
+**Measured 2026-12-28**, in memory: 680 projects, 680 different UIDs, 43,408 bytes beside a file of 3 MB, 0.04 s.
+
+**Design points.**
+
+1. Make the list in `document()`, from the ledger whose digest was checked. A field that `build()` makes would wait for the next change of an input, because `build_reasons()` compares digests and no code.
+2. One project on each line. `data_file()` writes every other key into the first line, and one change would then rewrite all of it.
+3. A check of its own: `problems()` looks at applications and units only. Leave out a doubtful UID and name it; do not refuse the whole publication for it.
+4. After a gazette night the payload is newer than the list until 03:00. So the page checks that the project exists, and `#uid=` falls back to `#project=`.
+   *Corrected 2026-12-29 (session "UID in gen-2 viewer"):* a link with the UID alone gives nothing to fall back to. The draft writes `#project=<project_id>&uid=<uid>`: the UID decides, then the project. `#uid=<uid>` alone opens too.
+5. A merge retires a UID, so the file must also give the retired ones, or an old link finds nothing. There is none today.
+   *Added 2026-12-29:* "name it" (point 3) needs one more line of code: today the lane keeps the text of the publisher only after a failure. *Measured by the same session* over the payloads of the last seven gazettes: nine `project_id`s went away, and each UID stands on another id; no `project_id` came to name another UID.
+6. No new number of a schema is needed. Do not raise the one of `pending_dataset`: it refuses every kept reading.
+
+### O19 — one graph, one list and one detail for the three kinds of rows
+
+*Added 2026-12-29 (step 29), from the user's word of that day:* "consolidate the graph, list, detail follow Gen2 viewer between approval only/approval with application/application only, only show newer and open application in detail as long as there're any approval".
+
+**The question.** A row is a project with approvals only, a project that also has other applications, or a unit without an approval. Do the three look and read the same way?
+
+**Measured 2026-12-29**, offline, on the payload of the 2026-12-17 gazette and the daily file of that night. "Other" is an application that stands on no gazette circle.
+
+| Row | Rows | What the detail shows today |
+|---|---:|---|
+| project, every application is on a gazette circle | 278 | graph, table, the cards of the approved case |
+| project with other applications, all closed | 301 | the same; the closed ones are dashed circles and rows of the table |
+| project with an open application | 101 | also the block of the newest open one, above the cards |
+| unit with an application under review | 473 | graph, table, the block |
+| unit with closed applications only | 606 | graph and table. No card, because nobody asked the 審議平台 about them |
+
+So the same facts have two forms: the cards of an approved case, and the block of an open one (`renderLead`). The list and the graph already have one form since step 16.
+
+**The rule of the user:** with an approval, the detail shows only an application that is newer **and** open. Without an approval it has no such limit.
+
+| | Applications | Projects |
+|---|---:|---:|
+| Other applications of the 680 projects | 599 | 402 |
+| of these: closed | 488 | |
+| of these: open | 111 | 101 |
+| open, with a higher case number than each approved case | 106 | 98 |
+| open, with a later application date than the latest approval, or without a date (4) | 105 | 97 |
+
+The five open ones with a lower number are `11310201` to `11310203` (成功3), `10806141` (虎林38) and `10405281` (西松54). All five read 申請報府核定中 in the list, and for two (`11310203`, `10405281`) the 審議平台 already states an approval. The one that only the number finds is `10705046` (通化497): open, filed before the latest approval.
+
+**Decided 2026-12-29 (O-D18):** the graph and the table keep every application. Only the cards follow the rule.
+
+**What is "newer"? Decided 2026-12-29: either one,** a later date or a higher number. Measured before on the user's word. The history gives the test: 776 approvals followed an approval of an earlier day in the same project. Each one was an open application before. Which rule would have shown it then?
+
+| Rule | Hidden, of 776 | Today: shown, of 111 |
+|---|---:|---:|
+| case number higher than each approved case | 35 (4.5%) | 106 |
+| application date later than the latest approval | 10 (1.3%) | 101, and 4 without a date |
+| **either one** | **4 (0.5%)** | **106** |
+
+- **The number alone fails** when the city approves two parts of a unit out of their order. *Limit:* the numbers are the ones of today, and the city gives some cases a new number at the approval, so the real result of the number is not better than this.
+- **The date alone fails** when two plans were filed together. `10705046` (通化497) was filed on 2023-09-18, three weeks after the plan that was approved on 2024-08-15. It is still in 聽證, and the date would hide it.
+- **The 5 that either rule hides are not open any more.** Each has the application date of a case that is approved in the same project: `11310201` to `11310203` with `11505036` to `11505038`, `10806141` with `11510017`, `10405281` with `11505015`. The city's list still prints the old number.
+- An application without a date is judged by its number.
+- **Proposed correction, 2026-12-29 (measured; the user decides with step 29):** compare the first seven digits only, and count the same seven digits as newer. The cases of one unit share them, and the last digit is not a safe order (`09608222` is the outline of 2007, `09608220` the plan of 2008; found by the ledger session). In pairs with the same seven digits, the higher last digit was filed later in 1,293, earlier in 64, and on the same day in 195 (counted by O8, who repeated the test of this rule with the same result).
+  Together with the date it shows the same 106 today, and it would have hidden 1 of the 776 in the past, not 4. "Higher only" with seven digits is worse: 104 today, and 8 in the past.
+
+**Found by the session of O8 on 2026-12-29:** below an approval, today's cards show data of a case under review without saying so. The rewards card does it in 11 projects, the card 執行階段 in 3 (both counted twice), and the dates card 階段辦理過程 in 101 (counted by O8). Example: 福和472-1 has one approval of 2024, and
+its rewards are those of `11412029`, which is under review. The page can separate them alone; the payload does not change. *Recommendation:* the approved cards show approved data only, and the rest goes into the block of the open application. The user decides.
+
+**Design points.**
+
+1. **Step 25 first.** None of its 60 cases is open. When the table followed the rule, no reader would see the joined cases or their notices there.
+2. **One set of cards:** the dates, the figures of the plan, the rewards. An open case keeps its mark 申請中, and a pending application never reads as an approval (O-D9).
+3. **Step 27 belongs here:** the list of links names the source of its status.
+4. **The gate stays.** Without the file of the applications the page is the page of the approvals.
+5. `viewer-applications` stands only in the open change `applications-in-the-viewer`. So the archive of this change comes after that one.
+6. **A mock with one example of each of the five rows** goes to the user before the code. *Ready 2026-12-29:* `docs/temp.o8-step29-mock.html` in the worktree `urTPE-o8` (git-ignored); the design is section 11 of `applications-page-design.md` on the branch `applications-without-part-c`.
 
 ---
 
@@ -802,3 +1029,64 @@ That session also edited the top of the file and the appendix (edits 4113 to 411
 edits are carried in the reorganized header, the Rules for this board and the appendix. The
 appendix lines about the different refresh populations and the Windows task were first
 dropped in the rewrite and are restored.
+
+### O20 — one row with a wrong case number stops the daily reading
+
+*Added 2026-12-29 (step 30). From the session of O9, on the pages of that afternoon. The user said yes on the same evening; change `wrong-case-number-row`.*
+
+**What happened.** The city updated all 12 pages on 2026-12-29 (14:50 to 16:15). The first row of 北投區 prints `517-1` in place of a case number (擬訂…振興段四小段656地號等24筆…, 業申請幹事會審查). The same page still prints `11412054` for the same name (業已辦理公開展覽), so it is probably a second row for the newer state.
+The reader refuses the whole reading (`pending_dataset._check_rows`; spec `pending-dataset`, scenario "A row of an unknown form"). The files stay as they were, and nothing is published. It repeats each night until the city corrects the row.
+
+**Measured** without that row, against the reading of 2026-12-24: 3,670 to 3,675 rows, 5 new, 15 with a new state, 0 gone.
+
+**The rule.** A row with six columns, the right 行政區 and land in its name, whose number is not 7 or 8 digits, is set aside: it gets no id, it is counted nowhere, and the reading, the record of the run and the status page name it. More than 3 such rows on one page still refuse the reading, and so does each other form (cut page, other columns, other district).
+The search of the gazette night (`new_cases.parse_district_page`) passes over such a row already.
+
+**Order.** Before step 25: the append of the 60 needs one good 03:00 night first.
+
+### O21 — a case that the city moved to a new number
+
+*Added 2026-12-30 (step 31), from two cases of the user: `11303011` with `11501002` (三玉478) and `11407037` with `11504019` (西湖171). Measured by the session of O9. Proposed; nothing is open or built.*
+
+**The fault.** The city gives an open case a newer number at times. The district list (uro.gov.taipei) keeps the step under the old number and prints 無 for the new one. The 審議平台 (gis.uro.taipei) has the step under the new number, and 無 or nothing under the old one. The lane asks only about the newest number that the list calls open (`leads()`), so it asks the dead number, and the page shows the old step.
+
+**Example.** `11407037`: the list says 業經幹事會複審完竣 and the platform says 無. `11504019`: the list says 無 and the platform says 業申請審議會審議. The 14 dates of both are the same. `11504019` came into the 168 list between the polls of 2026-12-09 and 2026-12-10.
+
+**Measured 2026-12-30** on each open case whose name also stands under a newer number with 無 in the list, in the same district: 75 pairs, the first question of the platform for both numbers.
+
+| The platform says | Pairs |
+|---|---|
+| The old number has a step; the new one has 無 or no answer | 67 |
+| The new number has a step; the old one has 無 or no answer: the case has moved | 7 |
+| The old number has a step; the new one says 其他 (`10406301`, `11412023`) | 1 |
+
+| Moved: old → new | The list says (old number) | The platform says (new number) |
+|---|---|---|
+| `11407037` → `11504019` | 業經幹事會複審完竣 | 業申請審議會審議 |
+| `11307001` → `11410012` | 業經審議會審議通過 | 申請報府核定中 |
+| `10405281` → `11505015` | 申請報府核定中 | 業經本府核定 |
+| `11303011` → `11501002` | 申請報府核定中 | 業經本府核定 |
+| `11409034` → `11504022` | 業已提出申請審查 | the same |
+| `11302061` → `11504009` | 業經幹事會審查 | the same |
+| `11311281` → `11501027` | 業經幹事會複審完竣 | the same |
+
+**The proposal.**
+
+1. The lane asks about the newer number too: the same case name and the same 行政區, and 無 in the list. This is about 11 questions more a day (75 numbers in seven days).
+2. The page takes the step and the dates of the new number only when the platform has a step for it **and** has 無 or nothing for the old one. It names the old number and the word of the list beside it.
+3. In every other case nothing changes. A newer number alone proves nothing: 67 of 75 are empty so far, and the city can fill them later.
+4. A case that the platform calls approved under its new number does not count as under review.
+
+**To decide in the change.** How the page counts the case when the two pages disagree, and the pair whose new number says 其他. The city can have a pair whose name changed with the number; this measurement does not see it.
+
+**Not in it.** The identity ledger does not change: both numbers belong to the same unit in each pair, and the land rule places them.
+
+**What step 26 gives, and what stays open** (read and tried on copies by the session of O8, 2026-12-30, with invented answers):
+
+- The way to ask fits: `wanted(..., second)` takes one further number for an application. Step 26 fills it only from the number that the project holds, so step 31 adds its own pairs in `to_ask()`.
+- The way to read does not fit. `_asked()` takes the first number whose answer names the case, and the printed number goes first. In a moved case both numbers name the same case, so the dead number would win. Step 31 must compare the steps of the two answers.
+- When the store holds an answer with an open step for the new number, `leads()` takes that number by itself. Then the old number is not asked any more and its record loses its details. It must stay as the second number, or "無 under the old one" is known only from its last answer.
+- When the new number says 業經本府核定 (`10405281`, `11303011`), the old number stays the lead. Point 4 needs a rule of its own.
+- The list still calls the old application under review, so the page shows two rows for one case. It must join them or name the other number.
+
+**Order.** After step 26, because both change `leads()`.

@@ -59,7 +59,8 @@ implementation payload SHALL emit `implementation_by_case` on the node — the
 per-case snapshots keyed by case id (joined-node-section-callouts, user
 decision 2026-11-12: 在負載中按案例發出). The single `implementation`
 snapshot (the D5 statistics pick) SHALL stay unchanged for existing
-consumers. The field survives a `--from-js` reload. A node anchoring fewer
+consumers. The field survives a `--from-js` reload, and a rebuild that reads
+the cache SHALL write it anew from the cache. A node anchoring fewer
 than 2 cases with payloads SHALL NOT carry the key.
 
 #### Scenario: A joined node emits both sections
@@ -77,6 +78,11 @@ than 2 cases with payloads SHALL NOT carry the key.
 
 #### Scenario: The field survives a rebuild from emitted state
 
-- **WHEN** the payload is reloaded with `--from-js` and re-emitted
+- **WHEN** the payload is reloaded with `--from-js` and re-emitted, and the cache has not changed
 - **THEN** `implementation_by_case` is unchanged
+
+#### Scenario: One of the two cases has no payload any more
+
+- **WHEN** the reloaded node carries `implementation_by_case` with two cases, and the cache holds a payload for one of them only
+- **THEN** the node carries the `implementation` snapshot of that case and no `implementation_by_case`
 

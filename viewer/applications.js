@@ -70,6 +70,7 @@ function mergeRows(payload, own) {
       else addUnit({ name: a.case_name, district: a.district, members: [a.id], lost_project: a.project_id }, [a]);
     }
   }
+  addUids(rows, own);
   APPLICATION_ROWS.clear();
   for (const p of rows) {
     p.drawn = new Map(p.apps.map(a => [a, drawnBy(p, a)]));
@@ -88,9 +89,30 @@ function mergeRows(payload, own) {
   return rows;
 }
 
+// ---------- the uid of a project ----------
+
+// project-uid-on-the-page (O18). A project_id moves when a gazette adds an approval, and the uid stays. The daily file names
+// the uid of each project, and the retired ones. The payload can be newer than the file, so a uid counts only for a project
+// of the payload; a project that the file does not name has none, and nothing says that it is missing.
+function addUids(rows, own) {
+  const uids = (own || {}).project_uids || {}, retired = Object.entries((own || {}).retired_uids || {});
+  for (const p of rows) {
+    if (isUnit(p) || !uids[p.project_id]) continue;
+    p.uid = uids[p.project_id];
+    p.oldUids = retired.filter(([, now]) => now === p.uid).map(([old]) => old);
+  }
+}
+const uidsOf = p => p.uid ? [p.uid, ...p.oldUids] : [];
+const rowOfUid = (rows, uid) => rows.find(p => uidsOf(p).includes(uid));
+// Only a text that starts as a uid finds one: its random digits hold a part of many case numbers, and the row does not show it.
+const uidTexts = (p, query) => query.startsWith("u-") ? uidsOf(p).join(" ") : "";
+const uidLink = p => p.uid ? `<a class="uid" href="#uid=${escapeHtml(encodeURIComponent(p.uid))}" title="本站的永久編號，不是市府的編號。專案代碼會隨新的公報改變，這個編號原則上不變。">${escapeHtml(p.uid)}</a>` : "";
+
 const rowKind = p => !isUnit(p) ? "approval" : p.apps.some(a => a.group === "review") ? "review" : "ended";
 // A unit has no durable id, so its link names its newest application. It still opens after the approval, in the project.
-const rowHash = p => isUnit(p) ? applicationHash(p.apps[0]) : "#project=" + encodeURIComponent(p.project_id);
+// The link of a project holds both names: the uid finds it after a new gazette, and the project_id is for a page without the file.
+const rowHash = p => isUnit(p) ? applicationHash(p.apps[0])
+  : "#project=" + encodeURIComponent(p.project_id) + (p.uid ? "&uid=" + encodeURIComponent(p.uid) : "");
 const applicationHash = a => "#application=" + encodeURIComponent(a.id);
 const applicationLink = (a, text) => `<a href="${escapeHtml(applicationHash(a))}">${escapeHtml(text)}</a>`;
 const projectLink = pid => `<a href="#project=${encodeURIComponent(pid)}">${escapeHtml(pid)}</a>`;
@@ -134,7 +156,8 @@ function rowMarks(p) {
     (p.apps.some(a => stillListed(p, a)) ? mark("quiet", "列表仍列審議中", "公報已有這件申請的核定") : "") +
     (isUnit(p) && rowKind(p) === "ended" ? mark("quiet", GROUP_LABEL[p.apps[0].group] || GROUP_LABEL.none) : "") +
     (shut ? mark("doubt", `⚠ 平台記載${shut}`, `更新處列表仍列審議中，審議平台記載${shut}`) : "") +
-    (p.apps.some(a => a.why) ? mark("doubt", "待人工確認") : "");
+    (p.apps.some(a => a.why) ? mark("doubt", "待人工確認") : "") +
+    (p.apps.some(a => isJoined(p, a)) ? mark("quiet", "含人工併入的申請", "這件申請宣告的筆數與本專案不同，由人工併入") : "");
 }
 function rowHtml(p, chips, area) {
   const others = p.apps.filter(a => p.drawn.get(a) !== "node").length;
@@ -149,6 +172,7 @@ const FLAGS = {
   differs: ["列表與審議平台的記載不同", a => (a.header || {}).differs],
   conflict: ["案件編號重複", a => a.conflict],
   person: ["待人工確認", a => a.why],
+  joined: ["人工併入的申請", (a, p) => isJoined(p, a)],
   same: ["可能為同一單元", (a, p) => isUnit(p) && p.unit.possible_same],
   changed: ["實施者曾變更", (a, p) => isUnit(p) && p.unit.applicant_changes],
   noname: ["更新處列表未載明實施者", a => !a.applicant],
@@ -263,11 +287,27 @@ function placeUndated(members, rowDate, caseKey) {
 // Two parts of one unit run side by side, so no line of succession joins them (A基地, B基地).
 const sideBySide = (p, a, b) => (isUnit(p) || a.added || b.added) && casePartKey(a.case_name) !== casePartKey(b.case_name);
 
+// ---------- a case that a person joined ----------
+
+// The land rule leaves a case outside that declares another parcel count, and the identity ledger can join it. The strength, the
+// applicant and the counts are statements of the record (joined-application-notice, O15); a part that it does not state is left out.
+const JOINED = { parcels_most: "抽查的地號多數相同，筆數相近", parcels_part: "抽查的地號有相同者，但筆數不同，可能是範圍調整",
+  parcel_named: "只確認案名的地號在本單元內，其他範圍未確認" };
+const JOINED_APPLICANT = { same: "申請人是本專案核定案的實施者", different: "更新處列表的申請人與本專案實施者的名稱不同", unknown: "更新處列表沒有可比對的申請人" };
+// A row without a project of the payload has no 本專案 to compare with.
+const isJoined = (p, a) => !isUnit(p) && !!a.joined;
+function joinedText(a) {
+  const j = a.joined, counts = j.counts || [];
+  const parts = [JOINED[j.strength], j.declared && counts.length ? `案名記載 ${j.declared} 筆，本專案的核定記載 ${counts.join("、")} 筆` : "",
+    JOINED_APPLICANT[j.applicant], j.later ? "編號晚於本專案最早的案件" : ""].filter(Boolean);
+  return `由人工併入本專案${parts.length ? `：${parts.join("；")}` : ""}。`;
+}
+
 function detailHead(p, hasOrphans, hasCallouts) {
   const facts = [p.district, p.section, p.implementer || "實施者未載明",
     p.nodes.length ? `核定 ${p.member_recnos.length} 筆` : p.apps.some(a => a.held_by) ? "歸屬待人工確認" : "公報尚無核定",
     p.apps.length ? `更新處列表 ${p.apps.length} 件申請` : ""];
-  return `<h2>${districtChip(p)}${escapeHtml(titleOf(p))}</h2>
+  return `<h2>${districtChip(p)}${escapeHtml(titleOf(p))}${uidLink(p)}</h2>
       <div class="district">${facts.filter(Boolean).map(escapeHtml).join(" · ")}</div>
       <div class="legend">
         ${p.nodes.length ? `<span class="dot">公報核定</span>` : ""}
@@ -280,7 +320,7 @@ function detailHead(p, hasOrphans, hasCallouts) {
 // ---------- the table ----------
 
 const APPLICATION_COLUMNS = {
-  case_ids: ["案件編號", caseLink],
+  case_ids: ["案件編號", (a, p) => caseLink(a) + (isJoined(p, a) ? mark("quiet", "人工併入", joinedText(a)) : "")],
   applied: ["申請日期", a => a.applied ? `${escapeHtml(a.applied)}<br><span class="muted">${appliedField(a)}</span>` : "—"],
   page_status: ["目前辦理情形（更新處列表）", pageStatus],
   header: ["目前辦理情形（審議平台）", platformStatus],
@@ -346,6 +386,7 @@ function notesOf(p) {
       (a.held_by ? `目前收錄這個編號的專案：${projects(a.held_by)}。` : ""));
     if (a.conflict) out.push(`編號 ${cid}${a.printed_as ? `（更新處列表印為 ${e(a.printed_as)}）` : ""} 重複：更新處列表也把${a.printed_as ? e(a.printed_as) : "它"}印在「${a.conflict.map(e).join("」「")}」。個案連結可能開啟另一件。`);
     if (a.known_as) out.push(`${cid}：同名案件在本專案另有編號 ${a.known_as.map(e).join("、")}。更新處列表兩個編號都有刊載，未合併。`);
+    if (isJoined(p, a)) out.push(`${cid} ${e(joinedText(a))}`);
     if (a.maybe) out.push(`${cid} 可能就是本圖的 ${e(a.maybe)}：案名不完全相同，未自動合併。`);
   }
   if (u.lost_project) out.push(`這件申請符合專案 ${e(u.lost_project)}，但目前的公報資料沒有這個專案。`);

@@ -480,7 +480,7 @@ The refresh SHALL persist the header row's `CASE_NAME` (the city's own case name
 
 After the verification pass, for each rejected id whose city-name land core matches the cache land core of exactly one other project of the emitted payload at `LINK_THRESHOLD = 0.7`, the system SHALL add the id to that project's `city_case_ids` (appended, never re-ordered — the positional fallback binds by index), fetch its milestones when the target cache does not hold them, and record the move as `adopted_from_view[cid] = source_project_id` on the target cache, with the source recording the rejection. When no other project of the payload matches, the id stays only in `view_rejected`. When more than one project matches, the system SHALL NOT guess — the same rule `data/project_aliases.json` applies to ambiguous pairs: no cache is modified, the id stays only in `view_rejected` with the reason that the verification wrote, and the run report SHALL name the id, the source project and each project that fits. The move SHALL happen under the same single-writer lock and in the same run that writes the source cache. Matching SHALL use the land core, never 編號 or `project_id` (both churn).
 
-The candidates SHALL be the projects of the payload, each read through the cache folder that its id resolves to, so a project whose cache stands in the folder of its former identity is a candidate too. A cache folder that belongs to no project of the payload SHALL never receive an id. Such a folder counts in one way only: when `data/project_aliases.json` names it as the former identity of a payload project, a match with it counts as a match with that project when the system decides whether the owner is ambiguous. This holds for the source project too: when its own former identity matches beside another project, the case can be the source's own, so the owner is ambiguous, and the run report SHALL say which of the named projects is the source. Such a folder SHALL NOT make a project the target by itself.
+The candidates SHALL be the projects of the payload, each read through the cache folder that its id resolves to, so a project whose cache stands in the folder of its former identity is a candidate too. A cache folder that belongs to no project of the payload SHALL never receive an id. Such a folder counts in one way only: when `data/project_aliases.json` names it as a former identity of a payload project, a match with it counts as a match with that project when the system decides whether the owner is ambiguous. This holds for the source project too: when a former identity of its own matches beside another project, the case can be the source's own, so the owner is ambiguous, and the run report SHALL say which of the named projects is the source. Such a folder SHALL NOT make a project the target by itself.
 
 When only folders outside the payload match, no cache is modified. The run report SHALL then name the id, the source project, each of these folders, and the payload project whose former identity the folder is, where there is one. Without a readable payload that holds at least one project, the pass SHALL stop with a non-zero exit before its first request.
 
@@ -527,7 +527,7 @@ When only folders outside the payload match, no cache is modified. The run repor
 
 #### Scenario: The former identity of the source makes the owner ambiguous
 
-- **WHEN** the project 文山區-萬隆段二小段-623地號等1筆 has rejected id 09611281, whose city name (文山區萬隆段二小段519地號等56筆) matches the project 文山區-萬隆段二小段-519地號等56筆 and also the folder 文山區-萬隆段二小段-519地號等23筆, the former identity of the source
+- **WHEN** (as in the payload of `c15fab5`, before the two were joined) the project 文山區-萬隆段二小段-623地號等1筆 has rejected id 09611281, whose city name (文山區萬隆段二小段519地號等56筆) matches the project 文山區-萬隆段二小段-519地號等56筆 and also the folder 文山區-萬隆段二小段-519地號等23筆, the former identity of the source
 - **THEN** no cache is modified
 - **AND** the run report names both projects and says that 文山區-萬隆段二小段-623地號等1筆 is the source
 
@@ -541,6 +541,12 @@ When only folders outside the payload match, no cache is modified. The run repor
 
 - **WHEN** the payload is missing, is not readable or holds no project
 - **THEN** the pass stops with a non-zero exit, sends no request and modifies no cache
+
+#### Scenario: Every former identity of a project is known
+
+- **WHEN** 文山區-萬隆段二小段-623地號等1筆 has two former identities, 519地號等56筆 and 519地號等23筆, and the rejected id of another project matches only the folders of these two
+- **THEN** no cache is modified
+- **AND** the run report names 文山區-萬隆段二小段-623地號等1筆 beside each of the two folders
 
 ### Requirement: The report names every rejection and offer
 
@@ -602,24 +608,30 @@ cache to the current state — new-case discovery (B1), status re-derivation
 (B5), a cleared status kept as a value (B6), the view-page absorb (C2), and
 the per-case headers (§7 4.1) — running in slices of about 100 projects
 (user decision 2026-11-04). Each slice SHALL take the single-writer lock,
-write into `data/.link_cache/` only, record a checkpoint naming its last
-finished project, and release the lock. The tracked datasets
+write into `data/.link_cache/` only, record a checkpoint naming its
+finished projects, and release the lock. A project SHALL count as finished only
+when no source that was asked for it failed; a project that failed SHALL be named,
+SHALL be asked again by a re-run, and SHALL make the run end with a non-zero exit. The tracked datasets
 (`projects.json`, `viewer/projects.data.js`) SHALL be emitted once, after
 the last slice, through the standing emission path. A re-run SHALL skip the
 projects the checkpoint records as finished.
 
-The refresh SHALL decide what to fetch by one cheap signal per source, and
-SHALL fetch in full only when the signal moves (the board's design,
-2026-11-04): the national page's 資料更新日期 (one request per project; the
-absorb re-runs only when the date is later than the cached page's), the city
-parcel search (compare case ids and `schedule`), and the case header
-(compare `NAME`, `uro_chk_date`, `uro_chk_date2`). A finished case (已完工 /
-完成成果備查, or a 使照核發日期 present) SHALL skip its header fetch unless
-the page or the parcel search moved. Every skip SHALL be counted in the run
-report per source, so "not fetched because unchanged" never reads as
-"fetched and empty". The refresh SHALL reuse the standing `refresh_project`
-per project and the node resolver for any node the date matcher cannot
-place; each slice SHALL run under the coverage guard.
+A new pass SHALL be possible: on request the tool SHALL put the old checkpoint aside
+under a dated name, under the lock, and start with every project. A dry run SHALL
+change nothing. The given delay SHALL separate any two requests of the run, a
+retry included. The 168 list SHALL be read once in a run.
+
+The refresh SHALL ask the parcel search, and the dates and the header of every
+case, for every project. A finished case (已完工 / 完成成果備查, or a 使照 date)
+SHALL skip its permit data only. The national page is asked on request, or when no
+copy of it is stored. It is one request for a project, so the tool SHALL compare the content of the page and
+not its 資料更新日期: on 2026-12-13 the date had moved on 27 of 30 pages and the
+data on one. A reply that is not such a page SHALL change no copy and no date.
+Every skip SHALL be counted in the run report per source, so "not asked" never
+reads as "asked and empty". The refresh SHALL reuse the standing `refresh_project`
+per project. Each slice SHALL run under the coverage guard; when the guard finds a
+loss, the run SHALL stop with a non-zero exit and SHALL record no checkpoint for
+that slice.
 
 #### Scenario: A slice is resumable
 
@@ -641,22 +653,42 @@ place; each slice SHALL run under the coverage guard.
 
 #### Scenario: A finished case skips its header fetch
 
-- **WHEN** a case's cached schedule is 已完工 or 完成成果備查, or its milestones
-  carry a 使照核發日期, and neither the national page nor the parcel search moved
-- **THEN** its `get_project168_top` fetch is skipped
-- **AND** the report counts it as skipped-unchanged
+- **WHEN** a case's status is 已完工 or 完成成果備查, or its permit data carries a 使照 date
+- **THEN** the refresh sends no request for its permit data, and the report counts it as skipped
+- **AND** its header is read, because its status can still change
 
 #### Scenario: A moved page re-absorbs
 
-- **WHEN** the live national page's 資料更新日期 is later than the cached page's
-- **THEN** the view absorb re-runs for that project
-- **AND** any case id the page newly names is fetched
+- **WHEN** the tool is asked to read national pages again and the live page of a project names another date or another case than the cache
+- **THEN** the cache holds the dates of the live page, both copies of the page are the live one, and any case id the page newly names is fetched
+- **AND** the report names each difference
 
 #### Scenario: The report counts every skip
 
 - **WHEN** the refresh completes
 - **THEN** the report prints fetched / skipped-unchanged / failed per source
 - **AND** a failure names the project, never silently dropped
+
+#### Scenario: A new pass after a finished one
+
+- **WHEN** the checkpoint names every project and the tool is started with a reset
+- **THEN** the old checkpoint is kept under a dated name and every project is refreshed
+
+#### Scenario: A project that failed is not finished
+
+- **WHEN** the city stalls while the tool reads a header of one project of a slice
+- **THEN** the checkpoint does not name that project, the report does, and the run ends with a non-zero exit
+- **AND** a re-run asks for that project again
+
+#### Scenario: A slice that loses coverage stops the run
+
+- **WHEN** a project of the slice loses its national dates
+- **THEN** the run stops with a non-zero exit, records no checkpoint for that slice, and starts no other slice
+
+#### Scenario: A block page in place of a national page
+
+- **WHEN** the national portal answers a page request with a page that has no project title
+- **THEN** both stored copies and the dates in the cache stay as they were, and the project is named as failed
 
 ### Requirement: The refresh re-derives the merged milestone projection
 
@@ -734,7 +766,21 @@ holds entries for other cases still needs the missing one (`萬華區-青年段�
 holds payload entries for two of its three cases, and the missing one is the one
 that carries the dates).
 
-An empty reply SHALL leave the case without an implementation entry, and SHALL
+The refresh SHALL also read the implementation payload again for a live case that
+has an entry, while the case can still change: it carries an approval date, its
+status is not closed and not 無, its entry has no 使照 date, and its status is not
+已完工 or 完成成果備查. On 2026-12-24, 334 cases were under construction with no 使照
+date, and no job asked for them again. The rewards payload SHALL NOT be read again.
+A reply with data SHALL replace the entry, and the report SHALL name every date
+that came, changed or went.
+
+A second reading SHALL NOT put the refresh at risk. When it fails, or when its reply
+is empty or no answer, the entry SHALL stay, the report SHALL name the case, and the
+project SHALL NOT fail for it. The second readings of one run, or of one slice of the
+whole-corpus refresh, SHALL share a limit on failures, and in the gazette cycle also on
+time; what the limit left out SHALL be counted.
+
+An empty reply for a case without an entry SHALL leave it without one, and SHALL
 NOT be stored as an empty entry.
 
 #### Scenario: A case with no implementation entry gains one
@@ -745,13 +791,30 @@ NOT be stored as an empty entry.
 
 #### Scenario: A case that already has an implementation entry is not re-fetched
 
-- **WHEN** a live case carries `核定日期` and the cache already holds an implementation entry for it
+- **WHEN** a live case carries `核定日期` and the cache already holds an implementation entry for it that can no longer change: the entry has a 使照 date, or the status is 已完工 or 完成成果備查
 - **THEN** the refresh issues no implementation request for that case
 
 #### Scenario: An empty reply stores nothing
 
 - **WHEN** the implementation endpoint returns no fields for a selected case
-- **THEN** the cache holds no implementation entry for that case
+- **THEN** a case without an implementation entry still has none
+- **AND** a case with an entry keeps it as it was
+
+#### Scenario: The use permit of a building under construction arrives
+
+- **WHEN** a live case holds `Eng_Start_Date = 2023/05/02` and no 使照 date, and the endpoint now returns `Ulic_Date = 2026/12/01` too
+- **THEN** the refreshed cache holds both dates, and the report names the new one
+- **AND** the next refresh issues no implementation request for that case
+
+#### Scenario: A stalled second reading does not stop the cycle
+
+- **WHEN** the endpoint fails for a case whose entry the cache holds
+- **THEN** the entry stays, the other cases and projects are refreshed, and the refresh step of the cycle ends with exit 0
+
+#### Scenario: The limit of the second readings is reached
+
+- **WHEN** three second readings of a run failed
+- **THEN** the run asks for no more held permits, goes on with everything else, and says how many it left out
 
 ### Requirement: A case the city emptied is labelled 無
 
@@ -801,7 +864,10 @@ The refresh report SHALL name every case it labels 無.
 When a project's current cache directory exists and an **aliased** directory
 (the project's former identity, per `data/project_aliases.json`) also exists,
 the system SHALL **merge** the aliased directory's content into the current
-one rather than ignoring it.
+one rather than ignoring it. A project can have more than one former identity, and
+the system SHALL merge the directory of each. A project without a current directory
+is read from the directory of a former identity: when more than one exists, from the
+one whose line stands last in the table.
 
 The merge SHALL add the aliased directory's case ids and per-case milestones
 that the current directory lacks, and SHALL keep the current directory's own
@@ -840,6 +906,13 @@ all along (南港566: case `10708311`, 核定 2019-11-20, and `10006032`, 核定
 
 - **WHEN** a merge added case ids or milestones to a project's cache
 - **THEN** the run names the project and what was added
+
+#### Scenario: A project with two former identities
+
+- **WHEN** `data/project_aliases.json` names 文山區-萬隆段二小段-519地號等56筆 and
+  文山區-萬隆段二小段-519地號等23筆 as former identities of 文山區-萬隆段二小段-623地號等1筆, and both directories exist
+- **THEN** the current directory gets what it lacks from both of them
+- **AND** nothing is written when it lacks nothing
 
 ### Requirement: A recorded rejection is re-decided under the current rule
 
@@ -1054,4 +1127,74 @@ exit 5.
 
 - **WHEN** the lock of the tree is held and the command runs with `--apply`
 - **THEN** it ends with exit 5 and changes no file
+
+### Requirement: The last answer of each source is recorded for each project
+
+The system SHALL keep, for each project cache, the time when a portal last answered,
+separately for the parcel search, the review dates, the headers, the permit data, the
+national page and the national title search. Every job that asks a portal for a whole
+project SHALL write it: the refresh, first discovery, the search for new cases and the
+national sweep, and the repair tools that ask one of these questions.
+
+A time SHALL be written only when the portal answered every request of that source for
+that project in that run. A stored copy of a page, a failed request, and a reply that is
+not an answer of the service (a block page) SHALL NOT write one. An answer that says
+"nothing" is an answer. The time SHALL NOT be later than the answer.
+
+The record SHALL be a file of its own. Writing it SHALL NOT change `result.json` or its
+last-write time, and SHALL NOT create a cache directory. A missing or damaged record
+SHALL read as "no record". No time SHALL be derived from the time of a file.
+
+#### Scenario: A refresh records what answered
+
+- **WHEN** a refresh asked the parcel search, the dates and the headers of all three cases of a project, and every request was answered
+- **THEN** the record holds the time of this run for the search, the dates and the headers
+- **AND** the other sources keep their earlier times
+
+#### Scenario: Two of three cases answered
+
+- **WHEN** the request for the header of the third case fails
+- **THEN** the times of the dates and the headers stay as they were
+
+#### Scenario: A block page is not an answer
+
+- **WHEN** the city answers a request for review dates with a page that is not data
+- **THEN** the time of the dates stays as it was
+
+#### Scenario: A stored page is not an answer
+
+- **WHEN** a refresh reads the national page from its stored copy
+- **THEN** the time of the national page stays as it was
+
+#### Scenario: The city says that there is nothing
+
+- **WHEN** the parcel search answers that it has no case
+- **THEN** the time of the search is the time of this run
+
+#### Scenario: A sweep that found no page
+
+- **WHEN** the sweep reads every result list for a project and no page matches
+- **THEN** the time of the national search is recorded
+- **AND** a search that ended in an error records none
+
+#### Scenario: A look writes nothing
+
+- **WHEN** the search for new cases runs without `--apply`
+- **THEN** no record is written
+
+### Requirement: The 168 list is read once in a run
+
+The refresh of the gazette cycle and the whole-corpus refresh SHALL download the 168 list
+once in a run and use it for every project. An empty list is the known failure of the service, so it SHALL NOT be
+kept as the answer; the run SHALL ask again for it, three times at most.
+
+#### Scenario: The refresh of a gazette night
+
+- **WHEN** the cycle refreshes 103 projects
+- **THEN** the 168 list is downloaded once
+
+#### Scenario: The service answers with an empty list
+
+- **WHEN** the first download returns no row and the second one returns the list
+- **THEN** the second one is used for every later project
 

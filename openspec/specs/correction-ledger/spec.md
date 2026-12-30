@@ -156,3 +156,102 @@ naming an unknown field is refused.
 - **WHEN** an entry sets `iso_date` to `2018/5/10` or to `2018-02-30`
 - **THEN** creating the entry raises an error and nothing is appended
 
+### Requirement: Keep the outcome of the ledger beside the dataset
+
+An ingestion of a gazette document that writes a dataset SHALL also write a record of what the ledger did, in a file of its own beside the dataset. The record SHALL name the gazette and carry the generation time of the dataset that it belongs to. It SHALL say whether the ledger was applied, how many entries were applied, and SHALL list every entry that was not applied because a key of it matched no record, or because a key of a merge confirmation matched more than one. For each listed entry it SHALL hold what the entry does, its reason, and each of its keys with the number of records that the key matched.
+
+An accepted removal and a superseded entry SHALL NOT be listed. The dataset itself SHALL NOT hold any of this. An ingestion that ran without the ledger SHALL say so in the record and SHALL NOT leave the record of an earlier ingestion in place.
+
+A run that reads no gazette document, and an ingestion that is refused, SHALL NOT write, change or empty the record.
+
+#### Scenario: The city prints a cell in another way
+
+- **WHEN** a merge confirmation names two records and the new gazette prints the 地號 cell of the first one with more text
+- **THEN** the ingestion completes and the record lists the confirmation with its reason
+- **AND** it says that the first key matched 0 records and the second key 1
+
+#### Scenario: Every entry matches
+
+- **WHEN** a gazette is ingested and every effective entry is applied
+- **THEN** the record gives the number of applied entries and an empty list
+
+#### Scenario: An ambiguous confirmation is listed
+
+- **WHEN** one key of a merge confirmation matches two records
+- **THEN** the record lists the confirmation and says that this key matched 2 records
+
+#### Scenario: Entries that wait for nothing are not listed
+
+- **WHEN** the ledger holds an accepted removal and an entry that a later one supersedes, and neither names a record of the gazette
+- **THEN** the record lists neither of them
+
+#### Scenario: A rebuild from the emitted dataset keeps the record
+
+- **WHEN** the dataset is rebuilt from the emitted payload after an ingestion with one unmatched entry
+- **THEN** the record is byte-for-byte unchanged
+- **AND** a rebuild into a directory without a record creates none
+
+#### Scenario: A refused ingestion keeps the record
+
+- **WHEN** an ingestion is refused after the ledger was applied
+- **THEN** the record of the earlier ingestion is byte-for-byte unchanged
+
+#### Scenario: An ingestion without the ledger
+
+- **WHEN** a gazette is ingested with the ledger switched off, after an ingestion with it
+- **THEN** the record says that the ledger was not applied
+
+### Requirement: Refuse a ledger with a line that cannot be read
+
+A reader of the correction ledger SHALL NOT skip a line that it cannot read. A line cannot be read when it is not valid text or JSON, is not an object, has an unknown or a missing field, or has a value that an entry must not have. A blank line is no entry and no fault.
+
+An ingestion of a gazette SHALL stop when the ledger has such a line. It SHALL check the ledger before it reads the document, SHALL name every such line by its number in the file and the reason, SHALL write nothing, and SHALL end with exit code 8, which has no other meaning. A rebuild from an already-emitted dataset reads no ledger and SHALL NOT be stopped by it.
+
+The release-diff report SHALL refuse in the same way: it names the lines, writes no report and leaves the existing one unchanged.
+
+#### Scenario: One line is cut
+
+- **WHEN** a gazette is ingested and line 4 of the ledger is not valid JSON
+- **THEN** the ingestion ends with exit code 8 and names line 4 with the reason
+- **AND** the emitted dataset, the archive and the record of the ledger are byte-for-byte unchanged
+
+#### Scenario: The damaged line supersedes another entry
+
+- **WHEN** the line that cannot be read supersedes an older, wrong entry
+- **THEN** the wrong value is not applied, because nothing is written
+
+#### Scenario: More than one line is damaged
+
+- **WHEN** lines 2 and 5 cannot be read and line 3 is blank
+- **THEN** the message names lines 2 and 5, counted as an editor counts them, and not line 3
+
+#### Scenario: A line is JSON but no entry
+
+- **WHEN** a line is a list, a number, an object with an unknown field, or an entry whose flag is a text
+- **THEN** the line is named in the same way, and the run does not end with an unhandled error
+
+#### Scenario: A rebuild from the payload
+
+- **WHEN** the ledger has a line that cannot be read and the dataset is rebuilt from the emitted payload
+- **THEN** the rebuild completes
+
+#### Scenario: The release-diff report
+
+- **WHEN** the report is generated and the ledger has a line that cannot be read
+- **THEN** it ends with a non-zero exit code, names the line, and the existing report is byte-for-byte unchanged
+
+#### Scenario: A readable ledger
+
+- **WHEN** every line of the ledger can be read
+- **THEN** the emitted dataset is the same as before this requirement
+
+### Requirement: An append leaves the last entry whole
+
+An append to the correction ledger SHALL start on a line of its own, also when the last line of the file has no line end. It SHALL NOT change an existing entry.
+
+#### Scenario: The last line has no line end
+
+- **WHEN** an entry is appended to a ledger whose last line was saved without a line end
+- **THEN** both entries can be read
+- **AND** the bytes that the file held before are unchanged
+

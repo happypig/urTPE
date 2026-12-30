@@ -1,7 +1,7 @@
 # Optimization board — Part I: the deterministic update cycle (U1–U15, A1–A19)
 
-> Part of the optimization board. The order table, the decisions table, Part II and
-> Part IV are in `optimization.md`. Item ids (U, A, M, D, O, N) are unchanged.
+> Part of the optimization board. The order table and the open questions are in `optimization.md`, the
+> decided ones in `optimization-decisions.md`. Item ids (U, A, M, D, O, N) are unchanged.
 >
 > **The state of every item is in the "Status register" of `optimization.md` (started
 > 2026-12-14).** The paragraphs below are true on their dates only.
@@ -752,3 +752,70 @@ status register there.
 **If Part III goes ahead.** The district tables add a second lane to this cycle. See O9. Part I
 stays correct for the approved lane and is not rewritten.
 
+### Step 8q — parcels joined with 及 (the register text until 2026-12-29)
+
+**The cause:** `_parse_land` (`urtpe/cleanse.py`) reads `516、543、546 及 546-1地號等4筆` as 516 and 543. With 、 in place of 及 it reads all four. **Measured offline on 2026-12-29** (payload of the 2026-12-17 gazette): 84 of 1,457 approvals in 34 projects; in 80 of the 84 the declared count fits when the two parcels are added; 49 parcels in 26 projects are in no approval of their project. The PDF holds the parcels, so this is a fault of the reader and not a cut cell. **What it costs:** two applications (`09710091`, `09712101`) name 546, which 學府516 does not own without this repair (their count keeps them outside in any case, see O15). No published application names one of the 49 parcels as its first one. The effect on the links and the permits is not measured
+
+**The repair** (built 2026-12-29; the state is at the end of this section): (1) `_parse_land` reads 及 between two parcels as it reads 、; (2) tests with real cells, the one of 學府516 among them, and one where 及 stands before a second section (`及康寧段四小段11`), which must not change; (3) measure on a copy which links, searches and use permits change, because the parcel list decides them; (4) ingest the newest gazette again, because a rebuild with `--from-js` keeps the old parcel lists. Step 25 does not wait for it. *Corrected 2026-12-29:* its merge waits for step 25, because the check of the places needs the code of that step
+
+*Measured again 2026-12-29 (session of 8c), offline and on copies, with a draft rule: 及 between two parcels reads as 、, and not inside parentheses.*
+
+- **Corrected counts:** 85 approvals, 35 projects, 47 new parcels in 26 projects, in place of 84, 34 and 49. 編號 821 does not change (及 stands only in its closing note), and 921 and 1340 were not counted. The 49 could not be repeated.
+- No approval loses a parcel, in all 15 archived gazettes. No family, `project_id`, anchor, link, date or permit changes. The flag 缺少地號清單 goes from 7 approvals. The placement of the 3,667 applications stays.
+- With the code of 8n and the permit file of 2026-12-26, 8q changes no permit more. Repeat this after 8n is on `main`.
+- An offline ingest with the new code ends with 0; the reconcile gate and the coverage guard pass. A rebuild without an ingest gives no difference.
+- **Proven the same day** on the branch `parcels-joined-with-ji` (`6b64f0e`): the full suite passed on the present payload and on the payload of an offline ingest (3,774 each). That ingest changes 85 parcel lists and 7 flags, and nothing else. The merge alone changes no published file.
+- **8q alone joins neither `09710091` nor `09712101` to 學府516.** Their counts (57 and 56) still refuse them; step 25 joins them, and both are among its 60. The places of the applications were compared with the count rule of `main`, so the check is repeated after step 25.
+- *Added the same day:* the rule needed a second form. 及 in a parenthesis whose end was cut away gave a false parcel. The counts 85, 35 and 47 stay.
+
+### Step 8r — two more faults of the same function
+
+*Added 2026-12-29, found and measured by the session of 8c (offline, on copies, on top of 8q; its note is `docs/temp.8r-measurement-2026-12-29.md` in `urTPE-8c`). The cause of all: `_parse_land` takes the spaces out first.*
+
+1. **A false number of five or more digits:** 21 approvals in 10 projects. *Corrected the same day:* only the 3 approvals of 長安140 have a lost separator (`163 164` is two parcels). In the other 18 the cell prints the start of the number twice: `298 298-1` is 298-1 and gives `298298-1`. Checked against the
+   printed cells: 18 and 3. `573 -6` stays one parcel, and so do all 718 parcels with a space beside the hyphen.
+2. **An unusual closing phrase takes the last parcel** (`383-3 號等26筆`, `916 地號等22土地`): 9 approvals in 7 projects get one parcel more, and one more approval loses a false flag.
+
+**Effect:** no `project_id`, link, date, permit or place of an application changes, also with the 60 entries of step 25. On a trial tree with 8n, 25 and 8q, all 60 keep their notice.
+
+**One ingest for 8q and 8r is possible, with one condition:** with 8r a rebuild of the present payload changes one project (公訓360). So the merge and the ingest stand in one sitting by day, and no scheduled run comes between them. The 58 related test files pass on a merged trial tree, on the present payload and on the one of the ingest. *Open:* the full suite.
+
+### Step 8s — a stable key for the lines of the correction ledger
+
+*Added 2026-12-30. The user asked the session of the identity ledger if the correction ledger can work with the UID, and wanted both answers on the board. Measured by that session. The session of O9 checked the code, the count of approvals without a land core and the two double keys on the payload of 2026-12-30. Proposed; nothing is open or built.*
+
+**The fault.** The spec `correction-ledger` names an approval by "land core and approval date". `default_key()` in `urtpe/ledger.py` uses the whole text of the 地號 cell. When that text changes, a line finds no row, and the ingest still ends with 0 (萬隆519 with 萬隆623, gazette of 2026-12-09). `unmatched-ledger-warning` shows it afterwards; it does not prevent it.
+
+**The proposal.** Match by the land core of the 案名 and the printed date, before any correction. The identity ledger names an approval in the same way (`identity.approval`).
+
+**Measured 2026-12-30** on the nine payloads in Git from the gazettes of 2026-10-01 to 2026-12-23:
+
+| | Cell text | Land core |
+|---|---|---|
+| Approvals whose name changed | 17 (7 in 2026-10-15, 10 in 2026-12-09) | 0 |
+| The 15 lines of the ledger | the first line of 萬隆519 fails from 2026-12-09 on, and its successor would fail before | all match in all nine |
+
+The raw PDFs do not show this fault: read alone, all 16 archived PDFs keep the cells of these lines. The text changes where the ingest completes a cut cell from another source.
+
+**Limits.** Ten approvals have no land core and keep the cell text as their key. Two keys name two approvals each (民生134-6 of 2017-08-24, 逸仙294-4 of 2012-08-22); the cell key has the same two. A line whose key fits two rows is not applied and is named in the ledger outcome, as now.
+
+**Rejected: the UID as the key.** The UID is found through land core and date, so with the date it adds a dependency and no strength. Alone it cannot do it: the two approvals of 景美501 have one UID and need opposite stages.
+
+**Order.** 8q and 8r change how the parcels of a cell are read, and not the key of the ledger, so 8s can come before or after them. It must not go into the same ingest, because then a changed result has two possible causes.
+
+### Step 8t — the ingest keeps a known unit together by its UID
+
+*Added 2026-12-30, from the same question of the user. Proposed; nothing is open or built.*
+
+**Part 1, only to see it.** `identity.compare().spread` (one UID on two projects) says that a known unit was split, and since step 28 `uid_note` writes it into the reason of a publication. The status page can show it after each ingest.
+
+**Part 2, the join itself.** It needs a decision of the user of its own, because the identity ledger is a label today and would become an input of the ingest. The change must settle:
+
+1. It runs after the value corrections and uses the UIDs of approvals only, never a waiting UID of step 22.
+2. It uses the path of `confirmed_pairs`, so that the reconcile gate and the coverage gate can explain it.
+3. The release-diff report applies the same joins. Otherwise its count chain does not agree with the payload.
+4. What happens when the two ledgers disagree, and how a wrong join is undone.
+5. What an unreadable identity ledger does to an ingest. Today it cannot stop one.
+6. The loop: a wrong merge gives a wrong draft of a UID, and the ingest then enforces it.
+
+**Limits.** It protects only approvals that have a UID. A new approval has none at 00:30, so a new split still needs a person and another ingest. The eight active `confirm_merge` lines have one UID on both sides. This shows that the identity ledger can hold these joins, and not that it can find them, because the UIDs were drafted from a payload that was joined already. These lines stay until part 2 is proven, and the six corrections of a value stay in the correction ledger in any case.

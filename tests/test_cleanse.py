@@ -150,14 +150,16 @@ def test_name_fallback_single_parcel_exact():
 
 def test_name_fallback_partial_parcel_preserves_key():
     """A name …531地號等2筆… preserves section, first_parcel 531, and land_count
-    2 via the name fallback when the 地號 cell splits on 及 instead of 、."""
+    2 via the name fallback when the 地號 cell lacks 地號 (…5312筆土地). Until 2026-12-29
+    this test used the cell 531及375-16, which gives its own list now."""
     c = cleanse(_raw(district="南港區",
                      name="變更臺北市南港區南港段一小段531地號等2筆土地都市更新權利變換計畫案",
-                     land="臺北市南港區南港段一小段531及375-16地號等2筆土地"))
+                     land="臺北市南港區南港段一小段5312筆土地"))
     assert c.section == "南港段一小段"
     assert c.first_parcel == "531"
     assert c.land_count == 2
     assert c.parcels == ["531"]
+    assert any("缺少地號清單" in f for f in c.review_flags)
 
 
 def test_name_fallback_keeps_missing_list_flag():

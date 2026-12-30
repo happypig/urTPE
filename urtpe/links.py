@@ -31,6 +31,7 @@ from urtpe.permit_sources import (
     portal_date_iso,
     parse_permit_xml,
     permit_review_flags,
+    section_name,
     select_permit_witness,
 )
 from urtpe.taipei_playwright import TaipeiPlaywrightSearcher, TaipeiSearchResult
@@ -6152,14 +6153,21 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
 _PERMIT_FLAG = "使照兩源不一致"
 
 
-def _permit_parcel_keys(project: Project) -> list[tuple[str, str, str]]:
-    """The project's parcels, of all its approvals, as the permit index names them."""
+def _permit_parcel_keys(project: Project, known: set[tuple[str, str]]) -> list[tuple[str, str, str]]:
+    """The project's parcels, of all its approvals, as the permit index names them.
+
+    ``known`` holds each (district, section) of the files. The files write 青年段一小段 where the gazette prints
+    崇仁新村青年段一小段, so a section that they do not know counts without its leading place name. A section that they
+    know is never shortened: two places could end with the same name (permit-section-names D2)."""
     keys: dict[tuple[str, str, str], None] = {}
     for member in project.members:
         section = getattr(member, "section", "") or ""
         district = getattr(member, "district_land", "") or getattr(member, "district", "") or ""
         if district and section.startswith(district):
             district = ""
+        section = section_name(section)
+        if (district, section) not in known:
+            section = _section_variants(section, getattr(member, "name", "") or "")[-1]
         for parcel in getattr(member, "parcels", None) or []:
             keys[(district, section, str(parcel))] = None
     return list(keys)
@@ -6174,7 +6182,8 @@ def _attach_permit_witnesses(projects: list[Project], disc_by_pid: dict, permit_
     the two portals copy. The index is the caller's (downloaded once per run under the archive root);
     a project without a permit entry or without both portal dates stays unflagged — the witness never
     repairs (design D4). Runs after the links of all projects exist."""
-    parcels = {p.project_id: _permit_parcel_keys(p) for p in projects}
+    known = {(district, section) for district, section, _ in permit_index}
+    parcels = {p.project_id: _permit_parcel_keys(p, known) for p in projects}
     # permit-of-another-project D4: what a project holds comes from the gazette alone. With the
     # city's dates in it, a new date of one project would change the permit of another one. A project
     # that discovery did not reach holds its parcels too.

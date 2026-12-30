@@ -1,4 +1,4 @@
-window.PATCHED_VALUES = {"schema_version": 1, "generated_at": "2026-12-30T00:33:08+08:00", "published_date": "2026-12-23", "entries": [
+window.PATCHED_VALUES = {"schema_version": 1, "generated_at": "2026-12-31T07:10:49+08:00", "published_date": "2026-12-23", "entries": [
 {"case_name": "擬訂臺北市松化區敦化段一小段510地號1筆土地都市更新事業計畫及權利變換計畫案", "date": "2026-02-26", "field": "district", "source": "auto_fix", "original": "松化區", "original_recorded": true, "new": "松山區"},
 {"case_name": "變更(第二次)臺北市中山區長春段二小段775地號等3筆土地都市更新事業計畫案", "date": "2025-03-14", "field": "case_name", "source": "auto_fix", "original": "變更(第二次)臺北市中山區長春段二小段775地號等3筆土地都市更新計畫案", "original_recorded": true, "new": "變更(第二次)臺北市中山區長春段二小段775地號等3筆土地都市更新事業計畫案"},
 {"case_name": "變更臺北市中山區長春段二小段775地號等3筆土地都市更新事業計畫案", "date": "2023-01-05", "field": "case_name", "source": "auto_fix", "original": "變更臺北市中山區長春段二小段775地號等3筆土地都市更新計畫案", "original_recorded": true, "new": "變更臺北市中山區長春段二小段775地號等3筆土地都市更新事業計畫案"},

@@ -668,14 +668,14 @@
 <section>
   <h2><span class="n">4</span><span class="en">Cleanse & merge — one meaning, one word</span><span class="zh">淨化與合併 — 一個意思，一個詞</span></h2>
   <p class="lead"><span class="en">Cleansing normalizes known errors into <code>auto_fixes</code>, derives
-    the identity fields, and routes ambiguity into <code>review_flags</code> — <span data-doc-field="flagged-nodes-en">318</span> flagged
+    the identity fields, and routes ambiguity into <code>review_flags</code> — <span data-doc-field="flagged-nodes-en">314</span> flagged
     nodes on the current corpus. The ledger applies manual corrections keyed on
     the land core of the 案名 + the printed approval date, never 編號. <code>data/patched_values.json</code> keeps what the
     gazette gave for each value that a fix, the ledger, the API recovery or a completion from another gazette changed.
     An entry whose key fits no row, or more than one, is not applied. The ingest goes on, keeps the
     entry in <code>data/ledger_outcome.json</code>, and the status page names it.
     A line of the ledger that cannot be read stops the ingest before it reads the PDF (exit 8), and the status page names the line.</span><span class="zh">淨化把已知錯誤正規化並記入 <code>auto_fixes</code>，衍生
-    身分欄位，並把歧義送進 <code>review_flags</code> — 現行語料有 <span data-doc-field="flagged-nodes-zh">318</span> 個
+    身分欄位，並把歧義送進 <code>review_flags</code> — 現行語料有 <span data-doc-field="flagged-nodes-zh">314</span> 個
     帶旗標的節點。帳本以案名的地號核心 + 公報所印的核定日期為鍵套用人工更正，
     絕不用 編號。凡經自動修正、帳本、API 復原或依他期公報補全而變更的值，
     <code>data/patched_values.json</code> 都保留公報原本的值。
@@ -1110,7 +1110,7 @@
   Companion to <code>docs/pipeline/etl_process.md</code>, which remains the prose source of truth;
   companion pages <a href="domain-model.html">domain-model.html</a> and
   <a href="release-diff.html">release-diff.html</a>.
-  Self-contained — no external requests. <span data-doc-field="footer-provenance-en">Measured figures from the 2026-12-23 payload, synchronised 2026-12-30.</span></span>
+  Self-contained — no external requests. <span data-doc-field="footer-provenance-en">Measured figures from the 2026-12-23 payload, synchronised 2026-12-31.</span></span>
   <span class="zh">來源：<code>urtpe/cli.py</code>、<code>urtpe/extract.py</code>、<code>urtpe/cleanse.py</code>、
   <code>urtpe/ledger.py</code>、<code>urtpe/merge.py</code>、<code>urtpe/links.py</code>、
   <code>urtpe/graph.py</code>、<code>urtpe/viewer.py</code>、<code>urtpe/tripwire.py</code>、
@@ -1119,7 +1119,7 @@
   本檔為 <code>docs/pipeline/etl_process.md</code> 的附頁，後者仍為文字上的 source of truth；
   附頁 <a href="domain-model.html">domain-model.html</a> 與
   <a href="release-diff.html">release-diff.html</a>。
-  完全獨立，不連任何外部資源。<span data-doc-field="footer-provenance-zh">量測數字取自 2026-12-23 payload，於 2026-12-30 同步。</span></span>
+  完全獨立，不連任何外部資源。<span data-doc-field="footer-provenance-zh">量測數字取自 2026-12-23 payload，於 2026-12-31 同步。</span></span>
 </footer>
 
 <script>

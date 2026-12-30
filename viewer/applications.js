@@ -101,7 +101,7 @@ function withoutPart(name) {
   if (i < 0 || !partLabel(s)) return s;
   return s.slice(0, i + 1) + (s.slice(i + 1).match(/[(（][^()（）]*[)）]/g) || []).filter(g => g[1] === "原" || g.includes("圖冊")).join("");
 }
-const plainText = s => String(s || "").normalize("NFKC").replace(/[\s,、()]/g, "").replace(/台/g, "臺");
+const plainText = s => String(s || "").normalize("NFKC").replace(/[\s,、。()]/g, "").replace(/台/g, "臺");
 const zoneOf = (p, a) => partLabel(((p.links || {}).candidate_names || {})[a.case_id] || a.case_name);
 const inZones = (p, cases) => [...cases].sort((a, b) => { const x = zoneOf(p, a), y = zoneOf(p, b); return x < y ? -1 : x > y ? 1 : newestFirst(a, b); });
 // What the zones of a plan have in common, "" for a case without a zone. An open and a closed case never stand as one.
@@ -448,7 +448,7 @@ const applicationRecord = n => ({ stage: n.stage, track: n.track, case_name: n.c
 // ---------- a difference between the pages of the city ----------
 
 // The base of a field is 更新案件進度查詢 for an application and 事業計畫核定一覽表 for an approval (O-D20). Another value stands beside it with its source.
-// Spaces, commas, brackets, 臺/台 and the small words 等, 案, 與, 及 are no difference (the user, 2026-12-30). The hyphen stays: 14-2 is not 142.
+// Spaces, commas, full stops, brackets, 臺/台 and the small words 等, 案, 與, 及 are no difference (the user, 2026-12-30). The hyphen stays: 14-2 is not 142.
 const sameText = (a, b) => { const bare = s => plainText(s).replace(/[等案與及]/g, ""); return bare(a) === bare(b); };
 // A zone that only one page writes is no difference; two different zones are one.
 const sameName = (a, b) => sameText(withoutPart(a), withoutPart(b)) && (!partLabel(a) || !partLabel(b) || partLabel(a) === partLabel(b));
@@ -659,7 +659,8 @@ function approvedSection(p) {
   const numbers = cases.map(a => casePage(a.case_id) + (cases.length > 1 && zoneOf(p, a) ? ` ${zoneTag(p, [a])}` : "")).join("、");
   return `<section class="case-section approved"><h3>核定案件　${numbers || "案件編號未記錄"} <span class="mark solid">核定 ${e(now.date)}，見核定表</span></h3><p>${e(now.case_name || "")}</p>
     ${whoAndWhere(e(now.implementer || p.implementer))}${differenceLines(p, now, [["case_name", "案名"], ["implementer", "實施者"], ["date", "核定日期"]])}
-    <p class="muted">只列現況案件的資料。數值為 0 的欄位不列出。${older.length ? `${older.map(c => `${e(c.zone)}（${casePage(c.cid)}）`).join("、")}不是現況案件，是該區最近一次有資料的核定，見欄首的日期。` : ""}</p>${cardRow(cards)}${missing.length ? `<p class="muted">本站沒有這個案件的${listOf(missing)}。</p>` : ""}</section>`;
+    <p class="muted">${older.length && older.length === columns.length ? "現況案件沒有分區的數據，各欄是該區最近一次有分區數據的核定，見欄首的日期。數值為 0 的欄位不列出。" : `只列現況案件的資料。數值為 0 的欄位不列出。${
+    older.length ? `${older.map(c => `${e(c.zone)}（${casePage(c.cid)}）`).join("、")}不是現況案件，是該區最近一次有分區數據的核定，見欄首的日期。` : ""}`}</p>${cardRow(cards)}${missing.length ? `<p class="muted">本站沒有這個案件的${listOf(missing)}。</p>` : ""}</section>`;
 }
 // What the graph and the table hold and no section shows is said once, so that nobody looks for it.
 function restLine(p, shown) {

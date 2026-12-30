@@ -509,12 +509,12 @@ applications in 98 projects.
 | sections of applications with columns | 12, of these 10 with a zone that was not read |
 | approvals with columns | 19 |
 | approvals with another 案名 / 實施者 / 核定日期 | 90 / 23 / 12 |
-| open cases with another 案名 / 位置 / 實施者 | 7 / 5 / 1 |
+| open cases with another 案名 / 位置 / 實施者 | 7 / 3 / 1 |
 | projects whose page changes without application data | 0 |
 | questions of the lane that change | 0 of 578 |
 
 **What a reader must know:**
 
-- 玉成166 has the approval of 2026-02-03 as 現況, but the city gives the figures of the whole unit to both of its cases. So the columns A區 and B區 come from the approval of 2021-08-03, and the note of the section says so.
+- 玉成166 has the approval of 2026-02-03 as 現況, but the city gives the figures of the whole unit to both of its cases. So both columns come from the approval of 2021-08-03, the note of the section says so, and no card shows the dates of 2026. The user decides about it.
 - The site holds no 實施者 of the platform for an approval. So a missing mark there does not prove that the platform agrees.
 - The mark 「審議中 2」 in the list still counts case numbers, so a plan with two zones counts as two.

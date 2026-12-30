@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 4213 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 4215 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **4213 collected**;
-  the full run reports **4210 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **4215 collected**;
+  the full run reports **4212 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -268,7 +268,7 @@ Violating any of these corrupts output silently rather than raising.
   split unit (逸仙151 and three more), where each column names its case and the date of its approval, also of an older row. The payload carries `rewards_by_case` only after a rebuild, so this code and a rebuilt payload reach `main` in one sitting.
   **The zones of one plan stand as one** (O-D22): one circle, one row, one section, and one column for each zone in every card. The rule is `planKey()`: same stage, kind of plan, openness and name without the zone, and each case has a zone of its own. `withoutPart()` and `links.name_without_area()` are one rule in two languages; a test
   compares them. **A zone that nobody asked about says 未讀取**; it is never counted as equal and never as 「沒有資料」. The lane still asks about the newest zone only (step 32), so `platform_answers.with_their_zones()` decides what a record shows and `leads()` what is asked.
-  **A difference between the pages of the city is marked in the table and in the section** (O-D20): the base is 更新案件進度查詢 for a case under review and 核定表 for an approval, and another value stands beside it with 「(審議)」 or 「(進度)」. Spaces, commas, brackets, 臺/台, 等, 案, 與, 及 and a zone that only one page writes are no
+  **A difference between the pages of the city is marked in the table and in the section** (O-D20): the base is 更新案件進度查詢 for a case under review and 核定表 for an approval, and another value stands beside it with 「(審議)」 or 「(進度)」. Spaces, commas, full stops, brackets, 臺/台, 等, 案, 與, 及 and a zone that only one page writes are no
   difference; the hyphen is one. 國土管理署 is not compared. 目前辦理情形 gives both words in full, first (審議), then (進度), and one word when they agree. The site holds no 實施者 of the platform for an approval, so it says nothing about it. Never publish `app_name` of the platform: it is often a private person.
 - **The use permit of a project** (`urtpe/permit_sources.py`, `links._attach_permit_witnesses`) is chosen by the parcels, and only after the links of **all** projects exist, because the last test compares projects
   (`permit-of-another-project`, board step 8m). A permit goes to the neighbour when another project holds more of its parcels **and** its building licence is of a later year than both construction dates of the city (福和165 showed the permit of

@@ -1188,7 +1188,7 @@ function init() {
         posRaw[t.n.recno] = { x, y: rowYs[i] };
         if (t.n.virtual) {
           for (const cid of t.n.zones ? t.n.zones.map(a => a.case_id) : [t.n.case_id]) {
-            if (!t.n.added || !orphanSources[cid]) orphanSources[cid] = posRaw[t.n.recno];
+            if (!t.n.added || !orphanSources[cid]) orphanSources[cid] = t.n.recno;
           }
           const to = nearestRecnoRowAbove(i)
             // D4b (user decision 2026-11-05): the under-fallback must not point
@@ -1447,7 +1447,7 @@ function init() {
             const a = pos[cur.recno];
             s += `<line class="event-edge national" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"></line>`;
           } else if (!e.national && orphanSources[e.case]) {
-            const a = orphanSources[e.case];
+            const a = pos[orphanSources[e.case]];          // not posRaw: the change boxes move every circle to the right
             s += `<line class="event-edge ${colorCls}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"></line>`;
           }
         }

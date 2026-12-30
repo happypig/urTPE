@@ -336,7 +336,7 @@ stand once, and different values SHALL have their zone; the name of the case SHA
 Each field of a case SHALL have one base: for an application 更新案件進度查詢, when it was read and names the same case, and otherwise 更新審議辦理情形; for an approval 事業計畫核定一覽表. When another page states another value for the same field, this value SHALL stand beside the base with its source, in the section and in the
 table. The compared fields are 案名 and 實施者, 位置 for an application, and 核定日期 for an approval. 目前辦理情形 has its own form. The card of 國土管理署 SHALL NOT be compared.
 
-Spaces, commas, brackets, 臺 and 台, the words 等, 案, 與 and 及, and a zone that only one page writes SHALL NOT count as a difference. Two different zones do count. A page that states nothing, or that nobody read, SHALL NOT get a mark, and the page SHALL NOT say that it agrees.
+Spaces, commas, full stops, brackets, 臺 and 台, the words 等, 案, 與 and 及, and a zone that only one page writes SHALL NOT count as a difference. Two different zones do count. A page that states nothing, or that nobody read, SHALL NOT get a mark, and the page SHALL NOT say that it agrees.
 
 #### Scenario: Another applicant beside an approval
 

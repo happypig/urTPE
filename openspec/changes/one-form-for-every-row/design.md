@@ -76,7 +76,7 @@ lane asks no question more. An answer about such a zone gets older each day, and
 - The platform's name of an approved case comes from the payload **before** the page fills it with names of the list. Otherwise the page would say (進度) for a word of the list.
 - The site holds no 實施者 of the platform for an approval. It compares the gazette with the list only, and says nothing about the platform.
 - 核定日期 is compared with the approval dates of this kind of plan (O-D12). One equal date is enough.
-- `sameText()` leaves out spaces, commas, brackets, 臺/台 and the small words of the user (等, 案, 與, 及). It keeps the hyphen: 14-2 is not 142. 擬定 and 擬訂 stay different.
+- `sameText()` leaves out spaces, commas, full stops, brackets, 臺/台 and the small words of the user (等, 案, 與, 及). It keeps the hyphen: 14-2 is not 142. 擬定 and 擬訂 stay different.
 - The other value stands in full, and its differing part is bold, because two names of 40 characters can differ in one word.
 
 *Not chosen:* a mark for each older approval's figures. *Not chosen:* a filter for these differences; nobody asked for it.

@@ -127,8 +127,8 @@ def test_an_execution_date_of_each_zone_leads_to_the_circle(page):
     for cid in (OPEN, "11510012"):
         ls["milestones_taipei"]["建照核發日期"], ls["milestones_source"]["建照核發日期"] = "2026/10/10", cid
         detail = page.detail(SPLIT, projects=doc)
-        y = re.search(r'<g class="node virtual[^"]*" transform="translate\([-\d.]+,([-\d.]+)\)">(?:(?!</g>).)*case_id=11510012', detail, re.S)[1]
-        assert re.search(rf'<line class="event-edge taipei" x1="[-\d.]+" y1="{re.escape(y)}"', detail), cid
+        x, y = re.search(r'<g class="node virtual[^"]*" transform="translate\(([-\d.]+),([-\d.]+)\)">(?:(?!</g>).)*case_id=11510012', detail, re.S).groups()
+        assert f'<line class="event-edge taipei" x1="{x}" y1="{y}"' in detail, f"{cid}: the line starts at the circle, also beside a change box"
         drawn.append(re.findall(r'<line class="event-edge[^>]*>', detail))
     assert drawn[0] == drawn[1], "the number of either zone finds the one circle"
 
@@ -278,6 +278,13 @@ def test_the_columns_of_a_split_unit_are_the_same_in_every_card(page):
     assert "A區（10801011）不是現況案件" in s["text"] and "B區（11112065）" not in s["text"]
 
 
+def test_a_split_unit_whose_current_cases_have_no_figures_of_an_area(page):
+    """玉成166: both cases of 2026 state the figures of the whole unit, so both columns are cases of 2021."""
+    doc = _area_project([{"area": "A區", "approved": "2020-01-02", "case_id": "10801011", "Old_Doors": "6"}, {"area": "B區", "approved": "2020-01-02", "case_id": "10801012", "Old_Doors": "5"}])
+    s = next(s for s in _sections(page.detail(FROM_FILE, projects=doc)) if s["cls"] == "approved")
+    assert "只列現況案件的資料" not in s["text"] and "現況案件沒有分區的數據，各欄是該區最近一次有分區數據的核定，見欄首的日期" in s["text"]
+
+
 def test_two_dates_of_one_field_stand_in_two_columns(page):
     s = next(s for s in _sections(page.detail(FROM_FILE, projects=_two_cases())) if s["cls"] == "approved")
     heads, rows = _columns(s, "階段辦理過程")
@@ -336,7 +343,7 @@ def test_another_name_beside_an_approval(page):
     assert _text(row["案名"]) == f"{LONG}⚠ {other}(進度)", "a page that agrees is not named"
 
 
-@pytest.mark.parametrize("said", [LONG.replace("地號等", "地號"), LONG[:-1], LONG.replace("(", "（").replace(")", " ）"), LONG.replace("臺", "台"), LONG + "-A區", LONG + "(甲區段)(A1基地)"])
+@pytest.mark.parametrize("said", [LONG.replace("地號等", "地號"), LONG[:-1], LONG.replace("(", "（").replace(")", " ）"), LONG.replace("臺", "台"), LONG + "。", LONG + "-A區", LONG + "(甲區段)(A1基地)"])
 def test_what_is_no_difference(page, said):
     row, s = _approval(page, app={"case_name": said}, platform=said)
     assert "⚠" not in row["案名"] and "案名不同" not in s["text"]

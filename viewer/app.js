@@ -1734,6 +1734,8 @@ function init() {
   // or by keyboard — ALSO writes the hash (replaceState), so the URL is
   // shareable both ways: the dashboard writes, the reader's selection writes.
   // project-uid-on-the-page (2026-12-29): a link can also hold `uid`. It decides, and the project_id is the fallback.
+  // The link of a unit holds an application and a uid (uid-for-pending-units): the application goes first, because it is what
+  // the reader looked at, and the uid is for a number that the city does not print any more.
   function openFromHash() {
     let pid = "", app = "", uid = "";
     try {
@@ -1743,8 +1745,8 @@ function init() {
       uid = withApps ? q.get("uid") || "" : "";
     } catch (e) { pid = ""; }
     if (!pid && !app && !uid) return;
-    const p = app ? projects.find(x => x.apps.some(a => a.id === app))
-      : (uid && rowOfUid(projects, uid)) || (pid && projects.find(x => x.project_id === pid));
+    const p = (app && projects.find(x => x.apps.some(a => a.id === app)))
+      || (uid && rowOfUid(projects, uid)) || (!app && pid && projects.find(x => x.project_id === pid));
     if (!p) {
       if (!withApps) return;
       activeKey = null;

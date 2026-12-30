@@ -474,10 +474,28 @@ Manual corrections live in an append-only JSONL ledger, by default
 an explicit empty string opts out for forensic runs). It applies on every
 PDF ingest — an operator cannot drop corrections by omitting an option.
 
-Keyed on **land core + ISO approval date**, never on 編號. 編號 is a
-coordinate in a newest-first mutable list; the city prepends new approvals
+Keyed on **the land core of the 案名 + the printed approval date**, never on 編號.
+編號 is a coordinate in a newest-first mutable list; the city prepends new approvals
 and re-dates historical rows, so a 編號-keyed patch lands on a different
-row after the next publication.
+row after the next publication. Both parts of the key are read before the first
+correction is set. A row whose 案名 states no land core (10 of 1,459) keeps the text of
+its 地號 cell as its name. An entry is applied only when its key fits **exactly one** row.
+
+**How to write a new entry** (`stable-ledger-key`, since 2026-12-30):
+
+1. Take the land core of the 案名 as the reader gives it, for example `文山區萬隆段二小段519地號等56筆`:
+   `python -c "from urtpe.links import extract_landcore_from_case_name as f; print(f('<案名>'))"`.
+2. Write it in `match_land_core`. Write the day that the gazette prints in `match_iso_date`, in ISO form: `2017-05-10` for a
+   printed `2017/5/10`. Nothing checks this form, and another one matches no row.
+3. For an `accept_removal` entry, write the text of the 地號 cell as `ledger.normalize_land()` gives it, without spaces
+   and `、`. `reconcile` compares two gazettes cell by cell, and a cell that is copied as it is matches nothing.
+4. When the 案名 states no land core, write the text of the 地號 cell.
+
+The 15 entries before that day hold the text of a cell. `urtpe/ledger_land_cores.json` gives
+the land core of the 案名 for each of them. It is a list of names and holds no correction. Nothing
+adds to it. An entry with another cell text is matched by that text, as before, and is lost when the
+text changes. No land core is ever computed from a cell: the cell of 犁和段一小段165 (2009-01-15) begins
+with parcel 102.
 
 Entry kinds:
 
@@ -498,8 +516,9 @@ The ledger has no field for the old value and needs none. It is applied on
 every PDF ingest to a record that was just read, so the replaced value is in
 hand each time. `data/patched_values.json` keeps it (§9).
 
-**An entry can stop to match.** The key is the text of the 地號 cell, and the city can print
-that cell in another way. The ingest then goes on, and the correction is not in the payload:
+**An entry can stop to match**, when the city corrects a 案名 or a date, or when two rows fit. The
+ingest then goes on, and the correction is not in the payload. The key was the text of the 地號 cell until
+2026-12-30, and that text changes when an ingest completes a cut cell from another source:
 the confirmed merge of 萬隆519 and 萬隆623 was lost from 2026-12-16 on, and nobody saw it for
 a week. So each PDF ingest writes what the ledger did to `data/ledger_outcome.json` (§9), and
 the status page names each entry that was not applied (§11.5).
@@ -711,6 +730,7 @@ Artifacts written across a full run:
 | `data/review_report.txt` | `report.review_report` | tripwire, reconcile, ledger, fixes, flags, families, borderline pairs |
 | `data/crawl_log.tsv` | `links.write_crawl_log` | per-project discovery status |
 | `viewer/projects.data.js` | `viewer.write_projects_js` | `window.PROJECTS = {…};` — the viewer's only data input |
+| `viewer/patched_values.data.js` | `viewer.write_patched_values_js` | `window.PATCHED_VALUES = {…};` — the published part of `patched_values.json`; PDF ingest only; no page reads it yet |
 
 A run against the repo's own tree refreshes `viewer/` even without `--viewer`
 (`urtpe/cli.py:706`). Note the ~24 MB diff: `projects.json` (12.8 MB),
@@ -741,10 +761,22 @@ and 6 corrections. The one of 2026-11-25 gives 18 completions more.
 - **`raw.tsv` holds the cell after a completion or a recovery.** For these two
   sources, only this file has the text that the PDF prints.
 
+**`viewer/patched_values.data.js`** (`patched-values-on-the-page`, board step 20b, part 1) is the part
+of it that the site publishes. Each entry holds the 案名 and the approval date as the node shows them,
+the field, the source, the old and the new value. It holds no reason, because the notes of the ledger are
+written for us, and no `stage_index`, because no page shows that number. An ingest of a PDF writes it
+beside `projects.data.js`, and `publish_emission.py` commits both. A refused run and a `--from-js`
+rebuild leave it as it is. The page does not read it before part 2. To make it without an ingest:
+
+1. Run `python scripts/write_patched_values_js.py`. It refuses (exit 2) when `data/patched_values.json`
+   is missing, cannot be read, or belongs to another ingest than the payload of the viewer.
+2. Commit `viewer/patched_values.data.js`. An uncommitted one stops the next gazette (exit 6) and the
+   publication of the sweep.
+
 **`data/ledger_outcome.json`** (`urtpe/ledger.py`, `unmatched-ledger-warning`) says whether the
 ledger was applied, how many entries were applied, and lists each entry that was not: a key of
-it matched no row, or a key of a merge confirmation matched more than one. Each key stands
-there with its number of rows, so a lost confirmation shows which of its two cells changed.
+it matched no row or more than one. Each key stands
+there with its number of rows, so a lost confirmation shows which of its two rows is missing.
 It follows the same rule as `patched_values.json`: only an ingest of a PDF writes it, a refused
 run and a `--from-js` rebuild leave it as it is, and it belongs to the payload with the same
 `generated_at`. An ingest with `--ledger ""` writes `ledger_applied: false`.
@@ -903,10 +935,10 @@ pushes belong to the two children (openspec `a5-cycle-emission-publication`,
 decided 2026-11-23: the person's review gate on the emission is gone, and the
 person's role is diagnosis).
 
-`publish_emission.py` commits the nine emission paths (`data/projects.json`,
+`publish_emission.py` commits the ten emission paths (`data/projects.json`,
 `data/raw.tsv`, `data/clean.tsv`, `data/merged.tsv`, `data/review_report.txt`,
-`viewer/projects.data.js`, `viewer/index.html`, `viewer/dashboard.html`,
-`openspec/config.yaml`) in one
+`viewer/projects.data.js`, `viewer/patched_values.data.js` (since 2026-12-29, §9),
+`viewer/index.html`, `viewer/dashboard.html`, `openspec/config.yaml`) in one
 path-limited commit, and pushes `main`, then asks the remote whether it holds the
 commit. It refuses, and commits nothing, when a tracked file under `urtpe/` or
 `scripts/` has an uncommitted change, and when the payload's record count is
@@ -1075,8 +1107,8 @@ person. When the host answers again, use `--resume` (step 3 below).
 **A correction that was not applied** is named above the table of the cycle, in a warning of its own
 (`unmatched-ledger-warning`, read from `data/ledger_outcome.json`): what the entry does, each of its keys
 with the number of rows that it matched, and its reason. It is no stop, so the cycle finishes. Compare the
-地號 cell of the entry with the row in the new gazette. When the city prints the cell in another way, append an
-entry with the new text that supersedes the old one. The warning ends at the next ingest of a gazette, because
+land core and the date of the entry with the row in the new gazette. When the city changed the 案名 or the date, append an
+entry with the new name that supersedes the old one (§5). An entry that fits two rows needs a person: nothing guesses. The warning ends at the next ingest of a gazette, because
 the payload has no correction before that either. The page also warns when the last ingest ran without the
 ledger. "No record" means that no ingest has written the file yet, and never that every entry matched.
 
@@ -1188,7 +1220,7 @@ Bad usage gives exit code 2 and no record.
 **The publication** (`scripts/publish_applications.py`, `applications-publication` part B). `daily --publish` starts it after a good day. The Windows task has this option since 2026-12-27, so the first scheduled publication is the run of 2026-12-28.
 
 - `viewer/applications.data.js` holds each application that the payload does not hold, one on each line. Today the payload holds none, so all of them are in this file.
-  It also names the permanent `project_uid` of each project, one on each line, and each retired uid (`project-uid-on-the-page`). An entry that the operator appends to the identity ledger is public after the next good run.
+  It also names the permanent `project_uid` of each project, one on each line, and each retired uid (`project-uid-on-the-page`). A unit without a project has its `uid` in its own line, when the identity ledger holds one (`uid-for-pending-units`). An entry that the operator appends to the identity ledger is public after the next good run.
 - `viewer/applications.stamp.js` holds the time at which the pages last confirmed the data, and the digest of the data file. It changes on each good day, also when no application changed.
 
 `viewer/index.html` loads the stamp first, with the hour in its address, and then the data file with the digest that the stamp names. So a new time never stands over older data, and the time is at most one hour old. When one of the two files is missing or damaged, the page shows the approvals only.
@@ -1196,7 +1228,7 @@ Bad usage gives exit code 2 and no record.
 | `publish` in `runs.jsonl` | Exit code of `daily` | Meaning |
 | --- | --- | --- |
 | no such field | as before | the run was not asked to publish, or its reading was not good |
-| `published` | 0 | the remote holds the two files. `publish_reason` is empty, or it names the projects whose uid is in doubt |
+| `published` | 0 | the remote holds the two files. `publish_reason` is empty, or it names the projects whose uid is in doubt or waits for a merge |
 | `skipped` | 0 | the dataset was ready later than 420 seconds after the start. The files of the day before stay |
 | `refused` | 1 | a check said no, and no file was changed. `publish_reason` names the check |
 | `failed` | 1 | the commit or the push did not land. The next good day publishes the newest state |
@@ -1215,7 +1247,23 @@ Bad usage gives exit code 2 and no record.
 
 1. Run `python scripts/identity_ledger.py status`. It names each project with two uids and each uid on two projects.
 2. Find the cause. A gazette can part one unit into two projects, or join two units.
-3. Write the `merge` or `split` entry into a file (`identity_ledger.py draft` does not make one). Only the operator appends it. The next run publishes the uid.
+3. Write the `merge` or `split` entry into a file (`identity_ledger.py draft` does not make one for two projects). Only the operator appends it. The next run publishes the uid.
+
+**When a publication names a project that waits for a merge:** the project has a uid, and a unit with another uid is the same one. The page shows the applications in the project. A link with the uid of the unit alone can find nothing until the merge.
+
+1. Run `python scripts/identity_ledger.py draft --project <project_id> --uid <uid of the unit> --out one.jsonl`.
+2. Read the rows of both. Write the reason into `why`.
+3. Run `python scripts/identity_ledger.py append one.jsonl --by "<name>"`. Only the operator does this. The other uid is retired, and it still opens the project.
+
+**To give the units under review a permanent uid** (`uid-for-pending-units`). Do this only when the code of that change is on `main`. New units come with each reading, so repeat it from time to time.
+
+1. Do all steps on one day, after the run of 03:00. A gazette or a new reading makes an old draft wrong.
+2. First append the approvals and the applications that `draft --reading <file>` gives.
+3. Run `python scripts/identity_ledger.py draft --units --reading pending/readings/<newest>.json --out units.jsonl`.
+4. Look at the units that the command lists for a person. Leave them, or draft one with `--units --reading <file> --application <case_id>`. Add `--uid <uid>` when it is a unit that the ledger has already, or `--uid new` when it is not.
+5. Run `python scripts/identity_ledger.py append units.jsonl --by "<name>"`. The next run publishes the uids.
+
+When the gazette approves such a unit, `draft` gives its approvals the same uid. Until the operator appends them, the page shows the project with the uid of its applications.
 
 The task was registered on 2026-12-24. On 2026-12-27 only its arguments changed: `daily` became `daily --publish`. Its description is still the text of 2026-12-24 and says "publishes nothing"; the option decides, not this text.
 The definition of before stands in `D:\project\urtpe-gazettes\scheduler_backup_20261123\urtpe-pending.before-publish-20261227.xml`. **To register it again**, run this in PowerShell:

@@ -7,7 +7,8 @@ tags with relative paths bypass file:// CORS restrictions).
 The page loads six files — index.html, app.css, ui.js, applications.js, app.js
 and projects.data.js — and only this module writes the last one. It also loads the two
 files of the applications when they are there (scripts/publish_applications.py writes
-them); index.html builds their addresses itself, and nothing here touches those. Two things then
+them); index.html builds their addresses itself, and nothing here touches those. The file of the
+patched values (`write_patched_values_js`) is written here too, and no page loads it yet. Two things then
 have to hold for the page to show the truth: the data file must be rewritten
 whenever the dataset changes, and index.html's asset version must name the
 publication that data carries. Both used to depend on a human remembering an
@@ -46,6 +47,7 @@ _UNVERSIONED_ASSET_RE = re.compile(
 _INDEX_PAGES = ("index.html", "dashboard.html")
 # The scripts and styles of both pages. Their content gives one version for all of them.
 _SITE_ASSETS = ("app.css", "ui.js", "applications.js", "app.js", "dashboard.css", "dashboard.js")
+PATCHED_VALUES_FILE = "patched_values.data.js"
 
 
 def _asset_version(doc: dict) -> str:
@@ -133,6 +135,21 @@ def write_projects_js(dirpath: str, doc: dict) -> str:
         fh.write(js)
 
     _stamp_pages(dirpath, _asset_version(doc))
+    return path
+
+
+def write_patched_values_js(dirpath: str, doc: dict) -> str:
+    """Write the patched values that the page may show (`patched_values.for_page`) and return the path.
+
+    A script and no JSON file, because a page on file:// cannot fetch. One entry on each line, so a commit
+    shows which value changed, and LF, as Git and the site hold it.
+    """
+    entries = ",\n".join(json.dumps(e, ensure_ascii=False) for e in doc["entries"])
+    head = json.dumps({k: v for k, v in doc.items() if k != "entries"}, ensure_ascii=False)
+    os.makedirs(dirpath, exist_ok=True)
+    path = f"{dirpath}/{PATCHED_VALUES_FILE}"
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(f'window.PATCHED_VALUES = {head[:-1]}, "entries": [\n{entries}\n]}};\n')
     return path
 
 

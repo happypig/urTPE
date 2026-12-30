@@ -150,16 +150,19 @@ const wasRead = a => ["phrase", "word_only", "none"].includes((a.header || {}).s
 const NO_ANSWER = { unknown: "進度查詢查無這個編號", other_case: "進度查詢的這個編號是另一件案件" };
 const whyUnread = (a, short) => NO_ANSWER[a.platform_note] || short;
 
-// ---------- the uid of a project ----------
+// ---------- the uid of a project or of a unit ----------
 
 // project-uid-on-the-page (O18). A project_id moves when a gazette adds an approval, and the uid stays. The daily file names
 // the uid of each project, and the retired ones. The payload can be newer than the file, so a uid counts only for a project
 // of the payload; a project that the file does not name has none, and nothing says that it is missing.
+// uid-for-pending-units (O13): a unit without a project can have a uid too. It keeps it when a gazette approves the unit.
 function addUids(rows, own) {
   const uids = (own || {}).project_uids || {}, retired = Object.entries((own || {}).retired_uids || {});
+  const units = new Map(((own || {}).units || []).filter(u => u.uid).flatMap(u => u.members.map(i => [i, u.uid])));
   for (const p of rows) {
-    if (isUnit(p) || !uids[p.project_id]) continue;
-    p.uid = uids[p.project_id];
+    const uid = isUnit(p) ? units.get(p.apps[0].id) : uids[p.project_id];
+    if (!uid) continue;
+    p.uid = uid;
     p.oldUids = retired.filter(([, now]) => now === p.uid).map(([old]) => old);
   }
 }
@@ -167,13 +170,14 @@ const uidsOf = p => p.uid ? [p.uid, ...p.oldUids] : [];
 const rowOfUid = (rows, uid) => rows.find(p => uidsOf(p).includes(uid));
 // Only a text that starts as a uid finds one: its random digits hold a part of many case numbers, and the row does not show it.
 const uidTexts = (p, query) => query.startsWith("u-") ? uidsOf(p).join(" ") : "";
-const uidLink = p => p.uid ? `<a class="uid" href="#uid=${escapeHtml(encodeURIComponent(p.uid))}" title="本站的永久編號，不是市府的編號。專案代碼會隨新的核定表改變，這個編號原則上不變。">${escapeHtml(p.uid)}</a>` : "";
+const uidTitle = p => "本站的永久編號，不是市府的編號。" + (isUnit(p) ? "案件編號可能更正，也會隨新的申請改變；這個編號原則上不變，核定後也相同。" : "專案代碼會隨新的核定表改變，這個編號原則上不變。");
+const uidLink = p => p.uid ? `<a class="uid" href="#uid=${escapeHtml(encodeURIComponent(p.uid))}" title="${uidTitle(p)}">${escapeHtml(p.uid)}</a>` : "";
 
 const rowKind = p => !isUnit(p) ? "approval" : p.apps.some(a => a.group === "review") ? "review" : "ended";
-// A unit has no durable id, so its link names its newest application. It still opens after the approval, in the project.
-// The link of a project holds both names: the uid finds it after a new gazette, and the project_id is for a page without the file.
-const rowHash = p => isUnit(p) ? applicationHash(p.apps[0])
-  : "#project=" + encodeURIComponent(p.project_id) + (p.uid ? "&uid=" + encodeURIComponent(p.uid) : "");
+// The link of a row holds two names. A unit: its newest application, which still opens after the approval, and its uid for the
+// day when the city prints another number. A project: the uid finds it after a new gazette, and the project_id is for a page without the file.
+const rowHash = p => (isUnit(p) ? applicationHash(p.apps[0]) : "#project=" + encodeURIComponent(p.project_id))
+  + (p.uid ? "&uid=" + encodeURIComponent(p.uid) : "");
 const applicationHash = a => "#application=" + encodeURIComponent(a.id);
 const applicationLink = (a, text) => `<a href="${escapeHtml(applicationHash(a))}">${escapeHtml(text)}</a>`;
 const projectLink = pid => `<a href="#project=${encodeURIComponent(pid)}">${escapeHtml(pid)}</a>`;

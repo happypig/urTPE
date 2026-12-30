@@ -551,6 +551,8 @@ check("the deep link read path is registered",
     for (const g of (L.orphan_nodes || [])) if (g.case_name && g.stage && g.track) anchored.add(g.case_id);
     // with applications, a held case that no node draws gets a circle from its application
     if (withApplications) for (const a of (L.applications || [])) if (a.district === pp.district) anchored.add(a.case_id);
+    // and so does one that a person joined to the project, which only the daily file says (joined-application-notice)
+    for (const a of ((context.window.APPLICATIONS || {}).applications || [])) if (a.project_id === pp.project_id && a.district === pp.district) anchored.add(a.case_id);
     const sup = L.superseded_by || {};
     const expect = L.taipei.filter((c) => !anchored.has(c) && !sup[c]).length;
     renderDetailApp(pp);

@@ -38,7 +38,8 @@ WHY_OTHER = "需要人工判斷"
 _WHY = (("is printed with two case names", "這個編號在同一行政區印出兩個案名"), ("is printed for two cases", "這個編號印在兩件不同的案件上"),
         ("the case name has no land core", "案名沒有地號，無法依地號歸戶"), ("only the number before the hyphen fits", "只有母號相符，子號不同"),
         ("a project holds this case, and its name does not fit", "有專案收錄這個編號，但案名的地號與該專案不符"),
-        ("the identity ledger holds this number for other land", "身分帳本中的這個編號是另一塊土地"))
+        ("the identity ledger holds this number for other land", "身分帳本中的這個編號是另一塊土地"),
+        ("the identity ledger holds its unit on two or more projects", "身分帳本中的這個單元目前分屬兩個以上的專案"))
 
 
 def why(reason: str) -> str:
@@ -378,30 +379,63 @@ def _add_approval(rec: dict, project) -> None:
 NAMED = 3
 
 
-def uid_list(projects, state: identity.State) -> tuple[dict[str, str], dict[str, str], dict[str, list[str]]]:
+def _waiting_uids(dataset) -> dict[str, dict[str, str]]:
+    """{project: {a uid that stands on no project: the uid of the project, or the same one}} of the applications that the land
+    rule places in it (uid-for-pending-units, O13)."""
+    out = defaultdict(dict)
+    for a in dataset["applications"]:
+        place = a["placement"]
+        if place["action"] == "unit" and (uid := place.get("waiting_uid")):
+            out[place["project_id"]][uid] = a["project_uid"]
+    return out
+
+
+def merges_due(dataset) -> dict[str, tuple[str, list[str]]]:
+    """{project: (its uid, the uids of units that are the same one)}. A gazette can give a project the land of a unit that has a
+    uid already; the operator merges them, and until then a link with the other uid finds only what is still pending."""
+    found = {pid: [(own, uid) for uid, own in sorted(uids.items()) if own != uid] for pid, uids in _waiting_uids(dataset).items()}
+    return {pid: (two[0][0], [uid for _, uid in two]) for pid, two in sorted(found.items()) if two}
+
+
+def uid_list(projects, state: identity.State, dataset=None) -> tuple[dict[str, str], dict[str, str], dict[str, list[str]]]:
     """({project_id: its uid}, {retired uid: the one that holds its unit now}, {project_id: the uids in doubt}).
 
     project-uid-on-the-page (O18). A project whose newest approval has no entry yet is in the list, because its `project_id`
     has just changed and its old link needs the uid. Two uids in one project, or one uid on two, is a finding for the
     operator: these projects have no uid in the list, and nothing here chooses. The order is the one of the names, because
-    a gazette moves the rows of the payload and a day without a new uid must change no line of the file."""
+    a gazette moves the rows of the payload and a day without a new uid must change no line of the file.
+
+    With the dataset, a project without a uid takes the one of its applications: the gazette approved the unit, and the
+    operator has not appended the approvals yet. The kept link of the unit must open on that day too."""
     report = identity.compare(projects, state)
     doubtful = {pid: list(uids) for pid, uids in report.conflicts.items()}
     for uid, pids in report.spread.items():
         for pid in pids:
             doubtful[pid] = sorted({*doubtful.get(pid, ()), uid})
     found = {**report.settled, **{pid: uid for pid, (uid, _) in report.partial.items()}}
+    new = {pid: sorted(uids) for pid, uids in (_waiting_uids(dataset) if dataset else {}).items() if pid in report.without}
+    times = Counter(uid for uids in new.values() for uid in uids)
+    for pid, uids in new.items():
+        if len(uids) == 1 and times[uids[0]] == 1:
+            found[pid] = uids[0]
+        else:
+            doubtful[pid] = uids
     return ({pid: found[pid] for pid in sorted(found) if pid not in doubtful},
             {old: state.surviving(old) for old in sorted(state.merged)}, {pid: doubtful[pid] for pid in sorted(doubtful)})
 
 
-def uid_note(doubtful: dict[str, list[str]]) -> str:
-    """One line for the record of the run, or "" when nothing is in doubt."""
-    if not doubtful:
-        return ""
-    named = "; ".join(f"{pid} ({', '.join(uids)})" for pid, uids in list(doubtful.items())[:NAMED])
-    return (f"{len(doubtful)} project{'s have' if len(doubtful) > 1 else ' has'} no uid on the page, because the identity ledger gives two uids to one "
-            f"project or one uid to two: {named}" + ("; and others" if len(doubtful) > NAMED else ""))
+def uid_note(doubtful: dict[str, list[str]], due: dict[str, tuple[str, list[str]]] | None = None) -> str:
+    """One line for the record of the run, or "" when nothing is in doubt and no merge is due (`merges_due`)."""
+    said = []
+    if doubtful:
+        named = "; ".join(f"{pid} ({', '.join(uids)})" for pid, uids in list(doubtful.items())[:NAMED])
+        said.append(f"{len(doubtful)} project{'s have' if len(doubtful) > 1 else ' has'} no uid on the page, because the identity ledger gives two uids to one "
+                    f"project or one uid to two: {named}" + ("; and others" if len(doubtful) > NAMED else ""))
+    if due:
+        named = "; ".join(f"{pid} ({', '.join(uids)} into {own})" for pid, (own, uids) in list(due.items())[:NAMED])
+        said.append(f"{len(due)} project{'s wait' if len(due) > 1 else ' waits'} for a merge in the identity ledger: {named}"
+                    + ("; and others" if len(due) > NAMED else ""))
+    return ". ".join(said)
 
 
 # ── the two files ────────────────────────────────────────────────────────────
@@ -412,8 +446,8 @@ def _held_by_payload(projects) -> list[tuple[str, str]]:
 
 def document(dataset, projects, recs, project_uids=None, retired_uids=None) -> dict:
     """The data file: every application that the payload does not hold, the units of those without a project, and the uid of
-    each project (`uid_list`). A unit has no identifier, because it has no durable one yet. Without a uid the file has no
-    field for them."""
+    each project (`uid_list`). A unit has the uid that the ledger holds for it, and never one that stands on a project of
+    the list. Without a uid the file has no field for them."""
     held = set(_held_by_payload(projects))
     own = [r for r in recs if _key(r) not in held]
     alone = {r["id"]: r for r in own if "project_id" not in r}
@@ -421,15 +455,20 @@ def document(dataset, projects, recs, project_uids=None, retired_uids=None) -> d
     for pair in dataset["possible_same_unit"]:
         for side, other in (("earlier", "later"), ("later", "earlier")):
             same[pair[side]["members"][-1]].append({"id": pair[other]["members"][-1], "name": pair[other]["name"], "place": pair[other]["place"]})
-    units = []
+    units, on = [], set((project_uids or {}).values())
     for u in dataset["pending_units"]:
         if members := [i for i in u["members"] if i in alone]:
-            units.append({"name": u["name"], "district": alone[members[-1]]["district"], "members": members,
+            uid = u.get("project_uid", "")
+            units.append({"name": u["name"], "district": alone[members[-1]]["district"], **({"uid": uid} if uid and uid not in on else {}), "members": members,
                           **({"applicant_changes": u["applicant_changes"]} if u["applicant_changes"] else {}),
                           **({"possible_same": same[members[-1]]} if members[-1] in same else {})})
     in_a_unit = {i for u in units for i in u["members"]}
-    units += [{"name": links.extract_landcore_from_case_name(applications.land_name(r["case_name"])) or r["case_name"], "district": r["district"],
-               "members": [i]} for i, r in alone.items() if i not in in_a_unit]
+    # A case that waits for a person is a row of its own. When it is the only one of its uid, a kept link must still open it.
+    waits = {a["application_id"]: a["placement"]["waiting_uid"] for a in dataset["applications"]
+             if a["application_id"] in alone and a["application_id"] not in in_a_unit and "waiting_uid" in a["placement"]}
+    times = Counter([*waits.values(), *on, *(u["uid"] for u in units if "uid" in u)])
+    units += [{"name": links.extract_landcore_from_case_name(identity.land_name(r["case_name"])) or r["case_name"], "district": r["district"],
+               **({"uid": waits[i]} if times[waits.get(i)] == 1 else {}), "members": [i]} for i, r in alone.items() if i not in in_a_unit]
     return {"schema_version": SCHEMA_VERSION, "observed_at": dataset["observed_at"],
             "payload": {"commit": dataset["source"].get("payload_commit", "")}, "counts": dataset["counts"],
             "steps": list(applications.UNDER_REVIEW), **({"project_uids": project_uids} if project_uids else {}),
@@ -437,7 +476,9 @@ def document(dataset, projects, recs, project_uids=None, retired_uids=None) -> d
 
 
 def problems(dataset, projects, recs, doc) -> list[str]:
-    """Why these files must not be published: an application of the dataset is missing, or it stands twice."""
+    """Why these files must not be published: an application of the dataset is missing or stands twice, a uid stands twice, or
+    an application is placed in no project. The last one was the fault of the trial of 2026-12-28: each application of a unit
+    with a uid became a row of its own, and every other check was content (uid-for-pending-units, O13)."""
     out = []
     made = Counter(r["id"] for r in recs)
     for a in dataset["applications"]:
@@ -449,6 +490,10 @@ def problems(dataset, projects, recs, doc) -> list[str]:
     in_units = Counter(i for u in doc["units"] for i in u["members"])
     alone = {r["id"] for r in doc["applications"] if "project_id" not in r}
     out += [f"{i} stands in {in_units[i]} units" for i in sorted(alone | set(in_units)) if in_units[i] != (i in alone)]
+    uids = Counter([*(doc.get("project_uids") or {}).values(), *(u["uid"] for u in doc["units"] if "uid" in u)])
+    out += [f"{uid} stands twice" for uid, n in uids.items() if n > 1]
+    out += [f"{a['case_id']} ({a['district']}) is placed in a unit with no project" for a in dataset["applications"]
+            if a["placement"]["action"] == "unit" and not a["placement"]["project_id"]]
     return out
 
 

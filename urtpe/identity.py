@@ -28,6 +28,9 @@ from urtpe.new_cases import DISTRICTS
 UID = re.compile(r"u-[0-9a-f]{10}")
 ACTIONS = ("assign", "merge", "split", "withdraw")
 _DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+#: The evidence of an entry when a person joined a case that declares another parcel count (joined-application-notice, O15):
+#: how much of its land was confirmed. No build can compute it, and the page says it in words of its own.
+JOIN_STRENGTHS = ("parcels_most", "parcels_part", "parcel_named")
 #: The keys of a member in the file, by its kind.
 MEMBER_FIELDS = {"approval": ("land_core", "iso_date"), "application": ("case_id", "district", "case_name")}
 #: An application in the 23 entries of 2026-12-24. They stay as they are, and `from_json` adds the district.
@@ -123,10 +126,12 @@ def with_author(entry: Entry, by: str) -> Entry:
 
 @dataclass
 class State:
-    """What the standing entries say: each member's uid by its key, the latest case name of each application, and the
-    units that were merged away."""
+    """What the standing entries say: each member's uid by its key and the evidence of the entry that gave it, the latest
+    case name of each application, and the units that were merged away. The evidence is any text here, because a reader
+    that refuses a word stops every run of the lane."""
 
     assigned: dict[Member, str] = field(default_factory=dict)
+    evidence: dict[Member, str] = field(default_factory=dict)
     names: dict[Member, str] = field(default_factory=dict)
     merged: dict[str, str] = field(default_factory=dict)
     units: set[str] = field(default_factory=set)
@@ -245,6 +250,7 @@ def _apply(state: State, e: Entry) -> str:
                 return f"{m[1:]} already has {held}"
     state.units.add(e.project_uid)
     state.assigned.update((key(m), e.project_uid) for m in e.members)
+    state.evidence.update((key(m), e.evidence) for m in e.members)
     state.names.update((key(m), m[3]) for m in e.members if m[0] == "application")
     return ""
 

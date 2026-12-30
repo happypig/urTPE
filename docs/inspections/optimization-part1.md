@@ -798,7 +798,7 @@ stays correct for the approved lane and is not rewritten.
 
 **Proof, on copies.** Each side of the 15 lines fits exactly one row in all nine payloads and in the gazette of 2026-12-23. The nightly ingest of that gazette with the code of `main` and of the branch gives 3,406 files with the same bytes. Without line 15, `main` makes two projects of 萬隆519 and 萬隆623 (682), and the branch keeps one (681). The release-diff report over all 14 archived gazettes is the same page.
 
-**One difference, in the three gazettes of August 2026 only.** 景美501 stands there twice with the date 2005-03-18, because the city printed the second date wrong. The four lines for it are not applied to these gazettes any more. Before, both rows got the stage 擬訂, also the row of the 變更. No viewer and no page shows it.
+**One difference, in the three gazettes of August 2026 only.** 景美501 stands there twice with the date 2005-03-18, because the city printed the second date wrong. The two lines for that date fit two rows and are not applied to these gazettes any more. Before, both rows got the stage 擬訂, also the row of the 變更. The two lines for the right second date matched no row there before, and match none now. No viewer and no page shows it.
 
 **Measured 2026-12-30** on the nine payloads in Git from the gazettes of 2026-10-01 to 2026-12-23:
 

@@ -485,9 +485,10 @@ its 地號 cell as its name. An entry is applied only when its key fits **exactl
 
 1. Take the land core of the 案名 as the reader gives it, for example `文山區萬隆段二小段519地號等56筆`:
    `python -c "from urtpe.links import extract_landcore_from_case_name as f; print(f('<案名>'))"`.
-2. Write it in `match_land_core`, and the date as the gazette prints it in `match_iso_date`.
-3. For an `accept_removal` entry, write the text of the 地號 cell. `reconcile` compares two
-   gazettes cell by cell.
+2. Write it in `match_land_core`. Write the day that the gazette prints in `match_iso_date`, in ISO form: `2017-05-10` for a
+   printed `2017/5/10`. Nothing checks this form, and another one matches no row.
+3. For an `accept_removal` entry, write the text of the 地號 cell as `ledger.normalize_land()` gives it, without spaces
+   and `、`. `reconcile` compares two gazettes cell by cell, and a cell that is copied as it is matches nothing.
 4. When the 案名 states no land core, write the text of the 地號 cell.
 
 The 15 entries before that day hold the text of a cell. `urtpe/ledger_land_cores.json` gives

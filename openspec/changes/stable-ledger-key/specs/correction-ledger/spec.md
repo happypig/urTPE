@@ -133,7 +133,7 @@ An entry written before 2026-12-30 holds the text of the 地號 cell where a new
 
 An entry that holds the text of a cell and is not in the list SHALL be matched by that text and the printed date. The system SHALL NOT compute a land core from the text of a cell, because the first parcel of a cell can be another one than the parcel of the 案名.
 
-An accepted removal names a record of the gazette before, and SHALL be matched by the text of its cell.
+An accepted removal names a record of the gazette before, and SHALL be matched by the text of its cell without spaces and list separators.
 
 #### Scenario: The confirmation of 萬隆519 and 萬隆623
 

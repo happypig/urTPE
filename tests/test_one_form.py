@@ -107,7 +107,7 @@ def test_a_closed_unit_has_the_word_of_the_list_and_no_card(page):
     a = next(a for a in _own()["applications"] if a["case_id"] == "09901293")
     (s,) = _sections(page.detail(WITHDRAWN))
     assert s["title"].startswith("最新的申請 09901293") and "撤回" in s["title"] and s["cards"] == []
-    assert f"更新審議辦理情形記載「{re.split('[─－_]', a['status'])[-1]}」" in s["text"]
+    assert f"目前辦理情形：{a['status']}(審議)" in s["text"]
     assert "只在「更新案件進度查詢」讀取審議中的案件" in s["text"], "the reader must know why there is no card"
 
 
@@ -185,11 +185,10 @@ def _two_cases() -> dict:
 def test_one_row_of_the_gazette_for_two_cases(page):
     s = next(s for s in _sections(page.detail(FROM_FILE, projects=_two_cases())) if s["cls"] == "approved")
     assert s["title"].startswith("核定案件 11112065、11112063")
-    by = [(c["title"], c["of"]) for c in s["cards"] if "國土署" not in c["title"]]
-    assert by == [("階段辦理過程", "案件 11112065、11112063"), ("執行階段", "案件 11112065"), ("執行階段", "案件 11112063"), ("獎勵資料", "案件 11112065"), ("獎勵資料", "案件 11112063")]
-    dates = s["cards"][0]["rows"]
-    assert re.fullmatch(r"2023[-/]03[-/]04（11112065）、\S+（11112063）", dates["申請計畫日期"]), "two values are two facts"
-    assert not any("（" in v for k, v in dates.items() if k != "申請計畫日期")
+    assert [c["title"] for c in s["cards"] if "國土署" not in c["title"]] == ["階段辦理過程", "執行階段", "獎勵資料"], "one card with a column for each case"
+    assert s["html"].count('<th scope="col">') == 6 and s["html"].count("核定 2024-12-04") == 7, "each column has its number and the date of the approval"
+    dates = re.search(r'<th scope="row">申請計畫日期</th>(.*?)</tr>', s["html"], re.S)[1]
+    assert "2023-03-04" in dates and dates.count("<td>") == 2, "two values are two facts"
 
 
 def test_a_card_does_not_repeat_the_number_of_the_title(page):
@@ -206,8 +205,8 @@ def test_a_split_unit_keeps_its_table(page):
     s = next(s for s in _sections(page.detail(FROM_FILE, projects=doc)) if s["cls"] == "approved")
     (card,) = [c for c in s["cards"] if c["title"] == "執行階段"]
     assert all(w in card["text"] for w in ("A區", "B區", "11112065", "10801011", "2020-01-02")), "each column names its case and its approval"
-    labels = [_text(x) for x in re.findall(r'<th scope="row">(.*?)</th>', s["html"])]
-    assert len(labels) == 4 and "77" in card["text"], "a field with 0 in every area is not listed, and one with a value in one area is"
+    table = next(t for t in re.findall(r"<details.*?</details>", s["html"], re.S) if '<span class="milestone-title">執行階段</span>' in t)
+    assert len(re.findall(r'<th scope="row">', table)) == 2 and "77" in card["text"], "a field with 0 in every area is not listed, and one with a value in one area is"
     # In one of three columns the table had no room for its areas: a reader at 1280 pixels saw no value at all.
     assert re.search(r'<div class="wide">\s*<details class="milestone-card" open>(?:(?!</details>).)*area-table', s["html"], re.S)
     assert re.search(r"\.lead-cards > \.wide \{[^}]*grid-column: 1 / -1", (VIEWER / "app.css").read_text(encoding="utf-8"))
@@ -257,7 +256,7 @@ def test_the_second_page_alone_can_have_a_case_open(page):
     out = lambda **f: page.detail(SPLIT, projects=_split(applied="2026-08-31", **f))
     first, _ = _sections(out(group="none", status="其他", header=word))                 # 11506010 of 延吉85
     assert "審議中，見更新案件進度查詢" in first["title"]
-    assert "兩個頁面的目前辦理情形不同" in first["text"] and "「其他」" in first["text"] and "「業已提出申請審查」" in first["text"]
+    assert "目前辦理情形：其他(審議)/事業計畫階段─業已提出申請審查(進度)" in first["text"] and "與更新審議辦理情形不同" in first["text"]
     assert len(_sections(out(group="approved", status="事業計畫階段─業經本府核定", header=word))) == 1, "the first page calls it approved"
     assert len(_sections(out(group="withdrawn", status="事業計畫階段─實施者自行撤回", header={"state": "phrase", "text": "事業計畫階段─實施者自行撤回"}))) == 1
     assert len(_sections(out(group="none", status="其他", header={"state": "phrase", "text": "無"}))) == 1, "無 is no state of review"
@@ -309,13 +308,14 @@ def test_one_column_for_the_word_of_both_pages(page):
     a.update(status="事業計畫階段─業已辦理公開展覽")
     cell = lambda **h: _cells(page.detail(CLOSED, applications={**own, "applications": [{**x, "header": h} if x is a else x for x in own["applications"]]}))["11309191"]["目前辦理情形"]
     both = cell(state="phrase", text="事業計畫階段─實施者自行撤回", differs=True)
-    assert _text(both) == "事業計畫階段─業已辦理公開展覽(審議)/實施者自行撤回(進度)與更新審議辦理情形不同"
+    assert _text(both) == "事業計畫階段─業已辦理公開展覽(審議)/事業計畫階段─實施者自行撤回(進度)與更新審議辦理情形不同"
     assert re.search(r'title="更新審議辦理情形">\(審議\)<', both) and re.search(r'title="更新案件進度查詢">\(進度\)<', both)
     assert _text(cell(state="phrase", text="權利變換計畫階段─實施者自行撤回", differs=True)).split("/")[1].startswith("權利變換計畫階段─實施者自行撤回(進度)")
     assert _text(cell(state="phrase", text="事業計畫階段─業已辦理公開展覽")) == "事業計畫階段─業已辦理公開展覽"
     assert _text(cell(state="phrase", text="事事業計畫階段─ 業已辦理公開展覽")) == "事業計畫階段─業已辦理公開展覽", "a slip of the platform is no other word"
-    for state in ({"state": "not_held"}, {"state": "none"}, {"state": "phrase", "text": "無"}):
+    for state in ({"state": "not_held"}, {"state": "none"}):
         assert _text(cell(**state)) == "事業計畫階段─業已辦理公開展覽(審議)", state
+    assert _text(cell(state="phrase", text="無")) == "事業計畫階段─業已辦理公開展覽(審議)/無(進度)"
 
 
 def test_a_word_of_the_platform_is_never_hidden(page):

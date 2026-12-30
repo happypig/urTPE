@@ -40,9 +40,9 @@ The branch `one-form-for-every-row` starts from `uid-on-the-page` (`8e8c630`, th
 ## 8. Part 1 of the points of 2026-12-30 (the branch holds `platform-answers-of-projects` since `bd7cdc6`)
 
 - [x] 8.1 Measurement on copies: the groups of zones, what is held for each zone, the endings of the names, the rewards of the four split units, the source of each name (`design.md`, D3, D4, D8 to D10)
-- [ ] 8.2 Tests first, domain: `name_without_area`; `rewards_by_case` with an older case of an area; the record: 實施者 and 位置 of the platform, `detail` of each open zone, the same questions as before
-- [ ] 8.3 Tests first, acceptance of the page: the zones in the graph, the table and the section; an unread zone; the marks for each field, and what is no difference; both words in full; the columns of a split unit; every value escaped; the page without application data as before
-- [ ] 8.4 Confirm that they are red for the right reason
+- [x] 8.2 Tests first, domain: `name_without_area`; `rewards_by_case` with an older case of an area; the record: 實施者 and 位置 of the platform, `detail` of each open zone, the same questions as before
+- [x] 8.3 Tests first, acceptance of the page: the zones in the graph, the table and the section; an unread zone; the marks for each field, and what is no difference; both words in full; the columns of a split unit; every value escaped; the page without application data as before
+- [x] 8.4 Confirm that they are red for the right reason *(2026-12-30: 42 red, each for a missing field, group, column or mark; the green ones hold what must not change: the page without application data, and what is no group and no difference)*
 - [ ] 8.5 Domain and record: `urtpe/links.py`, `urtpe/platform_answers.py`, `urtpe/application_records.py`
 - [ ] 8.6 The page: `viewer/applications.js`, `viewer/app.js`, `viewer/app.css`, `scripts/viewer_smoke.js`, then `python -m urtpe.viewer`
 - [ ] 8.7 Proof on copies: a rebuild differs only in `rewards_by_case`; the lane asks the same numbers; without application data the page is equal to the one before; every row renders; pictures

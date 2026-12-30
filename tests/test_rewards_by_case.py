@@ -58,6 +58,18 @@ def test_one_row_for_two_cases_holds_both(tmp_path, both):
     assert not any(m.rewards_by_case for m in others)
 
 
+def test_a_split_unit_holds_the_rewards_of_an_older_case_of_an_area(tmp_path, monkeypatch):
+    """逸仙151: the current row is B區 only, and A區 has its newest case on an older row. The page shows both columns in every card."""
+    monkeypatch.setattr(L, "_match_case_by_date", lambda *a, **k: None)
+    monkeypatch.setattr(L, "resolve_node_cases", lambda *a, **k: [B])
+    monkeypatch.setattr(L, "unit_figures", lambda *a, **k: {"whole": "", "areas": [{"area": "A區", "case_id": A, "approved": "2019-01-08"}, {"area": "B區", "case_id": B, "approved": "2019-02-26"}]})
+    figures = {A: {"Old_Doors": "1"}, B: {"Old_Doors": "2"}}
+    p, now, others = _rebuild(tmp_path, _disc(rewards={A: {"F": "5"}, B: {"F": "7"}}, implementation=figures))
+    assert now.rewards_by_case == {B: {"F": "7", "case_id": B}, A: {"F": "5", "case_id": A}} and not any(m.rewards_by_case for m in others)
+    p, now, _ = _rebuild(tmp_path, _disc(rewards={A: {}, B: {"F": "7"}}, implementation=figures))
+    assert list(now.rewards_by_case) == [B], "a case without rewards has no entry"
+
+
 def test_a_case_without_rewards_has_no_entry(tmp_path, both):
     _, now, _ = _rebuild(tmp_path, _disc(rewards={A: {}, B: {"F": "7"}}))
     assert list(now.rewards_by_case) == [B]

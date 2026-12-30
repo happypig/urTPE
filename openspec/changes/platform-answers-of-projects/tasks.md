@@ -26,7 +26,9 @@ The branch `platform-answers-of-projects` starts from `main` (`7d0eb85`, with st
 ## 5. Proof and documents
 
 - [x] 5.1 On copies, through the real command with a stub of the city: the questions and the end of each night, also with a slow city; which published records change on the day of the merge, and which ones after the first round *(2026-12-30, 3,672 records: on the day of the merge one record changes (`11506010` gets its data). After five nights the 18 cases have an answer, and with a city that says what the cache says no other value changes, only the times. What the city really says about the 100 cases is not known)*
-- [x] 5.2 The page code of step 29 on the new records: each open section has its data *(1,154 rows, 574 open sections: 19 with a part that nobody read before, 18 on the day of the merge, 0 after the round)*
+  - *The names of the platform: the link cache holds them for all 100 cases, and `same_case()` says yes for each. 98 names are equal; `11510009` and `11506010` have another name, so their records name it (`platform_name`), and the page shows it.*
+  - *The whole night: the live nights need 39 to 53 s before the first question, 1.07 to 1.16 s for each question and 14 to 15 s after the last one, the publication included. So a night of the first round (163 questions) ends after about 260 s. With a slow city the last question starts before 300 s and ends before 320 s, so the publication ends at about 335 s of the 510.*
+- [x] 5.2 The page code of step 29 on the new records: each open section has its data *(1,154 rows, 574 open sections: 19 with a part that nobody read before, 18 on the day of the merge, 0 after the first night, also with the names of the platform)*
 - [x] 5.3 `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html` (English and zh_TW), the board rows of step 26
 - [ ] 5.4 Full suite (one at a time in all sessions, a turn from the session O9), both `sync_*.py --check`, `check_board.py --check`, `openspec validate --all --strict`, a rehearsal of the archive on a copy
 
@@ -35,5 +37,5 @@ The branch `platform-answers-of-projects` starts from `main` (`7d0eb85`, with st
 - [ ] 6.1 The operator: merge by day, not on a Tuesday evening
 - [ ] 6.2 Observe the first five nights: `platform` in `pending/runs.jsonl` (no `stopped`), the commit of each night, and the cases without a plan in the daily file
 - [ ] 6.3 Step 29 takes over the closed words of `platform_answers` (D5), before its merge. `PLATFORM_SHUT` of its page misses the short words 已核定, 已核准, 施工中, 已完工 and 完成成果備查; no row of today shows it
-- [ ] 6.5 The branch `uid-for-units` (step 22) conflicts with this one in one place of `scripts/pending_applications.py`; the branch that comes second resolves it
+- [ ] 6.5 The branch `uid-for-units` (step 22) conflicts with this one in one place of `scripts/pending_applications.py`; the branch that comes second resolves it, and takes the side of this branch: `_questions()` there gives `wanted()` the link cache as its third parameter. Here that parameter is the set of open cases, so the old call gives no error, but it loses the cases that only the platform calls open and the limit of the first round
 - [ ] 6.4 The operator: archive after `project-uid-on-the-page`; rehearse it on a copy first

@@ -33,6 +33,7 @@
 - [x] 5.3 The backtest again, through the real functions: no second uid without a word *(150 and 476 projects take the uid of their unit; none gets a second one. In the real step to 2026-12-09 the build named a merge and the draft did not, because the uid of the project stood on two: corrected, with a test. A review found that the draft of the units did not see land that only an approval of the ledger states: 0 units today, corrected with two tests)*
 - [x] 5.4 `docs/viewer/applications-page-design.md`, `docs/pipeline/etl_process.md` if it names the draft; a patch for `AGENTS.md` for the operator; the state of the board rows to the session that writes the board
 - [x] 5.5 Full suite (one at a time in all sessions), both `sync_*.py --check`, `openspec validate --all --strict`, the archive on a copy after the four changes before it *(2026-12-29 on `970cad2`: 3,951 passed, 1 skipped, 2 xfailed of 3,954. `sync_domain_model.py` is current; `sync_etl_process.py` reports the number of tests only, which is refreshed at the merge, as in `AGENTS.md`. All 47 items validate after the rehearsed archive)*
+- [x] 5.6 `main` with steps 20b, 25, 28 and 30 taken in: the full suite of the merged tree *(2026-12-30 on `0cc4511`: 4,001 passed, 1 skipped, 2 xfailed of 4,004. The night after it changes only the two published files of the applications, and no test reads them)*
 
 ## 6. Release
 

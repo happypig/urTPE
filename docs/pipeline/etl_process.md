@@ -474,10 +474,28 @@ Manual corrections live in an append-only JSONL ledger, by default
 an explicit empty string opts out for forensic runs). It applies on every
 PDF ingest — an operator cannot drop corrections by omitting an option.
 
-Keyed on **land core + ISO approval date**, never on 編號. 編號 is a
-coordinate in a newest-first mutable list; the city prepends new approvals
+Keyed on **the land core of the 案名 + the printed approval date**, never on 編號.
+編號 is a coordinate in a newest-first mutable list; the city prepends new approvals
 and re-dates historical rows, so a 編號-keyed patch lands on a different
-row after the next publication.
+row after the next publication. Both parts of the key are read before the first
+correction is set. A row whose 案名 states no land core (10 of 1,459) keeps the text of
+its 地號 cell as its name. An entry is applied only when its key fits **exactly one** row.
+
+**How to write a new entry** (`stable-ledger-key`, since 2026-12-30):
+
+1. Take the land core of the 案名 as the reader gives it, for example `文山區萬隆段二小段519地號等56筆`:
+   `python -c "from urtpe.links import extract_landcore_from_case_name as f; print(f('<案名>'))"`.
+2. Write it in `match_land_core`. Write the day that the gazette prints in `match_iso_date`, in ISO form: `2017-05-10` for a
+   printed `2017/5/10`. Nothing checks this form, and another one matches no row.
+3. For an `accept_removal` entry, write the text of the 地號 cell as `ledger.normalize_land()` gives it, without spaces
+   and `、`. `reconcile` compares two gazettes cell by cell, and a cell that is copied as it is matches nothing.
+4. When the 案名 states no land core, write the text of the 地號 cell.
+
+The 15 entries before that day hold the text of a cell. `urtpe/ledger_land_cores.json` gives
+the land core of the 案名 for each of them. It is a list of names and holds no correction. Nothing
+adds to it. An entry with another cell text is matched by that text, as before, and is lost when the
+text changes. No land core is ever computed from a cell: the cell of 犁和段一小段165 (2009-01-15) begins
+with parcel 102.
 
 Entry kinds:
 
@@ -498,8 +516,9 @@ The ledger has no field for the old value and needs none. It is applied on
 every PDF ingest to a record that was just read, so the replaced value is in
 hand each time. `data/patched_values.json` keeps it (§9).
 
-**An entry can stop to match.** The key is the text of the 地號 cell, and the city can print
-that cell in another way. The ingest then goes on, and the correction is not in the payload:
+**An entry can stop to match**, when the city corrects a 案名 or a date, or when two rows fit. The
+ingest then goes on, and the correction is not in the payload. The key was the text of the 地號 cell until
+2026-12-30, and that text changes when an ingest completes a cut cell from another source:
 the confirmed merge of 萬隆519 and 萬隆623 was lost from 2026-12-16 on, and nobody saw it for
 a week. So each PDF ingest writes what the ledger did to `data/ledger_outcome.json` (§9), and
 the status page names each entry that was not applied (§11.5).
@@ -754,8 +773,8 @@ rebuild leave it as it is. The page does not read it before part 2. To make it w
 
 **`data/ledger_outcome.json`** (`urtpe/ledger.py`, `unmatched-ledger-warning`) says whether the
 ledger was applied, how many entries were applied, and lists each entry that was not: a key of
-it matched no row, or a key of a merge confirmation matched more than one. Each key stands
-there with its number of rows, so a lost confirmation shows which of its two cells changed.
+it matched no row or more than one. Each key stands
+there with its number of rows, so a lost confirmation shows which of its two rows is missing.
 It follows the same rule as `patched_values.json`: only an ingest of a PDF writes it, a refused
 run and a `--from-js` rebuild leave it as it is, and it belongs to the payload with the same
 `generated_at`. An ingest with `--ledger ""` writes `ledger_applied: false`.
@@ -1079,8 +1098,8 @@ person. When the host answers again, use `--resume` (step 3 below).
 **A correction that was not applied** is named above the table of the cycle, in a warning of its own
 (`unmatched-ledger-warning`, read from `data/ledger_outcome.json`): what the entry does, each of its keys
 with the number of rows that it matched, and its reason. It is no stop, so the cycle finishes. Compare the
-地號 cell of the entry with the row in the new gazette. When the city prints the cell in another way, append an
-entry with the new text that supersedes the old one. The warning ends at the next ingest of a gazette, because
+land core and the date of the entry with the row in the new gazette. When the city changed the 案名 or the date, append an
+entry with the new name that supersedes the old one (§5). An entry that fits two rows needs a person: nothing guesses. The warning ends at the next ingest of a gazette, because
 the payload has no correction before that either. The page also warns when the last ingest ran without the
 ledger. "No record" means that no ingest has written the file yet, and never that every entry matched.
 

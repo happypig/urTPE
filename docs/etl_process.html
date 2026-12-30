@@ -664,16 +664,16 @@
   <p class="lead"><span class="en">Cleansing normalizes known errors into <code>auto_fixes</code>, derives
     the identity fields, and routes ambiguity into <code>review_flags</code> — <span data-doc-field="flagged-nodes-en">318</span> flagged
     nodes on the current corpus. The ledger applies manual corrections keyed on
-    land core + approval date, never 編號. <code>data/patched_values.json</code> keeps what the
+    the land core of the 案名 + the printed approval date, never 編號. <code>data/patched_values.json</code> keeps what the
     gazette gave for each value that a fix, the ledger, the API recovery or a completion from another gazette changed.
-    An entry whose 地號 cell the city now prints in another way matches no row and is not applied. The ingest goes on, keeps the
+    An entry whose key fits no row, or more than one, is not applied. The ingest goes on, keeps the
     entry in <code>data/ledger_outcome.json</code>, and the status page names it.
     A line of the ledger that cannot be read stops the ingest before it reads the PDF (exit 8), and the status page names the line.</span><span class="zh">淨化把已知錯誤正規化並記入 <code>auto_fixes</code>，衍生
     身分欄位，並把歧義送進 <code>review_flags</code> — 現行語料有 <span data-doc-field="flagged-nodes-zh">318</span> 個
-    帶旗標的節點。帳本以地號核心 + 核定日期為鍵套用人工更正，
+    帶旗標的節點。帳本以案名的地號核心 + 公報所印的核定日期為鍵套用人工更正，
     絕不用 編號。凡經自動修正、帳本、API 復原或依他期公報補全而變更的值，
     <code>data/patched_values.json</code> 都保留公報原本的值。
-    若市府改變了某個地號欄的印法，對應的帳本條目就對不到任何列，因而不會套用。匯入照常完成，
+    帳本條目的鍵若對不到任何列，或對到不只一列，就不會套用。匯入照常完成，
     並把該條目記在 <code>data/ledger_outcome.json</code>，由狀態頁逐筆指名。
     帳本若有無法讀取的一行，匯入會在讀取 PDF 之前停止（exit 8），狀態頁也會指出是第幾行。</span></p>
 
@@ -1083,12 +1083,12 @@
     before deleting it) · never key anything durable on 編號 · manual corrections go in
     the ledger, not a dated script · <code>data/.link_cache/</code> is durable state —
     five backup dirs from past incidents exist because it was once lost ·
-    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">4,004</span> collected; one deliberate skip at
+    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">4,034</span> collected; one deliberate skip at
     <code>tests/test_idempotent_flags.py:117</code>).</span><span class="zh">每個輸出樹一次執行（鎖在 6 小時後或 PID 已死即過期 — 刪除前先確認 PID）·
     絕不以 編號 作為任何持久鍵 · 人工更正進帳本，不寫日期版的一次性腳本 ·
     <code>data/.link_cache/</code> 是持久狀態 —
     過去事故留下的五個備份目錄就是因為它曾經被清掉 ·
-    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">4,004</span> 項；一項刻意 skip 於
+    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">4,034</span> 項；一項刻意 skip 於
     <code>tests/test_idempotent_flags.py:117</code>）。</span>
   </div>
 </section>

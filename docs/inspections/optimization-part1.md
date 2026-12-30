@@ -655,6 +655,9 @@ the gazette of 2026-11-25, which was ingested on 2026-12-07. The 168 list decide
 **The pages cover the list.** Measured offline on 2026-12-24, the snapshot of that day against the reading of 07:33: 475 of 476 ids are on the 12 pages. The last one is `11512012`. The payload holds it (a parcel search found it on 2026-12-23), and no page row names it, also not under another number. The list had it on 2026-12-23, so the list was ahead of the pages by a day at least. (Corrected the same day: this line called it a renumbered case, without evidence.) `11512011` is not on the pages either, nor on the list. On 2026-11-19 it
 was 468 of 468 (`docs/portals/urotpe_district_pages.md` §3, and the dashboard "Taipei Case Sources"). *Trap:* the pages print an id without its leading zero, so fill it to eight digits before a comparison. Without that, 37 cases seem to be missing.
 
+**Measured again on 2026-12-30:** all 476 ids of the list are on the 12 pages. `11512012` came into the list at the poll of 2026-12-23, and the pages still lacked it at 03:00 on 2026-12-29; the reading of 2026-12-30 has it. So the list was 6 to 7 days ahead for this case. The pages changed once between 2026-12-24 and 2026-12-30.
+In the other direction, that reading has four new cases that the list does not hold (`11512011`, `11512013`, `11512014`, `11512015`). For the review of A19: the list changed last on 2026-12-25, and `p168_snapshots/` and `pending/readings/` keep each change, so the count over the four weeks needs no further job.
+
 **What only the list holds:** a `MEMO` for 147 cases (mostly a 核定公告 date) and `progress` for 197 cases (all 符合進度; nothing reads it). From 2026-11-15 to 2026-12-23 the list gained 10 cases and changed 3 names; no other field changed.
 
 **A cost that U14 did not count.** `refresh_project` downloads the whole list once for each project (checked with stubs: 5 projects, 5 downloads). A full pass makes 681 more requests than U14 says. A14 reads the list once in a run. (Corrected the same day by A14: one download is three requests, so it was 2,043 more.)
@@ -782,11 +785,20 @@ stays correct for the approved lane and is not rewritten.
 
 ### Step 8s — a stable key for the lines of the correction ledger
 
-*Added 2026-12-30. The user asked the session of the identity ledger if the correction ledger can work with the UID, and wanted both answers on the board. Measured by that session. The session of O9 checked the code, the count of approvals without a land core and the two double keys on the payload of 2026-12-30. Proposed; nothing is open or built.*
+*Added 2026-12-30. The user asked the session of the identity ledger if the correction ledger can work with the UID, and wanted both answers on the board. Measured by that session. The session of O9 checked the code, the count of approvals without a land core and the two double keys on the payload of 2026-12-30. Built on the same day, see below.*
 
 **The fault.** The spec `correction-ledger` names an approval by "land core and approval date". `default_key()` in `urtpe/ledger.py` uses the whole text of the 地號 cell. When that text changes, a line finds no row, and the ingest still ends with 0 (萬隆519 with 萬隆623, gazette of 2026-12-09). `unmatched-ledger-warning` shows it afterwards; it does not prevent it.
 
 **The proposal.** Match by the land core of the 案名 and the printed date, before any correction. The identity ledger names an approval in the same way (`identity.approval`).
+
+**Built 2026-12-30** on the user's word, as the OpenSpec change `stable-ledger-key`, and on `main` since the same evening. Two statements of the proposal were not complete:
+
+- **The 15 lines do not hold the new key.** `match_land_core` holds the text of a cell, and no program can compute the land core of the 案名 from it (the cell of 犁和段一小段165 begins with parcel 102). So a tracked table, `urtpe/ledger_land_cores.json`, gives the 19 names that these lines need. The ledger file does not change, and a new line states the land core itself. *Decided by the user on 2026-12-30:* the table stays, and no superseding lines are appended for the old ones.
+- **A field correction was set on every row that its key fits.** Only a merge confirmation asked for exactly one row. Now both do.
+
+**Proof, on copies.** Each side of the 15 lines fits exactly one row in all nine payloads and in the gazette of 2026-12-23. The nightly ingest of that gazette with the code of `main` and of the branch gives 3,406 files with the same bytes. Without line 15, `main` makes two projects of 萬隆519 and 萬隆623 (682), and the branch keeps one (681). The release-diff report over all 14 archived gazettes is the same page.
+
+**One difference, in the three gazettes of August 2026 only.** 景美501 stands there twice with the date 2005-03-18, because the city printed the second date wrong. The two lines for that date fit two rows and are not applied to these gazettes any more. Before, both rows got the stage 擬訂, also the row of the 變更. The two lines for the right second date matched no row there before, and match none now. No viewer and no page shows it.
 
 **Measured 2026-12-30** on the nine payloads in Git from the gazettes of 2026-10-01 to 2026-12-23:
 
@@ -797,7 +809,7 @@ stays correct for the approved lane and is not rewritten.
 
 The raw PDFs do not show this fault: read alone, all 16 archived PDFs keep the cells of these lines. The text changes where the ingest completes a cut cell from another source.
 
-**Limits.** Ten approvals have no land core and keep the cell text as their key. Two keys name two approvals each (民生134-6 of 2017-08-24, 逸仙294-4 of 2012-08-22); the cell key has the same two. A line whose key fits two rows is not applied and is named in the ledger outcome, as now.
+**Limits.** Ten approvals have no land core and keep the cell text as their key. Two keys name two approvals each (民生134-6 of 2017-08-24, 逸仙294-4 of 2012-08-22); the cell key has the same two. A line whose key fits two rows is not applied and is named in the ledger outcome.
 
 **Rejected: the UID as the key.** The UID is found through land core and date, so with the date it adds a dependency and no strength. Alone it cannot do it: the two approvals of 景美501 have one UID and need opposite stages.
 
@@ -807,7 +819,7 @@ The raw PDFs do not show this fault: read alone, all 16 archived PDFs keep the c
 
 *Added 2026-12-30, from the same question of the user. Proposed; nothing is open or built.*
 
-**Part 1, only to see it.** `identity.compare().spread` (one UID on two projects) says that a known unit was split, and since step 28 `uid_note` writes it into the reason of a publication. The status page can show it after each ingest.
+**Part 1, only to see it.** `identity.compare().spread` (one UID on two projects) says that a known unit was split, and since step 28 `uid_note` writes it into the reason of a publication. The status page can show it after each ingest. Since step 28 it shows the note already after a good run of 03:00, because `publish_reason` stands there. So part 1 gives the news one to two hours earlier, and also when the applications lane fails. The function is on `main`, so the code does not need step 22; 8s first, because it removes the known cause of a split.
 
 **Part 2, the join itself.** It needs a decision of the user of its own, because the identity ledger is a label today and would become an input of the ingest. The change must settle:
 
@@ -819,3 +831,47 @@ The raw PDFs do not show this fault: read alone, all 16 archived PDFs keep the c
 6. The loop: a wrong merge gives a wrong draft of a UID, and the ingest then enforces it.
 
 **Limits.** It protects only approvals that have a UID. A new approval has none at 00:30, so a new split still needs a person and another ingest. The eight active `confirm_merge` lines have one UID on both sides. This shows that the identity ledger can hold these joins, and not that it can find them, because the UIDs were drafted from a payload that was joined already. These lines stay until part 2 is proven, and the six corrections of a value stay in the correction ledger in any case.
+
+### Step 8u — section names in the permit files
+
+*Added 2026-12-30, found and measured by the session of O8 (offline, on the held files and on the licence files of that day). Proposed; nothing is open or built.*
+
+**The fault.** `_parse_land_no` (`urtpe/permit_sources.py`) keeps the section as the file writes it, and `match_project_permits` compares the text letter by letter. Two sections have another text there:
+
+| The gazette | The files of data.taipei | Projects | What it costs today |
+|---|---|---:|---|
+| 信義區犁和段一, 二, 三小段 | 犂和段 (17 use permits, and one licence of step 8v) | 5 | 犁和段三小段302 has 使照 2023-12-20 and no number (`112使字第0183號` of the same day) |
+| 萬華區崇仁新村青年段一小段 | 青年段一小段 | 1 | 711-3 has 使照 2008-01-03 and no number (`097使字第0005號` of the same day) |
+
+**The approach (a small OpenSpec change):** `犂` reads as `犁`, and a section fits without its leading place name (the rule of `_section_variants`). It is a change and not a fix, because the requirement "The building-authority permit record witnesses the 使照 date" states the key (district, section, full parcel number); step 5p, of the same kind, was a change too. Tests with the real texts. Then measure on a copy: exactly these two projects may change.
+
+**Three more of the 282 sections of the payload stand in none of the four files:** 中正區河堤五小段, 信義區吳興一小段 and 大同區南海段二小段. Their cause was not looked at.
+
+**Order.** After 8n, because both change `urtpe/permit_sources.py`. Before 8v, which needs the same names. It changes the payload, so the merge and a rebuild stand in one sitting.
+
+### Step 8v — the numbers of the building licences
+
+*Added 2026-12-30, from the user's third point on the page of step 29. Measured by the session of O8 on the user's word, on copies. Proposed; nothing is open or built. The decision about the page is O-D23.*
+
+**The question.** Below 建照核發日期 the graph shows 「案10610301·編號699」: the case that states the date, and the row of its approval in the gazette. The row number changes with each gazette (684, 690, 697, 699 and 701 for this one approval since 2026-11-04). The user wants the licence number there.
+
+**The source:** 臺北市歷年建造執照摘要 (`2d9396af-863b-496a-9893-0d2f2a8d8b71`, 91 MB, 9,043 licences of 90 to 114) and 臺北市115年度建造執照摘要 (`43624c8e-c768-4b3c-93c4-595f5af7a9cb`, 2.6 MB, 141 licences, the last of 2026-11-27). They have the form of the use-permit files. The name of the applicant is masked by the city.
+
+**Measured 2026-12-30** on the payload of the gazette of 2026-12-23 (681 projects, 537 with 建照核發日期):
+
+| How the number is found | Projects |
+|---|---:|
+| through 原核發執照 of the use permit that the project holds | 332 |
+| no use permit: a licence on a parcel of the project with the same date | 200 |
+| after 8u (two through their use permit, 犁和段二小段261-4 through the licence itself) | 3 |
+| only with a rule for a lost letter: the licence files write `？和段` in 21 licences (犁和段一小段102, 犁和段三小段89) | 2 |
+
+- **The date** is the same as at the 審議平台 in 517 and differs in 20: by at most 7 days in 6, by 8 to 60 days in 11, by more in 3. 木柵623 has a licence of 2022-02-17, and the 審議平台 says 2024-11-08.
+- **The second way was tested on the 332 known numbers:** it finds a licence for 317, and exactly the known one for 308. The other nine have more than one licence on the site. So the page must be able to show two numbers, and the design must say how a second building is recognised.
+- **Eight projects** have a licence of 2026 on their parcels and no date at the 審議平台: 榮星347, 永昌446-1, 三玉482, 蘭雅571, 仁愛654, 通化202, 敦化693, 敦化709-1.
+
+**The approach (OpenSpec change):** the renewal of step 8n also covers the two licence files; the choice of a licence follows the rules of the use permit (after the first approval, 新建, never one that another project holds more of); the payload gets one new field for each project, with number, issue date and source; the page of step 29 reads it.
+
+**To settle in the design:** `？和段`: the letter is absent in the file, and an absent value is never repaired by inference, so the number may show only when the district, each parcel and the date all agree, or not at all; a licence that was cancelled or replaced; more than one licence; the time that 91 MB costs in the gazette night; the place of the new field in the lists of the sweep and of step 8.
+
+**Not used:** the image search of the building authority (`img2.gov.taipei`). The two files answer the question, and its scans show private addresses.

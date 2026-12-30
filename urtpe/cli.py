@@ -425,7 +425,7 @@ def _ingest_pdf(pdf: str, outdir: str, *, archive_root=None, use_archive: bool =
     ledger_outcome = None
     if ledger_path:
         ledger = ledger_mod.CorrectionLedger(ledger_path)
-        ledger_outcome = ledger.apply(clean, key_of=ledger_mod.default_key)
+        ledger_outcome = ledger.apply(clean)
         # A correction to an identity-bearing field must be reflected in
         # identities, and a confirmed merge (LedgerOutcome.confirmed_pairs)
         # unions its pair before scoring (D5, ledger-confirm-merge).

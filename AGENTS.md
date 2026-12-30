@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 4004 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 4034 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **4004 collected**;
-  the full run reports **4001 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **4034 collected**;
+  the full run reports **4031 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -107,9 +107,11 @@ help text for a reason.
   since 2026-11-05 (`confirm_merge` + `land_count` for 吉林676, D5). An
   ingest without the flag still applies it; an explicit empty string opts
   out. `--from-js` keeps families as emitted and never re-merges. An entry
-  matches by the text of the 地號 cell, so it is lost when the city prints that
-  cell in another way (萬隆519 with 萬隆623, 2026-12-16 to 2026-12-27), and the
-  ingest still ends with 0. Each PDF ingest writes the outcome to the git-ignored
+  finds its approval by the land core of the 案名 and the printed date, and only when exactly
+  one row fits (`stable-ledger-key`). Write that land core in a new entry. The 15 entries before 2026-12-30 hold
+  the text of a 地號 cell, and `urtpe/ledger_land_cores.json` names their land cores; never compute one from a cell. A cell
+  text that is not in that list is matched as a cell, and is lost when the text changes (萬隆519 with 萬隆623,
+  2026-12-16 to 2026-12-27). The ingest still ends with 0. Each PDF ingest writes the outcome to the git-ignored
   `data/ledger_outcome.json` (`ledger.outcome_document`, `unmatched-ledger-warning`),
   and the status page names each entry that was not applied. A run without a PDF
   must never write or empty it, and `CorrectionLedger.apply` must not write it
@@ -285,7 +287,7 @@ Violating any of these corrupts output silently rather than raising.
 - `urtpe/identity.py`, `urtpe/identity_store.py`, `scripts/identity_ledger.py` — the durable identity of a
   renewal unit (`identity-ledger`, board item O1). `project_uid` is opaque and lives only in the append-only
   `urtpe-gazettes/identities.jsonl` (`URTPE_IDENTITY_LEDGER` override); no payload field holds it. The daily file of the applications publishes it (`project_uids`, the entry of `publish_applications.py`). An approval
-  is named by the land core of its 案名 and its date, **not** by the 地號 cell of the correction ledger: ten cells
+  is named by the land core of its 案名 and its date, as in the correction ledger, and **not** by its 地號 cell: ten cells
   changed text between two gazettes, and no land core did. `status` and `draft` are read-only; only a person runs
   `append`, and no scheduled task calls the script. A line that cannot be read stops the reader (a skipped one would
   make a known unit look new). Two uids in one project, or one uid on two, is reported and never resolved. **The live
@@ -404,7 +406,7 @@ Violating any of these corrupts output silently rather than raising.
   A failed push is reported, and the committed pages are then ahead of the served ones —
   which `check_deploy.py` reports as stale. A push sends every commit that is ahead of
   `origin/main`, not only these pages.
-- `scripts/` — 199 files, of which 117 are `probe_*.py`. Undated ones (`poll_gazette.py`,
+- `scripts/` — 200 files, of which 117 are `probe_*.py`. Undated ones (`poll_gazette.py`,
   `fetch_remaining_national_portal.py`, `build_project_aliases.py`, `stranded_report.py`)
   are durable tools; dated ones (`*_2026MMDD`) and `probe_*.py` are one-shot archaeology.
   `post_ingest_check.py` validates all emitted layers, runs standing checks, and uses

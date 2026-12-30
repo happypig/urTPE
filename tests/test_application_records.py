@@ -195,17 +195,186 @@ def test_an_approval_that_only_the_platform_states():
     assert r["gazette_near"] == {"date": "2026-12-24", "cases": ["11501001"]}
 
 
-def test_the_newest_open_case_of_a_project_comes_from_the_cache_when_it_is_there():
-    n, cid = name(verb="變更"), "11412001"
-    p = project(held={cid: n}, orphans=(cid,))
-    entry = {"case_headers": {cid: {"NAME": REVIEW}}, "case_milestones": {cid: {"申請計畫日期": "2025/12/01"}},
-             "implementation": {cid: {"Base_Area": "12.0", "Old_Doors": "0.0"}}, "rewards": {}, "last_answered": CACHE_AT}
-    r = one([row(cid, n)], [p], {p["project_id"]: entry}, answers=[top(cid, n, **DATES)])
-    assert r["applied"] == "2025-12-01" and r["header"]["at"] == CACHE_AT["headers"]
-    assert r["detail"] == {"at": CACHE_AT["permits"], "dates": {"申請計畫日期": "2025-12-01"}, "plan": {"Base_Area": "12.0"}, "rewards": None,
-                           "read": {"dates": CACHE_AT["dates"], "plan": CACHE_AT["permits"]}}
-    r = one([row(cid, n)], [p], {}, answers=[top(cid, n, **DATES)])                       # the cache lacks it, so the lane asked
-    assert r["applied"] == "2025-01-02" and r["detail"]["dates"]["申請計畫日期"] == "2025-01-02"
+CID, CHANGE = "11412001", name(verb="變更")
+MON, WED, THU = "2026-12-21T03:01:00+08:00", "2026-12-23T01:00:00+08:00", "2026-12-24T03:01:00+08:00"
+
+
+def held_case(at=WED, status=REVIEW, dates=None, **more):
+    """A project whose link cache holds the case CID, read at `at`. (project, cache)"""
+    p = project(held={CID: CHANGE}, orphans=(CID,))
+    return p, {p["project_id"]: {
+        "case_headers": {CID: status}, "case_milestones": {CID: dates or {"申請計畫日期": "2025/12/01", "公告公展日期": "2026/02/02"}},
+        "implementation": {CID: {"Base_Area": "12.0", "Old_Doors": "0.0"}}, "rewards": {CID: {"TIME_REWARD": "3.0"}},
+        "last_answered": dict.fromkeys(("headers", "dates", "permits"), at) if at else {}, **more}}
+
+
+def answered(at, status=REVIEW, case_name=CHANGE, **parts):
+    """The four answers of the lane for CID, all read at `at`."""
+    return [top(CID, case_name, status, at, plan_app_date="2025/12/03"), *(P.record(CID, w, row, at) for w, row in {
+        "second": {"Plan_App_Date": "2025/12/03", "Show_Bull_Date": "2026/03/03"}, "third": {"Base_Area": 15.0}, "fourth": {"TIME_REWARD": 4.0}, **parts}.items())]
+
+
+def test_a_held_case_that_the_lane_never_asked_about():
+    """The time `permits` says nothing about the plan of an open case: a refresh passes over it and still notes the time."""
+    p, cache = held_case()
+    r = one([row(CID, CHANGE)], [p], cache)
+    assert r["applied"] == "2025-12-01" and r["header"] == {"state": "phrase", "text": REVIEW, "at": WED}
+    assert r["detail"] == {"at": WED, "dates": {"申請計畫日期": "2025-12-01", "公告公展日期": "2026-02-02"}, "plan": {"Base_Area": "12.0"},
+                           "rewards": {"TIME_REWARD": "3.0"}}
+
+
+def test_the_plan_of_a_case_that_a_refresh_reads_again_has_its_time():
+    p, cache = held_case(dates={"核定日期": "2026/12/20"}, case_schedules={CID: "已核准"})
+    cache[p["project_id"]]["last_answered"]["permits"] = MON
+    assert one([row(CID, CHANGE)], [p], cache)["detail"]["read"] == {"dates": WED, "plan": MON}
+    r = one([row(CID, CHANGE)], [p], cache, answered("2026-12-20T03:01:00+08:00"))["detail"]
+    assert r["plan"] == {"Base_Area": "12.0"} and r["rewards"] == {"TIME_REWARD": 4.0}
+
+
+def test_the_platform_changed_after_the_last_refresh():
+    p, cache = held_case()
+    later = REVIEW.replace("業已提出申請審查", "業已辦理公開展覽")
+    r = one([row(CID, CHANGE)], [p], cache, answered(THU, later))
+    assert r["header"] == {"state": "phrase", "text": later, "at": THU, "differs": True} and r["applied"] == "2025-12-03" and r["group"] == "review"
+    assert r["detail"] == {"at": THU, "dates": {"申請計畫日期": "2025-12-03", "公告公展日期": "2026-03-03"}, "plan": {"Base_Area": 15.0}, "rewards": {"TIME_REWARD": 4.0}}
+
+
+def test_the_project_was_refreshed_after_the_last_answer():
+    """The dates and the step are from the refresh. It did not read the plan and the rewards, so the lane's stay."""
+    p, cache = held_case()
+    r = one([row(CID, CHANGE)], [p], cache, answered(MON, "事業計畫階段─自行撤回"))
+    assert r["header"] == {"state": "phrase", "text": REVIEW, "at": WED} and r["applied"] == "2025-12-01"
+    assert r["detail"] == {"at": MON, "dates": {"申請計畫日期": "2025-12-01", "公告公展日期": "2026-02-02"}, "plan": {"Base_Area": 15.0}, "rewards": {"TIME_REWARD": 4.0},
+                           "read": {"dates": WED, "plan": MON, "rewards": MON}}
+
+
+def test_two_times_with_another_offset_are_compared_as_times():
+    p, cache = held_case(at="2026-12-23T01:00:00+08:00")
+    r = one([row(CID, CHANGE)], [p], cache, answered("2026-12-22T18:00:00+00:00"))          # one hour later, and its text is smaller
+    assert r["applied"] == "2025-12-03" and r["header"]["at"] == "2026-12-22T18:00:00+00:00"
+
+
+@pytest.mark.parametrize("without", [(), ("headers",), ("dates",)])
+def test_a_reading_without_a_time_is_the_older_one(without):
+    p, cache = held_case(at=THU if without else "")
+    for source in without:
+        del cache[p["project_id"]]["last_answered"][source]
+    r = one([row(CID, CHANGE)], [p], cache, answered(MON))
+    assert r["header"].get("at") == (THU if without == ("dates",) else MON) and r["applied"] == ("2025-12-01" if without == ("headers",) else "2025-12-03")
+
+
+def test_only_the_first_answer_is_newer_than_the_refresh():
+    """A run can stop after the first question. The application date is in it, and the other dates stay."""
+    p, cache = held_case()
+    r = one([row(CID, CHANGE)], [p], cache, answered(THU, "事業計畫階段─自行撤回")[:1])
+    assert r["applied"] == "2025-12-03" and r["header"]["at"] == THU and r["header"]["differs"]
+    assert r["detail"] == {"at": WED, "dates": {"申請計畫日期": "2025-12-03", "公告公展日期": "2026-02-02"}, "plan": {"Base_Area": "12.0"}, "rewards": {"TIME_REWARD": "3.0"}}
+
+
+def test_a_newer_answer_that_holds_nothing_is_the_newer_reading():
+    p, cache = held_case()
+    assert one([row(CID, CHANGE)], [p], cache, answered(THU, third=[], fourth={"TIME_REWARD": ""}))["detail"]["plan"] == {}
+
+
+@pytest.mark.parametrize("wrong", [
+    [P.record(CID, "top", [], THU)], answered(THU, "自行撤回", name(9)), answered(THU, "自行撤回", "")], ids=["unknown number", "another case", "no name"])
+def test_an_answer_that_does_not_name_this_case_takes_nothing_away(wrong):
+    p, cache = held_case()
+    assert one([row(CID, CHANGE)], [p], cache, wrong) == one([row(CID, CHANGE)], [p], cache)
+
+
+def test_an_answer_for_a_held_case_gives_the_name_of_the_platform():
+    p, cache = held_case()
+    theirs = name(1, 6, verb="變更")
+    assert one([row(CID, CHANGE)], [p], cache, answered(THU, case_name=theirs))["platform_name"] == theirs
+    assert "platform_name" not in one([row(CID, CHANGE)], [p], cache, answered(THU))
+
+
+def test_a_corrected_number_has_the_cache_under_the_old_one_and_the_answers_under_the_new_one():
+    p, cache = held_case()
+    new = "11512009"
+    answers = [{**a, "id": new, "row": {**a["row"], **({"CASE_ID": new} if a["what"] == "top" else {})}} for a in answered(THU)]
+    for given, at, area in ((answers, THU, 15.0), ([], WED, "12.0")):
+        r = one([row(new, CHANGE)], [p], cache, given)
+        assert (r["case_id"], r["printed_as"]) == (CID, new) and r["header"]["at"] == r["detail"]["at"] == at and r["detail"]["plan"]["Base_Area"] == area
+    data, (r,), store = make([row(new, CHANGE)], [p], cache)
+    assert R.to_ask(data, [p], cache, store) == ({new: {r["id"]}}, {new: True})              # the question has the number that the list prints
+
+
+def test_a_held_case_that_is_closed_uses_the_newer_word_too():
+    """Its old answer is not compared with the list of today, as for a unit."""
+    p, cache = held_case(status="事業計畫階段─自行撤回")
+    r = one([row(CID, CHANGE, "自行撤回")], [p], cache, answered(MON))
+    assert r["header"]["at"] == WED and "detail" not in r
+    p, cache = held_case(at=MON)
+    r = one([row(CID, CHANGE, "業經本府駁回")], [p], cache, answered(THU, "事業計畫階段─自行撤回"))
+    assert r["header"] == {"state": "phrase", "text": "事業計畫階段─自行撤回", "at": THU}
+
+
+# ── open is what one of the two pages calls open ─────────────────────────────
+
+def test_a_case_that_only_the_platform_calls_open_has_its_data_and_keeps_its_group():
+    p, cache = held_case()                                  # 11506010 of 延吉85: the list prints 其他
+    r = one([row(CID, CHANGE, "其他")], [p], cache)
+    assert r["group"] == "none" and r["status"] == "其他" and r["step"] == "" and r["detail"]["plan"] == {"Base_Area": "12.0"} and "differs" not in r["header"]
+
+
+@pytest.mark.parametrize("listed", ["事業計畫階段─業經本府核定", "事業概要階段─業經本府核准", "執行階段_更新案施工中"])
+def test_a_case_that_the_list_calls_approved_is_not_open(listed):
+    p, cache = held_case()
+    assert "detail" not in one([row(CID, CHANGE, listed)], [p], cache, answered(THU))
+
+
+def test_the_newer_word_of_the_platform_decides():
+    rows, (p, cache) = [row(CID, CHANGE, "其他")], held_case()
+    assert "detail" not in one(rows, [p], cache, answered(THU, "事業計畫階段─自行撤回"))
+    assert "detail" in one(rows, [p], cache, answered(MON, "事業計畫階段─自行撤回"))
+    p, cache = held_case(status="事業計畫階段─自行撤回")
+    assert "detail" in one(rows, [p], cache, answered(THU)) and "detail" not in one(rows, [p], cache, answered(MON))
+
+
+def test_the_newest_open_case_is_the_one_that_the_platform_calls_open():
+    p, cache = held_case()
+    _, recs, _ = make([row("11401001", CHANGE), row(CID, CHANGE, "其他")], [p], cache)
+    assert [("detail" in r) for r in recs] == [False, True]
+    _, recs, _ = make([row("11401001", CHANGE), row(CID, CHANGE, "其他")], [p], {})
+    assert [("detail" in r) for r in recs] == [False, False]                                # nobody asked about either
+
+
+def test_the_lane_and_the_records_mean_the_same_cases():
+    """`to_ask` names the numbers. Of the held ones it says if the cache has the plan and the rewards."""
+    p, cache = held_case()
+    data, recs, store = make([row(CID, CHANGE, "其他"), row("11409009", name(7)), row("11301001", CHANGE)], [p], cache)
+    wanted, held = R.to_ask(data, [p], cache, store)
+    assert list(wanted) == [CID, "11409009"] and held == {CID: True} and wanted[CID] == {r["id"] for r in recs if r["case_id"] == CID}
+    del cache[p["project_id"]]["rewards"][CID]
+    assert R.to_ask(data, [p], cache, store)[1] == {CID: False}
+    del cache[p["project_id"]]["case_headers"][CID]
+    wanted, held = R.to_ask(data, [p], cache, store)
+    assert held == {} and list(wanted) == ["11409009", "11301001"]                          # without a word of the platform 其他 is not open
+    assert R.to_ask(data, [p], {}, store) == (wanted, {})
+
+
+def test_a_unit_whose_closed_case_was_last_seen_open_is_asked_again():
+    """Without this, the old answer would call it open for ever."""
+    rows = [row(CID, CHANGE, "事業計畫階段─自行撤回")]
+    data, _, store = make(rows, answers=answered(MON))
+    assert list(R.to_ask(data, [], {}, store)[0]) == [CID]
+    data, _, store = make(rows, answers=[*answered(MON), top(CID, CHANGE, "事業計畫階段─自行撤回", THU)])
+    assert R.to_ask(data, [], {}, store) == ({}, {})
+
+
+def test_an_answer_about_another_case_does_not_open_a_case():
+    data, _, store = make([row(CID, CHANGE, "其他")], answers=answered(MON, case_name=name(9)))
+    assert R.to_ask(data, [], {}, store) == ({}, {})
+
+
+def test_one_number_of_two_districts_is_held_only_when_the_cache_has_both():
+    p, cache = held_case()
+    other = row(CID, "擬訂臺北市大同區乙段一小段8地號等3筆土地都市更新事業計畫案", district="大同區")
+    data, _, store = make([row(CID, CHANGE), other], [p], cache)
+    wanted, held = R.to_ask(data, [p], cache, store)
+    assert len(wanted[CID]) == 2 and held == {}
 
 
 def test_a_part_that_the_cache_lacks_comes_from_the_store():

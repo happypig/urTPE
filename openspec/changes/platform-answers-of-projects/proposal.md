@@ -38,4 +38,4 @@ None.
 - `scripts/pending_applications.py`: it reads the link cache of all projects (read-only, 0.3 s; about 25 s on a cold disk, and the publisher reads the same files after it).
 - `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html`: "about 68 questions a day" becomes about 83.
 - It writes only under `pending/`, as before. No field of a published record is new, so no page and no schema number changes.
-- **Order:** the branch starts from `uid-on-the-page` (step 28), so its merge comes after the one of step 28. It comes before step 29, which shows its data.
+- **Order:** the branch starts from `main` with step 28. Its merge comes before the one of step 29, which shows its data.

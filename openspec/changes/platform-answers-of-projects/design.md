@@ -72,7 +72,7 @@ The rule holds for a pending unit and for a case that waits for a person too. Wh
 
 ## Migration Plan
 
-Merge after step 28, by day. The first night is the next run of 03:00. Nothing is to be built by hand: the questions follow the code, and the dataset does not change. Observe five nights. A revert of the merge gives the old behaviour; the new lines of `pending/platform_answers.jsonl` stay and do no harm.
+Merge by day. The first night is the next run of 03:00. Nothing is to be built by hand: the questions follow the code, and the dataset does not change. Observe five nights. A revert of the merge gives the old behaviour; the new lines of `pending/platform_answers.jsonl` stay and do no harm.
 
 ## Open Questions
 

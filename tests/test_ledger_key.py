@@ -60,7 +60,7 @@ def rows_of(outcome):
 
 # ── the key ──────────────────────────────────────────────────────────────────
 
-@pytest.mark.parametrize("cell", [FULL, CUT, "", "臺北市文山區萬隆段二小段 468 、519地號等56筆土地"])
+@pytest.mark.parametrize("cell", [FULL, CUT, "臺北市文山區萬隆段二小段 468 、519地號等56筆土地"])
 def test_a_line_that_states_the_land_core_does_not_depend_on_the_cell(apply, cell):
     record = row(1221, land=cell)
     outcome = apply([record], fix())

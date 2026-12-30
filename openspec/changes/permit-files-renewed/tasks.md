@@ -41,6 +41,8 @@ The page (`tests/test_cycle_status.py`):
 - [x] 4.3 A current file that starts again: `refused`, both files and the payload stay as they were
 - [x] 4.4 The project page of 玉泉40 and the dashboard, before and after *(the dashboard: 350 to 351 finished projects; none of 680 project pages changes, because a page names a permit only beside a use-permit day of a portal)*
 
+- [x] 4.5 Repeated on 2026-12-30 with `main` of `9a21a28` and its payload (gazette 2026-12-23, 681 projects, 1,459 records), because 4.1 to 4.4 are of another payload *(same results: with the held files the published bytes; with the files of 2026-12-26 `renewed`, 36 new, one request, and only `links.permit` of 玉泉40 changes; a current file that starts again is `refused` and the payload stays; none of 681 project pages changes; the dashboard: 350 to 351 finished projects. No connection was tried. A payload commit on `main` after `3d00f60` makes this proof old again)*
+
 ## 5. Documents and checks
 
 - [x] 5.1 `docs/pipeline/etl_process.md` and `docs/etl_process.html` (English and zh_TW), `AGENTS.md`, the board row and `scripts/check_board.py --check`
@@ -52,4 +54,4 @@ The page (`tests/test_cycle_status.py`):
 - [ ] 6.1 Merge to `main`
 - [ ] 6.2 Only on a separate word: renew the live files by hand in one sitting (design, Migration Plan)
 - [ ] 6.3 The next gazette night is observed: the word in the record and the row on the page
-- [ ] 6.4 Archive, after `find-new-cases` and `poll-168-not-fatal` (design, Archive order)
+- [ ] 6.4 Archive *(the order of the design is met: `find-new-cases` and `poll-168-not-fatal` are archived since 2026-12-30; rehearsed on a copy that day: 3 added, 1 modified, none removed)*

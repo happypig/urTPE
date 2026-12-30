@@ -18,7 +18,13 @@ The user decided the new form on a mock with real data on 2026-12-29 (optimizati
 - **The header** has two lines with links to the two pages, the page has a new title, and the legend names the 現況 circle. The circle of an approved 事業概要 is solid.
 - **The list of links** names the source of a status (step 27).
 
-Not in this change: the questions of the daily run for the 18 open cases without figures (board step 26), the title and the words of `about.html` and `dashboard.html`, the text of the pipeline 「階段與平台案件狀態不一致」, any request to a city site, any entry in a ledger.
+- **The zones of one plan stand as one** (the user, 2026-12-30, O-D22): one dashed circle, one row in the table, one section, and in each card one column for each zone. A zone without figures says 未讀取.
+- **A difference between the pages of the city is marked** (O-D20): the base is 更新案件進度查詢 for an application and 事業計畫核定一覽表 for an approval, and another value stands beside it with its source.
+- **The record of an application** gets the 實施者 and the 位置 of the platform when they differ, and the data of each open zone that somebody read.
+
+This is part 1 of two (O-D24). Part 2 comes after the steps 32 and 8v: the cards 土地使用及環境設計資料 and 費用資料, planner and architect, 168專案, and the licence numbers.
+
+Not in this change: new questions of the daily run (board steps 26 and 32), the title and the words of `about.html` and `dashboard.html`, the text of the pipeline 「階段與平台案件狀態不一致」, any request to a city site, any entry in a ledger.
 
 ## Capabilities
 
@@ -29,9 +35,10 @@ None.
 ### Modified Capabilities
 
 - `viewer-applications`: one form for every row, the rule for a section, the table, the header, the legend and the names
-- `taipei-implementation-data`: the current approval carries the rewards of its own cases
+- `taipei-implementation-data`: the current approval carries the rewards of its own cases, and of the older cases that are columns of a split unit
+- `applications-publication`: the 實施者 and the 位置 of the platform, and the data of each open zone
 
-`viewer-applications` stands only in open changes today. This change comes after `applications-in-the-viewer`, `applications-publication`, `joined-application-notice` and `project-uid-on-the-page`, and its archive after theirs.
+`viewer-applications` stands only in open changes today. This change comes after `applications-in-the-viewer`, `applications-publication`, `joined-application-notice`, `project-uid-on-the-page` and `platform-answers-of-projects`, and its archive after theirs.
 
 ## Impact
 

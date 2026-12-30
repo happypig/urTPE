@@ -2,9 +2,10 @@
 
 ### Requirement: The current approval carries the rewards of its own cases
 
-The node of the current approval SHALL carry an optional `rewards_by_case`: for each case that is anchored to it, the non-empty
-fourth.ashx payload of that case, with its `case_id`. No other node SHALL carry the field, because the page shows the
-rewards of the current approval only. A current approval without such a payload SHALL carry no field.
+The node of the current approval SHALL carry an optional `rewards_by_case`: for each case that is anchored to it, and for each case
+of `implementation_by_area` of the project, the non-empty fourth.ashx payload of that case, with its `case_id`. The second part is
+for a split unit whose newest case of an area stands on an older row, because the page shows the same columns in all cards. No other
+node SHALL carry the field. A current approval without such a payload SHALL carry no field.
 
 The field SHALL be assigned from the cache on every run that reads it, also on a rebuild from the emitted payload, so that
 neither an old value nor the value of a former current approval stays. A project without a discovery result, or whose result
@@ -18,6 +19,10 @@ The project object `rewards` does not change, and `schema_version` stays.
 #### Scenario: One row of the gazette for two cases
 - **WHEN** the current approval stands for two cases, and both have rewards
 - **THEN** `rewards_by_case` holds both, each under its case number
+
+#### Scenario: An area has its newest case on an older row
+- **WHEN** the current approval stands for the case of area B, and `implementation_by_area` names an older case for area A
+- **THEN** `rewards_by_case` of the current node holds the rewards of both cases, and the older node carries no field
 
 #### Scenario: A new approval becomes the current one
 - **WHEN** a payload holds the field on an approval that is not the current one any more, and it is rebuilt with the cache

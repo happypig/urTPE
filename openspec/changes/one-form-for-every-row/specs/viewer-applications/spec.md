@@ -110,8 +110,8 @@ The table SHALL have one row for each circle, in the order of the graph, and kee
 更新規劃單位, 審查標記, 自動修正, 復原, 國土管理署; 「展開全部」 adds the six others at the end. The case number SHALL be a link to its page. 申請日期 SHALL give the name of its field. 國土管理署 SHALL hold only the badge 國 with the link to the national page. A row without
 an approval SHALL have the dashed bar of a unit in the list. A line above the table SHALL give the time of each source, and `讀取時間未記錄` when nobody recorded it.
 
-目前辦理情形 SHALL be one column for the two pages of the city. When both state the same, the word SHALL stand once and without a source. When they differ, both words SHALL stand with their source, 「…(審議)/…(進度)」, and with the mark 與更新審議辦理情形不同; the second word leaves out its stage when the
-stage is the same. When only 更新審議辦理情形 was read, its word SHALL have 「(審議)」. The two short names SHALL have the full name of the page as a tooltip.
+目前辦理情形 SHALL be one column for the two pages of the city. When both state the same, the word SHALL stand once and without a source. When they differ, both words SHALL stand in full and with their source, always in this order: 「…(審議)/…(進度)」. 無 is a word of the page like each other one.
+The mark 與更新審議辦理情形不同 SHALL stand beside them when both pages state a step. When only 更新審議辦理情形 was read, its word SHALL have 「(審議)」. The two short names SHALL have the full name of the page as a tooltip.
 
 When the row holds an application that `Which applications have a section` names, the newest one SHALL be open below the table with the dates, the
 plan data and the rewards that 更新案件進度查詢 holds. `還沒有這個案件的…` (the city has nothing) and `未讀取` (nobody asked) are two
@@ -120,13 +120,18 @@ different texts.
 #### Scenario: The two sources differ
 
 - **WHEN** the list says 事業計畫階段─業已提出申請審查 and the platform says 事業計畫階段─實施者自行撤回
-- **THEN** the cell says 事業計畫階段─業已提出申請審查(審議)/實施者自行撤回(進度), the application stays under 審議中, and the list row has the warning
+- **THEN** the cell says 事業計畫階段─業已提出申請審查(審議)/事業計畫階段─實施者自行撤回(進度), the application stays under 審議中, and the list row has the warning
   ⚠ 進度查詢記載撤回
 
 #### Scenario: The two sources agree
 
 - **WHEN** both pages state the same word for a case
 - **THEN** the cell holds this word once, with neither 「(審議)」 nor 「(進度)」
+
+#### Scenario: The platform says 無
+
+- **WHEN** the list says 事業計畫及權利變換計畫階段─申請報府核定中 and the platform says 無
+- **THEN** the cell says 事業計畫及權利變換計畫階段─申請報府核定中(審議)/無(進度), without the mark
 
 #### Scenario: Only one page was read
 
@@ -186,8 +191,8 @@ line SHALL show when the application file is missing, when the time of its last 
 ### Requirement: One form for every row
 
 Below the table, a project with approvals only, a project with other applications, a unit under review and a closed unit SHALL have the same form: one section for each case that the page speaks about. A section SHALL give the case number as a link, its mark, the case name, the 實施者
-and, for an application, the 位置. Its cards SHALL have one order and the names of the tabs of the city: 階段辦理過程, 推動歷程（國土署） (approvals only), 執行階段, 獎勵資料. A field with the value 0 SHALL NOT be listed, and the page SHALL say so. The title gives the case number, so a card SHALL NOT repeat it, except when one
-row of the gazette stands for more than one case.
+and, for an application, the 位置. Its cards SHALL have one order and the names of the tabs of the city: 階段辦理過程, 推動歷程（國土署） (approvals only), 執行階段, 獎勵資料. A field with the value 0 SHALL NOT be listed, and the page SHALL say so. The title gives the case number, so a card SHALL NOT repeat it, except when the section
+stands for more than one case. Then each of the cards 階段辦理過程, 執行階段 and 獎勵資料 SHALL be one table with a column for each case, headed with its zone and its case number, and for an approval with its approval date. The table SHALL have the whole width of the section.
 
 The section of an application SHALL have the title 審議中案件 and a dashed bar, and SHALL say that the data can change until the approval. The section of an approval SHALL have the title 核定案件, a solid bar and the date of the approval. The application SHALL stand first.
 
@@ -217,10 +222,10 @@ with the numbers of the cases that the list still calls 審議中.
 ### Requirement: The section of an approval shows the current approval only
 
 The section 核定案件 SHALL show only the data of the cases of the current approval, because an older approval can hold other data, and a case under review is no approval: its own dates with those that a permit gave to it (`milestones_source`), its figures and its rewards
-(`rewards_by_case`). When one row of the gazette stands for more than one case, each card SHALL name its cases; a date that differs between them SHALL show both values with their numbers, and figures and rewards SHALL have a card for each case. When this site holds no dates, no figures or no
-rewards of the case, the section SHALL say so.
+(`rewards_by_case`). When one row of the gazette stands for more than one case, each card SHALL have a column for each case. When this site holds no dates, no figures or no
+rewards of the case, the section SHALL say so, and in a table of columns the column SHALL say so.
 
-Two cards speak of the whole unit, and SHALL show that: 推動歷程（國土署） names the national page, and the table of a split unit (`implementation_by_area`) has one column for each area with its case number and its approval date, also for an area whose newest case stands on an older row. That table SHALL have the whole width of the section, and SHALL list a field when at least one area has a value other than 0.
+The columns of a split unit SHALL be the areas of `implementation_by_area`, in all three cards, also when the newest case of an area stands on an older row. Then the section SHALL say that this column is not of the 現況 row. A table SHALL list a field when at least one column has a value other than 0. The card 推動歷程（國土署） speaks of the whole unit and names the national page.
 
 #### Scenario: A case under review has the only rewards
 
@@ -239,8 +244,14 @@ Two cards speak of the whole unit, and SHALL show that: 推動歷程（國土署
 
 #### Scenario: Two cases on the current row with different dates
 
-- **WHEN** the current row stands for the cases of area A and area B, and their 核定日期 differ
-- **THEN** the card shows both dates, each with its case number
+- **WHEN** the current row stands for the cases of area A and area B, and their 建照核發日期 differ
+- **THEN** the card 階段辦理過程 has a column for A and a column for B, each with its own date
+
+#### Scenario: An area has its newest case on an older row
+
+- **WHEN** the current row holds the case of area B only, and the newest case of area A was approved with an earlier row
+- **THEN** the cards 階段辦理過程, 執行階段 and 獎勵資料 have the same two columns, each with its case number and its approval date
+- **AND** the section says that the column of area A is not of the 現況 row
 
 #### Scenario: A field of a split unit is 0 in one area
 
@@ -249,7 +260,7 @@ Two cards speak of the whole unit, and SHALL show that: 推動歷程（國土署
 
 ### Requirement: Which applications have a section
 
-An application can have a section only when it is open and newer. When a row holds more than one of them, the newest one has the section, and the section SHALL give the numbers of the others as links. The graph and the table SHALL keep every application.
+An application can have a section only when it is open and newer. When a row holds more than one of them, the newest one has the section, together with the other zones of its plan, and the section SHALL give the numbers of the others as links. The graph and the table SHALL keep every application.
 
 It is **open** when 更新審議辦理情形 has it under review, or when 更新案件進度查詢 has it under review and the first page does not call it approved, and no gazette row holds it. When the two pages differ, the section SHALL say so and give both words.
 
@@ -263,8 +274,13 @@ order of the applications. Without a date the number decides. A number of anothe
 
 #### Scenario: Two open applications in one row
 
-- **WHEN** 11508022 (A區段) and 11508023 (B區段) are both under review and newer than the approval
-- **THEN** 11508023 has the section, and the section names 11508022 under 同時審議中
+- **WHEN** a 事業計畫 11412045 and a 權利變換計畫 11412046 are both under review and newer than the approval
+- **THEN** 11412046 has the section, and the section names 11412045 under 同時審議中
+
+#### Scenario: Two zones of one plan in one row
+
+- **WHEN** 11508022 (A區段) and 11508023 (B區段) are both under review for the same plan
+- **THEN** one section has both numbers, each with its zone, and does not name one of them under 同時審議中
 
 #### Scenario: An application of an earlier time
 
@@ -280,6 +296,72 @@ order of the applications. Without a date the number decides. A number of anothe
 
 - **WHEN** an application has a lower number than the approved case and a later application date than the approval
 - **THEN** it has a section
+
+### Requirement: The zones of one plan stand as one
+
+The city gives a case number to each zone of a plan. Applications of one row SHALL stand as one when they have the same stage, the same kind of plan and the same name without the zone, when each has a zone of its own, and when all are open or all are closed. A case without a zone, a second case
+of a zone, a case that the list does not print, and a case that a gazette row holds SHALL NOT join them.
+
+Such a group SHALL be one dashed circle with a badge for each zone and without the case numbers, and one row in the table. A row of the gazette with more than one case SHALL follow the same rules in the table: all numbers stand in one cell, each with its zone; a value that is equal for all zones SHALL
+stand once, and different values SHALL have their zone; the name of the case SHALL stand without the zone. A zone that nobody asked the platform about SHALL be named with 未讀取, and SHALL NOT count as equal or as empty. In a card its column says the same.
+
+#### Scenario: Three zones of one plan
+
+- **WHEN** a project has the open applications 11310201 (成功段辦公), 11310202 (成功段住宅) and 11310203 (臨沂段) of one plan, with the same status
+- **THEN** the graph has one dashed circle with three badges, and no case number in its label
+- **AND** the table has one row with the three numbers and their zones in one cell, the status once, and the name without a zone
+
+#### Scenario: A case without a zone
+
+- **WHEN** a rejected application has no zone, and two withdrawn applications of the same land are A區 and B區
+- **THEN** the graph has two dashed circles, one for the case without a zone and one for the two zones
+
+#### Scenario: Two zones with another status
+
+- **WHEN** the platform says 業經幹事會審查 for A區 and 業已辦理公開展覽 for B區
+- **THEN** the cell 目前辦理情形 holds both words, each with its zone
+
+#### Scenario: A zone that nobody asked about
+
+- **WHEN** 11502006 (北區) and 11502007 (南區) are one plan, and only 11502007 was asked
+- **THEN** the cell 申請日期 gives the date once and says 未讀取 for 北區, and in each card the column of 北區 says 未讀取
+
+#### Scenario: Without application data
+
+- **WHEN** the page has no application data
+- **THEN** each drawn case has a circle of its own, as before
+
+### Requirement: A difference between the pages of the city is marked
+
+Each field of a case SHALL have one base: for an application 更新案件進度查詢, when it was read and names the same case, and otherwise 更新審議辦理情形; for an approval 事業計畫核定一覽表. When another page states another value for the same field, this value SHALL stand beside the base with its source, in the section and in the
+table. The compared fields are 案名 and 實施者, 位置 for an application, and 核定日期 for an approval. 目前辦理情形 has its own form. The card of 國土管理署 SHALL NOT be compared.
+
+Spaces, commas, brackets, 臺 and 台, the words 等, 案, 與 and 及, and a zone that only one page writes SHALL NOT count as a difference. Two different zones do count. A page that states nothing, or that nobody read, SHALL NOT get a mark, and the page SHALL NOT say that it agrees.
+
+#### Scenario: Another applicant beside an approval
+
+- **WHEN** the gazette says 國防部政治作戰局 and 更新審議辦理情形 says 國防部政治作戰局、冠德建設股份有限公司 for the same case
+- **THEN** the section and the table give the first one, and beside it the second one with (審議)
+
+#### Scenario: The platform has another place
+
+- **WHEN** an application under review has another 位置 on 更新案件進度查詢 than on 更新審議辦理情形
+- **THEN** the section gives the one of 更新案件進度查詢, and beside it the other one with its source
+
+#### Scenario: Small words
+
+- **WHEN** the gazette says 14-2地號等6筆土地 and the platform says 14-2地號6筆土地
+- **THEN** no mark shows
+
+#### Scenario: The approval date of the platform
+
+- **WHEN** the gazette says 2022-04-25 and the platform says 2022-04-26 for the plan of that row
+- **THEN** the cell 核定日期 gives 2022-04-25, and beside it 2022-04-26 with (進度)
+
+#### Scenario: A plan with two approval dates
+
+- **WHEN** a row of 事業計畫、權利變換 has the date of its 權變核定日期, and the 核定日期 of the platform is another day
+- **THEN** no mark shows, because one of the two dates of this kind of plan is the date of the row
 
 ### Requirement: The names of the sources
 

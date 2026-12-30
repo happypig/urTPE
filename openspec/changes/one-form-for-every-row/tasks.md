@@ -35,9 +35,22 @@ The branch `one-form-for-every-row` starts from `uid-on-the-page` (`8e8c630`, th
 - [x] 6.3 `viewer_smoke.js` on the payload of today and on the rebuilt one; pictures at 1500, 1280 and 390 pixels
 - [x] 6.4 `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html` (both languages), the design document
 - [x] 6.5 The full suite (after a turn from session O9); `openspec validate --all --strict`; the archive rehearsed on a copy after the four changes before it *(2026-12-29, `4525a2e`: 3,910 passed, 1 skipped, 2 xfailed. The short mark in the list came after it and has the page tests)*
-- [ ] 6.6 The operator sees the finished page
+- [x] 6.6 The operator sees the finished page *(2026-12-30: four points; O-D20 to O-D24 on the board. Part 1 is section 8)*
+
+## 8. Part 1 of the points of 2026-12-30 (the branch holds `platform-answers-of-projects` since `bd7cdc6`)
+
+- [x] 8.1 Measurement on copies: the groups of zones, what is held for each zone, the endings of the names, the rewards of the four split units, the source of each name (`design.md`, D3, D4, D8 to D10)
+- [ ] 8.2 Tests first, domain: `name_without_area`; `rewards_by_case` with an older case of an area; the record: 實施者 and 位置 of the platform, `detail` of each open zone, the same questions as before
+- [ ] 8.3 Tests first, acceptance of the page: the zones in the graph, the table and the section; an unread zone; the marks for each field, and what is no difference; both words in full; the columns of a split unit; every value escaped; the page without application data as before
+- [ ] 8.4 Confirm that they are red for the right reason
+- [ ] 8.5 Domain and record: `urtpe/links.py`, `urtpe/platform_answers.py`, `urtpe/application_records.py`
+- [ ] 8.6 The page: `viewer/applications.js`, `viewer/app.js`, `viewer/app.css`, `scripts/viewer_smoke.js`, then `python -m urtpe.viewer`
+- [ ] 8.7 Proof on copies: a rebuild differs only in `rewards_by_case`; the lane asks the same numbers; without application data the page is equal to the one before; every row renders; pictures
+- [ ] 8.8 `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html` (both languages), `docs/viewer/applications-page-design.md`
+- [ ] 8.9 The full suite after a turn from session O9; `openspec validate --all --strict`; the archive rehearsed on a copy
+- [ ] 8.10 The operator sees the page again
 
 ## 7. Later, each on the operator's word
 
-- [ ] 7.1 The operator: merge, rebuild and publication in one sitting (`design.md`, Migration Plan), after steps 25 and 28, and some days after step 26
+- [ ] 7.1 The operator: merge, rebuild and publication in one sitting (`design.md`, Migration Plan), after step 26 is on `main`
 - [ ] 7.2 `check_deploy.py` and a look at the public page; the first weekly sweep and the first gazette night after it are good. Then archive

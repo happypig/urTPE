@@ -62,6 +62,16 @@ def permit_date_iso(roc: str) -> str:
         return ""
 
 
+#: One letter in two forms. The files write 犂和段 in 17 permits, and the gazette and the city's platform write 犁和段. NFKC keeps
+#: the two apart. A new pair needs a case that was looked at (permit-section-names D1).
+_ONE_LETTER = str.maketrans("犂", "犁")
+
+
+def section_name(text: str) -> str:
+    """The name of a section as the two sources are compared. The files and the keys of a project both go through this."""
+    return (text or "").strip().translate(_ONE_LETTER)
+
+
 def _parse_land_no(text: str) -> tuple[str, str, str] | None:
     """地段號 → (district, section, parcel); full-width digits and － fold.
 
@@ -73,7 +83,7 @@ def _parse_land_no(text: str) -> tuple[str, str, str] | None:
     if not m:
         return None
     sub = int(m.group(4) or 0)
-    return m.group(1), m.group(2), f"{m.group(3)}-{sub}" if sub else m.group(3)
+    return m.group(1), section_name(m.group(2)), f"{m.group(3)}-{sub}" if sub else m.group(3)
 
 
 def parse_permit_xml(root: ET.Element) -> list[PermitRecord]:

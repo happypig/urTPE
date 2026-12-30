@@ -267,6 +267,8 @@ Violating any of these corrupts output silently rather than raising.
   (`permit-of-another-project`, board step 8m). A permit goes to the neighbour when another project holds more of its parcels **and** its building licence is of a later year than both construction dates of the city (福和165 showed the permit of
   福和10-1). Never use the parcels alone: a gazette can split one unit into two projects (萬隆519 with 萬隆623, 2026-12-16), and one half would lose its own permit. What another project holds is counted from the gazette alone, so a refresh
   of one project never changes the permit of another. The 使照 date of a portal never takes part: the permit is its witness.
+  The files write some sections in another way (`permit-section-names`, board step 8u): `permit_sources.section_name()` reads 犂 as 犁 on both sides, and a section that the files do not know counts without its leading
+  place name (崇仁新村青年段 is 青年段 there). Never shorten a section that the files know, and never compare a section name that did not go through `section_name()`.
   **The two files stand in `permits/` of the archive root, and only `scripts/renew_permit_files.py` replaces them** (`permit-files-renewed`, board step 8n). A newer file changes the payload, so the cycle runs it directly before its rebuild and
   no other job does; never move it before the ingest, because a refused ingest would leave new files beside an old payload. A new pair must hold every held permit with each filled field. That rule is for the change of the year, when the current file
   starts again: do not weaken it to compare numbers only. By hand (`--apply`): rebuild and publish in the same sitting. The cycle never passes `--accept-loss`.

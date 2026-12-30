@@ -1081,4 +1081,12 @@ The search of the gazette night (`new_cases.parse_district_page`) passes over su
 
 **Not in it.** The identity ledger does not change: both numbers belong to the same unit in each pair, and the land rule places them.
 
-**Order.** After step 26, because both change `leads()`. Step 26 already asks a second number for a case whose printed number is another case at the platform; this rule can use the same way.
+**What step 26 gives, and what stays open** (read and tried on copies by the session of O8, 2026-12-30, with invented answers):
+
+- The way to ask fits: `wanted(..., second)` takes one further number for an application. Step 26 fills it only from the number that the project holds, so step 31 adds its own pairs in `to_ask()`.
+- The way to read does not fit. `_asked()` takes the first number whose answer names the case, and the printed number goes first. In a moved case both numbers name the same case, so the dead number would win. Step 31 must compare the steps of the two answers.
+- When the store holds an answer with an open step for the new number, `leads()` takes that number by itself. Then the old number is not asked any more and its record loses its details. It must stay as the second number, or "無 under the old one" is known only from its last answer.
+- When the new number says 業經本府核定 (`10405281`, `11303011`), the old number stays the lead. Point 4 needs a rule of its own.
+- The list still calls the old application under review, so the page shows two rows for one case. It must join them or name the other number.
+
+**Order.** After step 26, because both change `leads()`.

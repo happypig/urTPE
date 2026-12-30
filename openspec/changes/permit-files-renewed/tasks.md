@@ -48,6 +48,7 @@ The page (`tests/test_cycle_status.py`):
 - [x] 5.1 `docs/pipeline/etl_process.md` and `docs/etl_process.html` (English and zh_TW), `AGENTS.md`, the board row and `scripts/check_board.py --check`
 - [x] 5.2 Full suite; both `sync_*.py --check`; `openspec validate --all --strict`; rehearse the archive on a copy *(2026-12-28: 3,859 passed, 1 skipped, 2 xfailed in two processes; the first run found one test that lists the steps, corrected in `7577814`, and that part ran again as a whole. That run is older than task 5.3, so the full suite runs again before the merge)*
 - [x] 5.3 After a review: a held file that another program has open is not an absent one (red test first, then the rule); the archive order
+- [x] 5.4 Full suite again, on a trial tree of `main` (`0ef20ac`) with step 22 (`5dedbc4`) and this branch (`d5d8b53`): branch `trial-22-8n`, commit `93c2c8a` *(2026-12-30: 4,133 passed, 1 skipped, 2 xfailed of 4,136. The rebuild proof of 4.5 was repeated with the code of step 8s: the same result. By the user's word, step 22 and this change need no further suite when `main` has the code of that tree)*
 
 ## 6. Release (the user's word, not before 2026-12-31)
 

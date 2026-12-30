@@ -116,10 +116,12 @@ Rollback: `git revert`, remove the folder `licences/`, rebuild.
 
 Archive order: after `permit-files-renewed` and `permit-section-names`. This change only adds requirements.
 
+## Decided by the user (2026-12-30)
+
+1. **The lost letter (D4):** `？和段` in 信義區 reads as 犁和段. So 犁和102 gets `108建字第0111號` and 犁和89 gets `109建字第0089號`.
+2. **Several licences (D2):** a project with several licences gets all of them, and not only the one with the city's day.
+3. **A replaced licence (D3):** it stays out of the list, and the later licence names it in `replaces`.
+
 ## Open Questions
 
-For the user. The text above holds the recommended answer to each:
-
-1. `？和段` (D4): read it as 犁和段, or leave 犁和102 and 犁和89 without a number?
-2. Several licences (D2): give the page all of them, or only the one with the city's day?
-3. A replaced licence (D3): keep it out of the list, or show it with a mark?
+None.

@@ -1,6 +1,6 @@
 ## 0. Before the code starts
 
-- [ ] 0.1 The user answered question 1 of the design (the lost letter). Questions 2 and 3 decide the page (board step 29, part 2); an answer that takes a licence out of the list also changes D2 or D3
+- [x] 0.1 The user decided the three questions of the design (2026-12-30): the lost letter is read, all licences are given, a replaced one stands in `replaces` only
 - [ ] 0.2 `permit-files-renewed` (8n) and `permit-section-names` (8u) are on `main`; take `main`
 - [ ] 0.3 The user's word to build
 

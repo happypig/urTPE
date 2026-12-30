@@ -10,6 +10,8 @@ The key is the land core of the 案名 and the approval date, **both as the emit
 so that a reader makes it from a node with `identity.approval`. 德惠813-1 is printed with 2017-05-10
 and corrected to 2018-05-10: its key has the corrected day, and the printed one is an original. The
 correction ledger matches before the patch, so its own key has the printed day.
+
+`for_page` gives the part of the document that the site publishes (patched-values-on-the-page, step 20b).
 """
 from __future__ import annotations
 
@@ -20,6 +22,9 @@ from urtpe.models import CleanRecord
 
 FILENAME = "patched_values.json"
 COVERS = ("completion", "recovery", "auto_fix", "ledger")
+#: The number that follows 階段. No page shows it. Left out by name, so that a field which a later
+#: correction changes is published and not dropped without a word.
+INTERNAL_FIELDS = ("stage_index",)
 
 
 def _key(record: CleanRecord) -> tuple[str, str]:
@@ -56,4 +61,21 @@ def build(records: list[CleanRecord], meta: dict) -> dict:
         "published_date": meta.get("published_date", ""),
         "covers": list(COVERS),
         "entries": entries,
+    }
+
+
+def for_page(document: dict) -> dict:
+    """What the page gets: which value of which approval, what was read, and what stands there now.
+
+    No reason of any source: the page shows none (the user, 2026-12-29), and the notes of the ledger
+    are written for us. `date` is the approval date, under its name in the node; the day of the patch
+    stays in the document. The steps of one field keep their order, so the last `new` is the value on
+    the page."""
+    return {
+        "schema_version": 1,
+        "generated_at": document["generated_at"],
+        "published_date": document["published_date"],
+        "entries": [{"case_name": e["case_name"], "date": e["iso_date"], "field": e["field"], "source": e["source"],
+                     "original": e["original"], "original_recorded": e["original_recorded"], "new": e["new"]}
+                    for e in document["entries"] if e["field"] not in INTERNAL_FIELDS],
     }

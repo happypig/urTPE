@@ -292,7 +292,7 @@ classDiagram
     }
 
     class Correction {
-        str match_land_core "what it applies to"
+        str match_land_core "land core of the 案名; a cell text before 2026-12-30"
         str match_iso_date "and on which approval"
         str field "CORRECTABLE_FIELDS only"
         object to
@@ -356,7 +356,7 @@ classDiagram
 | --- | --- | --- |
 | `index.jsonl` | `IndexEntry` | one append-only line per ingest **or re-read**; `event` keeps them apart, so twelve entries describing three publications can no longer read as twelve publications |
 | `<gazette_id>.pdf` | `GazetteArchive` | the retained copy a run rebuilds from |
-| `corrections.jsonl` | `Correction` / `CorrectionLedger` | manual fixes keyed on land core + approval date, never on 編號 |
+| `corrections.jsonl` | `Correction` / `CorrectionLedger` | manual fixes keyed on the land core of the 案名 + the printed approval date, never on 編號 |
 | `poll_state.json` | `PollState` | last page fingerprint and known digests |
 | `poll_log.jsonl` | `PollOutcome` | append-only poll results |
 | `change_sets/<gazette_id>.json` | `ChangeSet` | the reconciliation conclusion, kept after the terminal that printed it |

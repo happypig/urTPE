@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import NamedTuple
 
 from urtpe import identity, links
+from urtpe.identity import land_name
 
 
 #: The status phrases of a case that waits for a decision (`docs/portals/urotpe_district_pages.md` §5). A list and not
@@ -114,12 +115,6 @@ def applications(rows, projects=()) -> list[Application]:
         out.append(Application(aid, case_id, district, name, tuple(found), others,
                                tuple(sorted(held[identity.normal_name(name)] - {case_id})) if others else ()))
     return out
-
-
-def land_name(case_name: str) -> str:
-    """A case name for a comparison of land. Three cases of 仁愛段四小段114 print 台北市, and then the district is
-    not found (2026-12-24). The printed name stays in the record."""
-    return case_name.replace("台北市", "臺北市")
 
 
 def same_land(a: str, b: str) -> bool:

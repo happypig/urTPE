@@ -269,7 +269,7 @@
     <div class="node pub" data-k="publish-emission">
       <span class="ref">run_cycle._cycle (L325–339) · cycle.PUBLICATION_STEPS (L53)</span>
       <div class="t">publish_emission → scripts/publish_emission.py</div>
-      <div class="d">First publication, a child command: one path-limited commit of the nine emission paths, then a verified push of main. Refuses uncommitted code and a record-count drop (exit 2). --dry-run when an alternate archive root is set.</div>
+      <div class="d">First publication, a child command: one path-limited commit of the ten emission paths, then a verified push of main. Refuses uncommitted code and a record-count drop (exit 2). --dry-run when an alternate archive root is set.</div>
     </div>
     <div class="branches">
       <button class="branch pub" data-k="emission-failed">failure/timeout → publish_failed → exit 1 (publish_report does NOT run; hash stays finished)</button>
@@ -573,7 +573,7 @@ const DETAILS = {
   finish: ["mark_finished BEFORE publish", "run_cycle.py L321–324 · design D13",
     "The hash is recorded finished first. A failed push must never un-finish the ingest or bring it back. Both publications run after it."],
   "publish-emission": ["publish_emission — first publication", "run_cycle.py L325–339 · cycle.py L138–139 · scripts/publish_emission.py",
-    "Runs after the hash is recorded finished (a5-cycle-emission-publication). A child command, not this process: one path-limited commit of the nine emission paths (data/projects.json, raw.tsv, clean.tsv, merged.tsv, review_report.txt, viewer/projects.data.js, index.html, dashboard.html, openspec/config.yaml), then a push of main verified against the remote. It refuses (exit 2, nothing committed) when a tracked file under urtpe/ or scripts/ has an uncommitted change, and when the record count is lower than the committed payload's. Exit 1 means the push did not land; a retry pushes the commit that is already ahead. Runs with --dry-run when an alternate archive root is chosen."],
+    "Runs after the hash is recorded finished (a5-cycle-emission-publication). A child command, not this process: one path-limited commit of the ten emission paths (data/projects.json, raw.tsv, clean.tsv, merged.tsv, review_report.txt, viewer/projects.data.js, index.html, dashboard.html, openspec/config.yaml), then a push of main verified against the remote. It refuses (exit 2, nothing committed) when a tracked file under urtpe/ or scripts/ has an uncommitted change, and when the record count is lower than the committed payload's. Exit 1 means the push did not land; a retry pushes the commit that is already ahead. Runs with --dry-run when an alternate archive root is chosen."],
   "emission-failed": ["outcome publish_failed (emission)", "run_cycle.py L333–338 · cycle.classify_exit L215",
     "Any non-zero exit or a timeout. The coordinator returns publish_failed at once: publish_report does NOT run, because the pages would describe an emission that did not land. failed_stage = publish_emission; the hash stays finished and the ingest is never repeated. Roll a served emission back with git revert; the cycle never rewrites history."],
   "emission-ok": ["emission published → report", "run_cycle.py L339",

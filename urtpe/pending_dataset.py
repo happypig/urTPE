@@ -142,14 +142,17 @@ class _Ledger:
         report = identity.compare(projects, state)
         self.state = state
         self.uid = {**report.settled, **{pid: uid for pid, (uid, _) in report.partial.items()}}
-        self.projects = defaultdict(list)
-        for pid, uid in self.uid.items():
-            self.projects[uid].append(pid)
+        self.projects = identity.stands_on(report)
+        self.waiting = identity.waiting(projects, state, report)
 
 
 def _placed(app, places: pending.Places, ledger: _Ledger) -> tuple[dict, str]:
     """(the placement, the uid). An entry of the ledger decides; the rule then only agrees or not. When the pages print
-    other land, or two cases, under the number of the entry, a person decides and the uid is evidence only."""
+    other land, or two cases, under the number of the entry, a person decides and the uid is evidence only.
+
+    An entry can only decide with a project to name. A uid that stands on none leaves the place to the rule, and the
+    placement keeps it as `waiting_uid` (uid-for-pending-units, O13): a unit that no gazette has approved, and the days
+    between its approval and the entry of the operator. A uid on two projects needs the rule to name one of them."""
     rule = places.place(app)
     out = {"action": rule.action, "reason": rule.reason, "project_id": rule.project_id, "fits": list(rule.fits),
            "known_as": list(rule.known_as), "applicant_of_latest_approval": rule.applicant}
@@ -157,14 +160,23 @@ def _placed(app, places: pending.Places, ledger: _Ledger) -> tuple[dict, str]:
     if not uid:
         return out, ledger.uid.get(rule.project_id, "")
     on = ledger.projects.get(uid, [])
-    if held := applications.other_case(app, ledger.state):
+    held = applications.other_case(app, ledger.state)
+    if not on and (held or rule.action != "pending"):
+        out["waiting_uid"] = uid
+    if held:
         out.update(action="person", project_id="", fits=list(dict.fromkeys([*on, *rule.fits])),
                    reason=rule.reason if len(app.names) > 1 else "the identity ledger holds this number for other land",
                    ledger={"project_uid": uid, "case_name": held})
         return out, ""
+    if not on:
+        return out, "" if rule.action == "person" else ledger.uid.get(rule.project_id) or uid
+    if len(on) > 1 and rule.project_id not in on:
+        out.update(action="person", reason="the identity ledger holds its unit on two or more projects", project_id="",
+                   fits=list(dict.fromkeys([*on, *rule.fits])))
+        return out, ""
     if rule.action == "unit" and rule.project_id not in on:
         out["rule_disagrees"] = rule.project_id
-    out.update(action="unit", reason="identity ledger", project_id=on[0] if len(on) == 1 else "")
+    out.update(action="unit", reason="identity ledger", project_id=on[0] if len(on) == 1 else rule.project_id)
     if (strength := ledger.state.evidence.get(identity.key(app.member))) in identity.JOIN_STRENGTHS:
         out["joined"] = strength
     return out, uid
@@ -182,10 +194,11 @@ def _flags(app, applied: str) -> list[str]:
 
 
 def _unit(u: pending.PendingUnit) -> dict:
-    return {"name": u.name, "members": [a.application_id for a in u.members],
+    return {"name": u.name, **({"project_uid": u.uid} if u.uid else {}), "members": [a.application_id for a in u.members],
             "under_review": any(a.under_review for a in u.members),
             "applicant_changes": [{"from": a, "to": b} for a, b in u.applicant_changes],
-            "for_a_person": "two applicants are under review at once" if u.two_applicants else ""}
+            "for_a_person": f"its land fits the units {'、'.join(u.fits)} of the identity ledger" if u.fits
+            else "two applicants are under review at once" if u.two_applicants else ""}
 
 
 def build(rows, projects, state: identity.State, *, observed_at: str, source: dict) -> dict:
@@ -193,7 +206,7 @@ def build(rows, projects, state: identity.State, *, observed_at: str, source: di
     apps = applications.applications(rows, projects)
     cases = [a for a in apps if not a.meeting_label]
     places, ledger, dates = pending.Places(projects), _Ledger(projects, state), _dates(projects)
-    entries, waiting = [], []
+    entries, open_ = [], []
     for a in cases:
         placement, uid = _placed(a, places, ledger)
         two = len(a.names) > 1          # which of the two cases a project holds is unknown
@@ -205,12 +218,16 @@ def build(rows, projects, state: identity.State, *, observed_at: str, source: di
                         "project_uid": uid, "placement": placement, "flags": _flags(a, applied),
                         **({"printed": [r._asdict() for r in a.rows]} if two else {})})
         if placement["action"] == "pending":
-            waiting.append(a)
-    units = pending.pending_units(waiting)
+            open_.append(a)
+    units = pending.pending_units(open_, state, ledger.waiting)
+    of_unit = {a.application_id: u.uid for u in units for a in u.members if u.uid}      # also a new case that the ledger does not hold
+    for e in entries:
+        e["project_uid"] = of_unit.get(e["application_id"], e["project_uid"])
     actions = Counter(e["placement"]["action"] for e in entries)
     return {
         "schema_version": SCHEMA_VERSION, "observed_at": observed_at, "source": source,
-        "note": "members are application_ids; a pending unit has no durable identity, and its order follows case_id",
+        "note": "members are application_ids; a pending unit has " + (
+            "a durable identity only where it has a project_uid" if any(u.uid for u in units) else "no durable identity") + ", and its order follows case_id",
         "counts": {"applications": len(entries), "under_review": sum(e["under_review"] for e in entries),
                    "meeting_labels_left_out": len(apps) - len(cases),
                    **{k: actions[k] for k in ("unit", "person", "pending")}, "pending_units": len(units),

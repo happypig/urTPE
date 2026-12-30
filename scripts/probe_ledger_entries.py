@@ -73,7 +73,7 @@ def main() -> int:
     print("=== entry 1 (confirm_merge) alone ===")
     c = all_records()
     c_by = {r.recno: r for r in c}
-    out = temp_ledger([entries[0]]).apply(c, key_of=ledger_mod.default_key)
+    out = temp_ledger([entries[0]]).apply(c)
     print("applied   : %d" % len(out.applied))
     print("confirmed : %s" % out.confirmed_pairs)
     print("recno 1305 land_count after : %s (unchanged)" % c_by[1305].land_count)
@@ -89,7 +89,7 @@ def main() -> int:
     print("=== entry 2 (land_count -> 18) alone ===")
     c2 = all_records()
     c2_by = {r.recno: r for r in c2}
-    out2 = temp_ledger([entries[1]]).apply(c2, key_of=ledger_mod.default_key)
+    out2 = temp_ledger([entries[1]]).apply(c2)
     print("applied   : %d" % len(out2.applied))
     print("confirmed : %s  (empty: the entry links nothing)" % out2.confirmed_pairs)
     print("score after the entry       : %.4f" % score(c2_by[1305], c2_by[1349]))
@@ -101,7 +101,7 @@ def main() -> int:
     print()
     print("=== both 吉林676 entries ===")
     c3 = all_records()
-    out3 = temp_ledger(entries[0:2]).apply(c3, key_of=ledger_mod.default_key)
+    out3 = temp_ledger(entries[0:2]).apply(c3)
     print("confirmed : %s" % out3.confirmed_pairs)
     fams = [p for p in merge(c3, confirmed_pairs=out3.confirmed_pairs)
             if 1305 in [m.recno for m in p.members]]
@@ -118,7 +118,7 @@ def main() -> int:
                         ("entries 1+2 (吉林 merge + count)", entries[0:2]),
                         ("all three", entries)):
         cc = all_records()
-        o = temp_ledger(ents).apply(cc, key_of=ledger_mod.default_key)
+        o = temp_ledger(ents).apply(cc)
         ps = merge(cc, confirmed_pairs=o.confirmed_pairs)
         print("%-34s projects=%d  confirmed=%s" % (label, len(ps), o.confirmed_pairs))
 

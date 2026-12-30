@@ -377,7 +377,8 @@ def _one_day(args, run: dict) -> None:
 
 
 def _publish(args, run: dict) -> int:
-    """Start the publisher for this good day. What it says goes into the record and never changes the result."""
+    """Start the publisher for this good day. What it says goes into the record and never changes the result. Of a good
+    publication the record keeps only its `[WARN]` lines, for example a uid that the page does not show."""
     if args.clock.left(pending_daily.READ_SECONDS) <= 0:
         run.update(publish="skipped", publish_reason=f"the publication cannot start later than {pending_daily.READ_SECONDS // 60} minutes after the start")
         return 0
@@ -390,9 +391,12 @@ def _publish(args, run: dict) -> int:
         code, said = 1, f"the publisher did not end in {seconds + GRACE} seconds"
     except Exception as exc:  # noqa: BLE001 - every ending is recorded
         code, said = 1, f"the publisher did not start: {type(exc).__name__}: {exc}"
-    said = said.strip().removeprefix("[ERROR] ")[:600]
-    run.update(publish={0: "published", 2: "refused"}.get(code, "failed"), publish_reason=said if code else "")
-    print(out.strip() or f"publication {run['publish']}: {said}")
+    lines = said.strip().splitlines()
+    notes = [x.removeprefix("[WARN] ") for x in lines if x.startswith("[WARN] ")]
+    error = "\n".join(x for x in lines if not x.startswith("[WARN] ")).removeprefix("[ERROR] ")
+    said = "\n".join([*([error] if code else []), *notes])[:600]    # the error first, because the text is cut
+    run.update(publish={0: "published", 2: "refused"}.get(code, "failed"), publish_reason=said)
+    print("\n".join(filter(None, [out.strip(), *([] if code else notes)])) or f"publication {run['publish']}: {said}")
     return 1 if code else 0
 
 

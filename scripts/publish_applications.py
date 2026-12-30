@@ -7,7 +7,9 @@
 openspec change applications-publication, part B1 (optimization board, step 14b). `pending_applications.py daily --publish`
 starts it as a child after a good day. It owns `viewer/applications.data.js` and `viewer/applications.stamp.js` and
 writes nothing else. It makes them from the pending dataset, the committed payload, the link cache and the answers of
-the case platform (`urtpe/application_records.py`).
+the case platform (`urtpe/application_records.py`). The data file also names the uid of each project, from the bytes of the
+identity ledger whose digest was checked (project-uid-on-the-page). A doubtful uid is left out and never stops the
+publication: a line `[WARN] ...` on the error output names it, and `daily` keeps that line in the record of the run.
 
 Exit codes: 0 published, or nothing to do; 2 refused, and no file was changed; 1 the commit or the push did not land.
 
@@ -37,9 +39,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from urtpe import answers, application_records, pending_daily, platform_answers  # noqa: E402
+from urtpe import answers, application_records, identity, pending_daily, platform_answers  # noqa: E402
 from urtpe.archive import DEFAULT_ARCHIVE_ROOT  # noqa: E402
-from urtpe.identity_store import IdentityLedger  # noqa: E402
+from urtpe.identity_store import IdentityLedger, parse_entries  # noqa: E402
 from urtpe.lock import SingleWriterLock  # noqa: E402
 
 FILES = ("viewer/applications.data.js", "viewer/applications.stamp.js")
@@ -195,25 +197,30 @@ def _held(cache: Path, projects) -> dict[str, dict]:
     return out
 
 
-def make_files(pending: Path, ledger, confirmed_at: str) -> tuple[dict[str, str], str]:
-    """({file: text}, the commit message), or Refused when an application would be missing or stand twice."""
+def make_files(pending: Path, ledger, confirmed_at: str) -> tuple[dict[str, str], str, str]:
+    """({file: text}, the commit message, the note about doubtful uids), or Refused when an application would be missing or
+    stand twice."""
     dataset, _ = _json(pending / "projects.pending.json")
     payload, payload_digest = _json(ROOT / PAYLOADS[0])
     readings = sorted((pending / "readings").glob("*.json"))
-    identity = IdentityLedger(ledger).path
+    path = IdentityLedger(ledger).path
+    ledger_bytes = path.read_bytes() if path.exists() else None     # read once: the operator can append at any moment
     reasons = pending_daily.build_reasons(dataset, _json(readings[-1])[1] if readings else "", payload_digest,
-                                          hashlib.sha256(identity.read_bytes()).hexdigest() if identity.exists() else "")
+                                          "" if ledger_bytes is None else hashlib.sha256(ledger_bytes).hexdigest())
     if reasons:
         raise Refused(f"the pending dataset is not the newest ({', '.join(reasons)}); run `pending_applications.py build` or wait for the next run")
     projects = payload["projects"]
     store = platform_answers.Store(_lines(pending / "platform_answers.jsonl"))
     records = application_records.records(dataset, projects, _held(ROOT / "data" / ".link_cache", projects), store)
-    data = application_records.data_file(application_records.document(dataset, projects, records))
+    state = identity.replay(parse_entries((ledger_bytes or b"").decode("utf-8"), path))
+    uids, retired, doubtful = application_records.uid_list(projects, state)
+    data = application_records.data_file(application_records.document(dataset, projects, records, uids, retired))
     if bad := application_records.problems(dataset, projects, records, application_records.parse(data)):
         raise Refused(f"{len(bad)} faults in the file: " + "; ".join(bad[:3]))
     counts = dataset["counts"]
     return ({FILES[0]: data, FILES[1]: application_records.stamp_file(data, observed_at=dataset["observed_at"], confirmed_at=confirmed_at)},
-            f"chore: publish the applications of {confirmed_at[:10]} ({counts['applications']:,}, {counts['under_review']:,} under review)")
+            f"chore: publish the applications of {confirmed_at[:10]} ({counts['applications']:,}, {counts['under_review']:,} under review)",
+            application_records.uid_note(doubtful))
 
 
 # ── the publication ──────────────────────────────────────────────────────────
@@ -248,7 +255,9 @@ def publish(args) -> str:
     confirmed_at = args.confirmed_at or _confirmed_at(args.pending)
     check_locks()
     head = check_checkout(checks)
-    texts, message = make_files(args.pending, args.ledger, confirmed_at)
+    texts, message, note = make_files(args.pending, args.ledger, confirmed_at)
+    if note:
+        print(f"[WARN] {note}", file=sys.stderr)
     if time.monotonic() > checks.end:
         raise Failed(f"the checks did not end in {checks.limit:.0f} seconds")
     remote = check_remote(Git("remote"), head)

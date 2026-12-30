@@ -85,7 +85,7 @@ month of its case number SHALL decide its place only and SHALL NOT show as a dat
 number and by the 核定表編號.
 
 A unit SHALL have a dashed bar and a hollow district mark. A project row SHALL give the number of its approvals and the
-number of its other applications. In a narrow list the name of a row SHALL give way, and no mark SHALL be cut off, because a
+number of its other applications. In these numbers and in the mark 審議中 the zones of one plan SHALL count once. A plan with a zone whose approval the gazette or the platform states already SHALL have the mark 仍列審議中 and SHALL NOT have the mark 審議中 too. In a narrow list the name of a row SHALL give way, and no mark SHALL be cut off, because a
 mark can be a warning.
 
 #### Scenario: The first view
@@ -98,6 +98,16 @@ mark can be a warning.
 
 - **WHEN** the newest case under review of a unit is 11409034 and nobody recorded its date
 - **THEN** the row says 編號 11409034，申請計畫日期未記錄, and no date of September 2025 is on the page
+
+#### Scenario: A plan with four zones
+
+- **WHEN** a unit has four applications under review, and they are the four zones of one plan
+- **THEN** its row says 申請 1 件 and has the mark 審議中 without a number, and its detail names the four case numbers
+
+#### Scenario: One zone has the approval date
+
+- **WHEN** the platform states an approval date for two of the three zones of a plan
+- **THEN** the row has the mark 仍列審議中 once, and no mark 審議中 for the third zone
 
 #### Scenario: A narrow list
 
@@ -148,7 +158,8 @@ different texts.
 The viewer SHALL show a mark or a note for each of these, and SHALL NOT join, move or correct anything: a number that is
 printed for two cases, a number that the city printed wrongly, the same name under two numbers, two applications that may be
 one, two units that may be one, a changed applicant, a case that a person must place (with the possible projects), and an
-approval date of the platform for a case that the list shows as under review. The last one SHALL stand in the section of the case, and in the notes above the table when the case has no section. An applicant, a place, a date or a status that
+approval date of the platform for a case that the list shows as under review. The last one SHALL stand in the section of the case, and in the notes above the table when the case has no section. The zones of one plan SHALL have one note of each kind: it names each case number with its zone, says an equal text once, and gives a zone with another text its own sentence. When the platform states an approval date for a part of the zones, the note SHALL name the
+other zones too. An applicant, a place, a date or a status that
 the city does not print SHALL show as `—` or as not recorded.
 
 A drawn case that belongs to another row SHALL link to that row. A drawn case that the city's page does not print SHALL say
@@ -168,6 +179,11 @@ A drawn case that belongs to another row SHALL link to that row. A drawn case th
 
 - **WHEN** the platform holds a 核定日期 for an application that the list calls 審議中 and that is not newer than the approvals
 - **THEN** a note above the table names the case and the date
+
+#### Scenario: A warning about a part of the zones
+
+- **WHEN** the platform holds the same 權變核定日期 for 11310201 and 11310203, and none for 11310202, and the three are the zones of one plan
+- **THEN** one note names 11310201 and 11310203 with their zones and the date once, and says that the platform has no approval date for 11310202
 
 ### Requirement: The page says how old each reading is
 
@@ -225,7 +241,8 @@ The section 核定案件 SHALL show only the data of the cases of the current ap
 (`rewards_by_case`). When one row of the gazette stands for more than one case, each card SHALL have a column for each case. When this site holds no dates, no figures or no
 rewards of the case, the section SHALL say so, and in a table of columns the column SHALL say so.
 
-The columns of a split unit SHALL be the areas of `implementation_by_area`, in all three cards, also when the newest case of an area stands on an older row. Then the section SHALL say that this column is not of the 現況 row. A table SHALL list a field when at least one column has a value other than 0. The card 推動歷程（國土署） speaks of the whole unit and names the national page.
+The columns of a split unit SHALL be the areas of `implementation_by_area`, in all three cards, also when the newest case of an area stands on an older row. Then the section SHALL say that this column is not of the 現況 row. When no column is of the 現況 row, the card 階段辦理過程 SHALL show the dates of the current cases, and only 執行階段 and
+獎勵資料 SHALL keep the older columns with their approval date. A table SHALL list a field when at least one column has a value other than 0. The card 推動歷程（國土署） speaks of the whole unit and names the national page.
 
 #### Scenario: A case under review has the only rewards
 
@@ -252,6 +269,12 @@ The columns of a split unit SHALL be the areas of `implementation_by_area`, in a
 - **WHEN** the current row holds the case of area B only, and the newest case of area A was approved with an earlier row
 - **THEN** the cards 階段辦理過程, 執行階段 and 獎勵資料 have the same two columns, each with its case number and its approval date
 - **AND** the section says that the column of area A is not of the 現況 row
+
+#### Scenario: No column is of the current row
+
+- **WHEN** the current cases of 玉成166, approved on 2026-02-03, have the figures of the whole unit, and the newest figures of each area are of 2021-08-03
+- **THEN** 階段辦理過程 has a column for each current case with the approval date 2026-02-03
+- **AND** 執行階段 and 獎勵資料 have the columns of 2021-08-03, and the section says so
 
 #### Scenario: A field of a split unit is 0 in one area
 

@@ -40,7 +40,8 @@ a column can say 未讀取.
 `implementation_by_area` holds the newest record of each area that has figures of its own. In 15 of 19 units these are the cases of the current row. In four they are not: 逸仙151, 玉成166, 懷生931 and 萬隆463. The user decided that all cards use the same columns there too. So `rewards_by_case` must hold the rewards of these older cases, and the
 section names each column that is not of the 現況 row. The dates of every case are in the payload already.
 
-*A consequence that the user must see:* in 玉成166 both columns are cases of 2021, because the two cases of the current approval (2026-02-03) state the figures of the whole unit. So its cards show no date of the current approval. The graph and the table do.
+*玉成166 (the user, 2026-12-30):* both columns are cases of 2021, because the two cases of the current approval (2026-02-03) state the figures of the whole unit. So its cards showed no date of the current approval. Now 階段辦理過程 has the dates of the current cases, and only the figures and the rewards come from 2021, with that date above
+each column. The rule reads "no column is of the 現況 row", so the other three split units keep the same columns in all cards.
 
 ### D5. A number of another form
 
@@ -65,6 +66,9 @@ The graph gets its dashed circles from two files: the payload draws a case (`orp
 The rule on the readings of 2026-12-30: 18 groups, 13 of them open, none with an open and a closed case. A case without a zone never joins (敦化363-1: `10310281`). Of two cases of one zone the newer one joins, and the other one keeps a circle of its own. A case that the list does not print has no state, so it does not join.
 
 A group takes the place, the colour and the label of its newest case. A date that only another zone has counts for the place too. Each number of the group must lead to the circle, because an execution date can name any of them.
+
+*A plan counts once (the user, 2026-12-30).* The list counted case numbers, so one plan with four zones read as 審議中 4. `plansOf()` gives the plans of a row, and the list, the last line of the detail and the notices use it. The head of the detail and the header of the page still count case numbers, and say 案件編號 and 案件. The filters test one application
+at a time, as before. One plan had 審議中 and 仍列審議中 at once (成功段三小段3), because the platform has no approval date for one of its three zones: it is one plan, so it has one mark, and the notice names the third zone.
 
 ### D9. `detail` for each open zone that somebody read
 

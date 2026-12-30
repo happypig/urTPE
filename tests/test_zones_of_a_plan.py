@@ -282,7 +282,21 @@ def test_a_split_unit_whose_current_cases_have_no_figures_of_an_area(page):
     """玉成166: both cases of 2026 state the figures of the whole unit, so both columns are cases of 2021."""
     doc = _area_project([{"area": "A區", "approved": "2020-01-02", "case_id": "10801011", "Old_Doors": "6"}, {"area": "B區", "approved": "2020-01-02", "case_id": "10801012", "Old_Doors": "5"}])
     s = next(s for s in _sections(page.detail(FROM_FILE, projects=doc)) if s["cls"] == "approved")
-    assert "只列現況案件的資料" not in s["text"] and "現況案件沒有分區的數據，各欄是該區最近一次有分區數據的核定，見欄首的日期" in s["text"]
+    # the user, 2026-12-30: the dates are those of the current cases, and only the figures come from the older ones
+    day = _current(_project(doc, FROM_FILE))["date"]
+    heads, rows = _columns(s, "階段辦理過程")
+    assert heads == [f"11112065核定 {day}", f"11112063核定 {day}"] and rows["申請計畫日期"] == ["2023-03-04", "2023-02-18"]
+    for title in ("執行階段", "獎勵資料"):
+        assert _columns(s, title)[0] == ["A區10801011核定 2020-01-02", "B區10801012核定 2020-01-02"], title
+    assert "只列現況案件的資料" not in s["text"]
+    assert "現況案件沒有分區的數據。階段辦理過程是現況案件的日期；其他各欄是該區最近一次有分區數據的核定，見欄首的日期" in s["text"]
+
+
+def test_one_current_case_for_the_whole_unit_has_a_plain_card_of_dates(page):
+    doc = _area_project([{"area": "A區", "approved": "2020-01-02", "case_id": "10801011", "Old_Doors": "6"}, {"area": "B區", "approved": "2020-01-02", "case_id": "10801012", "Old_Doors": "5"}])
+    _current(_project(doc, FROM_FILE))["links"]["taipei"] = ["11112063"]
+    s = next(s for s in _sections(page.detail(FROM_FILE, projects=doc)) if s["cls"] == "approved")
+    assert s["html"].count('<div class="wide">') == 2 and s["cards"][0]["title"] == "階段辦理過程" and "2023-02-18" in s["cards"][0]["text"]
 
 
 def test_the_zones_stand_in_one_order_everywhere(page):
@@ -313,6 +327,84 @@ def test_two_dates_of_one_field_stand_in_two_columns(page):
     del _current(_project(doc, FROM_FILE))["rewards_by_case"]["11112065"]
     s = next(s for s in _sections(page.detail(FROM_FILE, projects=doc)) if s["cls"] == "approved")
     assert next(iter(_columns(s, "獎勵資料")[1].values()))[0] == "本站沒有資料"
+
+
+# --- the list and the notices (the user, 2026-12-30: a plan counts once) ---------------------------
+
+def _list_row(page, *apps) -> str:
+    return next(r["text"] for r in page.rows(applications=_unit(*apps)) if r["text"].startswith(UNIT))
+
+
+def test_the_list_counts_a_plan_once(page):
+    row = _list_row(page, *THREE)
+    assert "申請 1 件" in row and "審議中" in row and not re.search(r"審議中 \d", row)
+    row = _list_row(page, *THREE, _app("11406001", "", track="權利變換", case_name=PLAN.replace("事業計畫", "權利變換計畫")))
+    assert "申請 2 件" in row and "審議中 2" in row, "another plan is another one"
+    row = _list_row(page, _app("11506011", "-A區"), _app("11506012", "-A區"))
+    assert "申請 2 件" in row and "審議中 2" in row, "one zone twice is two applications"
+    detail = _text(page.detail(UNIT, applications=_unit(*THREE)))
+    assert "更新審議辦理情形 3 個案件編號" in detail and "件申請" not in detail.split("核定表編號")[0], "the head counts what the city prints"
+
+
+def test_the_list_counts_the_plans_beside_an_approval(page):
+    row = next(r["text"] for r in page.rows(projects=_drawn_zones()) if r["text"].startswith(SPLIT))
+    assert "另有申請 2 件" in row and not re.search(r"審議中 \d", row), "the two zones and one closed outline"
+
+
+NEAR = {"date": "2026-12-15", "cases": ["11505036"]}
+STATED = {"核定日期": "2026-12-16"}
+
+
+def _notices(detail: str) -> list[str]:
+    return [_text(x) for x in re.findall(r'<p class="flag(?: flag-app)?">(.*?)</p>', detail, re.S)]
+
+
+def _late_zones(**second) -> dict:
+    """Three zones that the gazette approved already, beside the approval of SPLIT: two have the date at the platform."""
+    doc = _drawn_zones(second)
+    ls = _project(doc, SPLIT)["links"]
+    for a in ls["applications"]:
+        if a["case_id"] in (OPEN, "11510012"):
+            a.update({"platform_approval": STATED, "gazette_near": NEAR, **(second if a["case_id"] == "11510012" else {})})
+    b = next(a for a in ls["applications"] if a["case_id"] == "11510012")
+    whole = b["case_name"].replace("-B區", "")
+    ls["applications"].append({**{k: v for k, v in b.items() if k not in ("platform_approval", "gazette_near")}, "id": "a-third", "case_id": "11510013", "case_name": whole + "-C區"})
+    return doc
+
+
+def test_one_notice_for_the_plan_names_its_numbers(page):
+    (note,) = [n for n in _notices(page.detail(SPLIT, projects=_late_zones())) if "更新案件進度查詢已有" in n]
+    assert note.startswith(f"⚠ {OPEN} A區、11510012 B區：更新案件進度查詢已有 核定日期 2026-12-16") and note.count("未自動合併") == 1
+    assert note.endswith("11510013 C區：更新案件進度查詢沒有核定日期。"), "a zone without the date is named and not counted as equal"
+
+
+def test_one_notice_with_two_dates_says_which_zone(page):
+    (note,) = [n for n in _notices(page.detail(SPLIT, projects=_late_zones(platform_approval={"核定日期": "2026-12-18"}))) if "更新案件進度查詢已有" in n]
+    assert f"{OPEN} A區：更新案件進度查詢已有 核定日期 2026-12-16" in note and "11510012 B區：更新案件進度查詢已有 核定日期 2026-12-18" in note
+
+
+def test_the_notice_above_the_table_is_one_too(page):
+    """An open plan that is older than the approval has no section, so its notice stands above the table."""
+    doc = _payload()
+    ls = _project(doc, SPLIT)["links"]
+    a = next(a for a in ls["applications"] if a["case_id"] == OPEN)
+    old = {**{k: v for k, v in a.items() if k not in ("printed_as", "conflict", "platform_name")}, "applied": "", "platform_approval": STATED, "gazette_near": NEAR}
+    ls["applications"] += [{**old, "id": f"a-{c}", "case_id": c, "case_name": a["case_name"] + z} for c, z in (("10109011", "-A區"), ("10109012", "-B區"))]
+    notes = re.findall(r'<p class="flag flag-app">(.*?)</p>', page.detail(SPLIT, projects=doc), re.S)
+    (note,) = [_text(n) for n in notes if "更新案件進度查詢已有" in n]
+    assert note.startswith("⚠ 10109011 A區、10109012 B區：更新案件進度查詢已有 核定日期 2026-12-16")
+
+
+def test_a_plan_that_the_gazette_holds_already_has_one_mark(page):
+    """中正區成功段三小段3 had 審議中 and 仍列審議中 for one plan, because the platform has no date for one of its zones."""
+    row = next(r["html"] for r in page.rows(projects=_late_zones()) if r["text"].startswith(SPLIT))
+    assert ">仍列審議中</span>" in row and "mark review" not in row
+
+
+def test_a_number_that_stands_twice_is_one_notice_for_the_plan(page):
+    """寶清353-2: each of its two numbers is printed for another case too."""
+    notes = _notices(page.detail(UNIT, applications=_unit(_app("11509014", "-A區", conflict=["甲案"]), _app("11509015", "-B區", conflict=["乙案"]))))
+    assert len(notes) == 1 and "11509014 A區" in notes[0] and "11509015 B區" in notes[0] and "「甲案」" in notes[0] and "「乙案」" in notes[0]
 
 
 # --- the marks ----------------------------------------------------------------------------------

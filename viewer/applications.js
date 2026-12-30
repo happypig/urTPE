@@ -130,6 +130,17 @@ function joinZones(p, nodes) {
   return out;
 }
 const casesOf = n => n.zones || (n.app ? [n.app] : []);
+// The plans of these cases, each with all its zones. A count of plans takes the zones of one plan once (the user, 2026-12-30).
+function plansOf(p, cases) {
+  const seen = new Set(), plans = [];
+  for (const a of cases) {
+    if (seen.has(a)) continue;
+    const zones = zonesOf(p, a);
+    zones.forEach(z => seen.add(z));
+    plans.push(zones);
+  }
+  return plans;
+}
 // [[value, its cases], ...] in the order of the cases.
 function byValue(cases, valueOf) {
   const found = new Map();
@@ -215,18 +226,19 @@ const closedOnPlatform = a => a.group === "review" && (a.header || {}).differs
   ? (String(a.header.text || "").match(/撤回|駁回|失效|撤銷/) || [""])[0] : "";
 
 function rowMarks(p) {
-  const open = p.apps.filter(a => a.group === "review" && !stillListed(p, a)).length;
+  // a plan has one mark, also when the platform states the approval for a part of its zones only
+  const under = plansOf(p, p.apps.filter(a => a.group === "review")), listed = under.filter(zones => zones.some(a => stillListed(p, a))).length, open = under.length - listed;
   const shut = p.apps.map(closedOnPlatform).find(Boolean);
   return (open ? mark("review", open > 1 ? `審議中 ${open}` : "審議中") : "") +
-    (p.apps.some(a => stillListed(p, a)) ? mark("quiet", "仍列審議中", "更新審議辦理情形仍列審議中，但核定表已有核定") : "") +
+    (listed ? mark("quiet", "仍列審議中", "更新審議辦理情形仍列審議中，但核定表已有核定") : "") +
     (isUnit(p) && rowKind(p) === "ended" ? mark("quiet", GROUP_LABEL[p.apps[0].group] || GROUP_LABEL.none) : "") +
     (shut ? mark("doubt", `⚠ 進度查詢記載${shut}`, `更新審議辦理情形仍列審議中，更新案件進度查詢記載${shut}`) : "") +
     (p.apps.some(a => a.why) ? mark("doubt", "待人工確認") : "") +
     (p.apps.some(a => isJoined(p, a)) ? mark("quiet", "含人工併入的申請", "這件申請宣告的筆數與本專案不同，由人工併入") : "");
 }
 function rowHtml(p, chips, area) {
-  const others = p.apps.filter(a => p.drawn.get(a) !== "node").length;
-  const count = isUnit(p) ? `申請 ${p.apps.length} 件` : `核定 ${p.member_recnos.length} 筆${others ? `，另有申請 ${others} 件` : ""}`;
+  const others = plansOf(p, p.apps.filter(a => p.drawn.get(a) !== "node")).length;
+  const count = isUnit(p) ? `申請 ${others} 件` : `核定 ${p.member_recnos.length} 筆${others ? `，另有申請 ${others} 件` : ""}`;
   return `<div class="pid">${districtChip(p)}<span class="name" title="${escapeHtml(titleOf(p))}">${escapeHtml(titleOf(p))}</span>${chips}${rowMarks(p)}</div>
         <div class="cnt">${count} · ${escapeHtml(p.implementer || "實施者未載明")}${area}</div>
         <div class="cnt when">${escapeHtml(rowDateText(p))}</div>`;
@@ -380,7 +392,7 @@ function joinedText(a) {
 function detailHead(p, hasOrphans, hasCallouts) {
   const facts = [p.district, p.section, p.implementer || "實施者未載明",
     p.nodes.length ? `核定 ${p.member_recnos.length} 筆` : p.apps.some(a => a.held_by) ? "歸屬待人工確認" : "未列核定表",
-    p.apps.length ? `更新審議辦理情形 ${p.apps.length} 件申請` : ""];
+    p.apps.length ? `更新審議辦理情形 ${p.apps.length} 個案件編號` : ""];
   return `<h2>${districtChip(p)}${escapeHtml(titleOf(p))}${uidLink(p)}</h2>
       <div class="district">${facts.filter(Boolean).map(escapeHtml).join(" · ")}</div>
       <div class="legend">
@@ -520,22 +532,37 @@ function platformTimes(p, read) {
 
 // ---------- what is not certain ----------
 
+// One notice for a plan (the user, 2026-12-30): the zones with the same text are named together, and a zone with another text has its own sentence in it.
+function oneNotice(p, zones, cases, textOf, numberOf) {
+  const named = a => numberOf(a) + (zones.length > 1 ? ` ${zoneTag(p, [a])}` : "");
+  return byValue(cases, textOf).map(([text, own]) => text.replace("{no}", () => own.map(named).join("、"))).join(" ");
+}
+// The date of an approval that the platform holds. A zone without it is named, because the others do not speak for it.
+function approvalNotice(p, zones) {
+  const stated = zones.filter(a => a.platform_approval), rest = zones.filter(a => !a.platform_approval), number = a => escapeHtml(a.case_id);
+  if (!stated.length) return "";
+  return oneNotice(p, zones, stated, a => `{no}：${platformApproval(a)}`, number) +
+    (rest.length ? ` ${oneNotice(p, zones, rest, a => `{no}：${wasRead(a) ? "更新案件進度查詢沒有核定日期" : whyUnread(a, "更新案件進度查詢未讀取")}。`, number)}` : "");
+}
 function notesOf(p) {
   const out = [], shown = sectionCases(p), u = p.unit || {}, e = escapeHtml, projects = ids => ids.map(projectLink).join("、");
-  for (const a of p.apps) {
-    const cid = e(a.case_id);
-    if (a.why) out.push(`${cid} 待人工確認：${e(a.why)}。` + ((a.fits || []).length ? `可能的專案：${projects(a.fits)}。` : "") +
-      (a.held_by ? `目前收錄這個編號的專案：${projects(a.held_by)}。` : ""));
-    if (a.conflict) out.push(`編號 ${cid}${a.printed_as ? `（更新審議辦理情形印為 ${e(a.printed_as)}）` : ""} 重複：更新審議辦理情形也把${a.printed_as ? e(a.printed_as) : "它"}印在「${a.conflict.map(e).join("」「")}」。個案連結可能開啟另一件。`);
-    if (a.known_as) out.push(`${cid}：同名案件在本專案另有編號 ${a.known_as.map(e).join("、")}。更新審議辦理情形兩個編號都有刊載，未合併。`);
-    if (isJoined(p, a)) out.push(`${cid} ${e(joinedText(a))}`);
-    if (a.platform_approval && !shown.includes(a)) out.push(`${cid}：${platformApproval(a)}`);
-    if (a.maybe) out.push(`${cid} 可能就是本圖的 ${e(a.maybe)}：案名不完全相同，未自動合併。`);
+  const plain = a => e(a.case_id);
+  const kinds = [      // [is it about this case?, its text with {no} for the number, the number]
+    [a => a.why, a => `{no} 待人工確認：${e(a.why)}。` + ((a.fits || []).length ? `可能的專案：${projects(a.fits)}。` : "") +
+      (a.held_by ? `目前收錄這個編號的專案：${projects(a.held_by)}。` : ""), plain],
+    [a => a.conflict, a => `編號 {no} 重複：更新審議辦理情形也把${a.printed_as ? e(a.printed_as) : "它"}印在「${a.conflict.map(e).join("」「")}」。個案連結可能開啟另一件。`,
+      a => `${e(a.case_id)}${a.printed_as ? `（更新審議辦理情形印為 ${e(a.printed_as)}）` : ""}`],
+    [a => a.known_as, a => `{no}：同名案件在本專案另有編號 ${a.known_as.map(e).join("、")}。更新審議辦理情形兩個編號都有刊載，未合併。`, plain],
+    [a => isJoined(p, a), a => `{no} ${e(joinedText(a))}`, plain],
+    [a => a.maybe, a => `{no} 可能就是本圖的 ${e(a.maybe)}：案名不完全相同，未自動合併。`, plain],
+  ];
+  for (const zones of plansOf(p, p.apps)) {
+    out.push(...kinds.map(([about, text, no]) => oneNotice(p, zones, zones.filter(about), text, no)), approvalNotice(p, zones.filter(a => !shown.includes(a))));
   }
   if (u.lost_project) out.push(`這件申請符合專案 ${e(u.lost_project)}，但目前的核定表資料沒有這個專案。`);
   for (const x of u.applicant_changes || []) out.push(`實施者曾變更：${e(x.from)} → ${e(x.to)}`);
   for (const x of u.possible_same || []) out.push(`可能為同一單元（未合併）：${applicationLink(x, x.name)}${x.place ? `（${e(x.place)}）` : ""}`);
-  return out.map(t => `<p class="flag flag-app">⚠ ${t}</p>`).join("");
+  return out.filter(Boolean).map(t => `<p class="flag flag-app">⚠ ${t}</p>`).join("");
 }
 
 // ---------- which applications have a section ----------
@@ -608,7 +635,8 @@ function openSection(p, open) {
   let s = `<section class="case-section app"><h3>審議中案件　${numbersOf(p, zones)} ${where}</h3><p>${baseOf(p, n, "case_name")}</p>${whoAndWhereOf(p, n)}
     <p>目前辦理情形：${statusOf(p, zones)}</p>${differenceLines(p, n, [["case_name", "案名"], ["implementer", "實施者"], ["place", "位置"]])}`;
   if (others.length) s += `<p class="muted">同時審議中：${others.map(caseLink).join("、")}</p>`;
-  for (const z of zones) if (z.platform_approval) s += `<p class="flag">⚠ ${many ? `${zoneTag(p, [z])} ` : ""}${platformApproval(z)}</p>`;
+  const late = many ? approvalNotice(p, zones) : platformApproval(a);
+  if (late) s += `<p class="flag">⚠ ${late}</p>`;
   if (!read.length) {
     const why = z => ({ unknown: "更新案件進度查詢查無這個編號。", other_case: "更新案件進度查詢的這個編號是另一件案件，所以不顯示它的資料。" }[z.platform_note] || "更新案件進度查詢的資料未讀取。");
     return s + `<p class="muted">${eachCase(p, zones, why)}</p></section>`;
@@ -648,27 +676,32 @@ function approvedSection(p) {
   // (逸仙151, 玉成166, 懷生931, 萬隆463; the user, 2026-12-30).
   const columns = areas.length ? areas.map(a => ({ cid: a.case_id, zone: a.area, day: a.approved, plan: a }))
     : cases.map(a => ({ cid: a.case_id, zone: zoneOf(p, a), day: now.date, plan: figures[a.case_id] }));
-  const many = columns.length > 1, older = many ? columns.filter(c => !ids.includes(c.cid)) : [], missing = [], national = links.milestones_national || {};
-  const card = (name, valuesOf, labels) => {
-    const html = many ? columnCard(name, columns.map(c => ({ head: [e(c.zone), casePage(c.cid), c.day && `核定 ${e(c.day)}`].filter(Boolean).join("<br>"), values: valuesOf(c), note: "本站沒有資料" })), labels)
-      : columns.map(c => cityCard(name, name === "階段辦理過程" ? valuesOf(c) : filledFields(valuesOf(c)), labels)).join("");
+  const older = columns.length > 1 ? columns.filter(c => !ids.includes(c.cid)) : [], missing = [], national = links.milestones_national || {};
+  // 玉成166: no column is a current case, because the city gives the figures of the whole unit to both. The dates are still those of the
+  // current cases (the user, 2026-12-30), and only the figures come from the older ones.
+  const allOlder = older.length > 0 && older.length === columns.length;
+  const dated = allOlder && cases.length ? cases.map(a => ({ cid: a.case_id, zone: zoneOf(p, a), day: now.date })) : columns;
+  const card = (name, valuesOf, labels, own = columns) => {
+    const html = own.length > 1 ? columnCard(name, own.map(c => ({ head: [e(c.zone), casePage(c.cid), c.day && `核定 ${e(c.day)}`].filter(Boolean).join("<br>"), values: valuesOf(c), note: "本站沒有資料" })), labels)
+      : own.map(c => cityCard(name, name === "階段辦理過程" ? valuesOf(c) : filledFields(valuesOf(c)), labels)).join("");
     if (!html) missing.push(name);
     return html;
   };
-  const cards = [card("階段辦理過程", c => datesOf(p, c.cid), {}),
+  const cards = [card("階段辦理過程", c => datesOf(p, c.cid), {}, dated),
     Object.keys(national).length ? renderObjectCard("推動歷程（國土署）", "national", "國", national, {}, links.twur ? `<a href="${e(links.twur)}" target="_blank" rel="noopener">都市更新入口網</a>` : "") : "",
     card("執行階段", c => c.plan, IMPL_LABELS), card("獎勵資料", c => rewards[c.cid], REWARD_LABELS)];
   const numbers = cases.map(a => casePage(a.case_id) + (cases.length > 1 && zoneOf(p, a) ? ` ${zoneTag(p, [a])}` : "")).join("、");
   return `<section class="case-section approved"><h3>核定案件　${numbers || "案件編號未記錄"} <span class="mark solid">核定 ${e(now.date)}，見核定表</span></h3><p>${e(now.case_name || "")}</p>
     ${whoAndWhere(e(now.implementer || p.implementer))}${differenceLines(p, now, [["case_name", "案名"], ["implementer", "實施者"], ["date", "核定日期"]])}
-    <p class="muted">${older.length && older.length === columns.length ? "現況案件沒有分區的數據，各欄是該區最近一次有分區數據的核定，見欄首的日期。數值為 0 的欄位不列出。" : `只列現況案件的資料。數值為 0 的欄位不列出。${
+    <p class="muted">${allOlder ? "現況案件沒有分區的數據。階段辦理過程是現況案件的日期；其他各欄是該區最近一次有分區數據的核定，見欄首的日期。數值為 0 的欄位不列出。" : `只列現況案件的資料。數值為 0 的欄位不列出。${
     older.length ? `${older.map(c => `${e(c.zone)}（${casePage(c.cid)}）`).join("、")}不是現況案件，是該區最近一次有分區數據的核定，見欄首的日期。` : ""}`}</p>${cardRow(cards)}${missing.length ? `<p class="muted">本站沒有這個案件的${listOf(missing)}。</p>` : ""}</section>`;
 }
 // What the graph and the table hold and no section shows is said once, so that nobody looks for it.
 function restLine(p, shown) {
   const rest = p.apps.filter(a => p.drawn.get(a) !== "node" && !shown.includes(a)), open = rest.filter(a => isOpen(p, a)), out = [];
-  if (open.length) out.push(`另有 ${open.length} 件仍列審議中（${open.map(a => casePage(a.case_id)).join("、")}），但編號與申請日期都不晚於已核定的案件`);
-  if (rest.length > open.length) out.push(`其他已結束或未列核定表的申請 ${rest.length - open.length} 件`);
+  const ended = plansOf(p, rest.filter(a => !open.includes(a))).length;
+  if (open.length) out.push(`另有 ${plansOf(p, open).length} 件仍列審議中（${open.map(a => casePage(a.case_id)).join("、")}），但編號與申請日期都不晚於已核定的案件`);
+  if (ended) out.push(`其他已結束或未列核定表的申請 ${ended} 件`);
   return out.length ? `<p class="muted rest">${out.join("；")}。只列在上方的圖與表格。</p>` : "";
 }
 function renderSections(p) {

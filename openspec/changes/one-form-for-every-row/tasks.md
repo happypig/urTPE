@@ -47,6 +47,7 @@ The branch `one-form-for-every-row` starts from `uid-on-the-page` (`8e8c630`, th
 - [x] 8.6 The page: `viewer/applications.js`, `viewer/app.js`, `viewer/app.css`, `scripts/viewer_smoke.js`, then `python -m urtpe.viewer`
 - [x] 8.7 Proof on copies: a rebuild differs only in `rewards_by_case`; the lane asks the same numbers; without application data the page is equal to the one before; every row renders; pictures
 - [x] 8.8 `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html` (both languages), `docs/viewer/applications-page-design.md`
+- [x] 8.11 The two answers of the operator of 2026-12-30, tests first: 階段辦理過程 of the current cases in 玉成166; a plan counts once in the list, and one notice stands for it
 - [ ] 8.9 The full suite after a turn from session O9; `openspec validate --all --strict`; the archive rehearsed on a copy
 - [ ] 8.10 The operator sees the page again
 

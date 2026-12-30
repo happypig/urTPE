@@ -515,6 +515,6 @@ applications in 98 projects.
 
 **What a reader must know:**
 
-- 玉成166 has the approval of 2026-02-03 as 現況, but the city gives the figures of the whole unit to both of its cases. So both columns come from the approval of 2021-08-03, the note of the section says so, and no card shows the dates of 2026. The user decides about it.
+- 玉成166 has the approval of 2026-02-03 as 現況, but the city gives the figures of the whole unit to both of its cases. So 階段辦理過程 shows the dates of 2026, 執行階段 and 獎勵資料 show the columns of 2021-08-03 with that date, and the note of the section says so (the user, 2026-12-30).
 - The site holds no 實施者 of the platform for an approval. So a missing mark there does not prove that the platform agrees.
-- The mark 「審議中 2」 in the list still counts case numbers, so a plan with two zones counts as two.
+- The list counts a plan with several zones once, in 「審議中」 and in 「另有申請 N 件」, and one notice stands for the plan and names its case numbers (the user, 2026-12-30). This changed 17 rows. The head of a detail and the header of the page still count the case numbers of the city.

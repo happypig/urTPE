@@ -831,3 +831,47 @@ The raw PDFs do not show this fault: read alone, all 16 archived PDFs keep the c
 6. The loop: a wrong merge gives a wrong draft of a UID, and the ingest then enforces it.
 
 **Limits.** It protects only approvals that have a UID. A new approval has none at 00:30, so a new split still needs a person and another ingest. The eight active `confirm_merge` lines have one UID on both sides. This shows that the identity ledger can hold these joins, and not that it can find them, because the UIDs were drafted from a payload that was joined already. These lines stay until part 2 is proven, and the six corrections of a value stay in the correction ledger in any case.
+
+### Step 8u — section names in the permit files
+
+*Added 2026-12-30, found and measured by the session of O8 (offline, on the held files and on the licence files of that day). Proposed; nothing is open or built.*
+
+**The fault.** `_parse_land_no` (`urtpe/permit_sources.py`) keeps the section as the file writes it, and `match_project_permits` compares the text letter by letter. Two sections have another text there:
+
+| The gazette | The files of data.taipei | Projects | What it costs today |
+|---|---|---:|---|
+| 信義區犁和段一, 二, 三小段 | 犂和段 (17 use permits, and one licence of step 8v) | 5 | 犁和段三小段302 has 使照 2023-12-20 and no number (`112使字第0183號` of the same day) |
+| 萬華區崇仁新村青年段一小段 | 青年段一小段 | 1 | 711-3 has 使照 2008-01-03 and no number (`097使字第0005號` of the same day) |
+
+**The approach (a small OpenSpec change):** `犂` reads as `犁`, and a section fits without its leading place name (the rule of `_section_variants`). It is a change and not a fix, because the requirement "The building-authority permit record witnesses the 使照 date" states the key (district, section, full parcel number); step 5p, of the same kind, was a change too. Tests with the real texts. Then measure on a copy: exactly these two projects may change.
+
+**Three more of the 282 sections of the payload stand in none of the four files:** 中正區河堤五小段, 信義區吳興一小段 and 大同區南海段二小段. Their cause was not looked at.
+
+**Order.** After 8n, because both change `urtpe/permit_sources.py`. Before 8v, which needs the same names. It changes the payload, so the merge and a rebuild stand in one sitting.
+
+### Step 8v — the numbers of the building licences
+
+*Added 2026-12-30, from the user's third point on the page of step 29. Measured by the session of O8 on the user's word, on copies. Proposed; nothing is open or built. The decision about the page is O-D23.*
+
+**The question.** Below 建照核發日期 the graph shows 「案10610301·編號699」: the case that states the date, and the row of its approval in the gazette. The row number changes with each gazette (684, 690, 697, 699 and 701 for this one approval since 2026-11-04). The user wants the licence number there.
+
+**The source:** 臺北市歷年建造執照摘要 (`2d9396af-863b-496a-9893-0d2f2a8d8b71`, 91 MB, 9,043 licences of 90 to 114) and 臺北市115年度建造執照摘要 (`43624c8e-c768-4b3c-93c4-595f5af7a9cb`, 2.6 MB, 141 licences, the last of 2026-11-27). They have the form of the use-permit files. The name of the applicant is masked by the city.
+
+**Measured 2026-12-30** on the payload of the gazette of 2026-12-23 (681 projects, 537 with 建照核發日期):
+
+| How the number is found | Projects |
+|---|---:|
+| through 原核發執照 of the use permit that the project holds | 332 |
+| no use permit: a licence on a parcel of the project with the same date | 200 |
+| after 8u (two through their use permit, 犁和段二小段261-4 through the licence itself) | 3 |
+| only with a rule for a lost letter: the licence files write `？和段` in 21 licences (犁和段一小段102, 犁和段三小段89) | 2 |
+
+- **The date** is the same as at the 審議平台 in 517 and differs in 20: by at most 7 days in 6, by 8 to 60 days in 11, by more in 3. 木柵623 has a licence of 2022-02-17, and the 審議平台 says 2024-11-08.
+- **The second way was tested on the 332 known numbers:** it finds a licence for 317, and exactly the known one for 308. The other nine have more than one licence on the site. So the page must be able to show two numbers, and the design must say how a second building is recognised.
+- **Eight projects** have a licence of 2026 on their parcels and no date at the 審議平台: 榮星347, 永昌446-1, 三玉482, 蘭雅571, 仁愛654, 通化202, 敦化693, 敦化709-1.
+
+**The approach (OpenSpec change):** the renewal of step 8n also covers the two licence files; the choice of a licence follows the rules of the use permit (after the first approval, 新建, never one that another project holds more of); the payload gets one new field for each project, with number, issue date and source; the page of step 29 reads it.
+
+**To settle in the design:** `？和段`: the letter is absent in the file, and an absent value is never repaired by inference, so the number may show only when the district, each parcel and the date all agree, or not at all; a licence that was cancelled or replaced; more than one licence; the time that 91 MB costs in the gazette night; the place of the new field in the lists of the sweep and of step 8.
+
+**Not used:** the image search of the building authority (`img2.gov.taipei`). The two files answer the question, and its scans show private addresses.

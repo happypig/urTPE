@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 3896 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 3919 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3896 collected**;
-  the full run reports **3893 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3919 collected**;
+  the full run reports **3916 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -124,6 +124,9 @@ help text for a reason.
   payload shows them** (`identity.approval`), so 德惠813-1 stands under the corrected 2018-05-10 and not under the printed 2017-05-10 of its ledger entry. It is git-ignored, and only a PDF
   ingest writes it: `--from-js` reads no PDF and must never write or empty it. It belongs to the payload with the same `generated_at`. No file means "not recorded", and never "nothing was patched". A new
   cleansing rule records its change with `patched(...)` beside its note in `auto_fixes`, and any other step that changes a value puts a `Patch` on the record (`urtpe/models.py`). `raw.tsv` holds the cell *after* a completion or a recovery, so it cannot prove an original of those two.
+  **`viewer/patched_values.data.js` is the published part of it** (`patched-values-on-the-page`, board step 20b): the same PDF ingest writes it beside the payload (`patched_values.for_page`), and `publish_emission.py` commits it. It holds the 案名,
+  the approval date, the field, the source, the old and the new value, and **no note**: the ledger notes are written for us, and the user chose marks without a reason (2026-12-29). `--from-js` never touches it. No page reads it before part 2 of that change. To make it
+  without an ingest, run `python scripts/write_patched_values_js.py` and commit the result: an uncommitted one stops the next gazette (exit 6) and the sweep's publication.
 - **`data/project_aliases.json` is tracked configuration, not derived data.** It migrates
   `.link_cache` directories across `project_id` churn and refuses ambiguous pairs;
   regenerate with `scripts/build_project_aliases.py`. A project can have more than one former name (萬隆623 has two since
@@ -339,9 +342,9 @@ Violating any of these corrupts output silently rather than raising.
   commit that is ahead. Exit 1 is a commit or a push that did not land; the next good day repairs it. It must end 510 seconds after the start of the lane's run, so it has limits of its own for each Git step. The two files are **not**
   in `cycle.OWNED_PATHS`: a failed publication must never stop a gazette. No test reads the published files of the live tree, because the cycle runs the suite in the gazette night. `node scripts/viewer_smoke.js` reads them only from a folder that is given as its second argument, so the cycle, which gives none, never depends on them. Both are in `viewer/deploy.json`: `check_deploy.py` reports them stale between a push at 03:0x and the end of the Pages build.
 - `scripts/publish_emission.py` — run by `run_cycle.py` after a finished ingest, **before**
-  `publish_release_diff.py` (openspec `a5-cycle-emission-publication`). It owns the nine
+  `publish_release_diff.py` (openspec `a5-cycle-emission-publication`). It owns the ten
   emission paths and no other: `data/projects.json`, `data/raw.tsv`, `data/clean.tsv`,
-  `data/merged.tsv`, `data/review_report.txt`, `viewer/projects.data.js`,
+  `data/merged.tsv`, `data/review_report.txt`, `viewer/projects.data.js`, `viewer/patched_values.data.js`,
   `viewer/index.html`, `viewer/dashboard.html`, `openspec/config.yaml` (the emission's own count
   sentence, which `post_ingest_check` rewrites). It commits them in one path-limited commit and
   pushes `main`, verified against the remote, with the same no-prompt environment and 120 s
@@ -401,7 +404,7 @@ Violating any of these corrupts output silently rather than raising.
   A failed push is reported, and the committed pages are then ahead of the served ones —
   which `check_deploy.py` reports as stale. A push sends every commit that is ahead of
   `origin/main`, not only these pages.
-- `scripts/` — 198 files, of which 117 are `probe_*.py`. Undated ones (`poll_gazette.py`,
+- `scripts/` — 199 files, of which 117 are `probe_*.py`. Undated ones (`poll_gazette.py`,
   `fetch_remaining_national_portal.py`, `build_project_aliases.py`, `stranded_report.py`)
   are durable tools; dated ones (`*_2026MMDD`) and `probe_*.py` are one-shot archaeology.
   `post_ingest_check.py` validates all emitted layers, runs standing checks, and uses

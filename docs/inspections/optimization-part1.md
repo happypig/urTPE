@@ -779,3 +779,43 @@ stays correct for the approved lane and is not rewritten.
 **Effect:** no `project_id`, link, date, permit or place of an application changes, also with the 60 entries of step 25. On a trial tree with 8n, 25 and 8q, all 60 keep their notice.
 
 **One ingest for 8q and 8r is possible, with one condition:** with 8r a rebuild of the present payload changes one project (公訓360). So the merge and the ingest stand in one sitting by day, and no scheduled run comes between them. The 58 related test files pass on a merged trial tree, on the present payload and on the one of the ingest. *Open:* the full suite.
+
+### Step 8s — a stable key for the lines of the correction ledger
+
+*Added 2026-12-30. The user asked the session of the identity ledger if the correction ledger can work with the UID, and wanted both answers on the board. Measured by that session. The session of O9 checked the code, the count of approvals without a land core and the two double keys on the payload of 2026-12-30. Proposed; nothing is open or built.*
+
+**The fault.** The spec `correction-ledger` names an approval by "land core and approval date". `default_key()` in `urtpe/ledger.py` uses the whole text of the 地號 cell. When that text changes, a line finds no row, and the ingest still ends with 0 (萬隆519 with 萬隆623, gazette of 2026-12-09). `unmatched-ledger-warning` shows it afterwards; it does not prevent it.
+
+**The proposal.** Match by the land core of the 案名 and the printed date, before any correction. The identity ledger names an approval in the same way (`identity.approval`).
+
+**Measured 2026-12-30** on the nine payloads in Git from the gazettes of 2026-10-01 to 2026-12-23:
+
+| | Cell text | Land core |
+|---|---|---|
+| Approvals whose name changed | 17 (7 in 2026-10-15, 10 in 2026-12-09) | 0 |
+| The 15 lines of the ledger | the first line of 萬隆519 fails from 2026-12-09 on, and its successor would fail before | all match in all nine |
+
+The raw PDFs do not show this fault: read alone, all 16 archived PDFs keep the cells of these lines. The text changes where the ingest completes a cut cell from another source.
+
+**Limits.** Ten approvals have no land core and keep the cell text as their key. Two keys name two approvals each (民生134-6 of 2017-08-24, 逸仙294-4 of 2012-08-22); the cell key has the same two. A line whose key fits two rows is not applied and is named in the ledger outcome, as now.
+
+**Rejected: the UID as the key.** The UID is found through land core and date, so with the date it adds a dependency and no strength. Alone it cannot do it: the two approvals of 景美501 have one UID and need opposite stages.
+
+**Order.** 8q and 8r change how the parcels of a cell are read, and not the key of the ledger, so 8s can come before or after them. It must not go into the same ingest, because then a changed result has two possible causes.
+
+### Step 8t — the ingest keeps a known unit together by its UID
+
+*Added 2026-12-30, from the same question of the user. Proposed; nothing is open or built.*
+
+**Part 1, only to see it.** `identity.compare().spread` (one UID on two projects) says that a known unit was split, and since step 28 `uid_note` writes it into the reason of a publication. The status page can show it after each ingest.
+
+**Part 2, the join itself.** It needs a decision of the user of its own, because the identity ledger is a label today and would become an input of the ingest. The change must settle:
+
+1. It runs after the value corrections and uses the UIDs of approvals only, never a waiting UID of step 22.
+2. It uses the path of `confirmed_pairs`, so that the reconcile gate and the coverage gate can explain it.
+3. The release-diff report applies the same joins. Otherwise its count chain does not agree with the payload.
+4. What happens when the two ledgers disagree, and how a wrong join is undone.
+5. What an unreadable identity ledger does to an ingest. Today it cannot stop one.
+6. The loop: a wrong merge gives a wrong draft of a UID, and the ingest then enforces it.
+
+**Limits.** It protects only approvals that have a UID. A new approval has none at 00:30, so a new split still needs a person and another ingest. The eight active `confirm_merge` lines have one UID on both sides. This shows that the identity ledger can hold these joins, and not that it can find them, because the UIDs were drafted from a payload that was joined already. These lines stay until part 2 is proven, and the six corrections of a value stay in the correction ledger in any case.

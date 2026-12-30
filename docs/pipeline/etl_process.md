@@ -709,6 +709,7 @@ Artifacts written across a full run:
 | `data/review_report.txt` | `report.review_report` | tripwire, reconcile, ledger, fixes, flags, families, borderline pairs |
 | `data/crawl_log.tsv` | `links.write_crawl_log` | per-project discovery status |
 | `viewer/projects.data.js` | `viewer.write_projects_js` | `window.PROJECTS = {…};` — the viewer's only data input |
+| `viewer/patched_values.data.js` | `viewer.write_patched_values_js` | `window.PATCHED_VALUES = {…};` — the published part of `patched_values.json`; PDF ingest only; no page reads it yet |
 
 A run against the repo's own tree refreshes `viewer/` even without `--viewer`
 (`urtpe/cli.py:706`). Note the ~24 MB diff: `projects.json` (12.8 MB),
@@ -738,6 +739,18 @@ and 6 corrections. The one of 2026-11-25 gives 18 completions more.
   original with `true` means that the city printed nothing.
 - **`raw.tsv` holds the cell after a completion or a recovery.** For these two
   sources, only this file has the text that the PDF prints.
+
+**`viewer/patched_values.data.js`** (`patched-values-on-the-page`, board step 20b, part 1) is the part
+of it that the site publishes. Each entry holds the 案名 and the approval date as the node shows them,
+the field, the source, the old and the new value. It holds no reason, because the notes of the ledger are
+written for us, and no `stage_index`, because no page shows that number. An ingest of a PDF writes it
+beside `projects.data.js`, and `publish_emission.py` commits both. A refused run and a `--from-js`
+rebuild leave it as it is. The page does not read it before part 2. To make it without an ingest:
+
+1. Run `python scripts/write_patched_values_js.py`. It refuses (exit 2) when `data/patched_values.json`
+   is missing, cannot be read, or belongs to another ingest than the payload of the viewer.
+2. Commit `viewer/patched_values.data.js`. An uncommitted one stops the next gazette (exit 6) and the
+   publication of the sweep.
 
 **`data/ledger_outcome.json`** (`urtpe/ledger.py`, `unmatched-ledger-warning`) says whether the
 ledger was applied, how many entries were applied, and lists each entry that was not: a key of
@@ -894,10 +907,10 @@ pushes belong to the two children (openspec `a5-cycle-emission-publication`,
 decided 2026-11-23: the person's review gate on the emission is gone, and the
 person's role is diagnosis).
 
-`publish_emission.py` commits the nine emission paths (`data/projects.json`,
+`publish_emission.py` commits the ten emission paths (`data/projects.json`,
 `data/raw.tsv`, `data/clean.tsv`, `data/merged.tsv`, `data/review_report.txt`,
-`viewer/projects.data.js`, `viewer/index.html`, `viewer/dashboard.html`,
-`openspec/config.yaml`) in one
+`viewer/projects.data.js`, `viewer/patched_values.data.js` (since 2026-12-29, §9),
+`viewer/index.html`, `viewer/dashboard.html`, `openspec/config.yaml`) in one
 path-limited commit, and pushes `main`, then asks the remote whether it holds the
 commit. It refuses, and commits nothing, when a tracked file under `urtpe/` or
 `scripts/` has an uncommitted change, and when the payload's record count is

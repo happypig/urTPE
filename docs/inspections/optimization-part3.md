@@ -1043,3 +1043,50 @@ The reader refuses the whole reading (`pending_dataset._check_rows`; spec `pendi
 The search of the gazette night (`new_cases.parse_district_page`) passes over such a row already.
 
 **Order.** Before step 25: the append of the 60 needs one good 03:00 night first.
+
+### O21 — a case that the city moved to a new number
+
+*Added 2026-12-30 (step 31), from two cases of the user: `11303011` with `11501002` (三玉478) and `11407037` with `11504019` (西湖171). Measured by the session of O9. Proposed; nothing is open or built.*
+
+**The fault.** The city gives an open case a newer number at times. The district list (uro.gov.taipei) keeps the step under the old number and prints 無 for the new one. The 審議平台 (gis.uro.taipei) has the step under the new number, and 無 or nothing under the old one. The lane asks only about the newest number that the list calls open (`leads()`), so it asks the dead number, and the page shows the old step.
+
+**Example.** `11407037`: the list says 業經幹事會複審完竣 and the platform says 無. `11504019`: the list says 無 and the platform says 業申請審議會審議. The 14 dates of both are the same. `11504019` came into the 168 list between the polls of 2026-12-09 and 2026-12-10.
+
+**Measured 2026-12-30** on each open case whose name also stands under a newer number with 無 in the list, in the same district: 75 pairs, the first question of the platform for both numbers.
+
+| The platform says | Pairs |
+|---|---|
+| The old number has a step; the new one has 無 or no answer | 67 |
+| The new number has a step; the old one has 無 or no answer: the case has moved | 7 |
+| The old number has a step; the new one says 其他 (`10406301`, `11412023`) | 1 |
+
+| Moved: old → new | The list says (old number) | The platform says (new number) |
+|---|---|---|
+| `11407037` → `11504019` | 業經幹事會複審完竣 | 業申請審議會審議 |
+| `11307001` → `11410012` | 業經審議會審議通過 | 申請報府核定中 |
+| `10405281` → `11505015` | 申請報府核定中 | 業經本府核定 |
+| `11303011` → `11501002` | 申請報府核定中 | 業經本府核定 |
+| `11409034` → `11504022` | 業已提出申請審查 | the same |
+| `11302061` → `11504009` | 業經幹事會審查 | the same |
+| `11311281` → `11501027` | 業經幹事會複審完竣 | the same |
+
+**The proposal.**
+
+1. The lane asks about the newer number too: the same case name and the same 行政區, and 無 in the list. This is about 11 questions more a day (75 numbers in seven days).
+2. The page takes the step and the dates of the new number only when the platform has a step for it **and** has 無 or nothing for the old one. It names the old number and the word of the list beside it.
+3. In every other case nothing changes. A newer number alone proves nothing: 67 of 75 are empty so far, and the city can fill them later.
+4. A case that the platform calls approved under its new number does not count as under review.
+
+**To decide in the change.** How the page counts the case when the two pages disagree, and the pair whose new number says 其他. The city can have a pair whose name changed with the number; this measurement does not see it.
+
+**Not in it.** The identity ledger does not change: both numbers belong to the same unit in each pair, and the land rule places them.
+
+**What step 26 gives, and what stays open** (read and tried on copies by the session of O8, 2026-12-30, with invented answers):
+
+- The way to ask fits: `wanted(..., second)` takes one further number for an application. Step 26 fills it only from the number that the project holds, so step 31 adds its own pairs in `to_ask()`.
+- The way to read does not fit. `_asked()` takes the first number whose answer names the case, and the printed number goes first. In a moved case both numbers name the same case, so the dead number would win. Step 31 must compare the steps of the two answers.
+- When the store holds an answer with an open step for the new number, `leads()` takes that number by itself. Then the old number is not asked any more and its record loses its details. It must stay as the second number, or "無 under the old one" is known only from its last answer.
+- When the new number says 業經本府核定 (`10405281`, `11303011`), the old number stays the lead. Point 4 needs a rule of its own.
+- The list still calls the old application under review, so the page shows two rows for one case. It must join them or name the other number.
+
+**Order.** After step 26, because both change `leads()`.

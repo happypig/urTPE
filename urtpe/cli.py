@@ -689,6 +689,8 @@ def _run_locked(pdf: str, outdir: str, no_tsv: bool, viewer_dir: str | None = No
     # (the sweep) leaves the file of the last ingest alone. Built before the first write, so a
     # fault here leaves the old dataset whole.
     patched = None if from_js else patched_mod.build(clean, meta)
+    # patched-values-on-the-page: the part of it that the site publishes, for the viewer that gets the payload.
+    page_values = None if patched is None else patched_mod.for_page(patched)
     # unmatched-ledger-warning: the same rule. The status page reads it, so a run that applied no
     # ledger must not leave the record of an earlier one (`outcome_document(None)` says so).
     ledger_record = None if from_js else ledger_mod.outcome_document(ledger_outcome, meta)
@@ -735,8 +737,7 @@ def _run_locked(pdf: str, outdir: str, no_tsv: bool, viewer_dir: str | None = No
     print(f"review_report.txt, projects.json written to {outdir}")
 
     if viewer_dir:
-        path = viewer_mod.write_projects_js(viewer_dir, doc)
-        print(f"Viewer data written to {path}")
+        path = _write_viewer(viewer_dir, doc, page_values)
         faults = viewer_mod.consistency_faults(doc, path)
         if faults:
             for f in faults:
@@ -747,8 +748,20 @@ def _run_locked(pdf: str, outdir: str, no_tsv: bool, viewer_dir: str | None = No
         # keep serving a dataset an abandoned publication had produced.
         sibling = _repo_viewer_dir(outdir)
         if sibling:
-            path = viewer_mod.write_projects_js(sibling, doc)
-            print(f"Viewer data written to {path}")
+            _write_viewer(sibling, doc, page_values)
+
+
+def _write_viewer(dirpath: str, doc: dict, page_values: dict | None) -> str:
+    """Write the payload of the viewer and, after an ingest, the patched values that belong to it.
+
+    A run without a PDF gives None and leaves the file of the last ingest alone: it keeps `generated_at`,
+    so the two still belong together. The payload goes last, because writing it stamps the pages.
+    """
+    if page_values is not None:
+        viewer_mod.write_patched_values_js(dirpath, page_values)
+    path = viewer_mod.write_projects_js(dirpath, doc)
+    print(f"Viewer data written to {path}")
+    return path
 
 
 def _repo_viewer_dir(outdir: str) -> str | None:

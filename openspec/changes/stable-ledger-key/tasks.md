@@ -28,7 +28,7 @@
 - [x] 5.2a Control: the same ingest with a ledger without line 15, which is the state of 2026-12-16 *(`main`: 13 applied, 682 projects, 萬隆519 and 萬隆623 apart. The branch: 14 applied, 681 projects, one)*
 - [x] 5.3 The release-diff report with both codes over all archived gazettes: the same, or each difference is named here *(2026-12-30, 14 releases: the page is the same line for line, with the same members of each project. One difference below it, in the gazettes of 2026-08-11, -20 and -27: the city printed both approvals of 景美501 with the date 2005-03-18. Lines 10 and 11 fit two rows and lines 12 and 13 none, so none of the four is applied. Before, lines 10 and 11 set 擬訂 on both rows, also on the 變更)*
 - [x] 5.4 `docs/pipeline/etl_process.md`, `docs/pipeline/domain_model.md`, the board; the text for `AGENTS.md` goes to the user as a patch (`docs/temp.agents-md-step8s.patch`, not tracked)
-- [ ] 5.5 Full suite; `openspec validate --all --strict`; rehearse the archive on a copy
+- [x] 5.5 Full suite; `openspec validate --all --strict`; rehearse the archive on a copy *(2026-12-30 on `9b70946` with `main` b4c4f93: 3,943 passed, 4 skipped, 2 xfailed of 3,949; three of the skips were missing local files of the new worktree, and the three tests pass with them. 43 items valid after the rehearsal, + 1, ~ 3, and no text lost. The two test counts of `AGENTS.md` and `docs/etl_process.html` are set at the merge)*
 
 ## 6. After the merge (each step on the user's word)
 

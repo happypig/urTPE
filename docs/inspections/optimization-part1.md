@@ -655,6 +655,9 @@ the gazette of 2026-11-25, which was ingested on 2026-12-07. The 168 list decide
 **The pages cover the list.** Measured offline on 2026-12-24, the snapshot of that day against the reading of 07:33: 475 of 476 ids are on the 12 pages. The last one is `11512012`. The payload holds it (a parcel search found it on 2026-12-23), and no page row names it, also not under another number. The list had it on 2026-12-23, so the list was ahead of the pages by a day at least. (Corrected the same day: this line called it a renumbered case, without evidence.) `11512011` is not on the pages either, nor on the list. On 2026-11-19 it
 was 468 of 468 (`docs/portals/urotpe_district_pages.md` §3, and the dashboard "Taipei Case Sources"). *Trap:* the pages print an id without its leading zero, so fill it to eight digits before a comparison. Without that, 37 cases seem to be missing.
 
+**Measured again on 2026-12-30:** all 476 ids of the list are on the 12 pages. `11512012` came into the list at the poll of 2026-12-23, and the pages still lacked it at 03:00 on 2026-12-29; the reading of 2026-12-30 has it. So the list was 6 to 7 days ahead for this case. The pages changed once between 2026-12-24 and 2026-12-30.
+In the other direction, that reading has four new cases that the list does not hold (`11512011`, `11512013`, `11512014`, `11512015`). For the review of A19: the list changed last on 2026-12-25, and `p168_snapshots/` and `pending/readings/` keep each change, so the count over the four weeks needs no further job.
+
 **What only the list holds:** a `MEMO` for 147 cases (mostly a 核定公告 date) and `progress` for 197 cases (all 符合進度; nothing reads it). From 2026-11-15 to 2026-12-23 the list gained 10 cases and changed 3 names; no other field changed.
 
 **A cost that U14 did not count.** `refresh_project` downloads the whole list once for each project (checked with stubs: 5 projects, 5 downloads). A full pass makes 681 more requests than U14 says. A14 reads the list once in a run. (Corrected the same day by A14: one download is three requests, so it was 2,043 more.)
@@ -816,7 +819,7 @@ The raw PDFs do not show this fault: read alone, all 16 archived PDFs keep the c
 
 *Added 2026-12-30, from the same question of the user. Proposed; nothing is open or built.*
 
-**Part 1, only to see it.** `identity.compare().spread` (one UID on two projects) says that a known unit was split, and since step 28 `uid_note` writes it into the reason of a publication. The status page can show it after each ingest.
+**Part 1, only to see it.** `identity.compare().spread` (one UID on two projects) says that a known unit was split, and since step 28 `uid_note` writes it into the reason of a publication. The status page can show it after each ingest. Since step 28 it shows the note already after a good run of 03:00, because `publish_reason` stands there. So part 1 gives the news one to two hours earlier, and also when the applications lane fails. The function is on `main`, so the code does not need step 22; 8s first, because it removes the known cause of a split.
 
 **Part 2, the join itself.** It needs a decision of the user of its own, because the identity ledger is a label today and would become an input of the ingest. The change must settle:
 

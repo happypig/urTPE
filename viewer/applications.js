@@ -464,15 +464,15 @@ const APPROVAL_SAYS = {             // [[text, source], ...]. The site holds no 
   implementer: (p, n, cid) => [[(applicationOf(p, cid) || {}).applicant, "list"]],
   date: (p, n, cid) => [[otherApprovalDate(p, n, cid), "platform"]],
 };
-// The other text in full, and the part that differs in bold: two names of forty characters can differ in one word.
+// [the other text in full with the part that differs in bold, the part of the base that it lacks]: two names of forty characters can differ in one word.
 function differingPart(base, other) {
   const a = [...String(base || "")], b = [...other], e = s => escapeHtml(s.join(""));
   let i = 0, j = 0;
   while (i < a.length && i < b.length && a[i] === b[i]) i++;
   while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
-  return i + j < b.length ? `${e(b.slice(0, i))}<b>${e(b.slice(i, b.length - j))}</b>${e(b.slice(b.length - j))}` : e(b);
+  return i + j < b.length ? [`${e(b.slice(0, i))}<b>${e(b.slice(i, b.length - j))}</b>${e(b.slice(b.length - j))}`, ""] : [e(b), `，少「${e(a.slice(i, a.length - j))}」`];
 }
-// {base, others}: the text of the base, and the markup of each other value with its source and, when only some zones have it, their zones.
+// The markup of each other value with its source and, when only some zones have it, their zones.
 function compared(p, n, col) {
   const cases = n.virtual ? casesOf(n) : inZones(p, ((n.links || {}).taipei || []).map(cid => ({ case_id: cid }))), many = cases.length > 1;
   const same = col === "case_name" ? sameName : sameText, show = t => col === "case_name" && many ? withoutPart(t) : t, found = new Map();
@@ -484,8 +484,10 @@ function compared(p, n, col) {
       found.set(show(text), { ...known, from: known.from.add(from), cases: known.cases.add(a) });
     }
   }
-  return [...found].map(([text, x]) => differingPart(x.base, text) + ["list", "platform"].filter(k => x.from.has(k)).map(k => PAGE_HINT[k]).join("") +
-    (many && x.cases.size < cases.length ? ` ${zoneTag(p, [...x.cases])}` : ""));
+  return [...found].map(([text, x]) => {
+    const [shown, lacks] = differingPart(x.base, text);
+    return shown + ["list", "platform"].filter(k => x.from.has(k)).map(k => PAGE_HINT[k]).join("") + lacks + (many && x.cases.size < cases.length ? ` ${zoneTag(p, [...x.cases])}` : "");
+  });
 }
 const baseOf = (p, n, col) => n.app ? eachCase(p, casesOf(n), a => escapeHtml(n.zones && col === "case_name" ? withoutPart(APPLICATION_SAYS[col](a)[0]) : APPLICATION_SAYS[col](a)[0] || "—"))
   : escapeHtml(String(n[col] || "—"));

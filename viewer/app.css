@@ -507,7 +507,7 @@ table.recs tr.app td:first-child { border-left: 3px dashed #8250df; }
 .case-section { margin-top: 18px; padding: 10px 14px 14px; border: 1px solid var(--line); border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 10px 10px 0; }
 .case-section.app { border-left: 3px dashed #8250df; background: #fcfaff; }
 .case-section h3 { margin: 0 0 4px; font-size: 15px; }
-.case-section h3 a, .case-section p a, .rest a { color: var(--accent); }
+.case-section h3 a, .case-section p a, .lead-cards .area-table a, .rest a { color: var(--accent); }
 .case-section p { margin: 3px 0; font-size: 12.5px; }
 .case-section p.card-of { margin: 0 0 4px; font-size: 11px; color: var(--muted); }
 .mark.solid { border-style: solid; color: var(--accent); }

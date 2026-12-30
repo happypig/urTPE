@@ -319,6 +319,14 @@ def test_another_applicant_beside_an_approval(page):
     assert "實施者：國防部政治作戰局" in s["text"] and "實施者不同：國防部政治作戰局、冠德建設股份有限公司(審議)" in s["text"]
 
 
+def test_a_value_that_lacks_a_part_names_the_part(page):
+    """13 names of the city lack one word, as 都市, and nothing in them could be bold."""
+    row, s = _approval(page, {"implementer": "國防部政治作戰局、冠德建設股份有限公司"}, {"applicant": "國防部政治作戰局"})
+    assert _text(row["實施者"]) == "國防部政治作戰局、冠德建設股份有限公司⚠ 國防部政治作戰局(審議)，少「、冠德建設股份有限公司」"
+    row, _ = _approval(page, platform=LONG.replace("都市更新", "更新"))
+    assert _text(row["案名"]).endswith("(進度)，少「都市」")
+
+
 def test_another_name_beside_an_approval(page):
     other = LONG.replace("事業計畫案", "權利變換計畫案")
     row, s = _approval(page, app={"case_name": other}, platform=other)

@@ -813,7 +813,7 @@ The raw PDFs do not show this fault: read alone, all 16 archived PDFs keep the c
 
 **Rejected: the UID as the key.** The UID is found through land core and date, so with the date it adds a dependency and no strength. Alone it cannot do it: the two approvals of 景美501 have one UID and need opposite stages.
 
-**Order.** 8q and 8r change how the parcels of a cell are read, and not the key of the ledger, so 8s can come before or after them. It must not go into the same ingest, because then a changed result has two possible causes.
+**Order.** 8q and 8r change how the parcels of a cell are read, and not the key of the ledger, so 8s can come before or after them. The rule of 2026-12-30 was: not in the first ingest with the new key, because then a changed result has two possible causes. A trial of that evening separates them on copies (gazette of 2026-12-23): with the key and without 8q and 8r, 0 of 681 projects differ. So the user let 8q and 8r go to `main` on 2026-12-31, before the first new gazette. The archive of 8s still waits for that gazette.
 
 ### Step 8t — the ingest keeps a known unit together by its UID
 

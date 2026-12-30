@@ -271,6 +271,14 @@ def test_only_the_first_answer_is_newer_than_the_refresh():
     assert r["detail"] == {"at": WED, "dates": {"申請計畫日期": "2025-12-03", "公告公展日期": "2026-02-02"}, "plan": {"Base_Area": "12.0"}, "rewards": {"TIME_REWARD": "3.0"}}
 
 
+def test_a_quiet_night_after_a_refresh_keeps_the_dates_of_the_refresh():
+    """Four answers of Monday, a refresh on Wednesday, and on Thursday only the first question, because nothing had changed."""
+    p, cache = held_case()
+    r = one([row(CID, CHANGE)], [p], cache, [*answered(MON), *answered(THU)[:1]])
+    assert r["header"]["at"] == THU and r["detail"]["dates"] == {"申請計畫日期": "2025-12-03", "公告公展日期": "2026-02-02"}
+    assert r["detail"]["read"] == {"dates": WED, "plan": MON, "rewards": MON}
+
+
 def test_a_newer_answer_that_holds_nothing_is_the_newer_reading():
     p, cache = held_case()
     assert one([row(CID, CHANGE)], [p], cache, answered(THU, third=[], fourth={"TIME_REWARD": ""}))["detail"]["plan"] == {}
@@ -332,8 +340,8 @@ def test_the_number_of_the_project_is_asked_only_when_the_printed_one_does_not_h
 def test_a_held_case_that_is_closed_uses_the_newer_word_too():
     """Its old answer is not compared with the list of today, as for a unit."""
     p, cache = held_case(status="事業計畫階段─自行撤回")
-    r = one([row(CID, CHANGE, "自行撤回")], [p], cache, answered(MON))
-    assert r["header"]["at"] == WED and "detail" not in r
+    r = one([row(CID, CHANGE, "業經本府駁回")], [p], cache, answered(MON))
+    assert r["header"] == {"state": "phrase", "text": "事業計畫階段─自行撤回", "at": WED, "differs": True} and "detail" not in r
     p, cache = held_case(at=MON)
     r = one([row(CID, CHANGE, "業經本府駁回")], [p], cache, answered(THU, "事業計畫階段─自行撤回"))
     assert r["header"] == {"state": "phrase", "text": "事業計畫階段─自行撤回", "at": THU}

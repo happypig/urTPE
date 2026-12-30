@@ -1245,6 +1245,12 @@ function init() {
       if (firstCarrier || anyChanged) callouts.push({ n, sections: built, rows: built[0].rows });
       firstCarrier = false;
     });
+    // The comparison above keeps the order of the payload. With applications the reader sees the zones in the order of the table and the cards.
+    const zoneOrder = cids => inZones(p, cids.map(cid => ({ case_id: cid }))).map(a => a.case_id);
+    if (withApps) callouts.forEach(c => {
+      const ids = Object.keys(c.n.implementation_by_case || {});
+      if (ids.length > 1) c.sections = zoneOrder(ids).map(cid => c.sections[ids.indexOf(cid)]);
+    });
 
     // The texts of the graph. The width of the canvas and the drawing read them from here, so a label
     // can never be longer than the canvas knows.
@@ -1466,7 +1472,7 @@ function init() {
       const p2 = pos[n.recno];
       if (!p2) return;
       const { title, sub } = nodeText(n);
-      const badges = getNodeMilestoneBadges(n, p);
+      const badges = getNodeMilestoneBadges(!withApps || n.virtual ? n : { ...n, links: { ...n.links, taipei: zoneOrder((n.links || {}).taipei || []) } }, p);
       // with applications a dashed circle means "no approval", so an approved 事業概要 is solid there
       const ghost = n.track === "事業概要" && !withApps ? " ghost" : "";
       const virtualCls = n.virtual ? " virtual" : "";

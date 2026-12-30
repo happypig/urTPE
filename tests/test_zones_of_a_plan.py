@@ -285,6 +285,26 @@ def test_a_split_unit_whose_current_cases_have_no_figures_of_an_area(page):
     assert "只列現況案件的資料" not in s["text"] and "現況案件沒有分區的數據，各欄是該區最近一次有分區數據的核定，見欄首的日期" in s["text"]
 
 
+def test_the_zones_stand_in_one_order_everywhere(page):
+    """玉成166: the row of 2026 had the chips B區, A區 and the row of 2021 A區, B區, because the payload has them so."""
+    doc = _two_cases()
+    p = _project(doc, FROM_FILE)
+    now, whole = _current(p), p["links"]["candidate_names"]["11112063"]
+    p["links"]["candidate_names"].update({"11112063": whole + "-B區", "11112065": whole + "-A區"})
+    assert now["links"]["taipei"] == ["11112063", "11112065"] == list(now["implementation_by_case"]), "the payload has B區 first"
+    now["implementation_by_case"]["11112063"]["Base_Area"], now["implementation_by_case"]["11112065"]["Base_Area"] = "222", "111"
+    detail = page.detail(FROM_FILE, projects=doc)
+    circle = next(c for c in _circles(detail) if "11112065" in c["body"])
+    assert _badges(circle) == ["[A區]", "[B區]"] and re.findall(r"case_id=(\d+)", circle["body"]) == ["11112065", "11112063"]
+    (box,) = [b for b in re.findall(r'class="impl-callout".*?</foreignObject>', detail, re.S) if "222" in b]
+    assert box.index("[A區]") < box.index("[B區]") and box.index("111") < box.index("222")
+    heads, _ = _columns(next(s for s in _sections(detail) if s["cls"] == "approved"), "執行階段")
+    assert [h[:2] for h in heads] == ["A區", "B區"]
+    del doc["applications_observed_at"]
+    before = next(c for c in _circles(page.detail(FROM_FILE, projects=doc, applications=None)) if "11112065" in c["body"])
+    assert _badges(before) == ["[B區]", "[A區]"], "the page without application data does not change"
+
+
 def test_two_dates_of_one_field_stand_in_two_columns(page):
     s = next(s for s in _sections(page.detail(FROM_FILE, projects=_two_cases())) if s["cls"] == "approved")
     heads, rows = _columns(s, "階段辦理過程")

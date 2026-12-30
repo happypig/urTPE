@@ -303,7 +303,7 @@ The city gives a case number to each zone of a plan. Applications of one row SHA
 of a zone, a case that the list does not print, and a case that a gazette row holds SHALL NOT join them.
 
 Such a group SHALL be one dashed circle with a badge for each zone and without the case numbers, and one row in the table. A row of the gazette with more than one case SHALL follow the same rules in the table: all numbers stand in one cell, each with its zone; a value that is equal for all zones SHALL
-stand once, and different values SHALL have their zone; the name of the case SHALL stand without the zone. A zone that nobody asked the platform about SHALL be named with 未讀取, and SHALL NOT count as equal or as empty. In a card its column says the same.
+stand once, and different values SHALL have their zone; the name of the case SHALL stand without the zone. A zone that nobody asked the platform about SHALL be named with 未讀取, and SHALL NOT count as equal or as empty. In a card its column says the same. The zones SHALL have one order in the badges, the change boxes, the table and the cards.
 
 #### Scenario: Three zones of one plan
 

@@ -1,6 +1,6 @@
 ## 0. Before the code starts
 
-- [ ] 0.1 The user answered the three open questions of the design
+- [ ] 0.1 The user answered question 1 of the design (the lost letter). Questions 2 and 3 decide the page (board step 29, part 2); an answer that takes a licence out of the list also changes D2 or D3
 - [ ] 0.2 `permit-files-renewed` (8n) and `permit-section-names` (8u) are on `main`; take `main`
 - [ ] 0.3 The user's word to build
 
@@ -18,14 +18,14 @@ Domain, no I/O (`tests/test_building_licences.py`), with the real texts of the f
 
 The emission (`tests/test_building_licences.py`):
 
-- [ ] 1.8 The field is assigned, replaced and removed on `--from-js`; an absent or damaged file keeps it, warns once and sends no request
+- [ ] 1.8 The field is assigned, replaced and removed on `--from-js`; an absent or damaged file, also one of the use permits, keeps it, warns once and sends no request
 - [ ] 1.9 The guard of the sweep refuses a changed licence. When `urtpe/nightly.py` is on `main`: its rule accepts it for an asked project and refuses it for another one
 
 The files, the cycle and the page:
 
-- [ ] 1.10 The renewal of the pair: each word; the change of the year; one pair does not touch the other; `--files` with both names; a call without it does what it does today
+- [ ] 1.10 The renewal of the pair: each word; the change of the year; one pair does not touch the other; `--files` with both names; a call without it does what it does today; the day of the newest entry in a good result
 - [ ] 1.11 The step in the cycle: its place, its limit, its field in the record; each result publishes the gazette; not on a quiet night, in a dry run, or on a resume at the rebuild or later
-- [ ] 1.12 The row and the warning on the status page, for both pairs; an old record
+- [ ] 1.12 The row and the warning on the status page, for both pairs: a dataset that is not updated any more, the `refused` weeks after New Year, an old record
 - [ ] 1.13 Confirm that 1.1 to 1.12 are red for the right reason
 
 ## 2. Domain

@@ -67,7 +67,8 @@ district. Any other `？` matches nothing. Effect: 犁和102 gets `108建字第0
 
 **D5. One field, assigned at each emission.** `links.licences` is a list in the order of the days: `{"no", "date", "by", "replaces"}`. `by` is `permit` or `parcels`. `replaces` is absent when there is nothing. A project without a licence has no field.
 When both files are read, the field is assigned or removed; the loader of `--from-js` brings the old one back otherwise (`rebuild-renews-cached-values`). When a file is absent or cannot be read, there is no
-answer: one `[WARN]` line, and each emitted field stays, as `links.permit` does.
+answer: one `[WARN]` line, and each emitted field stays, as `links.permit` does. **The same is true when the use-permit files cannot be read:** way 1 of D1 and the test "no use permit names the older one" of D3 need
+them, and without them a rebuild would remove correct numbers.
 
 **D6. The files have a folder of their own, and only the renewal writes it.** `licences/` in the archive root. The use permits download an absent file in any run. The licences do not: 91 MB in the middle of an ingest, and a payload that changes in a job
 that does not publish it, are both wrong. The first files are placed by hand (Migration Plan).
@@ -78,11 +79,14 @@ use permits and the rebuild. So neither pair can hold back or time out the other
 
 **D8. The change of the year, and a file that stands still.** The past years were updated on 2026-02-23. So after New Year the current file starts again, and the pair is `refused` until the past years hold 2026, perhaps until the end of February. That is correct: the held files
 stay, and no number is lost. The other danger is silent: the title of the current dataset names the year (臺北市115年度建造執照摘要). If the authority opens a new dataset for 116, the old one says `unchanged` for ever. The file is
-updated each month up to the end of the month before, so its newest licence is at most about nine weeks old. **The status page warns when the newest licence of the held pair is older than 100 days.** The use permits have the same danger, so the warning covers both pairs.
+updated each month up to the end of the month before, so its newest licence is at most about nine weeks old. **The status page warns when a run said `unchanged` or `renewed` and the newest licence was then more than 100 days old.** The day of that run counts, and not the
+day of the page: the held files change on gazette nights only. A `refused` night causes no such warning, because the file did start again, and its row says the word. The record of a good renewal holds that day already (`newest`,
+`permit-files-renewed`). The use permits may have the same danger (their dataset page was not read), so the warning covers both pairs.
 
 **D9. The time and the memory in the gazette night.** Read as a stream, field by field, the 91 MB need 0.6 s and almost no memory. Read as a whole, as the use permits are today, they need 393 MB for a moment, on a computer that runs out of memory. So the licences are read as
-a stream. A rebuild takes about 1 s longer (about 20 s on a copy today). The download on a normal night is 2.6 MB. The 91 MB come about once a year, with a limit of 600 s for the step; the time of that download was not measured.
-When it does not fit, the word is `timeout`, the held files stay, and the next gazette asks again.
+a stream. A rebuild takes about 1 s longer (about 20 s on a copy today). The download on a normal night is 2.6 MB. The 91 MB come on each gazette night of the
+`refused` weeks (D8): ten gazettes came in the last twelve weeks, so about six or seven times a year. The step has a limit of 600 s; the time of that download was not measured.
+When it does not fit, the word is `timeout`, the held files stay, and the next gazette asks again. The last gazette night took 51 minutes (2026-12-30, 00:30 to 01:21) of the two hours of its task, so the full 600 s fit, also together with the 600 s of the use permits.
 
 **D10. The place of the field in the lists of allowed changes.**
 

@@ -6,7 +6,8 @@ After the renewal of the use-permit files and directly before the rebuild, the c
 the use-permit files for this pair: it asks for the current year first, and for the past years only when a held fact would be lost without them or when no readable file of them is held; it replaces nothing when a held licence, or a
 filled field of one, would be lost.
 
-No result of this step SHALL stop the run. The record of the run SHALL hold the result in `licence_files`, apart from the result for the use permits. The coordinator SHALL never accept a loss.
+No result of this step SHALL stop the run. The record of the run SHALL hold the result in `licence_files`, apart from the result for the use permits. For `renewed` and `unchanged` it SHALL hold the day of the
+newest licence. The coordinator SHALL never accept a loss.
 
 No other scheduled job SHALL replace a licence file, because a newer file changes the payload and only this run publishes it.
 

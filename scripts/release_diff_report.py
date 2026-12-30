@@ -244,7 +244,7 @@ def merge_rows(record_dicts: list[dict], ledger=None):
     """(cleansed records, projects, ledger outcome) of one read. The rows given are not changed."""
     raw = extract_mod.to_raw_records(record_dicts)
     clean = cleanse_mod.cleanse_all(raw, cleanse_mod.collect_districts(raw))
-    outcome = ledger.apply(clean, key_of=ledger_mod.default_key) if ledger is not None else None
+    outcome = ledger.apply(clean) if ledger is not None else None
     return clean, merge_mod.merge(clean, confirmed_pairs=outcome.confirmed_pairs if outcome else []), outcome
 
 

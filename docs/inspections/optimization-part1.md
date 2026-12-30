@@ -785,11 +785,20 @@ stays correct for the approved lane and is not rewritten.
 
 ### Step 8s — a stable key for the lines of the correction ledger
 
-*Added 2026-12-30. The user asked the session of the identity ledger if the correction ledger can work with the UID, and wanted both answers on the board. Measured by that session. The session of O9 checked the code, the count of approvals without a land core and the two double keys on the payload of 2026-12-30. Proposed; nothing is open or built.*
+*Added 2026-12-30. The user asked the session of the identity ledger if the correction ledger can work with the UID, and wanted both answers on the board. Measured by that session. The session of O9 checked the code, the count of approvals without a land core and the two double keys on the payload of 2026-12-30. Built on the same day, see below.*
 
 **The fault.** The spec `correction-ledger` names an approval by "land core and approval date". `default_key()` in `urtpe/ledger.py` uses the whole text of the 地號 cell. When that text changes, a line finds no row, and the ingest still ends with 0 (萬隆519 with 萬隆623, gazette of 2026-12-09). `unmatched-ledger-warning` shows it afterwards; it does not prevent it.
 
 **The proposal.** Match by the land core of the 案名 and the printed date, before any correction. The identity ledger names an approval in the same way (`identity.approval`).
+
+**Built 2026-12-30** on the user's word, as the OpenSpec change `stable-ledger-key`, and on `main` since the same evening. Two statements of the proposal were not complete:
+
+- **The 15 lines do not hold the new key.** `match_land_core` holds the text of a cell, and no program can compute the land core of the 案名 from it (the cell of 犁和段一小段165 begins with parcel 102). So a tracked table, `urtpe/ledger_land_cores.json`, gives the 19 names that these lines need. The ledger file does not change, and a new line states the land core itself. *Decided by the user on 2026-12-30:* the table stays, and no superseding lines are appended for the old ones.
+- **A field correction was set on every row that its key fits.** Only a merge confirmation asked for exactly one row. Now both do.
+
+**Proof, on copies.** Each side of the 15 lines fits exactly one row in all nine payloads and in the gazette of 2026-12-23. The nightly ingest of that gazette with the code of `main` and of the branch gives 3,406 files with the same bytes. Without line 15, `main` makes two projects of 萬隆519 and 萬隆623 (682), and the branch keeps one (681). The release-diff report over all 14 archived gazettes is the same page.
+
+**One difference, in the three gazettes of August 2026 only.** 景美501 stands there twice with the date 2005-03-18, because the city printed the second date wrong. The two lines for that date fit two rows and are not applied to these gazettes any more. Before, both rows got the stage 擬訂, also the row of the 變更. The two lines for the right second date matched no row there before, and match none now. No viewer and no page shows it.
 
 **Measured 2026-12-30** on the nine payloads in Git from the gazettes of 2026-10-01 to 2026-12-23:
 
@@ -800,7 +809,7 @@ stays correct for the approved lane and is not rewritten.
 
 The raw PDFs do not show this fault: read alone, all 16 archived PDFs keep the cells of these lines. The text changes where the ingest completes a cut cell from another source.
 
-**Limits.** Ten approvals have no land core and keep the cell text as their key. Two keys name two approvals each (民生134-6 of 2017-08-24, 逸仙294-4 of 2012-08-22); the cell key has the same two. A line whose key fits two rows is not applied and is named in the ledger outcome, as now.
+**Limits.** Ten approvals have no land core and keep the cell text as their key. Two keys name two approvals each (民生134-6 of 2017-08-24, 逸仙294-4 of 2012-08-22); the cell key has the same two. A line whose key fits two rows is not applied and is named in the ledger outcome.
 
 **Rejected: the UID as the key.** The UID is found through land core and date, so with the date it adds a dependency and no strength. Alone it cannot do it: the two approvals of 景美501 have one UID and need opposite stages.
 

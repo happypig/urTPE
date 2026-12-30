@@ -190,7 +190,9 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
    snapshot, also when a write breaks off. The cycle then goes on (section 11.5).
    `poll_gazette.py` asks again before it fails (section 2). A check that fails
    every try stops the cycle.
-2. The sweep takes the lock for the crawl and releases it before the rebuild. It
+2. The sweep takes the lock for the crawl and releases it before the rebuild. A
+   release tries for two seconds to delete the lock file, because Windows refuses
+   while another program reads it; a file that stays is named with `[WARN]`. The sweep
    starts the rebuild only after a run that updated a project. It writes one
    line per run to `sweep_runs.jsonl`. Exit 1: the rebuild failed, or the
    `--publish` publication failed. Exit 5: the lock is held, or a cycle is running,
@@ -1157,11 +1159,15 @@ The run compares the input files and not the code. **After a change of the code 
 | `runs.jsonl` | one line for each run: result, exit code, cause, counts, the age of the data, what the run asked the case platform (`platform`), and with `--publish` what became of the publication (`publish`, `publish_reason`) |
 
 **The case platform** (審議平台, on the page 更新案件進度查詢, `gis.uro.taipei`; `applications-publication` part A). The district pages give no application date, and they are often behind the platform. So after the
-build the run asks the platform about the newest case under review of each pending unit. For a project it asks only when the link cache does not hold that case.
+build the run asks the platform about the newest open case of each pending unit and of each project. Since `platform-answers-of-projects` (board step 26) it asks about the case of a project also when the link cache holds it, because no refresh reads that case between two gazettes.
 
 - The first question of a case gives its row, its dates and its present step. The run asks the other three (dates of the process, plan, rewards) only when they were never read or when the first answer changed after them.
-- The order of a day is: cases without an answer or with an open question, cases that changed on the district pages since their last answer, then one seventh of all cases with the oldest answers first. A normal day
-  has about 68 questions, one a second.
+- The order of a day is: cases without an answer or with an open question, the first round, cases that changed on the district pages since their last answer, then one seventh of all cases with the oldest answers first. A normal day
+  has about 83 questions, one a second.
+- The first round holds the cases that the link cache holds and the lane never asked about: 100 on 2026-12-30. Each needs four questions, so a night takes 20 of them, first the ones without a plan or rewards. These nights have about 163 questions, and the round ends after five nights. `due` in `runs.jsonl` does not count the cases that wait.
+- A case is open when the city's list or the newest word of the platform says so. A case that the list calls approved is not open. The status and the counts stay the ones of the list.
+- When the list prints a case of a project under a number that is another case at the platform (`11509011` for 敦化449-12), the run also asks about the number that the project holds (`11510011`).
+- The published record takes the newer of the two readings, the link cache or the answer, for each part. The plan of an open case in the link cache has no known time, because a refresh passes over it, so an answer goes before it.
 - The run has one clock. No question starts after 300 seconds. A question waits 20 seconds at most and is not repeated. After five failures in a row the run asks no more on that day.
 - The reading of the 12 pages ends at 420 seconds. Each try for a page gets only the time that is left.
 - A failure of the platform never makes the run bad. The old answers stay with their old times, and the next run goes on. `platform` in `runs.jsonl` holds the numbers: `due`, `requests`, `answers`, `not_reached`,
@@ -1241,6 +1247,9 @@ Windows shows the exit code of the second action. Read the result of the lane in
 4. If the city really removed them, run once with the option that the cause prints, for example `--accept-drop 大安區:8`. Never put the
    option in the task.
 5. If the page is cut or its form changed, do not accept it. The old files stay.
+
+**When a run says 「未採用 … 案件編號有誤」** (`wrong-case-number-row`, 2026-12-29): the city printed something that is no case number, for example `517-1`. The run is good, and all other rows are used. The row has no application and is not on the public page. It
+goes away when the city corrects the cell. Nobody repairs the number here. `set_aside` in `runs.jsonl` holds the district, the printed number, the name and the state. More than 3 such rows on one page refuse the reading (step 5).
 
 Rules that outlast any single run:
 

@@ -8,13 +8,19 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
+import sys
+import threading
 import time
+from pathlib import Path
 
 import pytest
 
 from urtpe import cli
 from urtpe.lock import LockHeld, LockInfo, SingleWriterLock
 from tests.gazette_fixtures import ROC_ROWS, write_gazette
+
+REPO = Path(__file__).resolve().parents[1]
 
 
 def test_lock_is_acquirable_and_released(tmp_path):
@@ -189,3 +195,66 @@ def test_another_machines_lock_reads_as_held_until_it_is_stale(tmp_path):
     lock = SingleWriterLock(tmp_path, stale_after=3600.0)
     _put(lock, pid=4242, host="some-other-machine")
     assert lock.holder().pid == 4242
+
+
+# -- a release beside a reader (2026-12-30) ------------------------------------------------
+# Windows refuses to delete a file that another program has open. `release()` ignored that, so the
+# file stayed and named a process that lived on: the sweep and the cycle then refused their own child
+# with exit 5. A person who looks at the lock (`holder()`) is such a reader.
+
+
+def _reader_for(path, seconds):
+    """Hold the lock file open for a moment, as a look at the lock or a virus scanner does."""
+    opened = threading.Event()
+
+    def read():
+        with path.open(encoding="utf-8"):
+            opened.set()
+            time.sleep(seconds)
+
+    thread = threading.Thread(target=read)
+    thread.start()
+    assert opened.wait(5)
+    return thread
+
+
+def test_a_lock_that_is_read_at_the_release_is_gone_after_it(tmp_path, capsys):
+    lock = SingleWriterLock(tmp_path).acquire()
+    reader = _reader_for(lock.path, 0.4)
+    lock.release()
+    assert not lock.path.exists() and SingleWriterLock(tmp_path).holder() is None
+    reader.join()
+    assert capsys.readouterr().err == ""
+
+
+def test_a_child_gets_the_tree_after_a_release_beside_a_reader(tmp_path):
+    lock = SingleWriterLock(tmp_path).acquire()
+    reader = _reader_for(lock.path, 0.4)
+    lock.release()
+    child = subprocess.run([sys.executable, "-c", "import sys; from urtpe.lock import run_exclusive; "
+                            "sys.exit(run_exclusive(sys.argv[1], lambda: 0))", str(tmp_path)],
+                           cwd=REPO, capture_output=True, text=True)
+    reader.join()
+    assert child.returncode == 0, child.stderr
+
+
+def test_a_lock_file_that_stays_is_named_and_stops_nothing(tmp_path, monkeypatch, capsys):
+    """The release gives up after its time, says which file stays, and does not hide the result of the run."""
+    lock = SingleWriterLock(tmp_path).acquire()
+    waits = []
+    monkeypatch.setattr(Path, "unlink", lambda self, missing_ok=False: (_ for _ in ()).throw(PermissionError(13, "in use")))
+    monkeypatch.setattr("urtpe.lock.time.sleep", waits.append)
+    lock.release()
+    said = capsys.readouterr().err
+    assert str(lock.path) in said and "pid %d" % os.getpid() in said
+    assert 1 <= sum(waits) <= 3                                     # it tried for a while, and not for ever
+    lock.release()                                                  # not held any more: a second call does nothing
+    assert capsys.readouterr().err == ""
+
+
+def test_a_lock_file_that_is_gone_already_needs_no_second_try(tmp_path, monkeypatch, capsys):
+    lock = SingleWriterLock(tmp_path).acquire()
+    lock.path.unlink()
+    monkeypatch.setattr("urtpe.lock.time.sleep", lambda s: pytest.fail("it waited for a file that is not there"))
+    lock.release()
+    assert capsys.readouterr().err == ""

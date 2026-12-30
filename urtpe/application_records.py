@@ -5,7 +5,8 @@ a record, so two files cannot disagree about a group, a stage or a mark. The vie
 each field means on the page.
 
 The list of the district pages and the case platform are two observations. Each has its own time, and neither is ever
-shown as the other. A record does not say which circle of the graph draws it: the page finds that by itself.
+shown as the other. The platform is read by two jobs: a refresh writes the link cache, and the lane keeps its own answers.
+Of these two the newer reading counts, part by part (platform-answers-of-projects, board step 26). A record does not say which circle of the graph draws it: the page finds that by itself.
 """
 from __future__ import annotations
 
@@ -13,9 +14,10 @@ import hashlib
 import json
 import re
 from collections import Counter, defaultdict
-from datetime import date
+from datetime import date, datetime
+from typing import NamedTuple
 
-from urtpe import applications, identity, links, pending, platform_answers
+from urtpe import answers, applications, identity, links, pending, platform_answers
 
 SCHEMA_VERSION = 1
 
@@ -62,11 +64,19 @@ def _plain(text: str) -> str:
     return re.sub(r"\s", "", text).replace("事事業", "事業")          # the platform prints 事事業計畫 for some cases
 
 
-def _header(text: str, status: str, group: str, at: str = "", compare: bool = True) -> dict:
-    out = {"state": "phrase" if text else "none", **({"text": text} if text else {}), **({"at": at} if at else {})}
-    if compare and text not in ("", "無", "其他") and group != "none" and _plain(text) != _plain(status):
-        out["differs"] = True
-    return out
+def _header(text: str, at: str = "") -> dict:
+    """The present step of a case, as the platform states it."""
+    return {"state": "phrase", "text": text, **({"at": at} if at else {})} if text else {"state": "none", **({"at": at} if at else {})}
+
+
+def _differs(header: dict, status: str, group: str) -> bool:
+    text = header.get("text", "")
+    return header["state"] == "phrase" and text not in ("無", "其他") and group != "none" and _plain(text) != _plain(status)
+
+
+def _later(at: str, than: str) -> bool:
+    """A reading without a time is older than each one with a time. Two times are not compared as text: the offset can differ."""
+    return not than or datetime.fromisoformat(at) > datetime.fromisoformat(than)
 
 
 def _day(value) -> str:
@@ -104,59 +114,83 @@ class _Cache:
         found = self._of(pid, "case_milestones", cid)
         return None if found is None else {k: _day(v) for k, v in found.items() if v}
 
-    def header(self, pid, cid, status, group) -> dict:
+    def header(self, pid, cid) -> dict:
         found, word = self._of(pid, "case_headers", cid), self._of(pid, "case_schedules", cid)
         text = (found.get("NAME") if isinstance(found, dict) else found) or ""
-        if not text and word:
-            return {"state": "word_only", "text": word}
-        return _header(text, status, group, self.time(pid, "headers") if text else "")
+        return {"state": "word_only", "text": word} if word and not text else _header(text, self.time(pid, "headers") if text else "")
 
     def holds(self, pid, cid) -> bool:
         return self._of(pid, "case_headers", cid) is not None and self._of(pid, "case_milestones", cid) is not None
 
-    def detail(self, pid, cid, asked: dict) -> dict:
-        """`asked` = what the lane has from the platform for the same case. It fills only what the cache lacks: a refresh
-        of a project reads the header and the dates of an open case, and not always its plan."""
-        plan, rewards = self._of(pid, "implementation", cid), self._of(pid, "rewards", cid)
-        times = {"dates": self.time(pid, "dates"), "plan": self.time(pid, "permits") if plan else ""}
-        if plan is None and (third := asked.get("third")):
-            plan, times["plan"] = third.row, third.at
-        if rewards is None and (fourth := asked.get("fourth")):
-            rewards, times["rewards"] = fourth.row, fourth.at
-        return _detail(self.dates(pid, cid), plan, rewards, times)
+    def plan(self, pid, cid) -> tuple[dict | None, str]:
+        """(the plan, its time). A refresh passes over the plan of a case that is not approved, or that is finished, and
+        still notes the time `permits` for the project. Then nobody knows when the plan was read."""
+        plan = self._of(pid, "implementation", cid)
+        again = plan and answers.permit_can_change(self._of(pid, "case_schedules", cid) or "", self._of(pid, "case_milestones", cid), plan)
+        return plan, self.time(pid, "permits") if again else ""
+
+    def rewards(self, pid, cid) -> dict | None:
+        """No refresh reads them a second time, so their time is never known."""
+        return self._of(pid, "rewards", cid)
 
 
-def _asked(case_name: str, cid: str, store: platform_answers.Store) -> dict:
-    """The newest answers {question: answer} of this case, or {} when the platform means another case by the number."""
-    top = store.newest(cid, "top")
-    if top is None or not top.row or not platform_answers.same_case(case_name, top.row.get("CASE_NAME") or ""):
-        return {}
-    return {w: a for w in platform_answers.QUESTIONS if (a := store.newest(cid, w))}
+class _Place(NamedTuple):
+    """Where an application stands, and where the link cache can hold it."""
+    case_id: str            # the number that its project holds; not the printed one when the city corrected it
+    project_id: str         # "" without a project
+    inside: bool            # does this project hold the case?
+    sources: list[str]      # the projects whose link cache can hold the case, its own one first
+    holders: tuple[str, ...]
 
 
-def _from_answers(rec: dict, cid: str, store: platform_answers.Store, leads: bool) -> None:
-    """Add what the platform answered to the lane. A case that is not the newest open one of its row was asked at an
-    earlier time, so its old header is not compared with the list of today."""
-    top = store.newest(cid, "top")
-    if top is None:
-        return
-    if top.row == []:
-        rec.update(header={"state": "none", "at": top.at}, platform_note="unknown")
-        return
-    theirs = top.row.get("CASE_NAME") or ""
-    if not platform_answers.same_case(rec["case_name"], theirs):
-        rec["platform_note"] = "other_case"
-        return
-    if identity.normal_name(theirs) != identity.normal_name(rec["case_name"]):
-        rec["platform_name"] = theirs
-    rec["header"] = _header(top.row.get("NAME") or "", rec["status"], rec["group"], top.at, compare=leads)
-    applied = {label: day for label, field in _APPLIED.items() if (day := _day(top.row.get(field)))}
-    rec["applied"] = applied.get(_label(rec), "")
-    if leads:
-        second, third, fourth = (store.newest(cid, w) for w in platform_answers.QUESTIONS[1:])
-        dates = {label: day for field, label in links.STAGE_FIELD_MAP if (day := _day((second.row or {}).get(field)))} if second else {}
-        rec["detail"] = _detail({**dates, **applied}, third and third.row, fourth and fourth.row,
-                                {"dates": (second or top).at, "plan": third.at if third else "", "rewards": fourth.at if fourth else ""})
+def _means(a, top) -> bool:
+    """Does this first answer name the application?"""
+    return bool(top and top.row) and platform_answers.same_case(a["case_name"], top.row.get("CASE_NAME") or "")
+
+
+def _asked(a, place: _Place, store: platform_answers.Store) -> dict:
+    """The newest answers {question: answer} of this case, or {} when the platform means another case by its number.
+
+    The printed number goes first, because the city empties an old one. But the list can print the number of another case: it
+    has 敦化449-12 under 11509011, and the platform and the project have it under 11510011."""
+    for cid in (a["case_id"], place.case_id):
+        if _means(a, store.newest(cid, "top")):
+            return {w: found for w in platform_answers.QUESTIONS if (found := store.newest(cid, w))}
+    return {}
+
+
+def _step(place: _Place, cache: _Cache, asked: dict) -> tuple[dict, bool]:
+    """(the present step of the case, is it the answer of the lane?)."""
+    held = cache.header(place.sources[0], place.case_id) if place.sources else {"state": "not_held"}
+    top = asked.get("top")
+    if top is None or not _later(top.at, held.get("at", "")):
+        return held, False
+    return _header(top.row.get("NAME") or "", top.at), True
+
+
+def _dates(place: _Place, cache: _Cache, asked: dict) -> tuple[dict[str, str], str]:
+    """(the dates of the case, their time). The second answer has all of them. The first one has only the application dates,
+    and it can stand alone: a run can stop between two questions."""
+    found = {h: d for h in place.sources if (d := cache.dates(h, place.case_id)) is not None}
+    source = next((h for h, d in found.items() if d), next(iter(found), ""))
+    dates, at = found.get(source, {}), cache.time(source, "dates")
+    top, second = asked.get("top"), asked.get("second")
+    if top is None or not _later(top.at, at):
+        return dates, at
+    if second and _later(second.at, at):
+        dates, at = {label: day for field, label in links.STAGE_FIELD_MAP if (day := _day((second.row or {}).get(field)))}, second.at
+    return {**dates, **{label: day for label, field in _APPLIED.items() if (day := _day(top.row.get(field)))}}, at or top.at
+
+
+def _figures(place: _Place, cache: _Cache, asked: dict, dates: dict, at: str) -> dict:
+    """The `detail` of an open case."""
+    source, cid = place.sources[0] if place.sources else "", place.case_id
+    (plan, plan_at), rewards, rewards_at = cache.plan(source, cid), cache.rewards(source, cid), ""
+    if (third := asked.get("third")) and (plan is None or _later(third.at, plan_at)):
+        plan, plan_at = third.row, third.at
+    if fourth := asked.get("fourth"):
+        rewards, rewards_at = fourth.row, fourth.at
+    return _detail(dates, plan, rewards, {"dates": at, "plan": plan_at, "rewards": rewards_at})
 
 
 def _label(rec) -> str:
@@ -206,14 +240,15 @@ def _joined(a, project, entries) -> dict:
     """How a person joined a case that declares another parcel count (joined-application-notice, O15). The strength is the word of the
     identity ledger. The rest is compared here, and the page only says it. It holds no name.
 
-    The applicant is compared with every approval: the one of `09308111` had the first approval of 康寧430-48 and not the latest."""
+    The applicant is compared with every approval: the one of `09308111` had the first approval of 康寧430-48 and not the latest.
+    The last digit of a number says nothing about the order: 09608222 is the outline of 2007 and 09608220 the plan of 2008."""
     seen = {pending.compare_applicants(a["applicant"], n.get("implementer") or "") for n in project["nodes"]}
     own = [e["case_id"] for e in entries if e["placement"]["project_id"] == project["project_id"] and "joined" not in e["placement"]]
     first = min(filter(_NUMBER.fullmatch, [*own, *((project.get("links") or {}).get("candidate_names") or {})]), default="")
     declared = links._name_counts(a["case_name"])
     return {"strength": a["placement"]["joined"], "applicant": next(v for v in ("same", "different", "unknown") if v in seen),
             **({"declared": declared[0]} if declared else {}), "counts": list(identity.unit_of(project).own_counts),
-            **({"later": True} if first and a["case_id"] > first else {})}
+            **({"later": True} if first and a["case_id"][:7] > first[:7] else {})}
 
 
 def _rows(entry) -> list[applications.DistrictRow]:
@@ -222,45 +257,78 @@ def _rows(entry) -> list[applications.DistrictRow]:
         implementer=entry["applicant"], status=entry["status"])]
 
 
+def _places(entries, projects) -> dict[str, _Place]:
+    known, by_id = pending.Places(projects), {p["project_id"]: p for p in projects}
+    holders = {app.application_id: tuple(known.holders(app)) for app in applications.applications([r for a in entries for r in _rows(a)])}
+    old, out = _old_numbers(entries, holders), {}
+    for a in entries:
+        i, place = a["application_id"], a["placement"]
+        cid, pid = old.get(i) or a["case_id"], place["project_id"] if place["action"] == "unit" else ""
+        if place["action"] == "person":
+            drawing = [h for h in holders[i] if _drawn(by_id[h], cid)]
+            pid = drawing[0] if len(drawing) == 1 else ""   # it stands where the graph has it already, with its mark
+        inside = pid in by_id and (pid in holders[i] or i in old)
+        out[i] = _Place(cid, pid if pid in by_id else "", inside, ([pid] if inside else []) + [h for h in holders[i] if h != pid], holders[i])
+    return out
+
+
+def _open_there(entries, places, cache: _Cache, store) -> set[str]:
+    """The applications that only the platform calls open. The list decides when it calls a case approved or in execution."""
+    return {a["application_id"] for a in entries if not a["under_review"] and _group(a) not in ("approved", "execution")
+            and platform_answers.is_open(_step(where := places[a["application_id"]], cache, _asked(a, where, store))[0].get("text", ""))}
+
+
+def to_ask(dataset, projects, held, store: platform_answers.Store) -> tuple[dict[str, set[str]], dict[str, bool]]:
+    """(the numbers to ask about, those of them that the link cache holds). A held one says if the cache has its plan and its
+    rewards too. The page shows the data of the same cases, because `records` finds them with the same rule.
+
+    The number that the project holds is asked too when the platform was asked about the printed one and means another case."""
+    entries, cache = dataset["applications"], _Cache(held)
+    places = _places(entries, projects)
+    second = {i: where.case_id for a in entries if (where := places[i := a["application_id"]]).case_id != a["case_id"]
+              and (top := store.newest(a["case_id"], "top")) and not _means(a, top)}
+    wanted, in_cache = platform_answers.wanted(dataset, projects, _open_there(entries, places, cache, store), second), {}
+    for number, ids in wanted.items():
+        found = [(p.project_id, p.case_id) for p in map(places.get, ids) if p.inside and cache.holds(p.project_id, p.case_id)]
+        if len(found) == len(ids):
+            in_cache[number] = all(cache.plan(*key)[0] is not None and cache.rewards(*key) is not None for key in found)
+    return wanted, in_cache
+
+
 def records(dataset, projects, held, store: platform_answers.Store) -> list[dict]:
     """One record for each application of the dataset, in the order of the printed number and the 行政區."""
     entries = sorted(dataset["applications"], key=lambda a: (a["case_id"], a["district"]))
-    by_id = {p["project_id"]: p for p in projects}
-    places, cache = pending.Places(projects), _Cache(held)
-    holders = {app.application_id: places.holders(app) for app in applications.applications([r for a in entries for r in _rows(a)])}
+    by_id, cache, places = {p["project_id"]: p for p in projects}, _Cache(held), _places(entries, projects)
     same_number = defaultdict(list)
     for a in entries:
         same_number[a["case_id"]].append(a)
-    old, leading = _old_numbers(entries, holders), platform_answers.leads(dataset, projects)
-    return [_record(a, by_id, holders[a["application_id"]], old.get(a["application_id"], ""), a["application_id"] in leading,
-                    same_number, entries, cache, store) for a in entries]
+    leading = platform_answers.leads(dataset, projects, _open_there(entries, places, cache, store))
+    return [_record(a, by_id, places[a["application_id"]], a["application_id"] in leading, same_number, entries, cache, store) for a in entries]
 
 
-def _record(a, by_id, holders, old: str, lead: bool, same_number, entries, cache: _Cache, store) -> dict:
-    place, cid = a["placement"], old or a["case_id"]
-    pid = place["project_id"] if place["action"] == "unit" else ""
-    if place["action"] == "person":
-        drawing = [h for h in holders if _drawn(by_id[h], cid)]
-        pid = drawing[0] if len(drawing) == 1 else ""       # it stands where the graph has it already, with its mark
-    project = by_id.get(pid)
-    inside = project is not None and (pid in holders or bool(old))
-    group = _group(a)
-    rec = {"id": a["application_id"], "case_id": cid, "case_name": a["case_name"], "district": a["district"], "place": a["place"],
+def _record(a, by_id, where: _Place, lead: bool, same_number, entries, cache: _Cache, store) -> dict:
+    place, pid, inside, project, group = a["placement"], where.project_id, where.inside, by_id.get(where.project_id), _group(a)
+    asked = _asked(a, where, store)
+    rec = {"id": a["application_id"], "case_id": where.case_id, "case_name": a["case_name"], "district": a["district"], "place": a["place"],
            "applicant": a["applicant"], "applied": "", "status": a["status"], "group": group,
            "step": next((s for s in applications.UNDER_REVIEW if s in a["status"]), "") if group == "review" else "",
-           "stage": links.derive_stage_from_case_name(a["case_name"]), "track": links.derive_track_from_case_name(a["case_name"]),
-           "header": {"state": "not_held"}}
-    sources = ([pid] if inside else []) + [h for h in holders if h != pid]
-    if sources:
-        rec["header"] = cache.header(sources[0], cid, a["status"], group)
-        dates = next((d for h in sources if (d := cache.dates(h, cid))), {})
-        rec["applied"] = dates.get(_label(rec), "")
-    if inside and cache.holds(pid, cid):
-        if lead:
-            rec["detail"] = cache.detail(pid, cid, _asked(a["case_name"], a["case_id"], store))
-    else:
-        _from_answers(rec, a["case_id"], store, lead)
-    if lead and "detail" in rec:
+           "stage": links.derive_stage_from_case_name(a["case_name"]), "track": links.derive_track_from_case_name(a["case_name"])}
+    rec["header"], of_the_lane = _step(where, cache, asked)
+    # a case that is not the newest open one was asked at an earlier time: its old answer is not compared with the list of today
+    if (lead or not of_the_lane) and _differs(rec["header"], a["status"], group):
+        rec["header"]["differs"] = True
+    dates, dates_at = _dates(where, cache, asked)
+    rec["applied"] = dates.get(_label(rec), "")
+    in_cache = inside and cache.holds(pid, where.case_id)
+    if asked:
+        if identity.normal_name(theirs := asked["top"].row["CASE_NAME"]) != identity.normal_name(a["case_name"]):
+            rec["platform_name"] = theirs
+    elif not in_cache and (top := store.newest(a["case_id"], "top")):
+        rec["platform_note"] = "other_case" if top.row else "unknown"
+        if not top.row:
+            rec["header"] = _header("", top.at)
+    if lead and (in_cache or asked):
+        rec["detail"] = _figures(where, cache, asked, dates, dates_at)
         _add_approval(rec, project)
     if project is not None:
         rec["project_id"] = pid
@@ -268,7 +336,7 @@ def _record(a, by_id, holders, old: str, lead: bool, same_number, entries, cache
             rec["known_as"] = place["known_as"]
         if "joined" in place:
             rec["joined"] = _joined(a, project, entries)
-    if old:
+    if where.case_id != a["case_id"]:
         rec["printed_as"] = a["case_id"]
     if others := [o["case_name"] for o in same_number[a["case_id"]] if o is not a]:
         rec["conflict"] = others
@@ -276,8 +344,8 @@ def _record(a, by_id, holders, old: str, lead: bool, same_number, entries, cache
             rec["maybe"] = near
     if place["action"] == "person":
         rec.update(why=why(place["reason"]), fits=place["fits"])
-        if not inside and holders:
-            rec["held_by"] = list(holders)
+        if not inside and where.holders:
+            rec["held_by"] = list(where.holders)
     return rec
 
 

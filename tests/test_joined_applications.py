@@ -290,6 +290,15 @@ def test_a_later_number_than_the_first_one_of_the_project():
     assert "later" not in by["10202232", "北投區"]["joined"] and by["11401011", "北投區"]["joined"]["later"] is True
 
 
+@pytest.mark.parametrize("first, later", [("10202230", False), ("10202229", True)])
+def test_the_last_digit_of_a_number_says_nothing_about_the_order(first, later):
+    """09608222 is the outline of 2007 and 09608220 the plan of 2008: the cases of one unit share the first seven digits."""
+    unit = copy.deepcopy(UNIT)
+    unit["links"]["candidate_names"] = {first: "x"}
+    _, _, by = records(joined("10202232"), projects=[unit, NEXT])
+    assert by["10202232", "北投區"]["joined"].get("later", False) is later
+
+
 def test_without_a_strength_the_file_does_not_change():
     entries = [approvals(), approvals(V, NEXT)]
     data, recs, _ = records(entries)

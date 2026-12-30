@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 3913 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 4015 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3913 collected**;
-  the full run reports **3910 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **4015 collected**;
+  the full run reports **4012 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -61,7 +61,7 @@ help text for a reason.
   serialises writers, after the 2026-08-24 incident where four concurrent runs each
   treated a half-populated cache as authoritative and 47 project caches were wiped. One
   run per output tree. A new tool that writes the cache takes it with `run_exclusive(cache.parent, work)`. Stale after 6h or a dead PID. Before deleting a lock, check the
-  PID is actually gone.
+  PID is actually gone. `release()` tries for two seconds, because Windows refuses to delete a file that a reader has open (2026-12-30); a file that stays is named with `[WARN]`.
 - **`data/` is only half-ignored, and the tracked half is huge.** `.gitignore` has
   `data/*`, but `projects.json` (11.7 MB), `raw.tsv`, `clean.tsv`, `merged.tsv` and
   `review_report.txt` are already tracked, so the rule does not apply to them — gitignore
@@ -316,6 +316,8 @@ Violating any of these corrupts output silently rather than raising.
   all (exit 1, the old file stays). The identity ledger decides before the rule. A pending unit has members and **no durable id**; never key on its
   position. An empty `application_date` means that the payload holds none. "Not printed any more" names the new number of a corrected case. `SCHEMA_VERSION` is one
   number for the dataset and for the readings: a new one refuses every kept reading.
+  **One exception to "whole or not at all"** (`wrong-case-number-row`, O20; 2026-12-29 printed `517-1` as a case number): a case row whose number alone is wrong is set aside, at most 3 on one page. It gets no application and
+  nobody guesses its number; the optional key `set_aside` of the reading, the run record and the status page name it. The row must have its own district and land in its name, so a page of another form is still refused.
 - `scripts/pending_applications.py daily`, `urtpe/pending_daily.py` — one day of the pending lane (`pending-daily-run`, board item O9 part 1): read, compare, build, ask the case platform (next entry), record. The
   Windows task `urtpe-pending` (03:00, ten minutes at most, so the city part stops itself after 7, on one clock from the start of the run; `docs/pipeline/etl_process.md` §11.6) runs it, then `cycle_status.py`; no gazette cycle and no sweep calls it, and its failure never
   touches them (O-D4). A reading is kept only when an application differs; the dataset is built only when its `source` digests (reading, payload, identity ledger) differ from the
@@ -324,13 +326,15 @@ Violating any of these corrupts output silently rather than raising.
   states other land. A corrected number is one gone and one new; each names the other number, and nothing joins them. More than 5 applications gone from
   one page is a refusal; `--accept-drop 大安區:8` accepts a real drop for one run and never belongs in the task. With `--publish` a good day also publishes (default off; the task carries it since 2026-12-27; the entry after the next one).
 - `urtpe/platform_answers.py` — what the case platform (`gis.uro.taipei`) answered about the open cases (`applications-publication` part A, board step 14b). `daily` asks after the build: the
-  newest case under review of each pending unit, and of a project only when the link cache does not hold it. About 68 questions a day, so each case has its turn in seven days; no question starts after
-  300 seconds, and none is repeated. The raw rows stand in the append-only `pending/platform_answers.jsonl`; a row that the platform repeats in one answer (up to 589 times) stands there once, and `more` holds only rows that differ. **It is state and no cache:** without it the lane asks about 1,900 questions again. What is due comes from the
+  newest open case of each pending unit and of each project, also when the link cache holds it (`platform-answers-of-projects`, step 26). About 83 questions a day, so each case has its turn in seven days; no question starts after
+  300 seconds, and none is repeated. A held case that the lane never asked about needs four questions, so `due()` takes `FIRST_ROUND` = 20 of them a night, first the ones without a plan or rewards. **Open is what the list or the platform calls open** (`is_open()` names the ends, because
+  the platform has steps that the list does not have); the list wins when it calls a case approved. When the list prints the number of another case (敦化449-12 under `11509011`), the number that the project holds is asked too. `application_records.to_ask()` gives the numbers, with the same leads as `records()`. The raw rows stand in the append-only `pending/platform_answers.jsonl`; a row that the platform repeats in one answer (up to 589 times) stands there once, and `more` holds only rows that differ. **It is state and no cache:** without it the lane asks about 1,900 questions again. What is due comes from the
   stored times and never from a comparison inside one run, because a run can stop between two questions. **Here, and only here, the case number alone is the key**, because the platform knows one case for each number.
   So use an answer for an application only when `same_case(printed, answered)` says yes: the city prints four numbers for two cases each. These answers never fill `application_date` of the dataset. A platform that is
   down makes no run bad: `platform` in `runs.jsonl` says what was due, answered and not reached. The lane has a page reader of its own; `scripts/find_new_cases.py` runs in the gazette night and keeps its own.
 - `scripts/publish_applications.py`, `urtpe/application_records.py` — the publication of the applications (`applications-publication` part B1, board step 14b). `application_records.records()` is the one place that makes a
   published record; `viewer/applications.js` reads it. The application date is the one of the plan kind in the case name (O-D12) and never `applied_on()`. A record names no circle of the graph, because the page finds it.
+  **The link cache and the lane's answers both hold a case, and the newer reading counts, part by part** (step, dates, plan, rewards). Never take the time `permits` for the plan of an open case: a refresh passes over that case and still notes the time for the project, so the plan has no known time and an answer wins (`_Cache.plan`).
   When the city corrected a number, the record keeps the number that the project holds and names the new one in `printed_as`, so the check for "once" uses the **shown** number and the 行政區, as the page does.
   The data file also names the uid of each project, and each retired uid with the one that holds its unit now (`uid_list()`, `project-uid-on-the-page`). They come from the ledger bytes whose digest was checked. **A doubtful uid never stops a publication**: two uids in one project, or one uid on two projects, leave these projects
   without a uid, and a line `[WARN] …` names them. `daily` keeps that line in `publish_reason` of the good run, and the status page shows it. The operator repairs it in the ledger; nothing here chooses.

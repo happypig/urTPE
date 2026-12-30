@@ -1114,7 +1114,7 @@ The search of the gazette night (`new_cases.parse_district_page`) passes over su
 | 6 費用資料 | `sixth` | 12 | none | new card |
 | 7 更新前後基地照片 | `seventhbefore`, `seventhafter` | – | none | no, so it is not read |
 | 8 公告公文 | `eighth` | – | none | no, so it is not read |
-| 9 168專案 | `Ninth`, `Ninth_bottom` | 25 | none | **open:** the user did not decide it. *Recommendation:* read it for the cases of the 168 list, and add its filled dates to 階段辦理過程. Empty for the five cases |
+| 9 168專案 | `Ninth`, `Ninth_bottom` | 25 | none | **decided 2026-12-30:** read it only for the 476 cases of the 168 list, and add its filled dates to 階段辦理過程. Empty for the five cases |
 | 10 公開計畫書 | `ten` | – | none | no, so it is not read; the city warns that the files can hold personal data |
 
 **The switch of the city.** `Get_project168_release` answers 1 or 0 for a case. With 0 the page hides the tabs 3 to 10. No job of ours reads it. On 2026-12-30 it was 1 for all 531 open cases whose figures we publish; the approvals were not asked. **The rule:** read it with the figures, and show nothing that the city hides.

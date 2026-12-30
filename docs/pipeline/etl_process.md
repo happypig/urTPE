@@ -1207,7 +1207,7 @@ Bad usage gives exit code 2 and no record.
 **The publication** (`scripts/publish_applications.py`, `applications-publication` part B). `daily --publish` starts it after a good day. The Windows task has this option since 2026-12-27, so the first scheduled publication is the run of 2026-12-28.
 
 - `viewer/applications.data.js` holds each application that the payload does not hold, one on each line. Today the payload holds none, so all of them are in this file.
-  It also names the permanent `project_uid` of each project, one on each line, and each retired uid (`project-uid-on-the-page`). An entry that the operator appends to the identity ledger is public after the next good run.
+  It also names the permanent `project_uid` of each project, one on each line, and each retired uid (`project-uid-on-the-page`). A unit without a project has its `uid` in its own line, when the identity ledger holds one (`uid-for-pending-units`). An entry that the operator appends to the identity ledger is public after the next good run.
 - `viewer/applications.stamp.js` holds the time at which the pages last confirmed the data, and the digest of the data file. It changes on each good day, also when no application changed.
 
 `viewer/index.html` loads the stamp first, with the hour in its address, and then the data file with the digest that the stamp names. So a new time never stands over older data, and the time is at most one hour old. When one of the two files is missing or damaged, the page shows the approvals only.
@@ -1215,7 +1215,7 @@ Bad usage gives exit code 2 and no record.
 | `publish` in `runs.jsonl` | Exit code of `daily` | Meaning |
 | --- | --- | --- |
 | no such field | as before | the run was not asked to publish, or its reading was not good |
-| `published` | 0 | the remote holds the two files. `publish_reason` is empty, or it names the projects whose uid is in doubt |
+| `published` | 0 | the remote holds the two files. `publish_reason` is empty, or it names the projects whose uid is in doubt or waits for a merge |
 | `skipped` | 0 | the dataset was ready later than 420 seconds after the start. The files of the day before stay |
 | `refused` | 1 | a check said no, and no file was changed. `publish_reason` names the check |
 | `failed` | 1 | the commit or the push did not land. The next good day publishes the newest state |
@@ -1234,7 +1234,23 @@ Bad usage gives exit code 2 and no record.
 
 1. Run `python scripts/identity_ledger.py status`. It names each project with two uids and each uid on two projects.
 2. Find the cause. A gazette can part one unit into two projects, or join two units.
-3. Write the `merge` or `split` entry into a file (`identity_ledger.py draft` does not make one). Only the operator appends it. The next run publishes the uid.
+3. Write the `merge` or `split` entry into a file (`identity_ledger.py draft` does not make one for two projects). Only the operator appends it. The next run publishes the uid.
+
+**When a publication names a project that waits for a merge:** the project has a uid, and a unit with another uid is the same one. The page shows the applications in the project. A link with the uid of the unit alone can find nothing until the merge.
+
+1. Run `python scripts/identity_ledger.py draft --project <project_id> --uid <uid of the unit> --out one.jsonl`.
+2. Read the rows of both. Write the reason into `why`.
+3. Run `python scripts/identity_ledger.py append one.jsonl --by "<name>"`. Only the operator does this. The other uid is retired, and it still opens the project.
+
+**To give the units under review a permanent uid** (`uid-for-pending-units`). Do this only when the code of that change is on `main`. New units come with each reading, so repeat it from time to time.
+
+1. Do all steps on one day, after the run of 03:00. A gazette or a new reading makes an old draft wrong.
+2. First append the approvals and the applications that `draft --reading <file>` gives.
+3. Run `python scripts/identity_ledger.py draft --units --reading pending/readings/<newest>.json --out units.jsonl`.
+4. Look at the units that the command lists for a person. Leave them, or draft one with `--units --reading <file> --application <case_id>`. Add `--uid <uid>` when it is a unit that the ledger has already, or `--uid new` when it is not.
+5. Run `python scripts/identity_ledger.py append units.jsonl --by "<name>"`. The next run publishes the uids.
+
+When the gazette approves such a unit, `draft` gives its approvals the same uid. Until the operator appends them, the page shows the project with the uid of its applications.
 
 The task was registered on 2026-12-24. On 2026-12-27 only its arguments changed: `daily` became `daily --publish`. Its description is still the text of 2026-12-24 and says "publishes nothing"; the option decides, not this text.
 The definition of before stands in `D:\project\urtpe-gazettes\scheduler_backup_20261123\urtpe-pending.before-publish-20261227.xml`. **To register it again**, run this in PowerShell:

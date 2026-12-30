@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 3949 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 4034 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **3949 collected**;
-  the full run reports **3946 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **4034 collected**;
+  the full run reports **4031 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -296,6 +296,8 @@ Violating any of these corrupts output silently rather than raising.
   drafts of these entries and the evidence are in `docs/inspections/identity-draft-2026-12-24/` and `…-2026-12-27/`: they are appended, so do not append them again.
   `draft --application <case_id> --strength <code>` joins a case that names a parcel of the project with another parcel count (`joined-application-notice`, O15). The code is
   the evidence of the entry, and the page says it beside the case; the land rule itself never takes such a case.
+  **A uid can stand on no project** (`uid-for-pending-units`, O13): `draft --units --reading <file>` gives one to each unit under review, and the approvals of a later gazette take the same one. Such a uid says which applications
+  are one unit and never where they stand, so the land rule places them (`identity.waiting()`). `--uid` states the unit by hand or drafts a merge. Make the draft of the units on the day of the append, after every other draft.
 - `urtpe/applications.py` — one application of the district pages (`application-identity`, board item O2; the key since `application-key`, O14). **The key is
   the case number and the 行政區 of the page that prints the row**, and `application_id` comes from these two. Never group by `case_id` alone: four printed ids name
   two cases each. Never group by name either: 316 names stand under two or more ids, and the city corrects names. A conflict is flagged on both sides and never repaired
@@ -314,7 +316,7 @@ Violating any of these corrupts output silently rather than raising.
 - `scripts/pending_applications.py`, `urtpe/pending_dataset.py` — the pending dataset (`pending-dataset`, board item O6). `read` asks the city for the
   12 district pages and keeps `pending/readings/<time>.json`; `build` is offline and writes `pending/projects.pending.json`. A person runs these two;
   `daily` is the one for the task (next entry). `pending/` is git-ignored and has a lock of its own; nothing under `data/` or `viewer/` is written. A reading is used whole or not at
-  all (exit 1, the old file stays). The identity ledger decides before the rule. A pending unit has members and **no durable id**; never key on its
+  all (exit 1, the old file stays). The identity ledger decides before the rule. A pending unit has members, and a `project_uid` only when the identity ledger holds one for it; without it there is **no durable id**, and never key on its
   position. An empty `application_date` means that the payload holds none. "Not printed any more" names the new number of a corrected case. `SCHEMA_VERSION` is one
   number for the dataset and for the readings: a new one refuses every kept reading.
   **One exception to "whole or not at all"** (`wrong-case-number-row`, O20; 2026-12-29 printed `517-1` as a case number): a case row whose number alone is wrong is set aside, at most 3 on one page. It gets no application and

@@ -117,7 +117,8 @@ One line above the table gives the time of each source. The page never picks one
 | Nobody asked the platform, or nobody recorded when | 「未讀取」, or 「讀取時間未記錄」 |
 | No application date, applicant or place | 「—」. Never calculated |
 
-**Links.** `#project=<project_id>&uid=<uid>` for a project with a UID: the UID decides, and the `project_id` is for a page without the daily file. `#uid=<uid>` alone opens too. Without a UID, `#project=` for a project and `#application=<application_id>` for a unit. A unit gets no link of its own, because it has no durable id.
+**Links.** `#project=<project_id>&uid=<uid>` for a project with a UID: the UID decides, and the `project_id` is for a page without the daily file. `#uid=<uid>` alone opens too. Without a UID, `#project=` for a project and `#application=<application_id>` for a unit.
+A unit that has a UID (step 22, `uid-for-pending-units`) gets `#application=<application_id>&uid=<uid>`. The application goes first, because it is what the reader looked at. The UID opens the unit when the city prints another number, and the project after the approval.
 An application link still opens after the approval, inside the project. With the key of §7 it also opens after the city corrects a name. When the city corrects the **number**, the link finds nothing and says so. It must never open another case.
 
 ## 4. The change boxes
@@ -352,7 +353,7 @@ No question of this design is open. The board holds these decisions as `O-D9` to
 - **No mark is cut off.** The mock lost 15 warnings at a width of 1280 pixels. Now the name of the row gives way.
 - **「申請報府核定中」** (45 applications) stands in 列表記載「…」 too, because it contains 核定 (§3; the user agreed on 2026-12-25).
 - **The column of the 審議平台 says 「—」** for a drawn case that the 更新處列表 does not print. The mock repeated the text of the other source there.
-- **No UID.** The title, the search and the links did not use `project_uid`. Step 28 added it (§5).
+- **No UID.** The title, the search and the links did not use `project_uid`. Step 28 added it (§5), and step 22 added the one of a unit without an approval.
 - **No loader.** The page has no tag for `applications.stamp.js` and `applications.data.js`, because a tag for a missing file is a 404. 14b adds them before `applications.js`, and it must write its times in local time (`2026-12-25T03:04:05+08:00`), because the page prints them as they are.
 - Without the application file, the header does not call the number a total of the city, and no case reads 「未刊載」. The file alone, without applications in the payload, gives the same page as both: this is the first state after 14b (§6).
 - **A platform date such as `2016/09/12` is compared as a date.** The older code compared it as a text, so 13 pairs of circles and execution dates stood the wrong way round. A separate fix of 2026-12-25 corrects the page without applications too.

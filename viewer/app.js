@@ -1187,7 +1187,7 @@ function init() {
         if (t.n.virtual && orphanBetweenRecnos(t.n, i)) x += NODE_ROW / 2; // §4: 32px right shift when its row sits between 2 recno rows of the same swimlane
         posRaw[t.n.recno] = { x, y: rowYs[i] };
         if (t.n.virtual) {
-          for (const cid of t.n.zones ? t.n.zones.map(a => a.case_id) : [t.n.case_id]) {
+          for (const cid of (t.n.zones || [t.n]).map(a => a.case_id)) {
             if (!t.n.added || !orphanSources[cid]) orphanSources[cid] = t.n.recno;
           }
           const to = nearestRecnoRowAbove(i)

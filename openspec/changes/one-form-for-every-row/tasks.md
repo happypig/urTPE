@@ -48,7 +48,7 @@ The branch `one-form-for-every-row` starts from `uid-on-the-page` (`8e8c630`, th
 - [x] 8.7 Proof on copies: a rebuild differs only in `rewards_by_case`; the lane asks the same numbers; without application data the page is equal to the one before; every row renders; pictures
 - [x] 8.8 `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html` (both languages), `docs/viewer/applications-page-design.md`
 - [x] 8.11 The two answers of the operator of 2026-12-30, tests first: 階段辦理過程 of the current cases in 玉成166; a plan counts once in the list, and one notice stands for it
-- [ ] 8.9 The full suite after a turn from session O9; `openspec validate --all --strict`; the archive rehearsed on a copy
+- [x] 8.9 The full suite after a turn from session O9; `openspec validate --all --strict`; the archive rehearsed on a copy *(2026-12-31: 4,227 collected; 4,224 passed, 1 skipped, 2 xfailed. The first run had one failure, `test_viewer_contract`: a read of `n.zones` behind a condition that the test cannot see. The line was rewritten, no row of the page changed, and all 64 test files that read the page ran again)*
 - [ ] 8.10 The operator sees the page again
 
 ## 7. Later, each on the operator's word

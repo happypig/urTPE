@@ -907,7 +907,7 @@ function init() {
     }
     const q = filter.value.trim();
     if (q) {
-      const hay = `${p.project_id} ${p.district} ${p.section} ${p.implementer} ${p.name} ${p.member_recnos.join(" ")}${withApps ? " " + applicationTexts(p) : ""}`;
+      const hay = `${p.project_id} ${p.district} ${p.section} ${p.implementer} ${p.name} ${p.member_recnos.join(" ")}${withApps ? " " + applicationTexts(p) + " " + uidTexts(p, q) : ""}`;
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -1242,7 +1242,7 @@ function init() {
     // can never be longer than the canvas knows.
     const nodeText = (n) => {
       const secTok = areaTokenFromName(n.case_name);
-      const cases = !withApps ? "" : n.virtual ? ` · ${n.case_id}`
+      const cases = !withApps ? "" : n.virtual ? ` · ${n.case_id}${n.app && isJoined(p, n.app) ? " · 人工併入" : ""}`
         : ((n.links || {}).taipei || []).some(cid => { const a = applicationOf(p, cid); return a && isLate(p, a); }) ? "　列表仍列審議中" : "";
       return {
         title: n.app ? `${n.stage} · ${appPhrase(n.app)}` : n.virtual
@@ -1465,7 +1465,7 @@ function init() {
       // covering the label or the track line beneath. Virtual nodes use the
       // same badge anatomy; provenance lives in the tooltip (no 孤 badge).
       s += `<g class="node${ghost}${virtualCls} ${n.is_current ? "current" : ""}" transform="translate(${p2.x},${p2.y})">
-        ${!n.virtual ? "" : withApps ? `<title>申請案 ${escapeHtml(n.case_id)}　${escapeHtml((n.app || {}).status || "")}（不是公報核定）</title>` : `<title>孤兒案例（orphan-case-anchoring）· 案${escapeHtml(n.case_id)}</title>`}
+        ${!n.virtual ? "" : withApps ? `<title>申請案 ${escapeHtml(n.case_id)}　${escapeHtml((n.app || {}).status || "")}（不是公報核定）${n.app && isJoined(p, n.app) ? `　${escapeHtml(joinedText(n.app))}` : ""}</title>` : `<title>孤兒案例（orphan-case-anchoring）· 案${escapeHtml(n.case_id)}</title>`}
         <circle r="9"></circle>
         <text class="title" x="14" y="3">${escapeHtml(title)}</text>
         <text class="sub" x="14" y="15">${escapeHtml(sub)}</text>
@@ -1717,20 +1717,27 @@ function init() {
   // viewer-url-writeback-keyboard (2026-11-12), selecting an item — by click
   // or by keyboard — ALSO writes the hash (replaceState), so the URL is
   // shareable both ways: the dashboard writes, the reader's selection writes.
+  // project-uid-on-the-page (2026-12-29): a link can also hold `uid`. It decides, and the project_id is the fallback.
+  // The link of a unit holds an application and a uid (uid-for-pending-units): the application goes first, because it is what
+  // the reader looked at, and the uid is for a number that the city does not print any more.
   function openFromHash() {
-    let pid = "", app = "";
+    let pid = "", app = "", uid = "";
     try {
       const q = new URLSearchParams(location.hash.replace(/^#/, ""));
       pid = q.get("project") || "";
       app = withApps ? q.get("application") || "" : "";
+      uid = withApps ? q.get("uid") || "" : "";
     } catch (e) { pid = ""; }
-    if (!pid && !app) return;
-    const p = projects.find(x => app ? x.apps.some(a => a.id === app) : x.project_id === pid);
+    if (!pid && !app && !uid) return;
+    const p = (app && projects.find(x => x.apps.some(a => a.id === app)))
+      || (uid && rowOfUid(projects, uid)) || (!app && pid && projects.find(x => x.project_id === pid));
     if (!p) {
       if (!withApps) return;
       activeKey = null;
       renderList();
-      document.getElementById("detail").innerHTML = `<div class="empty">找不到連結指定的${app ? "申請案。案件編號可能已更正，或更新處列表已不再刊載" : "專案。專案代碼會隨新的公報改變"}。請改用搜尋。</div>`;
+      const why = app ? "申請案。案件編號可能已更正，或更新處列表已不再刊載"
+        : uid ? `專案。目前的資料沒有永久編號 ${escapeHtml(uid)}` : "專案。專案代碼會隨新的公報改變";
+      document.getElementById("detail").innerHTML = `<div class="empty">找不到連結指定的${why}。請改用搜尋。</div>`;
       return;
     }
     activeKey = rowKey(p);

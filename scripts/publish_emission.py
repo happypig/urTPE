@@ -13,7 +13,7 @@ this child command, as the pages' do to `publish_release_diff.py`.
 
 The commit is **path-limited**, for the reason the pages publisher names (measured 2026-11-09):
 a `git commit` without a path limit takes the whole index, and the index holds whatever another
-session has staged. The step names its nine emission paths on the commit command itself, so
+session has staged. The step names its ten emission paths on the commit command itself, so
 another session's staged file is neither committed nor discarded, and stays staged for them.
 
 Two guards run before anything is committed:
@@ -81,7 +81,7 @@ person's word. The other two modes push it, as before.
 
 Exit codes: 0 published (or nothing to publish), 1 the push failed (a retry pushes the commit
 that is already ahead), 2 the step is not in a state to publish from (uncommitted code, a count
-that that dropped, a count that cannot be read, a link change that cannot be counted in the sweep
+that dropped, a count that cannot be read, a link change that cannot be counted in the sweep
 mode, a change that the list of asked projects does not explain, unpushed work of others): a
 person decides.
 
@@ -107,8 +107,10 @@ from urtpe import nightly  # noqa: E402  (standard library only: no network adap
 # The paths this step owns. Nothing else is ever staged by it. The dirty-tree check of the
 # cycle (`urtpe.cycle.OWNED_PATHS`) must watch every one of them: a test asserts it does.
 OWNED_PATHS = ["data/projects.json", "data/raw.tsv", "data/clean.tsv", "data/merged.tsv",
-               "data/review_report.txt", "viewer/projects.data.js", "viewer/index.html",
-               "viewer/dashboard.html",
+               "data/review_report.txt", "viewer/projects.data.js",
+               # The ingest writes it with the payload that it describes (patched-values-on-the-page).
+               "viewer/patched_values.data.js",
+               "viewer/index.html", "viewer/dashboard.html",
                # The emission's own count-and-date sentence: `post_ingest_check` rewrites it on
                # every ingest that moves the count. Left out, it stayed modified after a cycle and
                # the next gazette refused with exit 6 (measured 2026-11-25: committed by hand).

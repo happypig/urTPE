@@ -67,7 +67,9 @@ GENERATOR_PATHS = ["scripts/release_diff.py", "scripts/release_diff_report.py",
                    "scripts/doc_measurements.py",
                    # The report reads the snapshot (record-departure-causes), so an
                    # uncommitted one would publish a page no commit explains.
-                   "scripts/departure_causes.py", "data/departure_causes.json"]
+                   "scripts/departure_causes.py", "data/departure_causes.json",
+                   # Decides which rows the report joins (stable-ledger-key).
+                   "urtpe/ledger_land_cores.json"]
 
 
 class PublishError(RuntimeError):

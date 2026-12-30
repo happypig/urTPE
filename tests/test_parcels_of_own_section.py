@@ -106,7 +106,8 @@ def test_a_rebuild_corrects_a_two_section_list(tmp_path):
 
 
 def test_a_rebuild_keeps_every_other_list_as_emitted(tmp_path):
-    """犁和302 holds 302 from its 案名; the cell alone gives no list. An absent list stays absent."""
+    """犁和302 was emitted with 302 from its 案名. The cell gives 302 and 303 since `parcels-joined-with-ji`, but
+    only an ingest brings them. An absent list stays absent."""
     assert _load(tmp_path,
                  {"land": "臺北市信義區犁和段三小段302及303地號等2筆土地", "parcels": ["302"]},
                  {"land": "臺北市中正區中正段一小段 1、2 地號等2筆土地"}) == [["302"], []]

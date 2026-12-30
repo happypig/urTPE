@@ -759,6 +759,17 @@ def test_the_pending_runs_have_a_style_and_their_figures(cs):
     assert re.findall(r'class="num">(\d+)<', found[-1][2]) == ["0", "2", "1", "7"]
 
 
+def test_a_pending_run_names_the_rows_that_it_set_aside(cs):
+    """wrong-case-number-row: the run is good, and a person must see the row, because nothing else shows it."""
+    row = {"district": "北投區", "case_id": "517-1", "case_name": "擬訂臺北市北投區振興段四小段656地號等24筆<案>", "status": "業申請幹事會審查"}
+    records = [_pend("2026-12-28T03:00:00+08:00"), _pend("2026-12-29T03:00:00+08:00", "updated", set_aside=[row]),
+               _pend("2026-12-30T03:00:00+08:00", "updated", set_aside="damaged"), _pend("2026-12-31T03:00:00+08:00", "updated", set_aside=[None, {}])]
+    found = _pending_rows(cs.render([], NOW_FRESH, pending=records))
+    assert [(k, r) for k, r, _ in found] == [("finished", "updated")] * 3 + [("quiet", "unchanged")]
+    assert "北投區 517-1" in found[2][2] and "656地號等24筆&lt;案&gt;" in found[2][2] and "案件編號有誤" in found[2][2]
+    assert "案件編號有誤" not in found[3][2] + found[1][2]
+
+
 def test_the_newest_60_pending_runs_are_listed(cs):
     days = [(datetime(2026, 9, 1, 3) + timedelta(days=d)).isoformat() + "+08:00" for d in range(70)]
     records = [_pend(t) for t in days]
@@ -1182,3 +1193,53 @@ def test_the_coordinators_call_still_shows_the_nightly_runs(cs, tmp_path, monkey
     log.write_text(json.dumps(_night()) + "\n", encoding="utf-8")
     monkeypatch.setattr(cs, "NIGHTLY_LOG", log)
     assert _night_rows(cs.write_page(root).read_text(encoding="utf-8"))
+
+
+# --- the renewal of the permit files (openspec permit-files-renewed) ------------------------------------------
+
+def _permits(status="renewed", **kw):
+    return {"status": status, "cause": "", "new": 0, "numbers": [], "newest": "2026-11-25", **kw}
+
+
+def _permit_cell(cs, permit_files, outcome="ingested"):
+    row = _run_row(cs.render([_rec(T3, outcome, permit_files=permit_files)], NOW_FRESH), T3)
+    got = re.search(r'<span class="(permits|permits-failed)">(.*?)</span>', row, re.S)
+    return row, got and got.group(1), got and got.group(2)
+
+
+def test_new_permits_are_counted_on_the_row_of_the_run(cs):
+    row, klass, text = _permit_cell(cs, _permits(new=36, numbers=["115使字第0206號"]))
+    assert row.startswith('<tr class="run finished" data-outcome="ingested">') and klass == "permits"
+    assert "36" in text and "2026-11-25" in text
+
+
+@pytest.mark.parametrize("status", ["renewed", "unchanged"])
+def test_a_renewal_without_a_new_permit_says_so(cs, status):
+    _, klass, text = _permit_cell(cs, _permits(status))
+    assert klass == "permits" and "沒有新的使照" in text
+
+
+@pytest.mark.parametrize("found", [_permits("refused", cause="184 held permits would be lost"),
+                                   _permits("failed", cause="URLError: reset"),
+                                   {"status": "timeout", "cause": "no answer within 600 s"},
+                                   {"status": "malformed", "cause": "unreadable answer, exit 1"}],
+                         ids=["refused", "failed", "timeout", "malformed"])
+@pytest.mark.parametrize("outcome,style", [("ingested", "finished"), ("stopped", "stopped")])
+def test_files_that_were_not_renewed_are_marked_with_the_cause_and_the_row_keeps_its_style(cs, found, outcome, style):
+    row, klass, text = _permit_cell(cs, found, outcome)
+    assert row.startswith('<tr class="run %s" data-outcome="%s">' % (style, outcome))
+    assert klass == "permits-failed" and found["status"] in text and found["cause"] in text
+
+
+def test_a_cause_of_the_renewal_is_escaped(cs):
+    row, _, _ = _permit_cell(cs, _permits("failed", cause="<script>alert(1)</script>"))
+    assert "<script>alert" not in row and "&lt;script&gt;alert" in row
+
+
+@pytest.mark.parametrize("old", [None, {}, "x"])
+def test_a_run_without_a_renewal_shows_nothing_about_the_permits(cs, old):
+    rec = _rec(T3, "ingested")
+    rec.pop("permit_files", None)                  # a record from before the change
+    if old is not None:
+        rec["permit_files"] = old
+    assert "使照" not in _run_row(cs.render([rec], NOW_FRESH), T3)

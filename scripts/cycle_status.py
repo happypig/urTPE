@@ -249,6 +249,20 @@ def _p168_mark(r: dict) -> str:
         _html.escape(str(r["polls"]["p168"])), "：" + _html.escape(cause) if cause else "")
 
 
+def _permits_mark(r: dict) -> str:
+    """The renewal of the permit files in one run, for the last cell of its row (openspec permit-files-renewed). The
+    row keeps the style of its outcome, and a run that did not reach the renewal shows nothing."""
+    found = r.get("permit_files")
+    if not isinstance(found, dict) or not found.get("status"):
+        return ""
+    if found["status"] not in cycle.PERMITS_GOOD:
+        return '<span class="permits-failed">使照檔案未更新 <code>%s</code>：%s</span>' % (
+            _html.escape(str(found["status"])), _html.escape(str(found.get("cause") or "")))
+    what = "新增 %s 件使照" % found["new"] if found.get("new") else "沒有新的使照"
+    return '<span class="permits">使照檔案：%s（最新 %s）</span>' % (
+        _html.escape(what), _html.escape(str(found.get("newest") or "")))
+
+
 def read_ledger_record(path: Path | str) -> dict | None:
     """What the ledger did at the last PDF ingest, or None when no such record can be read. READ ONLY."""
     try:
@@ -469,7 +483,8 @@ tr.run.stopped,tr.sweep.stopped,tr.pending.stopped,tr.nightly.stopped{background
 tr.run.stopped td.out,tr.sweep.stopped td.out,tr.pending.stopped td.out,tr.nightly.stopped td.out{color:var(--gate);font-weight:700}
 tr.run.waiting,tr.sweep.waiting,tr.pending.waiting,tr.nightly.waiting{background:var(--mrg-bg)}
 tr.run.waiting td.out,tr.sweep.waiting td.out,tr.pending.waiting td.out,tr.nightly.waiting td.out{color:var(--mrg);font-weight:700}
-.p168-failed{display:block;color:var(--gate)}
+.p168-failed,.permits-failed{display:block;color:var(--gate)}
+.permits{display:block}
 h2{font-size:17px;margin:28px 0 4px}
 .wrap{overflow-x:auto}
 .pager{display:flex;gap:10px;align-items:center;margin:8px 0 0;font-size:13px;color:var(--muted)}
@@ -568,6 +583,14 @@ def _hours(since, now_iso: str) -> float | None:
         return None
 
 
+def _set_aside(run: dict) -> str:
+    """The rows of the city's pages that this run did not use (wrong-case-number-row). A damaged value says nothing."""
+    apart = run.get("set_aside")
+    named = [f"{r.get('district', '')} {r['case_id']} {r.get('case_name', '')}" for r in apart
+             if isinstance(r, dict) and "case_id" in r] if isinstance(apart, list) else []
+    return f"未採用 {len(named)} 列，案件編號有誤：{'；'.join(named)}" if named else ""
+
+
 def _render_pending(records: list[dict], now_iso: str) -> str:
     """The pending lane: its warning, the age of its data and its newest runs. The warning counts from the newest GOOD
     run: a lane that fails every day writes a new record every day."""
@@ -588,7 +611,7 @@ def _render_pending(records: list[dict], now_iso: str) -> str:
     for r in shown:
         result = str(r.get("result", ""))
         klass, label = PENDING_STYLE.get(result, ("stopped", result))
-        word, reasons = str(r.get("publish") or ""), [str(r.get("reason", ""))]
+        word, reasons = str(r.get("publish") or ""), [str(r.get("reason", "")), _set_aside(r)]
         if word:                                            # a good reading that was not published is no quiet row
             style, published = PUBLISH_STYLE.get(word, ("stopped", word))
             klass = style or klass
@@ -805,7 +828,7 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
                 klass, esc(outcome), esc(str(r.get("time", ""))), esc(label), esc(outcome),
                 esc(str(r.get("last_stage", ""))), esc(str(r.get("failed_stage", ""))),
                 esc(str(r.get("exit_code", ""))), esc(str(r.get("gazette_id", ""))),
-                esc(str(r.get("reason", ""))) + _p168_mark(r)))
+                esc(str(r.get("reason", ""))) + _p168_mark(r) + _permits_mark(r)))
     body_rows = "\n".join(rows) if rows else '<tr><td colspan="7">沒有任何執行紀錄。</td></tr>'
     newest_text = esc(newest) if newest else "沒有任何執行紀錄"
     return """<!doctype html>

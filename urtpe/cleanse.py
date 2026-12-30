@@ -27,6 +27,13 @@ ALIAS_RE = re.compile(r"(\d+(?:-\d+)?)地號\(原(?:核定地號為)?([^）]+)\)
 # ` 及康寧段四小段11`, `，南港區南港段四小段474-1`. A 區段 label (`(B區段)`) is no section.
 FURTHER_SECTION_RE = re.compile(r"[、，,及](?:臺北市)?(?:[\u4e00-\u9fff]{1,3}區)?"
                                 r"([^\d區及、，,()（）]+?段(?:[一二三四五六七八九十]+小段)?)(?=\d)")
+# 及 joins the last two parcels of many cells (`543、546 及 546-1地號`). Inside a parenthesis it is a word of a
+# remark (`(現況整併為68及92地號等2筆)`), and that parenthesis can be open: the list is cut at the first 地號等N筆.
+JOINED_RE = re.compile(r"([(（][^)）]*[)）]?)|及")
+# A parcel and a blank in front of the next number. `573 -6` is one parcel, so a blank beside a hyphen is no such place.
+BLANK_RE = re.compile(r"(?<![\d-])(\d+)((?:\s*-\s*\d+)?)\s+(?=(\d+))")
+# What stays behind the last parcel after the cut at 地號等N筆: `號等26筆`, `地號等22`, `地號等共57筆`, `等40筆`, `地號等`, `地`.
+CLOSING_RE = re.compile(r"地?號?(?:[等共]+(?:\d+筆?)?)?$")
 ANCHOR_TERMS = ("基地", "國宅", "整宅", "大樓", "市場")
 ORIG_RE = re.compile(r"\(原(\d+)筆")
 ANCHOR_CAPTURE_RE = re.compile(r"原([^()）\s、]{1,20})")
@@ -217,9 +224,22 @@ def own_section_parcels(land: str) -> list[str] | None:
     return pl["parcels"] if pl["more_sections"] else None
 
 
+def _read_blank(m: re.Match) -> str:
+    """The text for a blank between two numbers, by the order of the two (parcel-cell-print-faults, D1).
+
+    `163 164` lost its separator. `298 298-1` is 298-1 with its start printed twice: the national portal has no 298 in
+    興隆377, and with it the list has one parcel more than the city declares. `680 11` lost a hyphen; the
+    cell does not say so, so the `?` keeps both numbers out of the list.
+    """
+    first, second = int(m.group(1)), int(m.group(3))
+    if first == second and not m.group(2):
+        return ""
+    return m.group(1) + m.group(2) + ("、" if second >= first else "?")
+
+
 def _parse_land(land: str) -> dict:
     """Parse the 地號 cell into parcels, aliases, counts, section."""
-    clean = land.replace(" ", "").replace("\u3000", "")
+    clean = BLANK_RE.sub(_read_blank, land).replace(" ", "").replace("\u3000", "")
     clean = clean.replace("計劃", "計畫").replace("ㄧ", "一")
     section, rest = _section(clean)
     if not section:
@@ -253,12 +273,13 @@ def _parse_land(land: str) -> dict:
     # drop trailing parenthetical noise (e.g. (現況整併為68及92地號等2筆))
     parcels_raw = re.sub(r"[\(（][^)）]*[\)）]\s*$", "", parcels_raw)
     parcels_raw = parcels_raw.replace("土地", "")
+    parcels_raw = JOINED_RE.sub(lambda m: m.group(1) or "、", parcels_raw)
 
     parcels: list[str] = []
     for tok in parcels_raw.split("、"):
         t = tok.strip()
         t = re.sub(r"\([^)）]*\)", "", t)  # strip inline (部分)/(B區段)
-        t = re.sub(r"地號$", "", t)
+        t = CLOSING_RE.sub("", t)
         t = re.sub(r"^0*", "", t)
         if re.fullmatch(r"\d+(?:-\d+)?", t) and t not in parcels:
             parcels.append(t)
@@ -392,7 +413,7 @@ def cleanse(rec: RawRecord, districts: tuple[str, ...] | None = None) -> CleanRe
     # the link comparison, which offers it as an ALTERNATIVE core.
     section_land = pl["section"] if pl["section"] else cell_section(rec.land)
     # Name fallback: when the 地號 cell cannot supply a parcel list (missing 地號
-    # separator, 及-split list, …), seed the set from the 案名 land fragment.
+    # separator, …), seed the set from the 案名 land fragment.
     # count == 1 names the exact parcel; count > 1 names only the first parcel,
     # so the set stays {first} (partial but non-empty). The source cell is still
     # flagged below.

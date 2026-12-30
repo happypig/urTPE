@@ -12,10 +12,11 @@ from __future__ import annotations
 import re
 from collections import Counter, defaultdict
 
-from urtpe import applications, identity, new_cases, pending
+from urtpe import applications, identity, links, new_cases, pending
 
 SCHEMA_VERSION = 1
 HEADER = ["行政區", "案件編號", "案名", "區位", "實施者", "目前辦理情形"]
+MAX_SET_ASIDE = 3       # for one page: one cell is a typing error, many are a changed column
 
 
 class ReadingError(ValueError):
@@ -25,8 +26,9 @@ class ReadingError(ValueError):
 # ── one reading ──────────────────────────────────────────────────────────────
 
 def parse_page(district: str, html: str) -> list[list[str]]:
-    """The six columns of every case row, or ReadingError. Each of the 12 pages of 2026-12-24 held one header, and
-    then case rows only, so a row of another form is a changed page and not a row to pass over."""
+    """The six columns of every row, or ReadingError. Each of the 12 pages of 2026-12-24 held one header, and
+    then case rows only, so a row of another form is a changed page and not a row to pass over. The one exception is a
+    case with a wrong number (`_wrong_number`); `make_reading` sets it aside."""
     if "</html>" not in (html or "").lower():
         raise ReadingError(f"{district}: the page is cut")
     page = new_cases._Page()
@@ -34,7 +36,9 @@ def parse_page(district: str, html: str) -> list[list[str]]:
     if not page.rows or page.rows[0] != HEADER:
         raise ReadingError(f"{district}: no table with the six known columns")
     rows = page.rows[1:]
-    _check_rows(district, rows)
+    wrong = [r for r in rows if _wrong_number(district, r)]
+    _check_rows(district, [r for r in rows if r not in wrong])
+    _check_set_aside(district, wrong)
     return rows
 
 
@@ -48,21 +52,59 @@ def district_of(html: str) -> str:
     return district
 
 
+def _is_row(r) -> bool:
+    return isinstance(r, list) and len(r) == len(HEADER) and all(isinstance(c, str) for c in r)
+
+
+def _is_number(text: str) -> bool:
+    return bool(re.fullmatch(r"[0-9]{7,8}", text))
+
+
+def _wrong_number(district: str, r) -> bool:
+    """A case row in every way but its number (openspec change wrong-case-number-row). On 2026-12-29 the city printed
+    517-1 as the number of 振興段四小段656, and that one cell of 3,676 rows stopped the whole reading. The land in the
+    name is the difference between a case and a line of another table. Nobody guesses the number."""
+    return (_is_row(r) and r[0] == district and not _is_number(r[1])
+            and bool(links.extract_landcore_from_case_name(applications.land_name(r[2]))))
+
+
+def _check_set_aside(district: str, rows) -> None:
+    if len(rows) > MAX_SET_ASIDE:
+        raise ReadingError(f"{district}: {len(rows)} rows have no case number, and {MAX_SET_ASIDE} is the limit for one page: "
+                           + ", ".join(repr(r[1]) for r in rows[:5]))
+
+
 def _check_rows(district: str, rows) -> None:
     if not rows:
         raise ReadingError(f"{district}: no case row")
     for r in rows:
-        if not (isinstance(r, list) and len(r) == len(HEADER) and all(isinstance(c, str) for c in r)
-                and re.fullmatch(r"\d{7,8}", r[1]) and r[2]):
+        if not (_is_row(r) and _is_number(r[1]) and r[2]):
             raise ReadingError(f"{district}: not a case row: {r!r}")
         if r[0] != district:
             raise ReadingError(f"{district}: a row of {r[0]}")
 
 
 def make_reading(pages: dict[str, list[list[str]]], observed_at: str) -> dict:
+    """The reading of the parsed pages. `set_aside` is there only when a page has such a row, so the version stays: a new
+    one refuses every kept reading, and an older reader loses nothing."""
+    apart = {d: wrong for d, rows in pages.items() if (wrong := [r for r in rows if _wrong_number(d, r)])}
+    pages = {d: [r for r in rows if r not in apart.get(d, ())] for d, rows in pages.items()}
     return {"schema_version": SCHEMA_VERSION, "source": new_cases.DISTRICT_PAGE, "observed_at": observed_at,
             "columns": list(applications.DistrictRow._fields),
-            "row_counts": {d: len(rows) for d, rows in pages.items()}, "pages": pages}
+            "row_counts": {d: len(rows) for d, rows in pages.items()}, "pages": pages,
+            **({"set_aside": apart} if apart else {})}
+
+
+def set_aside(reading) -> list[applications.DistrictRow]:
+    """The rows that the reading does not use, because their case number is no number."""
+    apart = reading.get("set_aside", {})
+    if not isinstance(apart, dict) or not all(isinstance(rows, list) for rows in apart.values()):
+        raise ReadingError("the rows that were set aside cannot be read")
+    for district, rows in apart.items():
+        if district not in new_cases.DISTRICTS or not all(_wrong_number(district, r) for r in rows):
+            raise ReadingError(f"{district}: a row was set aside that is not a case with a wrong number")
+        _check_set_aside(district, rows)
+    return [applications.DistrictRow(*r) for rows in apart.values() for r in rows]
 
 
 def rows_of(reading, projects) -> list[applications.DistrictRow]:
@@ -81,6 +123,7 @@ def rows_of(reading, projects) -> list[applications.DistrictRow]:
         _check_rows(district, rows)
         if len(rows) != counts.get(district):
             raise ReadingError(f"{district}: {len(rows)} rows, and {counts.get(district)} were read")
+    set_aside(reading)
     held = defaultdict(set)
     for p in projects:
         held[p["project_id"].split("-")[0]].update((p.get("links") or {}).get("candidate_names") or {})
@@ -99,14 +142,17 @@ class _Ledger:
         report = identity.compare(projects, state)
         self.state = state
         self.uid = {**report.settled, **{pid: uid for pid, (uid, _) in report.partial.items()}}
-        self.projects = defaultdict(list)
-        for pid, uid in self.uid.items():
-            self.projects[uid].append(pid)
+        self.projects = identity.stands_on(report)
+        self.waiting = identity.waiting(projects, state, report)
 
 
 def _placed(app, places: pending.Places, ledger: _Ledger) -> tuple[dict, str]:
     """(the placement, the uid). An entry of the ledger decides; the rule then only agrees or not. When the pages print
-    other land, or two cases, under the number of the entry, a person decides and the uid is evidence only."""
+    other land, or two cases, under the number of the entry, a person decides and the uid is evidence only.
+
+    An entry can only decide with a project to name. A uid that stands on none leaves the place to the rule, and the
+    placement keeps it as `waiting_uid` (uid-for-pending-units, O13): a unit that no gazette has approved, and the days
+    between its approval and the entry of the operator. A uid on two projects needs the rule to name one of them."""
     rule = places.place(app)
     out = {"action": rule.action, "reason": rule.reason, "project_id": rule.project_id, "fits": list(rule.fits),
            "known_as": list(rule.known_as), "applicant_of_latest_approval": rule.applicant}
@@ -114,14 +160,25 @@ def _placed(app, places: pending.Places, ledger: _Ledger) -> tuple[dict, str]:
     if not uid:
         return out, ledger.uid.get(rule.project_id, "")
     on = ledger.projects.get(uid, [])
-    if held := applications.other_case(app, ledger.state):
+    held = applications.other_case(app, ledger.state)
+    if not on and (held or rule.action != "pending"):
+        out["waiting_uid"] = uid
+    if held:
         out.update(action="person", project_id="", fits=list(dict.fromkeys([*on, *rule.fits])),
                    reason=rule.reason if len(app.names) > 1 else "the identity ledger holds this number for other land",
                    ledger={"project_uid": uid, "case_name": held})
         return out, ""
+    if not on:
+        return out, "" if rule.action == "person" else ledger.uid.get(rule.project_id) or uid
+    if len(on) > 1 and rule.project_id not in on:
+        out.update(action="person", reason="the identity ledger holds its unit on two or more projects", project_id="",
+                   fits=list(dict.fromkeys([*on, *rule.fits])))
+        return out, ""
     if rule.action == "unit" and rule.project_id not in on:
         out["rule_disagrees"] = rule.project_id
-    out.update(action="unit", reason="identity ledger", project_id=on[0] if len(on) == 1 else "")
+    out.update(action="unit", reason="identity ledger", project_id=on[0] if len(on) == 1 else rule.project_id)
+    if (strength := ledger.state.evidence.get(identity.key(app.member))) in identity.JOIN_STRENGTHS:
+        out["joined"] = strength
     return out, uid
 
 
@@ -137,10 +194,11 @@ def _flags(app, applied: str) -> list[str]:
 
 
 def _unit(u: pending.PendingUnit) -> dict:
-    return {"name": u.name, "members": [a.application_id for a in u.members],
+    return {"name": u.name, **({"project_uid": u.uid} if u.uid else {}), "members": [a.application_id for a in u.members],
             "under_review": any(a.under_review for a in u.members),
             "applicant_changes": [{"from": a, "to": b} for a, b in u.applicant_changes],
-            "for_a_person": "two applicants are under review at once" if u.two_applicants else ""}
+            "for_a_person": f"its land fits the units {'、'.join(u.fits)} of the identity ledger" if u.fits
+            else "two applicants are under review at once" if u.two_applicants else ""}
 
 
 def build(rows, projects, state: identity.State, *, observed_at: str, source: dict) -> dict:
@@ -148,7 +206,7 @@ def build(rows, projects, state: identity.State, *, observed_at: str, source: di
     apps = applications.applications(rows, projects)
     cases = [a for a in apps if not a.meeting_label]
     places, ledger, dates = pending.Places(projects), _Ledger(projects, state), _dates(projects)
-    entries, waiting = [], []
+    entries, open_ = [], []
     for a in cases:
         placement, uid = _placed(a, places, ledger)
         two = len(a.names) > 1          # which of the two cases a project holds is unknown
@@ -160,12 +218,16 @@ def build(rows, projects, state: identity.State, *, observed_at: str, source: di
                         "project_uid": uid, "placement": placement, "flags": _flags(a, applied),
                         **({"printed": [r._asdict() for r in a.rows]} if two else {})})
         if placement["action"] == "pending":
-            waiting.append(a)
-    units = pending.pending_units(waiting)
+            open_.append(a)
+    units = pending.pending_units(open_, state, ledger.waiting)
+    of_unit = {a.application_id: u.uid for u in units for a in u.members if u.uid}      # also a new case that the ledger does not hold
+    for e in entries:
+        e["project_uid"] = of_unit.get(e["application_id"], e["project_uid"])
     actions = Counter(e["placement"]["action"] for e in entries)
     return {
         "schema_version": SCHEMA_VERSION, "observed_at": observed_at, "source": source,
-        "note": "members are application_ids; a pending unit has no durable identity, and its order follows case_id",
+        "note": "members are application_ids; a pending unit has " + (
+            "a durable identity only where it has a project_uid" if any(u.uid for u in units) else "no durable identity") + ", and its order follows case_id",
         "counts": {"applications": len(entries), "under_review": sum(e["under_review"] for e in entries),
                    "meeting_labels_left_out": len(apps) - len(cases),
                    **{k: actions[k] for k in ("unit", "person", "pending")}, "pending_units": len(units),

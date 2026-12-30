@@ -2,7 +2,7 @@
 
 openspec change applications-publication, part A (optimization board, step 14b). The district pages have no application
 date and are often behind the platform, so `scripts/pending_applications.py daily` also asks the platform about the newest
-open case of each unit. This module decides what to ask; the script asks, and appends each answer to
+open case of each unit and, since platform-answers-of-projects (step 26), of each project. This module decides what to ask; the script asks, and appends each answer to
 `pending/platform_answers.jsonl`.
 
 The platform knows one case for each number. So the number is the key of an answer, here and nowhere else: the district
@@ -24,8 +24,11 @@ from urtpe import applications, identity, links
 #: The first gives the case row with its dates and its present step. The others give the dates of the process, the plan
 #: and the rewards. The words are those of the file that was recorded on 2026-12-25 and became the first store.
 QUESTIONS = ("top", "second", "third", "fourth")
-#: Each case is asked once in this many days (the user's decision, O-D15). About 473 cases are 68 a day.
+#: Each case is asked once in this many days (the user's decision, O-D15). About 576 cases are 83 a day.
 ROUND_DAYS = 7
+#: So many cases a night, at most, that the link cache holds and the lane never asked about. Such a case needs four questions,
+#: and one night has room for about 200: 99 cases on the first night would leave none for the others (design D2).
+FIRST_ROUND = 20
 MAX_FAILURES = 5
 
 
@@ -136,13 +139,24 @@ def _on_a_gazette_row(project) -> set[str]:
     return {c for n in project["nodes"] for c in (n.get("links") or {}).get("taipei") or []}
 
 
-def leads(dataset, projects) -> dict[str, dict]:
+#: The words of an end. The steps before a decision are not listed, because the platform has some that the list of the city
+#: does not have (業已函請實施者第二次補正). 申請報府核定中 is a step. The second line holds the short words of the link cache.
+_ENDED = re.compile("撤回|駁回|失效|撤銷|廢止|執行階段|業經本府核"
+                    "|^已核|完工|備查|施工")
+
+
+def is_open(word: str) -> bool:
+    """Does this word of the platform name a step before a decision? 無 and 其他 say nothing."""
+    return word not in ("", "無", "其他") and not _ENDED.search(word)
+
+
+def leads(dataset, projects, open_there=frozenset()) -> dict[str, dict]:
     """{application_id: its entry} of the newest open case of each row of the list. These are the cases that are asked
-    about, and the page shows their data.
+    about, and the page shows their data. `open_there` = the ids that only the platform calls open (`application_records`).
 
     One for each pending unit, each open case that waits for a person, and for a project the newest one that no gazette
     row holds."""
-    apps = {a["application_id"]: a for a in dataset["applications"] if a["under_review"]}
+    apps = {a["application_id"]: a for a in dataset["applications"] if a["under_review"] or a["application_id"] in open_there}
     groups = [[apps[i] for i in u["members"] if i in apps] for u in dataset["pending_units"]]
     groups += [[a] for a in apps.values() if a["placement"]["action"] == "person"]
     of_project = defaultdict(list)
@@ -157,13 +171,14 @@ def leads(dataset, projects) -> dict[str, dict]:
     return {a["application_id"]: a for a in newest}
 
 
-def wanted(dataset, projects, cached: dict[str, set[str]]) -> dict[str, set[str]]:
-    """The numbers to ask about, the newest first, each with the ids of its applications. Not the case of a project that
-    the link cache (`cached`: project_id -> numbers) holds: the gazette night reads those again."""
+def wanted(dataset, projects, open_there=frozenset(), second=None) -> dict[str, set[str]]:
+    """The numbers to ask about, the newest first, each with the ids of its applications. `second` gives a further number
+    for some applications: the list of the city prints it under a number that is another case at the platform."""
     found = defaultdict(set)
-    for i, a in leads(dataset, projects).items():
-        if a["case_id"] not in cached.get(a["placement"]["project_id"], ()):
-            found[a["case_id"]].add(i)
+    for i, a in leads(dataset, projects, open_there).items():
+        found[a["case_id"]].add(i)
+        if second and i in second:
+            found[second[i]].add(i)
     return {c: found[c] for c in sorted(found, key=lambda c: (-case_order(c), c))}
 
 
@@ -178,19 +193,23 @@ def last_changes(batches) -> dict[str, str]:
     return out
 
 
-def due(wanted: dict[str, set[str]], store: Store, changed: dict[str, str]) -> list[str]:
-    """The cases of today in their order: never answered or with an open question; changed on the district pages since the
-    last answer; then one seventh of all, the oldest answers first.
+def due(wanted: dict[str, set[str]], store: Store, changed: dict[str, str], held: dict[str, bool] | None = None) -> list[str]:
+    """The cases of today in their order: never answered or with an open question; the first round; changed on the district
+    pages since the last answer; then one seventh of all, the oldest answers first.
 
+    The first round takes the cases that only the link cache holds, FIRST_ROUND of them a night. `held` names them, each with
+    True when the cache has its plan and its rewards too. The ones without come first; the others wait for a later night.
     No answer expires at an age: all answers of the first store have one date, and they would come due on one day."""
-    top = {c: store.newest(c, "top") for c in wanted}
+    top, held = {c: store.newest(c, "top") for c in wanted}, held or {}
 
     def moved(c):
         return any(_time(changed[i]) > _time(top[c].at) for i in wanted[c] if i in changed)
-    first = [c for c in wanted if top[c] is None or store.follow_ups(c)]
-    then = [c for c in wanted if c not in first and moved(c)]
-    rest = sorted((c for c in wanted if c not in first and c not in then), key=lambda c: _time(top[c].at))
-    return first + then + rest[:-(-len(wanted) // ROUND_DAYS)]
+    waiting = sorted((c for c in wanted if top[c] is None and c in held), key=held.get)
+    first = [c for c in wanted if c not in waiting and (top[c] is None or store.follow_ups(c))]
+    asked = [c for c in wanted if c not in waiting and c not in first]
+    then = [c for c in asked if moved(c)]
+    rest = sorted((c for c in asked if c not in then), key=lambda c: _time(top[c].at))
+    return first + waiting[:FIRST_ROUND] + then + rest[:-(-len(wanted) // ROUND_DAYS)]
 
 
 # ── whose answer it is ───────────────────────────────────────────────────────

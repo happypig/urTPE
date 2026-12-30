@@ -5,9 +5,10 @@ are lost or silently reverted by the next rebuild, and keying them on 編號 mak
 them position-dependent: 編號 is a coordinate within one publication, so a patch
 written against 編號 621 lands on a different row once approvals are prepended.
 
-Entries here are keyed on content — land core plus approval date — so a correction
-travels with its case across publications. Entries are only ever appended; fixing a
-wrong correction means appending one that supersedes it, which keeps the history.
+Entries here are keyed on content — the land core of the 案名 plus the printed approval
+date (`_finder`) — so a correction travels with its case across publications. Entries are
+only ever appended; fixing a wrong correction means appending one that supersedes it,
+which keeps the history.
 
 A line that cannot be read stops every reader (stop-on-unreadable-ledger-line). To
 go on without it loses a correction, and when the line superseded another entry, it
@@ -17,6 +18,7 @@ brings the wrong value back. Only a person can repair the line.
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import json
 import os
 import re
@@ -32,6 +34,10 @@ DEFAULT_LEDGER_PATH = Path(
     os.environ.get("URTPE_LEDGER")
     or Path(__file__).resolve().parents[2] / "urtpe-gazettes" / "corrections.jsonl"
 )
+
+# The land core of the 案名 for each line of the ledger that holds the text of a cell: the 15 lines before 2026-12-30.
+# A new line states the land core itself and needs no name here (scripts/ledger_land_cores_20261230.py, stable-ledger-key).
+LAND_CORES_PATH = Path(__file__).resolve().with_name("ledger_land_cores.json")      # five test files import urtpe through tests/..
 
 # Fields a correction may set on a CleanRecord.
 CORRECTABLE_FIELDS = (
@@ -111,6 +117,11 @@ class Correction:
     @property
     def with_key(self) -> tuple[str, str]:
         return (self.with_land_core, self.with_iso_date)
+
+    @property
+    def keys(self) -> list[tuple[str, str]]:
+        """The records that the entry names: two for a confirmed merge."""
+        return [self.key, self.with_key] if self.confirm_merge else [self.key]
 
     def describe(self) -> str:
         if self.confirm_merge:
@@ -268,58 +279,46 @@ class CorrectionLedger:
         """Land-core/date pairs whose removal from the list has been verified."""
         return {e.key for e in self.effective() if e.accept_removal}
 
-    def apply(self, records, *, key_of=None) -> LedgerOutcome:
+    def apply(self, records) -> LedgerOutcome:
         """Apply every effective entry to ``records`` in place.
 
-        ``records`` are ``CleanRecord`` objects. ``key_of`` maps a record to its
-        ``(land_core, iso_date)`` key; it defaults to the fields the cleansing step
-        produces. Unmatched entries are reported, never fatal: a correction for a
-        record that has not been republished yet is normal.
+        ``records`` are ``CleanRecord`` objects, as the cleansing step gives them. An entry
+        is applied only when each of its keys fits exactly one record (`_finder`). One that
+        fits none, or two and more, is reported and changes nothing: never fatal, because a
+        correction for a record that has not been republished yet is normal, and never
+        guessed. A field correction was set on every record that matched until 2026-12-30.
 
-        A ``confirm_merge`` entry sets no field: each of its two keys must match
-        exactly one record, and the recno pair lands on
-        ``LedgerOutcome.confirmed_pairs`` for ``merge()`` to union (D5). A key
-        matching no record, or two or more (a land cell + date printed twice),
-        leaves the confirmation unmatched — reported, linking nothing, never
-        guessed.
+        A ``confirm_merge`` entry sets no field: the recno pair of its two records lands on
+        ``LedgerOutcome.confirmed_pairs`` for ``merge()`` to union (D5).
         """
         outcome = LedgerOutcome()
-        if key_of is None:
-            key_of = default_key
-
         entries = self.effective()
         if not entries:
             return outcome
 
-        by_key: dict[tuple[str, str], list[Correction]] = {}
-        for entry in entries:
-            if entry.accept_removal:
-                continue
-            # Normalize the stored key the way default_key normalizes the record:
-            # an operator copies the 地號 cell verbatim from the gazette, so the
-            # entry may hold separators/wrapping the record key has already lost.
-            by_key.setdefault(_norm_key(entry.key), []).append(entry)
+        # Before the first correction is set: an entry can change the 案名 or the date.
+        find = _finder(records)
+        plan = [(entry, [find(key) for key in entry.keys]) for entry in entries if not entry.accept_removal]
 
-        recs_by_key: dict[tuple[str, str], list] = {}
-        for rec in records:
-            recs_by_key.setdefault(key_of(rec), []).append(rec)
-
-        def not_applied(entry: Correction, text: str) -> None:
-            outcome.unmatched.append(text)
+        def not_applied(entry: Correction, found: list[list], why: str = "") -> None:
+            outcome.unmatched.append(entry.describe() + (f" [{why}]" if why else ""))
             outcome.unmatched_entries.append({
                 "kind": "confirm_merge" if entry.confirm_merge else "correction",
                 "field": entry.field, "to": entry.to, "why": entry.why, "at": entry.at,
-                "keys": [{"land": land, "iso_date": iso, "rows": len(recs_by_key.get(_norm_key((land, iso)), []))}
-                         for land, iso in ([entry.key, entry.with_key] if entry.confirm_merge else [entry.key])]})
+                "keys": [{"land": land, "iso_date": iso, "rows": len(rows)} for (land, iso), rows in zip(entry.keys, found)]})
 
-        matched_keys: set[tuple[str, str]] = set()
+        to_set: dict[int, list[Correction]] = {}
+        lost: list[tuple[Correction, list[list]]] = []
+        for entry, found in plan:
+            if entry.confirm_merge:
+                continue
+            if len(found[0]) == 1 and hasattr(found[0][0], entry.field):
+                to_set.setdefault(id(found[0][0]), []).append(entry)
+            else:
+                lost.append((entry, found))
+
         for rec in records:
-            key = key_of(rec)
-            for entry in by_key.get(key, ()):
-                if entry.confirm_merge:
-                    continue  # set no field; resolved below from recs_by_key
-                if not hasattr(rec, entry.field):
-                    continue
+            for entry in to_set.get(id(rec), ()):
                 before = getattr(rec, entry.field)
                 setattr(rec, entry.field, entry.to)
                 if hasattr(rec, "patches"):
@@ -334,32 +333,22 @@ class CorrectionLedger:
                     # (urtpe/merge.py:185, urtpe/graph.py:12), so the tuple
                     # must follow the corrected day or the two views disagree.
                     rec.ymd = tuple(int(part) for part in entry.to.split("-"))
-                matched_keys.add(key)
                 outcome.applied.append(entry.describe())
 
-        # Merge confirmations: both keys must resolve to exactly one record.
-        for entry in entries:
+        for entry, found in plan:
             if not entry.confirm_merge:
                 continue
-            first = recs_by_key.get(_norm_key(entry.key), [])
-            second = recs_by_key.get(_norm_key(entry.with_key), [])
-            if len(first) == 1 and len(second) == 1:
-                a, b = first[0].recno, second[0].recno
+            counts = [len(rows) for rows in found]
+            if counts == [1, 1]:
+                a, b = (rows[0].recno for rows in found)
                 outcome.confirmed_pairs.append((min(a, b), max(a, b)))
-                matched_keys.add(_norm_key(entry.key))
-                matched_keys.add(_norm_key(entry.with_key))
                 outcome.applied.append(entry.describe())
             else:
-                why = ("ambiguous: matches %d and %d records" % (len(first), len(second))
-                       if (len(first) > 1 or len(second) > 1)
-                       else "a named record matches no record in this gazette")
-                not_applied(entry, f"{entry.describe()} [{why}]")
+                not_applied(entry, found, "ambiguous: matches %d and %d records" % tuple(counts) if max(counts) > 1
+                            else "a named record matches no record in this gazette")
 
-        for entry in entries:
-            if entry.accept_removal or entry.confirm_merge:
-                continue
-            if _norm_key(entry.key) not in matched_keys:
-                not_applied(entry, entry.describe())
+        for entry, found in lost:
+            not_applied(entry, found, f"ambiguous: matches {len(found[0])} records" if len(found[0]) > 1 else "")
 
         # Report the history: every entry a later one superseded (they are in
         # the file, but effective() dropped them — they applied nothing here).
@@ -370,25 +359,50 @@ class CorrectionLedger:
         return outcome
 
 
-def _norm_key(key: tuple[str, str]) -> tuple[str, str]:
-    """Normalize a stored entry key to the record-key form.
+def _land_core(name: str) -> str:
+    from urtpe import links          # it loads the browser adapter, and most readers of the ledger need no key
 
-    default_key normalizes a record's land cell (separators and whitespace
-    stripped); the ledger entry may hold the cell as copied verbatim from the
-    gazette. Matching compares like with like — see the D5 acceptance test that
-    caught the 18-parcel cell (its 、 separators) never matching.
-    """
-    return (normalize_land(key[0]), key[1])
+    return links.extract_landcore_from_case_name(name)
 
 
-def default_key(record) -> tuple[str, str]:
-    """Match key for a CleanRecord: normalized land cell plus ISO approval date."""
-    return (normalize_land(getattr(record, "land", "")),
-            getattr(record, "iso_date", "") or "")
+@functools.cache
+def _named_cells() -> dict[tuple[str, str], str]:
+    return {(n["land"], n["iso_date"]): n["land_core"] for n in json.loads(LAND_CORES_PATH.read_text(encoding="utf-8"))}
+
+
+def _finder(records):
+    """`find(key)` gives the records that a key of an entry names. The names of the records are read here, once.
+
+    A record is named by the land core of its 案名 and its printed date. Only a record without a land core (10 of 1,459)
+    is named by its cell. The text of a cell is no name: it changed for 17 approvals in nine ingests, where another source
+    completed it, and 萬隆519 with 萬隆623 was two projects for that reason (stable-ledger-key).
+
+    The entry states the land core, or it is one of the lines in `LAND_CORES_PATH`. Any other text is matched as a cell. No
+    land core is computed from a cell: the first parcel of a cell can be another one than the parcel of the 案名."""
+    by_core: dict[tuple[str, str], list] = {}
+    by_cell: dict[tuple[str, str], list] = {}
+    without_core: dict[tuple[str, str], list] = {}
+    for rec in records:
+        iso = getattr(rec, "iso_date", "") or ""
+        cell, core = normalize_land(getattr(rec, "land", "")), _land_core(getattr(rec, "name", ""))
+        by_cell.setdefault((cell, iso), []).append(rec)
+        if core:
+            by_core.setdefault((core, iso), []).append(rec)
+        else:
+            without_core.setdefault((cell, iso), []).append(rec)
+
+    def find(key: tuple[str, str]) -> list:
+        land, iso = normalize_land(key[0]), key[1]
+        core = _named_cells().get((land, iso)) or (land if _land_core(land) == land else "")
+        if not core:
+            return by_cell.get((land, iso), [])
+        return by_core.get((core, iso), []) + without_core.get((land, iso), [])
+
+    return find
 
 
 def key_from_raw(record) -> tuple[str, str]:
-    """Match key for a RawRecord or extracted dict."""
+    """Cell and date of a RawRecord or extracted dict: how reconcile compares two gazettes, and what an accepted removal names."""
     from urtpe.extract import to_iso
 
     land = record.get("land", "") if isinstance(record, dict) else getattr(record, "land", "")

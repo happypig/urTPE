@@ -27,6 +27,8 @@ LOCK_NAME = ".pipeline.lock"
 #: publish the changes of the first, which its guard refuses (openspec nightly-city-refresh, D8).
 PORTAL_JOB_LOCK = ".portal-job.lock"
 EXIT_LOCK_HELD = 5  # the contract of urtpe.cli and of every tool that takes this lock
+RELEASE_TRIES = 40  # a release tries to delete the file this often ...
+RELEASE_PAUSE_S = 0.05  # ... with this pause between two tries: two seconds in all
 
 
 class LockHeld(RuntimeError):
@@ -122,13 +124,29 @@ class SingleWriterLock:
         return self
 
     def release(self) -> None:
+        """Delete the lock file, and try again while another program has it open.
+
+        Windows refuses to delete an open file, and each look at a lock (`holder()`) opens it for a
+        moment. A file that stays names a process that lives on, so the sweep and the cycle, which
+        release the tree and then start a child for it, were refused by their own lock (found on
+        2026-12-30: 291 of 529 releases beside a fast reader left the file). While the file is
+        there it names this process, so no other run takes the tree between two tries. After two
+        seconds the release gives up and says so: it must not hide how the run itself ended."""
         if not self._held:
             return
-        try:
-            self.path.unlink()
-        except OSError:
-            pass
         self._held = False
+        for attempt in range(RELEASE_TRIES + 1):
+            if attempt:
+                time.sleep(RELEASE_PAUSE_S)
+            try:
+                self.path.unlink()
+                return
+            except FileNotFoundError:
+                return
+            except OSError as exc:
+                error = exc
+        print(f"[WARN] the lock file {self.path} could not be deleted ({error}); it still names this run "
+              f"(pid {os.getpid()}) and reads as held until this process ends.", file=sys.stderr)
 
     def __enter__(self) -> "SingleWriterLock":
         return self.acquire()

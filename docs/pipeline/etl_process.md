@@ -131,11 +131,11 @@ A computer that was off at the start time runs the missed tasks together when it
 The Windows task runs the sweep with `--wait-minutes 90 --max-minutes 120 --deadline 00:15 --reprobe-days 13 --publish` since 2026-12-24. The stop time of 00:15
 keeps a late start away from the cycle of 00:30. The pending lane does not wait. After a late start it may read the payload of the day before, and its next run corrects that.
 
-**Scheduled: `urtpe-cycle`, daily 00:30, two hours at most. One coordinator runs these steps in order and stops at the first refusal. Only a failed 168 poll does not stop it.**
+**Scheduled: `urtpe-cycle`, daily 00:30, two hours at most. One coordinator runs these steps in order and stops at the first refusal. Only a failed 168 poll and a failed renewal of the permit files do not stop it.**
 
 | Script | Stage | Source | Purpose | Lock | Writes |
 | --- | --- | --- | --- | --- | --- |
-| `run_cycle.py` | 1–8, then after 8 | Archive | Poll both sources. Ingest an archived gazette that is newer than the dataset and verifies. Refresh, look for new cases, rebuild, check, test, then publish. Never passes a bypass flag. `--dry-run` reads only; `--resume <sha256>` restarts a stopped hash at its failed stage. | its own, over the archive root; each command takes the lock of `data/` itself | The archive root: `cycle_log.jsonl`, `cycle_state.json`, `cycle_status.html` (the status page, local only) |
+| `run_cycle.py` | 1–8, then after 8 | Archive | Poll both sources. Ingest an archived gazette that is newer than the dataset and verifies. Refresh, look for new cases, renew the permit files, rebuild, check, test, then publish. Never passes a bypass flag. `--dry-run` reads only; `--resume <sha256>` restarts a stopped hash at its failed stage. | its own, over the archive root; each command takes the lock of `data/` itself | The archive root: `cycle_log.jsonl`, `cycle_state.json`, `cycle_status.html` (the status page, local only) |
 | `poll_gazette.py` [1] | 1 | PDF | Check whether a new gazette exists, and report what was seen. | — | The archive: the PDF, `index.jsonl`, `poll_state.json`, `poll_log.jsonl` |
 | `poll_p168.py` [1] | 1 | 168 list | Poll the city's 168 fast-track case list and detect a change by hash. | — | The archive: `p168_snapshots/`, `p168_state.json`, `p168_log.jsonl` |
 | `publish_release_diff.py` | after 8 | Report | Only after a finished ingest: publish the four generated pages as one set when the report or the payload counts changed. It reads the counts and never writes the payload. | — | `docs/release-diff.html`, `docs/coverage-report.html`, `docs/domain-model.html`, `docs/etl_process.html` (commit and push) |
@@ -166,10 +166,11 @@ keeps a late start away from the cycle of 00:30. The pending lane does not wait.
 | `python -m urtpe.cli <pdf> … --links --recover-truncated` | 1–8 | PDF | Full ingest: run all eight stages from an archived PDF (§11). | yes | `data/*`, `viewer/projects.data.js`, the archive index |
 | `refresh_awaiting_caches.py` [3] | 6 | Taipei platform | Refresh the caches whose cases were awaiting approval when last written. | yes | `data/.link_cache/` |
 | `find_new_cases.py` [10] | 6 | District case pages, Taipei platform | Look for cases that no project holds. Join the clear ones, list the others. The cycle runs it after the refresh of a new gazette. | yes, with `--apply` | `data/.link_cache/` (also `new_cases.json`), a dated backup |
+| `renew_permit_files.py` [13] | 6 | data.taipei (building authority) | Ask for newer files of the use permits. Replace the held ones only when no held permit is lost. The cycle runs it directly before its rebuild. | yes, with `--apply`, for the replacement only | The archive: `permits/` (two XML files) |
 | `refresh_whole_corpus.py` [3] | 6 | Taipei platform, with `--national` also the national portal | Whole-corpus refresh, in resumable slices. | per slice | `data/.link_cache/`, a checkpoint |
 | `python -m urtpe.cli --from-js viewer/projects.data.js … --links` | 6–8 | Payload | Rebuild: reload the payload and re-emit links, graph and viewer. | yes | `data/*`, `viewer/projects.data.js` |
 | `post_ingest_check.py` [4] | after 8 | Checks | Verify an emission, apply bounded existing repairs, then update the reports. | — | The documentation pages and reports |
-| `publish_applications.py` | apart from 1–8 | The pending dataset, the committed payload, the link cache and the answers of the case platform (read only) | Publish the applications: one commit of two files and one push (§11.6). `daily --publish` starts it too. `--dry-run` makes every check and writes nothing. | looks at the locks of the cycle, `data/` and `pending/`, and takes none | `viewer/applications.data.js`, `viewer/applications.stamp.js` (commit and push) |
+| `publish_applications.py` | apart from 1–8 | The pending dataset, the committed payload, the link cache, the answers of the case platform and the identity ledger (read only) | Publish the applications: one commit of two files and one push (§11.6). `daily --publish` starts it too. `--dry-run` makes every check and writes nothing. | looks at the locks of the cycle, `data/` and `pending/`, and takes none | `viewer/applications.data.js`, `viewer/applications.stamp.js` (commit and push) |
 | `check_deploy.py` | after 8 | Served site | Compare the published site against the build this repository holds. | — | nothing |
 
 **By hand: one-off passes and repair tools. Read the script's docstring before running one.**
@@ -202,7 +203,9 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
    snapshot, also when a write breaks off. The cycle then goes on (section 11.5).
    `poll_gazette.py` asks again before it fails (section 2). A check that fails
    every try stops the cycle.
-2. The sweep takes the lock for the crawl and releases it before the rebuild. It
+2. The sweep takes the lock for the crawl and releases it before the rebuild. A
+   release tries for two seconds to delete the lock file, because Windows refuses
+   while another program reads it; a file that stays is named with `[WARN]`. The sweep
    starts the rebuild only after a run that updated a project. It writes one
    line per run to `sweep_runs.jsonl`. Exit 1: the rebuild failed, or the
    `--publish` publication failed. Exit 5: the lock is held, or a cycle or the nightly
@@ -293,6 +296,14 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
    `scripts/correct_finished_statuses.py` corrects held statuses from the held headers without a request. A person runs
    it, no job does: a look first, then `--apply` (it takes the lock and makes a backup), then one rebuild and one
    publication in the same sitting, because the publisher refuses such a change from the sweep.
+13. The link step reads the use permits (使用執照) from two files in `permits/` of the archive root: the past years, and the current
+   year. An ingest and a rebuild only read them. `renew_permit_files.py` is the one command that replaces them (`permit-files-renewed`,
+   board step 8n), because a newer file changes the payload and only the cycle publishes that in the same run. It asks for the file of the current
+   year, and for the 68 MB of the past years only when the pair would lose a permit without it. A new pair must hold every held permit
+   with each filled field (day, licence, parcels, start). If not, it says `refused` and both held files stay. This is for the change of
+   the year, when the current file starts again. The words are `renewed`, `unchanged`, `refused` and `failed`. None of them stops the
+   cycle. Without `--apply` the command writes nothing. After a run by hand with `--apply`, rebuild and publish in the same sitting,
+   because the guard of the sweep refuses such a change.
 
 ---
 
@@ -484,10 +495,28 @@ Manual corrections live in an append-only JSONL ledger, by default
 an explicit empty string opts out for forensic runs). It applies on every
 PDF ingest — an operator cannot drop corrections by omitting an option.
 
-Keyed on **land core + ISO approval date**, never on 編號. 編號 is a
-coordinate in a newest-first mutable list; the city prepends new approvals
+Keyed on **the land core of the 案名 + the printed approval date**, never on 編號.
+編號 is a coordinate in a newest-first mutable list; the city prepends new approvals
 and re-dates historical rows, so a 編號-keyed patch lands on a different
-row after the next publication.
+row after the next publication. Both parts of the key are read before the first
+correction is set. A row whose 案名 states no land core (10 of 1,459) keeps the text of
+its 地號 cell as its name. An entry is applied only when its key fits **exactly one** row.
+
+**How to write a new entry** (`stable-ledger-key`, since 2026-12-30):
+
+1. Take the land core of the 案名 as the reader gives it, for example `文山區萬隆段二小段519地號等56筆`:
+   `python -c "from urtpe.links import extract_landcore_from_case_name as f; print(f('<案名>'))"`.
+2. Write it in `match_land_core`. Write the day that the gazette prints in `match_iso_date`, in ISO form: `2017-05-10` for a
+   printed `2017/5/10`. Nothing checks this form, and another one matches no row.
+3. For an `accept_removal` entry, write the text of the 地號 cell as `ledger.normalize_land()` gives it, without spaces
+   and `、`. `reconcile` compares two gazettes cell by cell, and a cell that is copied as it is matches nothing.
+4. When the 案名 states no land core, write the text of the 地號 cell.
+
+The 15 entries before that day hold the text of a cell. `urtpe/ledger_land_cores.json` gives
+the land core of the 案名 for each of them. It is a list of names and holds no correction. Nothing
+adds to it. An entry with another cell text is matched by that text, as before, and is lost when the
+text changes. No land core is ever computed from a cell: the cell of 犁和段一小段165 (2009-01-15) begins
+with parcel 102.
 
 Entry kinds:
 
@@ -508,8 +537,9 @@ The ledger has no field for the old value and needs none. It is applied on
 every PDF ingest to a record that was just read, so the replaced value is in
 hand each time. `data/patched_values.json` keeps it (§9).
 
-**An entry can stop to match.** The key is the text of the 地號 cell, and the city can print
-that cell in another way. The ingest then goes on, and the correction is not in the payload:
+**An entry can stop to match**, when the city corrects a 案名 or a date, or when two rows fit. The
+ingest then goes on, and the correction is not in the payload. The key was the text of the 地號 cell until
+2026-12-30, and that text changes when an ingest completes a cut cell from another source:
 the confirmed merge of 萬隆519 and 萬隆623 was lost from 2026-12-16 on, and nobody saw it for
 a week. So each PDF ingest writes what the ledger did to `data/ledger_outcome.json` (§9), and
 the status page names each entry that was not applied (§11.5).
@@ -719,6 +749,7 @@ Artifacts written across a full run:
 | `data/review_report.txt` | `report.review_report` | tripwire, reconcile, ledger, fixes, flags, families, borderline pairs |
 | `data/crawl_log.tsv` | `links.write_crawl_log` | per-project discovery status |
 | `viewer/projects.data.js` | `viewer.write_projects_js` | `window.PROJECTS = {…};` — the viewer's only data input |
+| `viewer/patched_values.data.js` | `viewer.write_patched_values_js` | `window.PATCHED_VALUES = {…};` — the published part of `patched_values.json`; PDF ingest only; no page reads it yet |
 
 A run against the repo's own tree refreshes `viewer/` even without `--viewer`
 (`urtpe/cli.py:706`). Note the ~24 MB diff: `projects.json` (12.8 MB),
@@ -749,10 +780,22 @@ and 6 corrections. The one of 2026-11-25 gives 18 completions more.
 - **`raw.tsv` holds the cell after a completion or a recovery.** For these two
   sources, only this file has the text that the PDF prints.
 
+**`viewer/patched_values.data.js`** (`patched-values-on-the-page`, board step 20b, part 1) is the part
+of it that the site publishes. Each entry holds the 案名 and the approval date as the node shows them,
+the field, the source, the old and the new value. It holds no reason, because the notes of the ledger are
+written for us, and no `stage_index`, because no page shows that number. An ingest of a PDF writes it
+beside `projects.data.js`, and `publish_emission.py` commits both. A refused run and a `--from-js`
+rebuild leave it as it is. The page does not read it before part 2. To make it without an ingest:
+
+1. Run `python scripts/write_patched_values_js.py`. It refuses (exit 2) when `data/patched_values.json`
+   is missing, cannot be read, or belongs to another ingest than the payload of the viewer.
+2. Commit `viewer/patched_values.data.js`. An uncommitted one stops the next gazette (exit 6) and the
+   publication of the sweep.
+
 **`data/ledger_outcome.json`** (`urtpe/ledger.py`, `unmatched-ledger-warning`) says whether the
 ledger was applied, how many entries were applied, and lists each entry that was not: a key of
-it matched no row, or a key of a merge confirmation matched more than one. Each key stands
-there with its number of rows, so a lost confirmation shows which of its two cells changed.
+it matched no row or more than one. Each key stands
+there with its number of rows, so a lost confirmation shows which of its two rows is missing.
 It follows the same rule as `patched_values.json`: only an ingest of a PDF writes it, a refused
 run and a `--from-js` rebuild leave it as it is, and it belongs to the payload with the same
 `generated_at`. An ingest with `--ledger ""` writes `ledger_applied: false`.
@@ -904,10 +947,10 @@ pushes belong to the two children (openspec `a5-cycle-emission-publication`,
 decided 2026-11-23: the person's review gate on the emission is gone, and the
 person's role is diagnosis).
 
-`publish_emission.py` commits the nine emission paths (`data/projects.json`,
+`publish_emission.py` commits the ten emission paths (`data/projects.json`,
 `data/raw.tsv`, `data/clean.tsv`, `data/merged.tsv`, `data/review_report.txt`,
-`viewer/projects.data.js`, `viewer/index.html`, `viewer/dashboard.html`,
-`openspec/config.yaml`) in one
+`viewer/projects.data.js`, `viewer/patched_values.data.js` (since 2026-12-29, §9),
+`viewer/index.html`, `viewer/dashboard.html`, `openspec/config.yaml`) in one
 path-limited commit, and pushes `main`, then asks the remote whether it holds the
 commit. It refuses, and commits nothing, when a tracked file under `urtpe/` or
 `scripts/` has an uncommitted change, and when the payload's record count is
@@ -953,9 +996,9 @@ A manual PDF-to-publication run follows these steps.
 
 **What a finished step does not prove.** A finished refresh of the cache does not change the viewer: the payload holds the new answers
 only after a rebuild. An ingest that ends with 0 does not prove that the city's answers in the cache are new: it takes what the cache
-holds for a known project, and section 11.5 tells where the age stands. So a run by hand also needs the three steps that the cycle does
+holds for a known project, and section 11.5 tells where the age stands. So a run by hand also needs the four steps that the cycle does
 between the ingest (11.2) and the checks (11.3), in this order: `python scripts/refresh_awaiting_caches.py`, then
-`python scripts/find_new_cases.py --apply`, then the rebuild,
+`python scripts/find_new_cases.py --apply`, then `python scripts/renew_permit_files.py --apply`, then the rebuild,
 `python -m urtpe.cli --from-js viewer/projects.data.js -o data --viewer viewer --links`.
 
 ### 11.1 Acquire the inputs
@@ -1054,6 +1097,14 @@ in `poll_causes.p168`. The run keeps its own outcome, so a quiet day stays `noth
 `poll_p168.py` run by hand ends that warning when the page is written again (`cycle_status.py`, or
 the next scheduled job).
 
+**The files of the use permits never stop a cycle either** (`permit-files-renewed`). Directly before the rebuild the cycle asks data.taipei for
+newer files. Whatever happens there, the gazette is published. The record keeps the result in `permit_files`, and the page shows it on the row of
+the run: how many permits are new, or the word and the cause when the held files stayed. `refused` in January means that the current
+file started again and the file of the past years does not hold the old year yet. Wait: the next gazette asks again. When it stays for
+weeks, or in another month, compare the named permits with the site of the authority. A permit that the authority withdrew must be accepted by a person:
+`renew_permit_files.py --apply --accept-loss <number>`, then rebuild and publish in the same sitting. `failed` and `timeout` need no
+person, unless each gazette shows them.
+
 A failed poll of the gazette page still stops the cycle, but the poll asks up to three times first
 (section 2). The reason in the record and on the page is then, for example, `poll_gazette: failed after 3
 tries: URLError: …`. No hash is marked, and the next run polls again. When the cycle had to end the poll
@@ -1076,8 +1127,8 @@ person. When the host answers again, use `--resume` (step 3 below).
 **A correction that was not applied** is named above the table of the cycle, in a warning of its own
 (`unmatched-ledger-warning`, read from `data/ledger_outcome.json`): what the entry does, each of its keys
 with the number of rows that it matched, and its reason. It is no stop, so the cycle finishes. Compare the
-地號 cell of the entry with the row in the new gazette. When the city prints the cell in another way, append an
-entry with the new text that supersedes the old one. The warning ends at the next ingest of a gazette, because
+land core and the date of the entry with the row in the new gazette. When the city changed the 案名 or the date, append an
+entry with the new name that supersedes the old one (§5). An entry that fits two rows needs a person: nothing guesses. The warning ends at the next ingest of a gazette, because
 the payload has no correction before that either. The page also warns when the last ingest ran without the
 ledger. "No record" means that no ingest has written the file yet, and never that every entry matched.
 
@@ -1160,11 +1211,15 @@ The run compares the input files and not the code. **After a change of the code 
 | `runs.jsonl` | one line for each run: result, exit code, cause, counts, the age of the data, what the run asked the case platform (`platform`), and with `--publish` what became of the publication (`publish`, `publish_reason`) |
 
 **The case platform** (審議平台, `gis.uro.taipei`; `applications-publication` part A). The district pages give no application date, and they are often behind the platform. So after the
-build the run asks the platform about the newest case under review of each pending unit. For a project it asks only when the link cache does not hold that case.
+build the run asks the platform about the newest open case of each pending unit and of each project. Since `platform-answers-of-projects` (board step 26) it asks about the case of a project also when the link cache holds it, because no refresh reads that case between two gazettes.
 
 - The first question of a case gives its row, its dates and its present step. The run asks the other three (dates of the process, plan, rewards) only when they were never read or when the first answer changed after them.
-- The order of a day is: cases without an answer or with an open question, cases that changed on the district pages since their last answer, then one seventh of all cases with the oldest answers first. A normal day
-  has about 68 questions, one a second.
+- The order of a day is: cases without an answer or with an open question, the first round, cases that changed on the district pages since their last answer, then one seventh of all cases with the oldest answers first. A normal day
+  has about 83 questions, one a second.
+- The first round holds the cases that the link cache holds and the lane never asked about: 100 on 2026-12-30. Each needs four questions, so a night takes 20 of them, first the ones without a plan or rewards. These nights have about 163 questions, and the round ends after five nights. `due` in `runs.jsonl` does not count the cases that wait.
+- A case is open when the city's list or the newest word of the platform says so. A case that the list calls approved is not open. The status and the counts stay the ones of the list.
+- When the list prints a case of a project under a number that is another case at the platform (`11509011` for 敦化449-12), the run also asks about the number that the project holds (`11510011`).
+- The published record takes the newer of the two readings, the link cache or the answer, for each part. The plan of an open case in the link cache has no known time, because a refresh passes over it, so an answer goes before it.
 - The run has one clock. No question starts after 300 seconds. A question waits 20 seconds at most and is not repeated. After five failures in a row the run asks no more on that day.
 - The reading of the 12 pages ends at 420 seconds. Each try for a page gets only the time that is left.
 - A failure of the platform never makes the run bad. The old answers stay with their old times, and the next run goes on. `platform` in `runs.jsonl` holds the numbers: `due`, `requests`, `answers`, `not_reached`,
@@ -1185,6 +1240,7 @@ Bad usage gives exit code 2 and no record.
 **The publication** (`scripts/publish_applications.py`, `applications-publication` part B). `daily --publish` starts it after a good day. The Windows task has this option since 2026-12-27, so the first scheduled publication is the run of 2026-12-28.
 
 - `viewer/applications.data.js` holds each application that the payload does not hold, one on each line. Today the payload holds none, so all of them are in this file.
+  It also names the permanent `project_uid` of each project, one on each line, and each retired uid (`project-uid-on-the-page`). A unit without a project has its `uid` in its own line, when the identity ledger holds one (`uid-for-pending-units`). An entry that the operator appends to the identity ledger is public after the next good run.
 - `viewer/applications.stamp.js` holds the time at which the pages last confirmed the data, and the digest of the data file. It changes on each good day, also when no application changed.
 
 `viewer/index.html` loads the stamp first, with the hour in its address, and then the data file with the digest that the stamp names. So a new time never stands over older data, and the time is at most one hour old. When one of the two files is missing or damaged, the page shows the approvals only.
@@ -1192,7 +1248,7 @@ Bad usage gives exit code 2 and no record.
 | `publish` in `runs.jsonl` | Exit code of `daily` | Meaning |
 | --- | --- | --- |
 | no such field | as before | the run was not asked to publish, or its reading was not good |
-| `published` | 0 | the remote holds the two files |
+| `published` | 0 | the remote holds the two files. `publish_reason` is empty, or it names the projects whose uid is in doubt or waits for a merge |
 | `skipped` | 0 | the dataset was ready later than 420 seconds after the start. The files of the day before stay |
 | `refused` | 1 | a check said no, and no file was changed. `publish_reason` names the check |
 | `failed` | 1 | the commit or the push did not land. The next good day publishes the newest state |
@@ -1206,6 +1262,28 @@ Bad usage gives exit code 2 and no record.
 3. If local `main` holds a commit that is not pushed, find its owner. Push it only when it may be public.
 4. If the payload or the code has an uncommitted change, commit it or ask its owner. Never discard it.
 5. Run `python scripts/publish_applications.py --dry-run`. If it passes, wait for the next run, or run it without the option.
+
+**When a publication names a doubtful uid:** the file is public, and only the named projects have no uid on the page. Their links still open by the `project_id`.
+
+1. Run `python scripts/identity_ledger.py status`. It names each project with two uids and each uid on two projects.
+2. Find the cause. A gazette can part one unit into two projects, or join two units.
+3. Write the `merge` or `split` entry into a file (`identity_ledger.py draft` does not make one for two projects). Only the operator appends it. The next run publishes the uid.
+
+**When a publication names a project that waits for a merge:** the project has a uid, and a unit with another uid is the same one. The page shows the applications in the project. A link with the uid of the unit alone can find nothing until the merge.
+
+1. Run `python scripts/identity_ledger.py draft --project <project_id> --uid <uid of the unit> --out one.jsonl`.
+2. Read the rows of both. Write the reason into `why`.
+3. Run `python scripts/identity_ledger.py append one.jsonl --by "<name>"`. Only the operator does this. The other uid is retired, and it still opens the project.
+
+**To give the units under review a permanent uid** (`uid-for-pending-units`). Do this only when the code of that change is on `main`. New units come with each reading, so repeat it from time to time.
+
+1. Do all steps on one day, after the run of 03:00. A gazette or a new reading makes an old draft wrong.
+2. First append the approvals and the applications that `draft --reading <file>` gives.
+3. Run `python scripts/identity_ledger.py draft --units --reading pending/readings/<newest>.json --out units.jsonl`.
+4. Look at the units that the command lists for a person. Leave them, or draft one with `--units --reading <file> --application <case_id>`. Add `--uid <uid>` when it is a unit that the ledger has already, or `--uid new` when it is not.
+5. Run `python scripts/identity_ledger.py append units.jsonl --by "<name>"`. The next run publishes the uids.
+
+When the gazette approves such a unit, `draft` gives its approvals the same uid. Until the operator appends them, the page shows the project with the uid of its applications.
 
 The task was registered on 2026-12-24. On 2026-12-27 only its arguments changed: `daily` became `daily --publish`. Its description is still the text of 2026-12-24 and says "publishes nothing"; the option decides, not this text.
 The definition of before stands in `D:\project\urtpe-gazettes\scheduler_backup_20261123\urtpe-pending.before-publish-20261227.xml`. **To register it again**, run this in PowerShell:
@@ -1237,6 +1315,9 @@ Windows shows the exit code of the second action. Read the result of the lane in
 4. If the city really removed them, run once with the option that the cause prints, for example `--accept-drop 大安區:8`. Never put the
    option in the task.
 5. If the page is cut or its form changed, do not accept it. The old files stay.
+
+**When a run says 「未採用 … 案件編號有誤」** (`wrong-case-number-row`, 2026-12-29): the city printed something that is no case number, for example `517-1`. The run is good, and all other rows are used. The row has no application and is not on the public page. It
+goes away when the city corrects the cell. Nobody repairs the number here. `set_aside` in `runs.jsonl` holds the district, the printed number, the name and the state. More than 3 such rows on one page refuse the reading (step 5).
 
 ### 11.7 The nightly city refresh
 

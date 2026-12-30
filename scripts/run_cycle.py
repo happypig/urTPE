@@ -6,7 +6,7 @@ openspec change a4-pdf-cycle-coordinator (optimization board, A4). The coordinat
 existing commands in one fixed order and adds no polling, ingest or refresh logic of its own:
 
     poll_gazette --json, poll_p168 --json, detect, ingest, refresh_awaiting_caches,
-    find_new_cases, rebuild (--from-js), post_ingest_check, pytest, viewer_smoke,
+    find_new_cases, renew_permit_files, rebuild (--from-js), post_ingest_check, pytest, viewer_smoke,
     publish_emission, publish_report.
 
 The coordinator's own use of git is one read-only `git status`. After a FINISHED ingest it
@@ -14,7 +14,7 @@ records the hash as finished and then runs two child commands, emission first. T
 the pushes are theirs, never this process's:
 
 - `publish_emission.py` (openspec a5-cycle-emission-publication; the operator's decision of
-  2026-11-23 reversed U-D2 for the emission) commits the nine emission paths in one
+  2026-11-23 reversed U-D2 for the emission) commits the ten emission paths in one
   path-limited commit and pushes `main`. It refuses uncommitted code and a record-count drop.
 - `publish_release_diff.py` (design D13) commits and pushes only `docs/release-diff.html`,
   `docs/coverage-report.html`, `docs/domain-model.html` and `docs/etl_process.html`, as one set.
@@ -23,9 +23,11 @@ The pages are committed and pushed AFTER the emission they describe, so they nev
 the viewer does not serve; between the two pushes the site may briefly show the new data with the
 old pages, and if the second child fails that lag stays until a retry (`check_deploy.py` reports it
 stale and the record names the failed stage). It never passes `--allow-reconcile-block` or `--no-archive`, and stops at
-the first step that exits non-zero. One step is the exception: a failed poll of the 168 list goes into
+the first step that exits non-zero. Two steps are exceptions. The first: a failed poll of the 168 list goes into
 the record with its cause (`poll_causes`), and the cycle goes on, because that list decides nothing
-about a gazette (openspec poll-168-not-fatal). Before the ingest the cycle asks the city host
+about a gazette (openspec poll-168-not-fatal). The renewal of the use-permit files is another: its result
+goes into the record (`permit_files`), and without new files the rebuild reads the held ones (openspec
+permit-files-renewed). Before the ingest the cycle asks the city host
 `gis.uro.taipei` about a case that it certainly holds, because the refresh after the ingest cannot
 work without that host; no answer is `city_unavailable`, and the gazette waits for the next run. A failed publication is its own outcome, `publish_failed`: it
 never un-finishes the hash and never brings the ingest back, and a failed emission publication
@@ -211,6 +213,20 @@ def _poll_p168(opts: Options, deps: Deps) -> tuple[str, str]:
     return word, cause
 
 
+def _renew_permits(step: cycle.Step, deps: Deps) -> dict:
+    """Renew the use-permit files and return the result for the record. Never raises and never stops the run: the
+    gazette is worth more than a newer permit file, and the held files stay."""
+    try:
+        res = deps.runner(list(step.argv), step.timeout)
+        found = cycle.read_permit_renewal(res.exit_code, res.stdout, res.stderr, res.timed_out, step.timeout)
+    except Exception as exc:  # noqa: BLE001 - a command that cannot start renews nothing
+        found = {"status": "failed", "cause": cycle.one_line("%s: %s" % (type(exc).__name__, exc))}
+    if found["cause"]:
+        print("renew_permits: %s: %s (this does not stop the cycle; the held files stay)" % (found["status"], found["cause"]),
+              file=sys.stderr)
+    return found
+
+
 def _ask_city(deps: Deps) -> tuple[bool, str]:
     """(answered, why not), asked before an ingest. Never raises: at that point the hash is known, and
     the handler for unexpected failures would mark it as stopped."""
@@ -261,7 +277,8 @@ def _finish(deps: Deps, polls: dict, outcome: str, **kw) -> int:
 def _cycle(opts: Options, deps: Deps) -> int:
     polls: dict = {}
     causes: dict = {}                        # why a poll failed that did not stop the run
-    finish = partial(_finish, deps, polls, poll_causes=causes)
+    permits: dict = {}                       # what the renewal of the permit files said
+    finish = partial(_finish, deps, polls, poll_causes=causes, permit_files=permits)
     sha = gazette_id = ""
     current = ""                             # the step in hand, for an unexpected failure
     done = False                             # the ingest finished and the hash is recorded
@@ -352,8 +369,12 @@ def _cycle(opts: Options, deps: Deps) -> int:
             current = name
             step = steps[name]
             print("cycle: %s" % name, flush=True)
-            res = deps.runner(list(step.argv), step.timeout)
-            kind = cycle.classify_exit(name, res.exit_code, res.timed_out)
+            if name == "renew_permits":
+                permits.update(_renew_permits(step, deps))
+                kind = "ok"
+            else:
+                res = deps.runner(list(step.argv), step.timeout)
+                kind = cycle.classify_exit(name, res.exit_code, res.timed_out)
             if kind == "ok":
                 nxt = cycle.next_step_after(name)
                 if nxt is not None and nxt not in cycle.PUBLICATION_STEPS:

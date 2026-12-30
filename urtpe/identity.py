@@ -28,6 +28,9 @@ from urtpe.new_cases import DISTRICTS
 UID = re.compile(r"u-[0-9a-f]{10}")
 ACTIONS = ("assign", "merge", "split", "withdraw")
 _DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+#: The evidence of an entry when a person joined a case that declares another parcel count (joined-application-notice, O15):
+#: how much of its land was confirmed. No build can compute it, and the page says it in words of its own.
+JOIN_STRENGTHS = ("parcels_most", "parcels_part", "parcel_named")
 #: The keys of a member in the file, by its kind.
 MEMBER_FIELDS = {"approval": ("land_core", "iso_date"), "application": ("case_id", "district", "case_name")}
 #: An application in the 23 entries of 2026-12-24. They stay as they are, and `from_json` adds the district.
@@ -123,10 +126,12 @@ def with_author(entry: Entry, by: str) -> Entry:
 
 @dataclass
 class State:
-    """What the standing entries say: each member's uid by its key, the latest case name of each application, and the
-    units that were merged away."""
+    """What the standing entries say: each member's uid by its key and the evidence of the entry that gave it, the latest
+    case name of each application, and the units that were merged away. The evidence is any text here, because a reader
+    that refuses a word stops every run of the lane."""
 
     assigned: dict[Member, str] = field(default_factory=dict)
+    evidence: dict[Member, str] = field(default_factory=dict)
     names: dict[Member, str] = field(default_factory=dict)
     merged: dict[str, str] = field(default_factory=dict)
     units: set[str] = field(default_factory=set)
@@ -245,6 +250,7 @@ def _apply(state: State, e: Entry) -> str:
                 return f"{m[1:]} already has {held}"
     state.units.add(e.project_uid)
     state.assigned.update((key(m), e.project_uid) for m in e.members)
+    state.evidence.update((key(m), e.evidence) for m in e.members)
     state.names.update((key(m), m[3]) for m in e.members if m[0] == "application")
     return ""
 
@@ -255,6 +261,12 @@ def normal_name(name: str) -> str:
     """A case name for comparison: one width of characters and no white space. A suffix such as
     (A基地) stays, because it parts two applications."""
     return re.sub(r"\s+", "", unicodedata.normalize("NFKC", name or ""))
+
+
+def land_name(case_name: str) -> str:
+    """A case name for a comparison of land. Three cases of 仁愛段四小段114 print 台北市, and then the district is
+    not found (2026-12-24). The printed name stays in the record."""
+    return case_name.replace("台北市", "臺北市")
 
 
 def application(case_id: str, district: str, case_name: str) -> Member:
@@ -319,6 +331,42 @@ def compare(projects: list[dict], state: State) -> Report:
     return report
 
 
+def stands_on(report: Report) -> dict[str, list[str]]:
+    """{uid: the projects that hold an approval of it}, also a project with two uids."""
+    on = defaultdict(list)
+    for pid, uids in [*((pid, [uid]) for pid, uid in report.settled.items()),
+                      *((pid, [uid]) for pid, (uid, _) in report.partial.items()), *report.conflicts.items()]:
+        for uid in uids:
+            on[uid].append(pid)
+    return dict(on)
+
+
+def waiting(projects: list[dict], state: State, report: Report | None = None) -> dict[str, tuple[str, ...]]:
+    """{uid: the case names of its applications} for each uid that stands on no project: a unit that no gazette has
+    approved yet, or one whose approvals the gazette dropped (uid-for-pending-units, O13). The names are the ones of the
+    ledger, so a number that the city does not print any more still says which land the uid has."""
+    on = stands_on(report or compare(projects, state))
+    return {uid: names for uid, names in names_of(state).items() if uid not in on}
+
+
+def names_of(state: State) -> dict[str, tuple[str, ...]]:
+    """{uid: the case names of its applications}, in the order of the uids."""
+    names = defaultdict(list)
+    for member, name in state.names.items():
+        names[state.uid_of(member)].append(name)
+    return {uid: tuple(dict.fromkeys(names[uid])) for uid in sorted(names)}
+
+
+def check_waiting(uid: str, projects: list[dict], state: State) -> None:
+    """Refuse a uid that a person states when it is not one of a unit without a project."""
+    if uid not in state.units:
+        raise IdentityError(f"no entry made {uid}")
+    if uid in state.merged:
+        raise IdentityError(f"{uid} was merged into {state.surviving(uid)}")
+    if on := stands_on(compare(projects, state)).get(uid):
+        raise IdentityError(f"{uid} stands on {'、'.join(on)}")
+
+
 # ── the draft ────────────────────────────────────────────────────────────────
 
 @dataclass(frozen=True)
@@ -379,13 +427,51 @@ def _changed_key(keys: list[Member], lost: list[tuple[Member, str]]) -> str:
     return ""
 
 
+class _Waiting:
+    """Which waiting uid a project can be, by the land of the applications."""
+
+    def __init__(self, projects, state: State, report: Report, units: dict[str, links.Unit]):
+        self._units = units
+        self._names = {uid: [((links.extract_landcore_from_case_name(n) or "")[:3], n) for n in map(land_name, names)]
+                       for uid, names in waiting(projects, state, report).items()}
+        self._lost = {uid for _, uid in report.lost}
+
+    def _reasons(self, uid: str, unit: links.Unit) -> set[str]:
+        """How the names fit the project. 232-4 is not 232 here, as in the placement of an application."""
+        return {reason for district, name in self._names[uid] if district == unit.land_core[:3]
+                and (reason := links.membership_verdict(name, unit, "application").reason) in ("land_core", "full_parcel")}
+
+    def of(self, pid: str) -> dict[str, set[str]]:
+        """{uid: how the names of its applications fit the project}."""
+        return {uid: found for uid in self._names if (found := self._reasons(uid, self._units[pid]))}
+
+    def choose(self, pid: str) -> tuple[str, str]:
+        """(the uid that the approvals take, why a person decides). At most one of them."""
+        fits = self.of(pid)
+        if not fits:
+            return "", ""
+        if len(fits) > 1:
+            return "", f"it can be {'、'.join(fits)}: the applications of each fit it, and none has a project"
+        ((uid, how),) = fits.items()
+        others = [p for p in self._units if p != pid and self._reasons(uid, self._units[p])]
+        if others:
+            return "", f"it can be {uid}, whose applications also fit " + "、".join(others)
+        if uid in self._lost:
+            return "", f"it can be {uid}, which has an approval that no record matches"
+        if "land_core" not in how:
+            return "", f"it can be {uid}, whose applications name one of its parcels only"
+        return uid, ""
+
+
 def draft(projects: list[dict], state: State, gazette_date: str = "", only=None) -> Draft:
     """The entries that the evidence rule decides, and every other approval without a uid. `only` names the
-    projects to draft; each is still compared with every project."""
+    projects to draft; each is still compared with every project. The approvals of a unit whose applications have a uid
+    already take that uid: a new one would be the second one of the unit, and a kept link would open nothing."""
     if unknown := set(only or ()) - {p["project_id"] for p in projects}:
         raise IdentityError("no project " + "、".join(sorted(unknown)))
     out, report = Draft(), compare(projects, state)
     units = {p["project_id"]: unit_of(p) for p in projects}
+    known_units = _Waiting(projects, state, report, units)
     holders = defaultdict(set)
     for p in projects:
         for n in p["nodes"]:
@@ -396,11 +482,13 @@ def draft(projects: list[dict], state: State, gazette_date: str = "", only=None)
         if not (uid or pid in report.without) or (only is not None and pid not in only):
             continue
         bare = [n for n in p["nodes"] if not state.uid_of(approval(n))]
-        everywhere = ""
+        everywhere, before = "", ""
         if uid in report.spread:
             everywhere = f"{uid} is on {len(report.spread[uid])} projects"
         elif not uid and (known := _changed_key([approval(n) for n in bare], report.lost)):
             everywhere = f"it can be {known}, which has an approval that no record matches"
+        elif not uid:
+            before, everywhere = known_units.choose(pid)
         sure = []
         for n in bare:
             shared = holders[approval(n)] - {pid}
@@ -411,23 +499,37 @@ def draft(projects: list[dict], state: State, gazette_date: str = "", only=None)
             else:
                 sure.append(approval(n))
         if sure:
-            out.entries.append(Entry("assign", uid or new_uid(), tuple(dict.fromkeys(sure)), new_unit=not uid,
+            out.entries.append(Entry("assign", uid or before or new_uid(), tuple(dict.fromkeys(sure)), new_unit=not (uid or before),
                                      evidence="land_core", gazette_date=gazette_date,
-                                     why="the land core of the 案名 fits this project and no other"))
+                                     why="the land core of the 案名 fits this project and no other"
+                                         + (", and the applications of this uid state the same land" if before else "")))
     return out
 
 
-def draft_by_hand(projects: list[dict], state: State, project_id: str, gazette_date: str = "") -> Entry:
+def draft_by_hand(projects: list[dict], state: State, project_id: str, gazette_date: str = "", uid: str = "") -> Entry:
     """Every approval of one project that has no uid, for a person who read them. The reason is
-    empty, and an append refuses an entry without one."""
+    empty, and an append refuses an entry without one.
+
+    `uid` names the unit without a project that this one is, or "new". Without it a project that such a unit fits is
+    refused, because a new uid would be the second one. When the project has a uid of its own, the entry merges the two:
+    the uid of the project stays, and the other one is retired and still opens (uid-for-pending-units, O13)."""
     project = next((p for p in projects if p["project_id"] == project_id), None)
     if project is None:
         raise IdentityError(f"no project {project_id}")
     report = compare(projects, state)
     if project_id in report.conflicts:
         raise IdentityError(f"{project_id} holds {'、'.join(report.conflicts[project_id])}: merge or split them first")
+    own = report.settled.get(project_id) or report.partial.get(project_id, ("",))[0]
+    if own and uid in (own, "new"):
+        raise IdentityError(f"{project_id} has the uid {own} already")
+    if uid not in ("", "new"):
+        check_waiting(uid, projects, state)
+        if own:
+            return Entry("merge", own, from_uid=uid, evidence="manual", gazette_date=gazette_date)
+    if not (uid or own) and (fits := _Waiting(projects, state, report, {project_id: unit_of(project)}).of(project_id)):
+        raise IdentityError(f"{project_id} can be {'、'.join(fits)}, whose applications state its land: say which with --uid, or --uid new")
     members = tuple(dict.fromkeys(k for n in project["nodes"] if not state.uid_of(k := approval(n))))
     if not members:
         raise IdentityError(f"every approval of {project_id} has a uid")
-    uid = report.partial[project_id][0] if project_id in report.partial else ""
+    uid = own or uid.removeprefix("new")
     return Entry("assign", uid or new_uid(), members, new_unit=not uid, evidence="manual", gazette_date=gazette_date)

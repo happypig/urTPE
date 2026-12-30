@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 4000 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 4502 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **4000 collected**;
-  the full run reports **3997 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **4502 collected**;
+  the full run reports **4499 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -61,7 +61,7 @@ help text for a reason.
   serialises writers, after the 2026-08-24 incident where four concurrent runs each
   treated a half-populated cache as authoritative and 47 project caches were wiped. One
   run per output tree. A new tool that writes the cache takes it with `run_exclusive(cache.parent, work)`. Stale after 6h or a dead PID. Before deleting a lock, check the
-  PID is actually gone.
+  PID is actually gone. `release()` tries for two seconds, because Windows refuses to delete a file that a reader has open (2026-12-30); a file that stays is named with `[WARN]`.
 - **`data/` is only half-ignored, and the tracked half is huge.** `.gitignore` has
   `data/*`, but `projects.json` (11.7 MB), `raw.tsv`, `clean.tsv`, `merged.tsv` and
   `review_report.txt` are already tracked, so the rule does not apply to them — gitignore
@@ -107,9 +107,11 @@ help text for a reason.
   since 2026-11-05 (`confirm_merge` + `land_count` for 吉林676, D5). An
   ingest without the flag still applies it; an explicit empty string opts
   out. `--from-js` keeps families as emitted and never re-merges. An entry
-  matches by the text of the 地號 cell, so it is lost when the city prints that
-  cell in another way (萬隆519 with 萬隆623, 2026-12-16 to 2026-12-27), and the
-  ingest still ends with 0. Each PDF ingest writes the outcome to the git-ignored
+  finds its approval by the land core of the 案名 and the printed date, and only when exactly
+  one row fits (`stable-ledger-key`). Write that land core in a new entry. The 15 entries before 2026-12-30 hold
+  the text of a 地號 cell, and `urtpe/ledger_land_cores.json` names their land cores; never compute one from a cell. A cell
+  text that is not in that list is matched as a cell, and is lost when the text changes (萬隆519 with 萬隆623,
+  2026-12-16 to 2026-12-27). The ingest still ends with 0. Each PDF ingest writes the outcome to the git-ignored
   `data/ledger_outcome.json` (`ledger.outcome_document`, `unmatched-ledger-warning`),
   and the status page names each entry that was not applied. A run without a PDF
   must never write or empty it, and `CorrectionLedger.apply` must not write it
@@ -124,6 +126,9 @@ help text for a reason.
   payload shows them** (`identity.approval`), so 德惠813-1 stands under the corrected 2018-05-10 and not under the printed 2017-05-10 of its ledger entry. It is git-ignored, and only a PDF
   ingest writes it: `--from-js` reads no PDF and must never write or empty it. It belongs to the payload with the same `generated_at`. No file means "not recorded", and never "nothing was patched". A new
   cleansing rule records its change with `patched(...)` beside its note in `auto_fixes`, and any other step that changes a value puts a `Patch` on the record (`urtpe/models.py`). `raw.tsv` holds the cell *after* a completion or a recovery, so it cannot prove an original of those two.
+  **`viewer/patched_values.data.js` is the published part of it** (`patched-values-on-the-page`, board step 20b): the same PDF ingest writes it beside the payload (`patched_values.for_page`), and `publish_emission.py` commits it. It holds the 案名,
+  the approval date, the field, the source, the old and the new value, and **no note**: the ledger notes are written for us, and the user chose marks without a reason (2026-12-29). `--from-js` never touches it. No page reads it before part 2 of that change. To make it
+  without an ingest, run `python scripts/write_patched_values_js.py` and commit the result: an uncommitted one stops the next gazette (exit 6) and the sweep's publication.
 - **`data/project_aliases.json` is tracked configuration, not derived data.** It migrates
   `.link_cache` directories across `project_id` churn and refuses ambiguous pairs;
   regenerate with `scripts/build_project_aliases.py`. A project can have more than one former name (萬隆623 has two since
@@ -206,7 +211,8 @@ Violating any of these corrupts output silently rather than raising.
   Between the refresh and the rebuild the cycle looks for cases that no project holds
   (`scripts/find_new_cases.py --apply`, rules in `urtpe/new_cases.py`, `find-new-cases`): it joins a
   case only when its own header fits exactly one project and the city shows it as live, lists the
-  unclear ones on the status page, and exits 0 when the city stalls (45 minutes at most). Resume a stopped hash with
+  unclear ones on the status page, and exits 0 when the city stalls (45 minutes at most). After that, and directly before the rebuild, it renews the files of the
+  use permits (`scripts/renew_permit_files.py --apply`, `permit-files-renewed`): the second step whose failure never stops the cycle. Its result stands in `permit_files` of the record. Resume a stopped hash with
   `python scripts/run_cycle.py --resume <sha256>`; `--dry-run` writes nothing.
 - **The publisher serves one PDF link at a time and repoints it on every publication**, so
   the live link names "whatever is newest", not any particular gazette. A *version-specific*
@@ -256,10 +262,17 @@ Violating any of these corrupts output silently rather than raising.
 - `viewer/applications.js` — applications beside approvals (`applications-in-the-viewer`, board item O8). **One gate, `hasApplications()`:** without `applications_observed_at` in the payload and without
   `window.APPLICATIONS`, the page is the same as before, pixel by pixel. The data comes from the daily file: `index.html` loads `applications.stamp.js?t=<hour>`, then `applications.data.js?v=<digest that the stamp names>`, with two inline scripts before `ui.js` (`tests/test_applications_switch.py`). A missing or damaged file leaves the page of the approvals. A new style for an old part goes behind `.with-applications`. A solid circle is a gazette row and nothing else;
   a word of approval from the city's page stands in 列表記載「…」. **Match an application by case number and 行政區**, never by the number or the name alone. `ui.js`, `applications.js` and `app.js` share one scope, so no name stands twice.
+  **The uid of a project** (`project-uid-on-the-page`, board step 28) comes from the daily file: the detail shows it behind the title, a selection writes `#project=<project_id>&uid=<uid>`, and `#uid=<uid>` alone opens too. The uid decides, and the `project_id` is the fallback.
+  The list can be older than the payload, so a uid counts only for a project of the payload. The search reads it only for a text that starts with `u-`: ten random digits hold a part of many case numbers.
 - **The use permit of a project** (`urtpe/permit_sources.py`, `links._attach_permit_witnesses`) is chosen by the parcels, and only after the links of **all** projects exist, because the last test compares projects
   (`permit-of-another-project`, board step 8m). A permit goes to the neighbour when another project holds more of its parcels **and** its building licence is of a later year than both construction dates of the city (福和165 showed the permit of
   福和10-1). Never use the parcels alone: a gazette can split one unit into two projects (萬隆519 with 萬隆623, 2026-12-16), and one half would lose its own permit. What another project holds is counted from the gazette alone, so a refresh
   of one project never changes the permit of another. The 使照 date of a portal never takes part: the permit is its witness.
+  The files write some sections in another way (`permit-section-names`, board step 8u): `permit_sources.section_name()` reads 犂 as 犁 on both sides, and a section that the files do not know counts without its leading
+  place name (崇仁新村青年段 is 青年段 there). Never shorten a section that the files know, and never compare a section name that did not go through `section_name()`.
+  **The two files stand in `permits/` of the archive root, and only `scripts/renew_permit_files.py` replaces them** (`permit-files-renewed`, board step 8n). A newer file changes the payload, so the cycle runs it directly before its rebuild and
+  no other job does; never move it before the ingest, because a refused ingest would leave new files beside an old payload. A new pair must hold every held permit with each filled field. That rule is for the change of the year, when the current file
+  starts again: do not weaken it to compare numbers only. By hand (`--apply`): rebuild and publish in the same sitting. The cycle never passes `--accept-loss`.
 - **A unit whose areas are cases of their own** (`-A區`, `(A1基地)`; `split-unit-figures`, board steps 8j and 8k). `links.unit_figures()` finds the record of the whole unit by its 基地面積 (the sum of two or more different
   areas), never by its name, and that record is the project's `implementation`. `implementation_by_area` holds the newest record of each area, and the 執行階段 card draws one column for each. `base_area` is the figure of the
   project list and what it belongs to. **Show a sum only when a record of the city confirms it:** the five areas of 中正446-1 add up to 22,547 m² on 13,578 m² of land. The dates and the rewards still use `select_best_payload`.
@@ -280,14 +293,18 @@ Violating any of these corrupts output silently rather than raising.
   correction that was appended after the ingest is named only when a second merge without it gives the payload.
 - `urtpe/identity.py`, `urtpe/identity_store.py`, `scripts/identity_ledger.py` — the durable identity of a
   renewal unit (`identity-ledger`, board item O1). `project_uid` is opaque and lives only in the append-only
-  `urtpe-gazettes/identities.jsonl` (`URTPE_IDENTITY_LEDGER` override); no payload field holds it yet. An approval
-  is named by the land core of its 案名 and its date, **not** by the 地號 cell of the correction ledger: ten cells
+  `urtpe-gazettes/identities.jsonl` (`URTPE_IDENTITY_LEDGER` override); no payload field holds it. The daily file of the applications publishes it (`project_uids`, the entry of `publish_applications.py`). An approval
+  is named by the land core of its 案名 and its date, as in the correction ledger, and **not** by its 地號 cell: ten cells
   changed text between two gazettes, and no land core did. `status` and `draft` are read-only; only a person runs
   `append`, and no scheduled task calls the script. A line that cannot be read stops the reader (a skipped one would
   make a known unit look new). Two uids in one project, or one uid on two, is reported and never resolved. **The live
-  file holds its first 23 entries since 2026-12-24** (nine units, board item O7). `draft --only <project_id>` (repeatable) limits a
+  file holds 1,368 entries since 2026-12-27**, and each of the 680 projects has one uid (its first 23 came on 2026-12-24, board item O7). `draft --only <project_id>` (repeatable) limits a
   draft to named units, and `--reading <file>` adds their applications in entries of their own (`draft-named-units`). The
-  drafts of these entries and the evidence are in `docs/inspections/identity-draft-2026-12-24/`: they are appended, so do not append them again.
+  drafts of these entries and the evidence are in `docs/inspections/identity-draft-2026-12-24/` and `…-2026-12-27/`: they are appended, so do not append them again.
+  `draft --application <case_id> --strength <code>` joins a case that names a parcel of the project with another parcel count (`joined-application-notice`, O15). The code is
+  the evidence of the entry, and the page says it beside the case; the land rule itself never takes such a case.
+  **A uid can stand on no project** (`uid-for-pending-units`, O13): `draft --units --reading <file>` gives one to each unit under review, and the approvals of a later gazette take the same one. Such a uid says which applications
+  are one unit and never where they stand, so the land rule places them (`identity.waiting()`). `--uid` states the unit by hand or drafts a merge. Make the draft of the units on the day of the append, after every other draft.
 - `urtpe/applications.py` — one application of the district pages (`application-identity`, board item O2; the key since `application-key`, O14). **The key is
   the case number and the 行政區 of the page that prints the row**, and `application_id` comes from these two. Never group by `case_id` alone: four printed ids name
   two cases each. Never group by name either: 316 names stand under two or more ids, and the city corrects names. A conflict is flagged on both sides and never repaired
@@ -306,9 +323,11 @@ Violating any of these corrupts output silently rather than raising.
 - `scripts/pending_applications.py`, `urtpe/pending_dataset.py` — the pending dataset (`pending-dataset`, board item O6). `read` asks the city for the
   12 district pages and keeps `pending/readings/<time>.json`; `build` is offline and writes `pending/projects.pending.json`. A person runs these two;
   `daily` is the one for the task (next entry). `pending/` is git-ignored and has a lock of its own; nothing under `data/` or `viewer/` is written. A reading is used whole or not at
-  all (exit 1, the old file stays). The identity ledger decides before the rule. A pending unit has members and **no durable id**; never key on its
+  all (exit 1, the old file stays). The identity ledger decides before the rule. A pending unit has members, and a `project_uid` only when the identity ledger holds one for it; without it there is **no durable id**, and never key on its
   position. An empty `application_date` means that the payload holds none. "Not printed any more" names the new number of a corrected case. `SCHEMA_VERSION` is one
   number for the dataset and for the readings: a new one refuses every kept reading.
+  **One exception to "whole or not at all"** (`wrong-case-number-row`, O20; 2026-12-29 printed `517-1` as a case number): a case row whose number alone is wrong is set aside, at most 3 on one page. It gets no application and
+  nobody guesses its number; the optional key `set_aside` of the reading, the run record and the status page name it. The row must have its own district and land in its name, so a page of another form is still refused.
 - `scripts/pending_applications.py daily`, `urtpe/pending_daily.py` — one day of the pending lane (`pending-daily-run`, board item O9 part 1): read, compare, build, ask the case platform (next entry), record. The
   Windows task `urtpe-pending` (03:00, ten minutes at most, so the city part stops itself after 7, on one clock from the start of the run; `docs/pipeline/etl_process.md` §11.6) runs it, then `cycle_status.py`; no gazette cycle and no sweep calls it, and its failure never
   touches them (O-D4). A reading is kept only when an application differs; the dataset is built only when its `source` digests (reading, payload, identity ledger) differ from the
@@ -317,22 +336,26 @@ Violating any of these corrupts output silently rather than raising.
   states other land. A corrected number is one gone and one new; each names the other number, and nothing joins them. More than 5 applications gone from
   one page is a refusal; `--accept-drop 大安區:8` accepts a real drop for one run and never belongs in the task. With `--publish` a good day also publishes (default off; the task carries it since 2026-12-27; the entry after the next one).
 - `urtpe/platform_answers.py` — what the case platform (`gis.uro.taipei`) answered about the open cases (`applications-publication` part A, board step 14b). `daily` asks after the build: the
-  newest case under review of each pending unit, and of a project only when the link cache does not hold it. About 68 questions a day, so each case has its turn in seven days; no question starts after
-  300 seconds, and none is repeated. The raw rows stand in the append-only `pending/platform_answers.jsonl`; a row that the platform repeats in one answer (up to 589 times) stands there once, and `more` holds only rows that differ. **It is state and no cache:** without it the lane asks about 1,900 questions again. What is due comes from the
+  newest open case of each pending unit and of each project, also when the link cache holds it (`platform-answers-of-projects`, step 26). About 83 questions a day, so each case has its turn in seven days; no question starts after
+  300 seconds, and none is repeated. A held case that the lane never asked about needs four questions, so `due()` takes `FIRST_ROUND` = 20 of them a night, first the ones without a plan or rewards. **Open is what the list or the platform calls open** (`is_open()` names the ends, because
+  the platform has steps that the list does not have); the list wins when it calls a case approved. When the list prints the number of another case (敦化449-12 under `11509011`), the number that the project holds is asked too. `application_records.to_ask()` gives the numbers, with the same leads as `records()`. The raw rows stand in the append-only `pending/platform_answers.jsonl`; a row that the platform repeats in one answer (up to 589 times) stands there once, and `more` holds only rows that differ. **It is state and no cache:** without it the lane asks about 1,900 questions again. What is due comes from the
   stored times and never from a comparison inside one run, because a run can stop between two questions. **Here, and only here, the case number alone is the key**, because the platform knows one case for each number.
   So use an answer for an application only when `same_case(printed, answered)` says yes: the city prints four numbers for two cases each. These answers never fill `application_date` of the dataset. A platform that is
   down makes no run bad: `platform` in `runs.jsonl` says what was due, answered and not reached. The lane has a page reader of its own; `scripts/find_new_cases.py` runs in the gazette night and keeps its own.
 - `scripts/publish_applications.py`, `urtpe/application_records.py` — the publication of the applications (`applications-publication` part B1, board step 14b). `application_records.records()` is the one place that makes a
   published record; `viewer/applications.js` reads it. The application date is the one of the plan kind in the case name (O-D12) and never `applied_on()`. A record names no circle of the graph, because the page finds it.
+  **The link cache and the lane's answers both hold a case, and the newer reading counts, part by part** (step, dates, plan, rewards). Never take the time `permits` for the plan of an open case: a refresh passes over that case and still notes the time for the project, so the plan has no known time and an answer wins (`_Cache.plan`).
   When the city corrected a number, the record keeps the number that the project holds and names the new one in `printed_as`, so the check for "once" uses the **shown** number and the 行政區, as the page does.
+  The data file also names the uid of each project, and each retired uid with the one that holds its unit now (`uid_list()`, `project-uid-on-the-page`). They come from the ledger bytes whose digest was checked. **A doubtful uid never stops a publication**: two uids in one project, or one uid on two projects, leave these projects
+  without a uid, and a line `[WARN] …` names them. `daily` keeps that line in `publish_reason` of the good run, and the status page shows it. The operator repairs it in the ledger; nothing here chooses.
   The publisher owns `viewer/applications.data.js` and `viewer/applications.stamp.js` and no other path. It refuses (exit 2, nothing written) after a bad run, on a dataset that is not the newest, on an uncommitted payload or code, off `main`,
   during a merge, while the gazette cycle or a writer of `data/` holds its lock (it only looks), when an application is missing or stands twice, and **when local `main` holds a commit of another job that is not pushed**: a push sends every
   commit that is ahead. Exit 1 is a commit or a push that did not land; the next good day repairs it. It must end 510 seconds after the start of the lane's run, so it has limits of its own for each Git step. The two files are **not**
   in `cycle.OWNED_PATHS`: a failed publication must never stop a gazette. No test reads the published files of the live tree, because the cycle runs the suite in the gazette night. `node scripts/viewer_smoke.js` reads them only from a folder that is given as its second argument, so the cycle, which gives none, never depends on them. Both are in `viewer/deploy.json`: `check_deploy.py` reports them stale between a push at 03:0x and the end of the Pages build.
 - `scripts/publish_emission.py` — run by `run_cycle.py` after a finished ingest, **before**
-  `publish_release_diff.py` (openspec `a5-cycle-emission-publication`). It owns the nine
+  `publish_release_diff.py` (openspec `a5-cycle-emission-publication`). It owns the ten
   emission paths and no other: `data/projects.json`, `data/raw.tsv`, `data/clean.tsv`,
-  `data/merged.tsv`, `data/review_report.txt`, `viewer/projects.data.js`,
+  `data/merged.tsv`, `data/review_report.txt`, `viewer/projects.data.js`, `viewer/patched_values.data.js`,
   `viewer/index.html`, `viewer/dashboard.html`, `openspec/config.yaml` (the emission's own count
   sentence, which `post_ingest_check` rewrites). It commits them in one path-limited commit and
   pushes `main`, verified against the remote, with the same no-prompt environment and 120 s
@@ -401,7 +424,7 @@ Violating any of these corrupts output silently rather than raising.
   A failed push is reported, and the committed pages are then ahead of the served ones —
   which `check_deploy.py` reports as stale. A push sends every commit that is ahead of
   `origin/main`, not only these pages.
-- `scripts/` — 199 files, of which 117 are `probe_*.py`. Undated ones (`poll_gazette.py`,
+- `scripts/` — 202 files, of which 117 are `probe_*.py`. Undated ones (`poll_gazette.py`,
   `fetch_remaining_national_portal.py`, `build_project_aliases.py`, `stranded_report.py`)
   are durable tools; dated ones (`*_2026MMDD`) and `probe_*.py` are one-shot archaeology.
   `post_ingest_check.py` validates all emitted layers, runs standing checks, and uses

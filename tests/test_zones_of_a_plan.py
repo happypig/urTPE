@@ -395,6 +395,20 @@ def test_the_notice_above_the_table_is_one_too(page):
     assert note.startswith("⚠ 10109011 A區、10109012 B區：更新案件進度查詢已有 核定日期 2026-12-16")
 
 
+def test_an_open_plan_beside_the_section_keeps_its_notice(page):
+    """The section speaks about the newest plan only, so the notice of another open plan must stand above the table."""
+    other = _app("11303001", "", case_name=PLAN.replace("事業計畫", "權利變換計畫"), track="權利變換", platform_approval=STATED)
+    detail = page.detail(UNIT, applications=_unit(*THREE, other))
+    assert "同時審議中" in detail
+    (note,) = [n for n in _notices(detail) if "更新案件進度查詢已有" in n]
+    assert note.startswith("⚠ 11303001：更新案件進度查詢已有 核定日期 2026-12-16")
+
+
+def test_a_date_at_the_platform_alone_does_not_claim_the_gazette(page):
+    row = next(r["text"] for r in page.rows(applications=_unit(*[{**a, "platform_approval": STATED} for a in THREE])) if r["text"].startswith(UNIT))
+    assert "仍列審議中" not in row and "審議中" in row
+
+
 def test_a_plan_that_the_gazette_holds_already_has_one_mark(page):
     """中正區成功段三小段3 had 審議中 and 仍列審議中 for one plan, because the platform has no date for one of its zones."""
     row = next(r["html"] for r in page.rows(projects=_late_zones()) if r["text"].startswith(SPLIT))

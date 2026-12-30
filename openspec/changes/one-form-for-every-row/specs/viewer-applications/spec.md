@@ -85,7 +85,7 @@ month of its case number SHALL decide its place only and SHALL NOT show as a dat
 number and by the 核定表編號.
 
 A unit SHALL have a dashed bar and a hollow district mark. A project row SHALL give the number of its approvals and the
-number of its other applications. In these numbers and in the mark 審議中 the zones of one plan SHALL count once. A plan with a zone whose approval the gazette or the platform states already SHALL have the mark 仍列審議中 and SHALL NOT have the mark 審議中 too. In a narrow list the name of a row SHALL give way, and no mark SHALL be cut off, because a
+number of its other applications. In these numbers and in the mark 審議中 the zones of one plan SHALL count once. A plan with a zone whose approval the gazette holds already, or probably holds because an approval stands near the date of the platform, SHALL have the mark 仍列審議中 and SHALL NOT have the mark 審議中 too. A date at the platform alone SHALL NOT give this mark. In a narrow list the name of a row SHALL give way, and no mark SHALL be cut off, because a
 mark can be a warning.
 
 #### Scenario: The first view
@@ -106,7 +106,7 @@ mark can be a warning.
 
 #### Scenario: One zone has the approval date
 
-- **WHEN** the platform states an approval date for two of the three zones of a plan
+- **WHEN** the platform states an approval date for two of the three zones of a plan, and the gazette has an approval of the project near that date
 - **THEN** the row has the mark 仍列審議中 once, and no mark 審議中 for the third zone
 
 #### Scenario: A narrow list
@@ -158,7 +158,7 @@ different texts.
 The viewer SHALL show a mark or a note for each of these, and SHALL NOT join, move or correct anything: a number that is
 printed for two cases, a number that the city printed wrongly, the same name under two numbers, two applications that may be
 one, two units that may be one, a changed applicant, a case that a person must place (with the possible projects), and an
-approval date of the platform for a case that the list shows as under review. The last one SHALL stand in the section of the case, and in the notes above the table when the case has no section. The zones of one plan SHALL have one note of each kind: it names each case number with its zone, says an equal text once, and gives a zone with another text its own sentence. When the platform states an approval date for a part of the zones, the note SHALL name the
+approval date of the platform for a case that the list shows as under review. The last one SHALL stand in the section of the case, and in the notes above the table when no section speaks about the case, also when its section only names it beside the newest plan. The zones of one plan SHALL have one note of each kind: it names each case number with its zone, says an equal text once, and gives a zone with another text its own sentence. When the platform states an approval date for a part of the zones, the note SHALL name the
 other zones too. An applicant, a place, a date or a status that
 the city does not print SHALL show as `—` or as not recorded.
 

@@ -545,7 +545,8 @@ function approvalNotice(p, zones) {
     (rest.length ? ` ${oneNotice(p, zones, rest, a => `{no}：${wasRead(a) ? "更新案件進度查詢沒有核定日期" : whyUnread(a, "更新案件進度查詢未讀取")}。`, number)}` : "");
 }
 function notesOf(p) {
-  const out = [], shown = sectionCases(p), u = p.unit || {}, e = escapeHtml, projects = ids => ids.map(projectLink).join("、");
+  const newest = shownCases(p)[0], shown = newest ? zonesOf(p, newest) : [];       // the section has the notice of the newest plan only
+  const out = [], u = p.unit || {}, e = escapeHtml, projects = ids => ids.map(projectLink).join("、");
   const plain = a => e(a.case_id);
   const kinds = [      // [is it about this case?, its text with {no} for the number, the number]
     [a => a.why, a => `{no} 待人工確認：${e(a.why)}。` + ((a.fits || []).length ? `可能的專案：${projects(a.fits)}。` : "") +

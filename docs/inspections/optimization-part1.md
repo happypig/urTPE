@@ -793,7 +793,7 @@ stays correct for the approved lane and is not rewritten.
 
 **Built 2026-12-30** on the user's word, as `stable-ledger-key` on the branch of the same name. Two statements of the proposal were not complete:
 
-- **The 15 lines do not hold the new key.** `match_land_core` holds the text of a cell, and no program can compute the land core of the 案名 from it (the cell of 犁和段一小段165 begins with parcel 102). So a tracked table, `urtpe/ledger_land_cores.json`, gives the 19 names that these lines need. The ledger file does not change, and a new line states the land core itself. *Open question for the user:* 14 superseding lines instead of the table. Recommendation: no.
+- **The 15 lines do not hold the new key.** `match_land_core` holds the text of a cell, and no program can compute the land core of the 案名 from it (the cell of 犁和段一小段165 begins with parcel 102). So a tracked table, `urtpe/ledger_land_cores.json`, gives the 19 names that these lines need. The ledger file does not change, and a new line states the land core itself. *Decided by the user on 2026-12-30:* the table stays, and no superseding lines are appended for the old ones.
 - **A field correction was set on every row that its key fits.** Only a merge confirmation asked for exactly one row. Now both do.
 
 **Proof, on copies.** Each side of the 15 lines fits exactly one row in all nine payloads and in the gazette of 2026-12-23. The nightly ingest of that gazette with the code of `main` and of the branch gives 3,406 files with the same bytes. Without line 15, `main` makes two projects of 萬隆519 and 萬隆623 (682), and the branch keeps one (681). The release-diff report over all 14 archived gazettes is the same page.

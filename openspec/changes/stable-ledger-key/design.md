@@ -25,7 +25,7 @@ PDF → `raw.tsv` → cleanse → **correction ledger** → merge → `projects.
 **D2. A tracked table names the lines of today.** `urtpe/ledger_land_cores.json` holds 19 names: the text of a cell, the printed date and the land core of the 案名. `scripts/ledger_land_cores_20261230.py` made it from the payloads in Git: in each payload the cell and the date of a line fit at most one row, and the 案名 beside it states the same land core in all of them. The date is part of the name, because lines 4 and 9 hold one cell text for two approvals.
 
 *Alternatives:*
-- *Superseding lines that state the land core.* The ledger alone then says what each line matches, and no table is needed. It needs 14 appends by a person, each with the full text of the line that it supersedes, and one wrong text leaves both lines in force. The user said to append nothing in this change. The code reads such lines already, so the user can still choose them later, and the table then has no reader. See the open question.
+- *Superseding lines that state the land core.* The ledger alone then says what each line matches, and no table is needed. It needs 14 appends by a person, each with the full text of the line that it supersedes, and one wrong text leaves both lines in force. The user said to append nothing in this change. The user chose the table on 2026-12-30.
 - *A new optional field of a line.* An older version of the code refuses an unknown field with exit 8, so a revert of the code would stop every ingest.
 - *A land core that is computed from the cell.* Wrong for the five sides in the table above.
 - *A name that each ingest learns and keeps.* It is one more state file that can be lost, for 15 lines that do not change.
@@ -51,4 +51,4 @@ Merge, then the next PDF ingest uses the key. The payload does not change, so no
 
 ## Open Questions
 
-**Should the 14 lines in force be superseded by lines that state the land core?** Recommendation: no. The table is enough, a person can read it, and 14 appends are 14 chances for an error. The question stays open for the user, and nothing in this change depends on the answer.
+None. **Should the 14 lines in force be superseded by lines that state the land core?** Decided by the user on 2026-12-30: no, the table names the old lines. A person can read it, and 14 appends are 14 chances for an error.

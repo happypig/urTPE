@@ -1199,11 +1199,15 @@ The run compares the input files and not the code. **After a change of the code 
 | `runs.jsonl` | one line for each run: result, exit code, cause, counts, the age of the data, what the run asked the case platform (`platform`), and with `--publish` what became of the publication (`publish`, `publish_reason`) |
 
 **The case platform** (審議平台, `gis.uro.taipei`; `applications-publication` part A). The district pages give no application date, and they are often behind the platform. So after the
-build the run asks the platform about the newest case under review of each pending unit. For a project it asks only when the link cache does not hold that case.
+build the run asks the platform about the newest open case of each pending unit and of each project. Since `platform-answers-of-projects` (board step 26) it asks about the case of a project also when the link cache holds it, because no refresh reads that case between two gazettes.
 
 - The first question of a case gives its row, its dates and its present step. The run asks the other three (dates of the process, plan, rewards) only when they were never read or when the first answer changed after them.
-- The order of a day is: cases without an answer or with an open question, cases that changed on the district pages since their last answer, then one seventh of all cases with the oldest answers first. A normal day
-  has about 68 questions, one a second.
+- The order of a day is: cases without an answer or with an open question, the first round, cases that changed on the district pages since their last answer, then one seventh of all cases with the oldest answers first. A normal day
+  has about 83 questions, one a second.
+- The first round holds the cases that the link cache holds and the lane never asked about: 100 on 2026-12-30. Each needs four questions, so a night takes 20 of them, first the ones without a plan or rewards. These nights have about 163 questions, and the round ends after five nights. `due` in `runs.jsonl` does not count the cases that wait.
+- A case is open when the city's list or the newest word of the platform says so. A case that the list calls approved is not open. The status and the counts stay the ones of the list.
+- When the list prints a case of a project under a number that is another case at the platform (`11509011` for 敦化449-12), the run also asks about the number that the project holds (`11510011`).
+- The published record takes the newer of the two readings, the link cache or the answer, for each part. The plan of an open case in the link cache has no known time, because a refresh passes over it, so an answer goes before it.
 - The run has one clock. No question starts after 300 seconds. A question waits 20 seconds at most and is not repeated. After five failures in a row the run asks no more on that day.
 - The reading of the 12 pages ends at 420 seconds. Each try for a page gets only the time that is left.
 - A failure of the platform never makes the run bad. The old answers stay with their old times, and the next run goes on. `platform` in `runs.jsonl` holds the numbers: `due`, `requests`, `answers`, `not_reached`,

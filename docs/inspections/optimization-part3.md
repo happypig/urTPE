@@ -1070,23 +1070,19 @@ The search of the gazette night (`new_cases.parse_district_page`) passes over su
 | `11302061` → `11504009` | 業經幹事會審查 | the same |
 | `11311281` → `11501027` | 業經幹事會複審完竣 | the same |
 
+**Corrected on 2026-12-30 by the design** (session O8, the change `case-moved-to-a-new-number`; the design holds the rules and the proofs):
+
+- With one rule for all pairs there are 76 open cases with 80 newer numbers (four cases have two), and the lane must ask about 78 numbers more, once in seven days. The 75 pairs above hold three old numbers that stand on a gazette row, and they lack four cases (`09905014`, `11205151`, `11406011`, `11408023`). The seven moved cases are the same.
+- Dates prove nothing: `11509018` is 無 and has four dates that differ from the ones of the open case `11312091`. The rule compares the steps.
+- Both approved new numbers (`11505015`, `11501002`) stand on a gazette row already.
+
 **The proposal.**
 
-1. The lane asks about the newer number too: the same case name and the same 行政區, and 無 in the list. This is about 11 questions more a day (75 numbers in seven days).
-2. The page takes the step and the dates of the new number only when the platform has a step for it **and** has 無 or nothing for the old one. It names the old number and the word of the list beside it.
-3. In every other case nothing changes. A newer number alone proves nothing: 67 of 75 are empty so far, and the city can fill them later.
-4. A case that the platform calls approved under its new number does not count as under review.
+1. The lane asks about each newer number of an open case: the same case name, 行政區 and place, and no step in the list. The old number stays among the asked ones.
+2. A case has moved when the platform has nothing for the old number and a step or a decision for exactly one newer number. Then the page shows the step and the dates of that number, and names the old number with the word of the list.
+3. In every other case nothing changes. A newer number alone proves nothing.
+4. How such a case counts when the platform calls it approved and the gazette does not have it yet is a question for the user. The first text of this point ("it does not count as under review") was against O-D13.
 
-**To decide in the change.** How the page counts the case when the two pages disagree, and the pair whose new number says 其他. The city can have a pair whose name changed with the number; this measurement does not see it.
+**Not in it.** The identity ledger does not change: both numbers belong to the same unit in each pair, and the land rule places them. A pair whose name changed with the number stays unseen; one candidate is known (`10407112` with `11507001`).
 
-**Not in it.** The identity ledger does not change: both numbers belong to the same unit in each pair, and the land rule places them.
-
-**What step 26 gives, and what stays open** (read and tried on copies by the session of O8, 2026-12-30, with invented answers):
-
-- The way to ask fits: `wanted(..., second)` takes one further number for an application. Step 26 fills it only from the number that the project holds, so step 31 adds its own pairs in `to_ask()`.
-- The way to read does not fit. `_asked()` takes the first number whose answer names the case, and the printed number goes first. In a moved case both numbers name the same case, so the dead number would win. Step 31 must compare the steps of the two answers.
-- When the store holds an answer with an open step for the new number, `leads()` takes that number by itself. Then the old number is not asked any more and its record loses its details. It must stay as the second number, or "無 under the old one" is known only from its last answer.
-- When the new number says 業經本府核定 (`10405281`, `11303011`), the old number stays the lead. Point 4 needs a rule of its own.
-- The list still calls the old application under review, so the page shows two rows for one case. It must join them or name the other number.
-
-**Order.** After step 26, because both change `leads()`.
+**Order.** After step 26, because both change `leads()`, and after step 29: with the page of today the section says 審議平台的資料未讀取 as soon as the newer number leads.

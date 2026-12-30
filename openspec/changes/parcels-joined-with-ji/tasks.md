@@ -23,6 +23,6 @@ old and the new rule, and all 15 gazettes merged with both.
 
 ## 4. Live (each step on the user's word)
 
-- [ ] 4.1 After `permit-files-renewed` and `join-other-count` (board steps 8n and 25) are on `main`: repeat on copies, on the present payload and on the payload of an ingest, the comparison of the permits and of the place of each application; look at 學府516 and at the applications of step 25 first
+- [x] 4.1 Repeat on copies, on the present payload and on the payload of an ingest, the comparison of the permits and of the place of each application *(2026-12-30, together with `parcel-cell-print-faults`: the numbers stand in its task 4.1, and its tasks 4.2 to 4.4 come before the sitting)*
 - [ ] 4.2 In one sitting by day, with no scheduled run between: a backup, one merge of this change and `parcel-cell-print-faults`, one ingest of the newest gazette under the lock, its publication
 - [ ] 4.3 Archive

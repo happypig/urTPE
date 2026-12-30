@@ -23,6 +23,9 @@ archived gazettes and through a PDF ingest on a copy.
 
 ## 4. Live, together with `parcels-joined-with-ji` (each step on the user's word)
 
-- [ ] 4.1 After `permit-files-renewed` and `join-other-count` are on `main`: repeat on copies the comparison of the permits and of the place of each application
-- [ ] 4.2 In one sitting by day, with no scheduled run between: a backup, the merge of both changes, one ingest of the newest gazette, its publication
-- [ ] 4.3 Archive
+- [x] 4.1 Repeat on copies the comparison of the permits and of the place of each application with `permit-files-renewed`, `join-other-count`, `uid-for-units` and `stable-ledger-key` *(2026-12-30, on `trial-22-8n` `93c2c8a`, which is `main` `eb1d284` plus `permit-files-renewed`; payload of 2026-12-30. 0 of 332 permits differ, and 0 of 333 with the files of 2026-12-26. 0 of 3,672 applications move, with ledgers of 1,368, 1,435 and 1,507 entries. The page file, the draft of the units, the families, the ids and the applied corrections are equal. It holds for the same code and the same payload)*
+- [ ] 4.2 The order: `permit-files-renewed` is on `main`, and one ingest with the ledger key of `stable-ledger-key` went before, from a gazette or by hand, so that a changed payload has one cause only
+- [ ] 4.3 If that ingest came from a new gazette, measure 4.1 again on its payload: the 113 lists and 8 flags, the one list of a rebuild alone (公訓360), the applications
+- [ ] 4.4 The last proof: one PDF ingest with the merged code on a copy, with copies of the archive and of both ledgers. It needs the user's word. *(Until then only its parts are proven: `cleanse`, ledger and merge of the merged code over `raw.tsv` give the 1,459 lists of the ingest that ran without the other steps)*
+- [ ] 4.5 In one sitting by day, on the user's word of that day, with no scheduled run between: a backup, the merge of both changes, one ingest of the newest gazette, its publication
+- [ ] 4.6 Archive

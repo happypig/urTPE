@@ -1,0 +1,19 @@
+window.PATCHED_VALUES = {"schema_version": 1, "generated_at": "2026-12-30T00:33:08+08:00", "published_date": "2026-12-23", "entries": [
+{"case_name": "擬訂臺北市松化區敦化段一小段510地號1筆土地都市更新事業計畫及權利變換計畫案", "date": "2026-02-26", "field": "district", "source": "auto_fix", "original": "松化區", "original_recorded": true, "new": "松山區"},
+{"case_name": "變更(第二次)臺北市中山區長春段二小段775地號等3筆土地都市更新事業計畫案", "date": "2025-03-14", "field": "case_name", "source": "auto_fix", "original": "變更(第二次)臺北市中山區長春段二小段775地號等3筆土地都市更新計畫案", "original_recorded": true, "new": "變更(第二次)臺北市中山區長春段二小段775地號等3筆土地都市更新事業計畫案"},
+{"case_name": "變更臺北市中山區長春段二小段775地號等3筆土地都市更新事業計畫案", "date": "2023-01-05", "field": "case_name", "source": "auto_fix", "original": "變更臺北市中山區長春段二小段775地號等3筆土地都市更新計畫案", "original_recorded": true, "new": "變更臺北市中山區長春段二小段775地號等3筆土地都市更新事業計畫案"},
+{"case_name": "擬訂臺北市中正區南海段二小段41-4地號等55筆土地都市更新事業計畫案", "date": "2021-12-23", "field": "case_name", "source": "auto_fix", "original": "擬訂臺北市中正區南海段二小段41-4地號等55筆土地都市更新計畫案", "original_recorded": true, "new": "擬訂臺北市中正區南海段二小段41-4地號等55筆土地都市更新事業計畫案"},
+{"case_name": "變更臺北市大同區圓環段一小段103-2地號等48筆土地都市更新事業計畫案", "date": "2021-12-22", "field": "case_name", "source": "auto_fix", "original": "變更臺北市大同區圓環段一小段103-2地號等48筆土地都市更新計畫案", "original_recorded": true, "new": "變更臺北市大同區圓環段一小段103-2地號等48筆土地都市更新事業計畫案"},
+{"case_name": "擬訂臺北市北投區大業段三小段184-1地號等10筆土地都市更新事業計畫案", "date": "2020-09-30", "field": "case_name", "source": "auto_fix", "original": "擬訂臺北市北投區大業段三小段184-1地號等10筆土地都市更新事業換計畫案", "original_recorded": true, "new": "擬訂臺北市北投區大業段三小段184-1地號等10筆土地都市更新事業計畫案"},
+{"case_name": "擬訂臺北市內湖區文德段二小段615地號1筆土地都市更新事業計畫案", "date": "2019-10-16", "field": "parcels", "source": "auto_fix", "original": ["1"], "original_recorded": true, "new": ["615"]},
+{"case_name": "變更臺北市大安區金華段四小段513-3地號等13筆(原11筆)土地都市更新事業計畫案", "date": "2019-05-14", "field": "case_name", "source": "auto_fix", "original": "變更臺北市大安區金華段四小段513-3地號等13筆(原11筆)土地都市更新計畫案", "original_recorded": true, "new": "變更臺北市大安區金華段四小段513-3地號等13筆(原11筆)土地都市更新事業計畫案"},
+{"case_name": "變更臺北市中山區德惠段二小段813-1地號等6筆土地都市更新事業計畫及權利變換計畫案", "date": "2018-05-10", "field": "date", "source": "ledger", "original": "2017-05-10", "original_recorded": true, "new": "2018-05-10"},
+{"case_name": "擬訂臺北市大同區圓環段一小段103-2地號等48筆土地都市更新事業計畫案", "date": "2016-08-10", "field": "case_name", "source": "auto_fix", "original": "擬訂臺北市大同區圓環段一小段103-2地號等48筆土地都市更新計畫案", "original_recorded": true, "new": "擬訂臺北市大同區圓環段一小段103-2地號等48筆土地都市更新事業計畫案"},
+{"case_name": "擬訂臺北市北投區奇岩段五小段444地號等7筆土地都市更新事業計畫案", "date": "2016-07-21", "field": "case_name", "source": "auto_fix", "original": "擬訂臺北市北投區奇岩段五小段444地號等7筆土地都市更新計畫案", "original_recorded": true, "new": "擬訂臺北市北投區奇岩段五小段444地號等7筆土地都市更新事業計畫案"},
+{"case_name": "擬訂臺北市大安區金華段四小段513-3地號等11筆土地都市更新事業計畫案", "date": "2016-07-21", "field": "case_name", "source": "auto_fix", "original": "擬訂臺北市大安區金華段四小段513-3地號等11筆土地都市更新計畫案", "original_recorded": true, "new": "擬訂臺北市大安區金華段四小段513-3地號等11筆土地都市更新事業計畫案"},
+{"case_name": "擬訂臺北市中山區長春段二小段775地號等3筆土地都市更新事業計畫案", "date": "2016-07-14", "field": "case_name", "source": "auto_fix", "original": "擬訂臺北市中山區長春段二小段775地號等3筆土地都市更新計畫案", "original_recorded": true, "new": "擬訂臺北市中山區長春段二小段775地號等3筆土地都市更新事業計畫案"},
+{"case_name": "擬訂臺北市中正區河堤段四小段263-19地號等25筆土地都市更新事業計畫案", "date": "2016-07-05", "field": "case_name", "source": "auto_fix", "original": "擬訂臺北市中正區河堤段四小段263-19地號等25筆土地都市更新計畫案", "original_recorded": true, "new": "擬訂臺北市中正區河堤段四小段263-19地號等25筆土地都市更新事業計畫案"},
+{"case_name": "變更臺北市中山區吉林段四小段676地號1筆土地都市更新事業計畫案", "date": "2010-03-25", "field": "land_count", "source": "ledger", "original": 1, "original_recorded": true, "new": 18},
+{"case_name": "擬訂臺北市文山區景美段一小段501地號等7筆土地都市更新事業計畫及權利變換計畫案", "date": "2007-08-02", "field": "stage", "source": "ledger", "original": "擬訂", "original_recorded": true, "new": "變更"},
+{"case_name": "變更臺北市文山區景美段一小段501地號等7筆土地都市更新權利變換計畫案", "date": "2005-03-18", "field": "stage", "source": "ledger", "original": "變更", "original_recorded": true, "new": "擬訂"}
+]};

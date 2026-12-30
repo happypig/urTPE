@@ -41,6 +41,9 @@ def rc():
     return mod
 
 
+UNCHANGED_PERMITS = {"status": "unchanged", "cause": "", "new": 0, "numbers": [], "newest": "2026-09-30"}
+
+
 def _name_of(argv):
     joined = " ".join(str(a) for a in argv)
     if "poll_gazette.py" in joined:
@@ -51,6 +54,8 @@ def _name_of(argv):
         return "refresh"
     if "find_new_cases.py" in joined:
         return "find_new_cases"
+    if "renew_permit_files.py" in joined:
+        return "renew_permits"
     if "post_ingest_check.py" in joined:
         return "post_ingest_check"
     if "publish_emission.py" in joined:
@@ -98,7 +103,7 @@ class Harness:
         if callable(res):
             res = res(argv)
         if res is None:
-            body = {"status": "unchanged"} if name.startswith("poll_") else None
+            body = {"status": "unchanged"} if name.startswith("poll_") else UNCHANGED_PERMITS if name == "renew_permits" else None
             res = self.rc.RunResult(0, stdout=json.dumps(body) if body else "")
         return res
 
@@ -151,7 +156,7 @@ def h(tmp_path, rc):
 def test_a_new_gazette_runs_every_step_once_in_order(h):
     assert h.run() == 0
     assert h.names() == ["poll_gazette", "poll_p168", "ingest", "refresh", "find_new_cases",
-                         "rebuild", "post_ingest_check", "tests", "viewer_smoke", "publish_emission",
+                         "renew_permits", "rebuild", "post_ingest_check", "tests", "viewer_smoke", "publish_emission",
                          "publish_report"]
     ingest_argv = dict(h.calls)["ingest"]
     assert NEW.path in ingest_argv                       # the archived dated file, never the live link
@@ -351,10 +356,10 @@ def test_the_coordinator_leaves_the_data_lock_free_between_steps(h, rc):
         with SingleWriterLock(h.data):
             seen.append((_name_of(argv), (h.archive / LOCK_NAME).exists()))
         return rc.RunResult(0)
-    for name in ("ingest", "refresh", "find_new_cases", "rebuild"):
+    for name in ("ingest", "refresh", "find_new_cases", "renew_permits", "rebuild"):
         h.results[name] = child
     assert h.run() == 0
-    assert [n for n, _ in seen] == ["ingest", "refresh", "find_new_cases", "rebuild"]
+    assert [n for n, _ in seen] == ["ingest", "refresh", "find_new_cases", "renew_permits", "rebuild"]
     # while a child ran, the coordinator held its OWN lock, over the archive root
     assert all(cycle_lock_held for _, cycle_lock_held in seen)
     assert not (h.data / LOCK_NAME).exists()
@@ -486,7 +491,7 @@ def test_a_gazette_poll_that_times_out_is_a_failed_step(h, rc):
 # The gazette of 2026-11-25 was archived by the run of 2026-12-04 and ingested on 2026-12-07: the
 # 168 list came back empty in three runs, and each of them stopped at `poll_p168`.
 
-AFTER_THE_POLLS = ["ingest", "refresh", "find_new_cases", "rebuild", "post_ingest_check", "tests",
+AFTER_THE_POLLS = ["ingest", "refresh", "find_new_cases", "renew_permits", "rebuild", "post_ingest_check", "tests",
                    "viewer_smoke", "publish_emission", "publish_report"]
 
 
@@ -553,6 +558,79 @@ def test_a_failed_gazette_poll_still_stops_the_cycle_and_the_168_list_is_not_ask
     assert (rec["outcome"], rec["failed_stage"]) == ("stopped", "poll_gazette")
     assert rec["polls"] == {"gazette": word}
     assert h.state()["hashes"] == {}
+
+
+# --- the renewal of the permit files never stops a cycle (openspec permit-files-renewed) -----------------
+
+NEW_PERMITS = {"status": "renewed", "cause": "", "new": 36, "numbers": ["115使字第0206號"], "newest": "2026-11-25"}
+LATER_STEPS = ["rebuild", "post_ingest_check", "tests", "viewer_smoke", "publish_emission", "publish_report"]
+
+
+def _renewal(rc, kind):
+    """(what the runner does, the word of the record, a part of the cause)."""
+    return {
+        "renewed": (rc.RunResult(0, stdout=json.dumps(NEW_PERMITS)), "renewed", ""),
+        "unchanged": (rc.RunResult(0, stdout=json.dumps(UNCHANGED_PERMITS)), "unchanged", ""),
+        "refused": (rc.RunResult(1, stdout=json.dumps({**UNCHANGED_PERMITS, "status": "refused", "cause": "184 held permits"})),
+                    "refused", "184 held permits"),
+        "failed": (rc.RunResult(1, stdout=json.dumps({**UNCHANGED_PERMITS, "status": "failed", "cause": "URLError: reset"})),
+                   "failed", "URLError: reset"),
+        "lock held": (rc.RunResult(5, stdout=json.dumps({**UNCHANGED_PERMITS, "status": "failed", "cause": "another run holds"})),
+                      "failed", "another run holds"),
+        "timeout": (rc.RunResult(124, timed_out=True), "timeout", "600 s"),
+        "unreadable": (rc.RunResult(1, stderr="Traceback\nImportError: no permits\n"), "malformed", "ImportError: no permits"),
+        "cannot start": (_cannot_start, "failed", "OSError: the poller could not start"),
+    }[kind]
+
+
+@pytest.mark.parametrize("kind", ["renewed", "unchanged", "refused", "failed", "lock held", "timeout", "unreadable", "cannot start"])
+def test_a_gazette_is_published_whatever_the_renewal_says(h, rc, kind):
+    h.results["renew_permits"], word, cause = _renewal(rc, kind)
+    assert h.run() == 0
+    assert h.names() == ["poll_gazette", "poll_p168", *AFTER_THE_POLLS]
+    (rec,) = h.records()
+    assert (rec["outcome"], rec["exit_code"], rec["failed_stage"], rec["reason"]) == ("ingested", 0, "", "")
+    assert rec["permit_files"]["status"] == word and cause in rec["permit_files"]["cause"]
+    assert bool(rec["permit_files"]["cause"]) == bool(cause)
+    if kind == "renewed":
+        assert rec["permit_files"] == NEW_PERMITS
+    assert h.state()["hashes"][NEW.sha256]["status"] == "finished"
+
+
+@pytest.mark.parametrize("name", ["nothing_new", "already_done", "refused", "stopped", "locked_at_start", "locked_mid_cycle",
+                                  "dirty_tree", "city_unavailable", "awaiting_diagnosis"])
+def test_the_renewal_does_not_start_before_the_ingest_has_written(h, rc, name):
+    """`refused` is a refused ingest: with new files beside the old payload the next sweep would be refused."""
+    _scenario(h, rc, name)
+    assert "renew_permits" not in h.names() and h.records()[-1]["permit_files"] == {}
+
+
+def test_a_dry_run_does_not_ask_for_the_permits(h, capsys):
+    assert h.run(dry_run=True) == 0
+    assert "renew_permits" not in h.names() and "renew_permits, rebuild" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("step", LATER_STEPS)
+def test_a_later_stop_keeps_the_result_and_its_resume_does_not_ask_again(h, rc, step):
+    h.results["renew_permits"] = _renewal(rc, "renewed")[0]
+    h.results[step] = rc.RunResult(1)
+    assert h.run() == 1
+    rec = h.records()[-1]
+    assert rec["failed_stage"] == step and rec["permit_files"] == NEW_PERMITS
+    if step in cycle.PUBLICATION_STEPS:
+        return
+    h.results[step] = None
+    h.calls.clear()
+    assert h.run(resume=NEW.sha256) == 0
+    assert h.names()[0] == step and "renew_permits" not in h.names()
+    assert h.records()[-1]["permit_files"] == {}
+
+
+def test_a_run_that_ended_during_the_renewal_starts_again_there(h):
+    state = h.store.load_state()
+    h.store.save_state(cycle.mark_in_progress(state, NEW.sha256, NEW.gazette_id, "renew_permits", "2026-11-23T00:40:00+08:00"))
+    assert h.run() == 0
+    assert h.names() == ["poll_gazette", "poll_p168", "renew_permits", *LATER_STEPS]
 
 
 # --- the status page is best effort ----------------------------------------------------------------------

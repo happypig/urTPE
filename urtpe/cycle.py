@@ -29,6 +29,9 @@ certainly holds before it starts an ingest. No answer is `city_unavailable`: not
 hash is not marked, and the next run asks again. It never asks for the 168 list: a list that is down
 alone must not hold a gazette.
 
+**The permit files never stop a cycle** (openspec permit-files-renewed). They are a witness of one date. The renewal stands
+directly before the rebuild, so new files change the payload only in a run that publishes it or leaves it to a person.
+
 **A refusal waits for a person; a busy moment does not.** A non-zero exit is a refusal, not a
 flake (AGENTS.md), so a hash that stopped at one is never retried by a later scheduled run. A
 held lock (exit 5), a dirty tree, another running cycle and a city host that does not answer before
@@ -59,7 +62,7 @@ from dataclasses import dataclass
 from typing import Callable, NamedTuple
 
 STEP_ORDER = ("poll_gazette", "poll_p168", "detect", "ingest", "refresh",
-              "find_new_cases", "rebuild", "post_ingest_check", "tests", "viewer_smoke", "publish_emission", "publish_report")
+              "find_new_cases", "renew_permits", "rebuild", "post_ingest_check", "tests", "viewer_smoke", "publish_emission", "publish_report")
 
 #: The two steps that run AFTER the hash is recorded finished, each a child command that commits
 #: and pushes (a5-cycle-emission-publication). Neither is tracked as progress, a failure of either
@@ -151,6 +154,10 @@ def build_steps(python: str = "python", pdf: str = "<pdf>", dry_run: bool = Fals
         # find-new-cases: ends itself after 45 minutes and exits 0 when the city stalls, so a search
         # for new cases never keeps a gazette from its readers.
         Step("find_new_cases", (python, "scripts/find_new_cases.py", "--apply"), 3600, True),
+        # permit-files-renewed: directly before the rebuild and not before the ingest. A refused ingest would leave
+        # new files beside an old payload, and the guard of the next sweep would refuse. Its result never stops a run.
+        Step("renew_permits", (python, "scripts/renew_permit_files.py", "--json", "--apply",
+                               *(("--archive-root", str(archive_root)) if archive_root else ())), 600, True),
         Step("rebuild", (python, "-m", "urtpe.cli", "--from-js", "viewer/projects.data.js",
                          "-o", "data", "--viewer", "viewer", "--links"), 900, True),
         Step("post_ingest_check", (python, "scripts/post_ingest_check.py"), 1800, True),
@@ -318,6 +325,31 @@ def read_p168_poll(exit_code: int, stdout: str, stderr: str = "", timed_out: boo
     return "failed", one_line(body.get("cause") or body.get("error") or "no cause given, exit %s" % exit_code)
 
 
+# --- the renewal of the permit files, whose result does not stop the cycle either ---------------------
+
+#: The words of a renewal after which the held files are the newest ones.
+PERMITS_GOOD = ("renewed", "unchanged")
+
+
+def read_permit_renewal(exit_code: int, stdout: str, stderr: str = "", timed_out: bool = False, limit: int = 0) -> dict:
+    """The answer of `renew_permit_files.py` for the record. Each word that is not good has a cause.
+
+    A good word with another exit code is `failed`: recorded as it stands, it would read as good."""
+    if timed_out:
+        return {"status": "timeout", "cause": "no answer within %d s" % limit}
+    try:
+        body = json.loads(stdout)
+        said = {key: body[key] for key in ("status", "cause", "new", "numbers", "newest")}
+    except (ValueError, KeyError, TypeError):
+        last = next((ln for ln in reversed((stderr or "").splitlines()) if ln.strip()), "")
+        return {"status": "malformed", "cause": one_line("unreadable answer, exit %s%s" % (exit_code, ": " + last if last else ""))}
+    if said["status"] in PERMITS_GOOD:
+        return said if exit_code == 0 else {**said, "status": "failed", "cause": "exit %s with the word %s" % (exit_code, said["status"])}
+    if said["status"] not in ("refused", "failed"):
+        return {"status": "malformed", "cause": one_line("unknown status word %r, exit %s" % (said["status"], exit_code))}
+    return {**said, "cause": one_line(said["cause"] or "no cause given, exit %s" % exit_code)}
+
+
 # --- the record of hashes -------------------------------------------------------------------------
 
 def empty_state() -> dict:
@@ -356,17 +388,19 @@ def resume_plan(state: dict, sha256: str) -> tuple[str, str]:
 def make_record(now_iso: str, polls: dict, outcome: str, *, sha256: str = "",
                 gazette_id: str = "", last_stage: str = "", failed_stage: str = "",
                 exit_code: int | None = None, reason: str = "",
-                poll_causes: dict | None = None) -> dict:
+                poll_causes: dict | None = None, permit_files: dict | None = None) -> dict:
     """One line of `cycle_log.jsonl`. Every run writes one, including the quiet ones.
 
     `poll_causes` says why a poll in `polls` failed, for a poll that did not stop the run: `reason`
-    belongs to the outcome, and a run with a failed 168 poll can end for a reason of its own."""
+    belongs to the outcome, and a run with a failed 168 poll can end for a reason of its own.
+    `permit_files` is the result of the renewal of the permit files, for a run that reached it."""
     if outcome not in OUTCOMES:
         raise ValueError("unknown outcome: %r" % outcome)
     return {
         "time": now_iso,
         "polls": dict(polls),
         "poll_causes": dict(poll_causes or {}),
+        "permit_files": dict(permit_files or {}),
         "sha256": sha256,
         "gazette_id": gazette_id,
         "last_stage": last_stage,

@@ -1,7 +1,7 @@
 ## 0. Before the code starts
 
 - [x] 0.1 The user decided the three questions of the design (2026-12-30): the lost letter is read, all licences are given, a replaced one stands in `replaces` only
-- [ ] 0.2 `permit-files-renewed` (8n) and `permit-section-names` (8u) are on `main`; take `main`
+- [x] 0.2 `permit-files-renewed` (8n) and `permit-section-names` (8u) are on `main`; take `main` *(2026-12-31, `1aa985f`; the numbers of the design measured again: no difference in 681 projects)*
 - [ ] 0.3 The user's word to build
 
 ## 1. Tests first (red before any implementation)

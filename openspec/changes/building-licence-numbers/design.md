@@ -99,7 +99,8 @@ When it does not fit, the word is `timeout`, the held files stay, and the next g
 
 ## Risks / Trade-offs
 
-- Board steps 8q and 8r give 34 projects longer parcel lists. → Measure again on the payload of that day (task 4.1).
+- Board steps 8q and 8r changed the parcel lists. → Measured again on 2026-12-31 with their code and payload (`main` of `1aa985f`): 39 projects have other parcels, 30 of them more, and **no project gets another licence**. All numbers
+  of this design stay. The proof on copies counts once more (task 4.1).
 - The authority changes the parcels of a licence. → A value may change, as with the use permits. The number stays.
 - The page of today reads `links` and does not know the field. → `viewer_smoke` and the project pages before and after: no difference.
 - The payload grows by about 50 kB (an estimate: 545 projects, one short line each).

@@ -107,9 +107,11 @@ help text for a reason.
   since 2026-11-05 (`confirm_merge` + `land_count` for 吉林676, D5). An
   ingest without the flag still applies it; an explicit empty string opts
   out. `--from-js` keeps families as emitted and never re-merges. An entry
-  matches by the text of the 地號 cell, so it is lost when the city prints that
-  cell in another way (萬隆519 with 萬隆623, 2026-12-16 to 2026-12-27), and the
-  ingest still ends with 0. Each PDF ingest writes the outcome to the git-ignored
+  finds its approval by the land core of the 案名 and the printed date, and only when exactly
+  one row fits (`stable-ledger-key`). Write that land core in a new entry. The 15 entries before 2026-12-30 hold
+  the text of a 地號 cell, and `urtpe/ledger_land_cores.json` names their land cores; never compute one from a cell. A cell
+  text that is not in that list is matched as a cell, and is lost when the text changes (萬隆519 with 萬隆623,
+  2026-12-16 to 2026-12-27). The ingest still ends with 0. Each PDF ingest writes the outcome to the git-ignored
   `data/ledger_outcome.json` (`ledger.outcome_document`, `unmatched-ledger-warning`),
   and the status page names each entry that was not applied. A run without a PDF
   must never write or empty it, and `CorrectionLedger.apply` must not write it
@@ -285,7 +287,7 @@ Violating any of these corrupts output silently rather than raising.
 - `urtpe/identity.py`, `urtpe/identity_store.py`, `scripts/identity_ledger.py` — the durable identity of a
   renewal unit (`identity-ledger`, board item O1). `project_uid` is opaque and lives only in the append-only
   `urtpe-gazettes/identities.jsonl` (`URTPE_IDENTITY_LEDGER` override); no payload field holds it. The daily file of the applications publishes it (`project_uids`, the entry of `publish_applications.py`). An approval
-  is named by the land core of its 案名 and its date, **not** by the 地號 cell of the correction ledger: ten cells
+  is named by the land core of its 案名 and its date, as in the correction ledger, and **not** by its 地號 cell: ten cells
   changed text between two gazettes, and no land core did. `status` and `draft` are read-only; only a person runs
   `append`, and no scheduled task calls the script. A line that cannot be read stops the reader (a skipped one would
   make a known unit look new). Two uids in one project, or one uid on two, is reported and never resolved. **The live

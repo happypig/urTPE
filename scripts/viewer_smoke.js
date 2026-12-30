@@ -414,9 +414,12 @@ check("the deep link read path is registered",
     // E12 (inspection-batchE, 2026-11-12): 無 joins too — the 11 無 orphans
     // render undotted like the dead ones.
     const DEAD = new Set(["已失效", "自行撤回", "已駁回", "已撤銷", "無"]);
+    // The zones of one plan are one circle with the numbers of all (one-form-for-every-row D8): the line starts at the circle that has the number.
+    const groups = !withApplications ? [] : [...drawnHtml.matchAll(/<g class="node virtual[^"]*" transform="translate\(([-\d.]+),([-\d.]+)\)">([^]*?)(?=<g class="(?:node|event)|<\/svg>)/g)]
+      .map(([, x, y, body]) => ({ line: `class="edge orphan" x1="${x}" y1="${y}"`, cases: new Set([...body.matchAll(/case_id=(\d+)/g)].map(m => m[1])) })).filter(c => c.cases.size > 1);
     for (const g of orphans) {
       if (!g.case_name) continue; // nameless anchors render no row (§4 decision 4)
-      const hasEdge = orphanEdges.some(d => d.id.includes(`orphan-edge:v${g.case_id}->`));
+      const hasEdge = orphanEdges.some(d => d.id.includes(`orphan-edge:v${g.case_id}->`)) || groups.some(c => c.cases.has(g.case_id) && drawnHtml.includes(c.line));
       if (!hasEdge) {
         if (DEAD.has(g.schedule || (pp.links.case_schedules || {})[g.case_id] || "")) continue;
         missingOrphanEdges++;

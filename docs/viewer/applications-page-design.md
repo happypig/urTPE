@@ -490,3 +490,31 @@ applications in 98 projects.
 6. All names change in one commit, after steps 25 and 28. Search the texts of step 22 (`uid-for-units`) too.
 7. The change holds the page and the rewards of the 現況 case in the payload. The questions of the daily run are step 26.
 8. The counts of this section are from the gazette of 2026-12-17. Measure them again after the next one.
+
+## 12. Step 29, part 1 of the points of 2026-12-30 (built on the branch, not on `main`)
+
+*The decisions are O-D20 to O-D24 on the board. The rules and their reasons are in `design.md` of `one-form-for-every-row`, D3, D4 and D8 to D12. What needs data that no job reads yet (more cards, all zones, 168專案) is part 2, after steps 32 and 8v.*
+
+**The zones of one plan are one.** The city gives a case number to each zone. The graph has one dashed circle with one badge for each zone, the table has one row, and the section has one column for each zone in every card. An equal value stands once. A different value stands with its zone. The case numbers stand in the badges, in the table and in the title of the section, and not below the circle.
+
+**A zone that nobody asked about says 未讀取.** The lane asks only about the newest zone of a plan. Such a zone has one grey column in each card. When the list gives it the same word as the other zone, the word stands once, and a small line names the zone that was not read.
+
+**Each difference is marked, in the table and in the section.** The base is 更新案件進度查詢 for a case under review and 事業計畫核定一覽表 for an approval. The other value stands below it with 「(審議)」 or 「(進度)」, and the part that differs is bold. When the other value only lacks a part, the page says 少「…」.
+
+**Measured on copies of 2026-12-30** (681 projects, 1,079 units, 3,672 applications):
+
+| What | Number |
+|---|---:|
+| groups of zones | 18, of these 13 open |
+| sections of applications with columns | 12, of these 10 with a zone that was not read |
+| approvals with columns | 19 |
+| approvals with another 案名 / 實施者 / 核定日期 | 90 / 23 / 12 |
+| open cases with another 案名 / 位置 / 實施者 | 7 / 5 / 1 |
+| projects whose page changes without application data | 0 |
+| questions of the lane that change | 0 of 578 |
+
+**What a reader must know:**
+
+- 玉成166 has the approval of 2026-02-03 as 現況, but the city gives the figures of the whole unit to both of its cases. So the columns A區 and B區 come from the approval of 2021-08-03, and the note of the section says so.
+- The site holds no 實施者 of the platform for an approval. So a missing mark there does not prove that the platform agrees.
+- The mark 「審議中 2」 in the list still counts case numbers, so a plan with two zones counts as two.

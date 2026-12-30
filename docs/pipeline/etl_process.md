@@ -710,7 +710,8 @@ Per project (`build_project_graph`, `urtpe/graph.py:56`):
   - `section`: A/B 區段 branches within one stage/track
 - project-level `links`, `implementation`, `rewards`, `published_date`.
 - `rewards_by_case` on the current node only (`one-form-for-every-row`): the rewards of each case of the
-  current approval. `rewards` of the project is one set over all its cases, and a case that nobody approved can supply it.
+  current approval, and of each case that `implementation_by_area` names (four split units have the newest case of an area on an older row).
+  `rewards` of the project is one set over all its cases, and a case that nobody approved can supply it.
 
 Flag hygiene at emission: duplicates collapse (the 2026-10-06 dataset carried
 1,162 copies of one flag — one per `--links` run) and order is a stable key
@@ -861,6 +862,13 @@ With the application file the page has one form for every row (`renderSections`,
 newer than the approvals has a section, which names the others by number; then comes the
 section of the current approval. Each card holds the data of
 the case that the title names. The cards of the whole project above are not drawn.
+
+The city gives a case number to each zone of a plan. The page shows the zones as one circle, one row and one section, with
+one column for each zone in every card (`planKey`, `joinZones`, `columnCard`). A zone that nobody asked about reads 未讀取.
+A value that differs between the pages of the city stands beside the base with its source, in the table and in the section
+(`compared`). The base is 更新案件進度查詢 for a case under review and 核定表 for an approval. For this the daily file names
+`platform_applicant` and `platform_place` when they differ from the district page, and it carries `detail` for each open zone that
+somebody has read. The questions of the lane stay the same.
 
 ### Detail table
 

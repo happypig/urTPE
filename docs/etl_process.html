@@ -1038,7 +1038,8 @@
     (<code>python scripts/check_deploy.py</code> reports fresh / stale / missing).
     Render-path regression check: <code>node scripts/viewer_smoke.js</code> (not in pytest; run it by hand, and the cycle
     runs it after the tests). It runs the scripts that <code>index.html</code> names: <code>ui.js</code> (the shared parts),
-    <code>applications.js</code> (the applications of the district pages, and one section for each case below the table;
+    <code>applications.js</code> (the applications of the district pages, and one section for each case below the table; the zones of one plan
+    stand as one, with a column for each, and a value that differs between the pages of the city stands beside the other with its source;
     without the daily file the page shows the approvals only) and <code>app.js</code>. It accepts the header of both forms. It also checks that each change box has a line to its record and that the style sheet gives
     the line a stroke. Sizes and fit are checked on a frozen fixture (<code>tests/test_change_boxes.py</code>), so new data
     cannot stop a gazette for a layout question.</span><span class="zh"><code>write_projects_js</code> 重寫 <code>index.html</code> 與 <code>dashboard.html</code> 的 <code>?v=</code>。
@@ -1051,6 +1052,7 @@
     （<code>python scripts/check_deploy.py</code> 分別回報 fresh / stale / missing）。
     渲染路徑的迴歸檢查：<code>node scripts/viewer_smoke.js</code>（不進 pytest；可手動執行，週期也會在測試之後執行）。
     它執行 <code>index.html</code> 所列的程式檔：<code>ui.js</code>（共用元件）、<code>applications.js</code>（更新審議辦理情形的案件，以及表格下方每個案件一個區塊；
+    同一計畫的各分區合為一列，每區一欄；市府各頁面的內容不同時，另一個值並列並註明來源；
     沒有每日檔案時，頁面只顯示核定資料）與 <code>app.js</code>。兩種頁首都接受。
     它也檢查每個異動摘要框都有連到其紀錄的線，且樣式檔給了這條線筆劃。尺寸與是否放得下則以固定的測試資料檢查
     （<code>tests/test_change_boxes.py</code>），因此新資料不會因為版面問題而擋下公報。</span>

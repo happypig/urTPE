@@ -15,7 +15,7 @@
 
 - [x] 3.1 On copies: the payload of the gazette of 2026-12-09 names 萬隆519 and 萬隆623, and the newest one names nothing; the time of the page *(2026-12-31: the split pair and no other name; the payloads of 2026-12-27 and 2026-12-31 name nothing; the check takes 0.5 s, the first time 2.7 s with the import)*
 - [x] 3.2 `docs/pipeline/etl_process.md`, `docs/etl_process.html` (both languages), `AGENTS.md`
-- [ ] 3.3 Full suite; both `sync_*.py --check`; `openspec validate --all --strict`; rehearse the archive on a copy
+- [x] 3.3 Full suite; both `sync_*.py --check`; `openspec validate --all --strict`; rehearse the archive on a copy *(2026-12-31, on the joined tree of 20b, 8w and 8t with `main` 718235f (`ae93d25`): 4,834 passed, 1 skipped, 2 xfailed of 4,837; the checks and the rehearsal are good)*
 
 ## 4. Observation
 

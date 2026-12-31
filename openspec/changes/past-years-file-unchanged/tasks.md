@@ -14,7 +14,7 @@
 ## 3. Check
 
 - [x] 3.1 The rule on the held files, read-only, with the header of 2026-12-31
-- [ ] 3.2 Full suite in its turn, `openspec validate`, a rehearsal of the archive on a copy
+- [x] 3.2 Full suite in its turn, `openspec validate`, a rehearsal of the archive on a copy *(2026-12-31, on the joined tree of 20b, 8w and 8t with `main` 718235f (`ae93d25`): 4,834 passed, 1 skipped, 2 xfailed of 4,837; `validate` and the rehearsal are good)*
 
 ## 4. Release
 

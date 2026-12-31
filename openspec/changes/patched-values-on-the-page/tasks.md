@@ -35,7 +35,7 @@ Part 1 goes to `main` alone. Part 2 starts after board step 29. The test-first g
 ## 5. Part 2, implementation
 
 - [x] 5.1 The page and its styles; `urtpe/viewer.py` stamps the version; `python -m urtpe.viewer`
-- [ ] 5.2 Documents and board; full suite; look at the page in a browser, wide and narrow *(2026-12-31: seen in Chrome at 1,488 and 390 pixels; 17 marks for the 17 entries, with and without the applications. Open: the full suite, the board)*
+- [x] 5.2 Documents and board; full suite; look at the page in a browser, wide and narrow *(2026-12-31: seen in Chrome at 1,488 and 390 pixels; 17 marks for the 17 entries, with and without the applications. Open: the full suite, the board)* *(2026-12-31, on the joined tree of 20b, 8w and 8t with `main` 718235f (`ae93d25`): 4,834 passed, 1 skipped, 2 xfailed of 4,837)*
 - [ ] 5.3 The operator: merge part 2, then `scripts/check_deploy.py`
 
 ## 6. Close

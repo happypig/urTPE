@@ -441,6 +441,11 @@ class Night:
                 why = self.publish()            # a commit whose push failed
                 if why:
                     raise Stop("publish_failed", why)
+            if len(self.record["failed"]) >= nightly.FAILURES_IN_A_ROW and not self.record["answered"]:
+                # `unchanged` counts as good, and this night learned nothing (seen 2026-12-31 in an offline night). Fewer
+                # failures say something about these projects and nothing about the city: `silent_projects` names them.
+                raise Stop("city_unavailable", "%d projects were asked and none gave a complete answer; %s: %s" % (
+                    self.record["asked"], *next(iter(self.record["failed"].items()))))
             return "unchanged"
         if not self.o.publish:
             return "not_published"

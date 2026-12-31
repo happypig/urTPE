@@ -168,6 +168,7 @@ On time, no two jobs overlap. After a late start Windows starts the missed ones 
 - **No answer at the start:** the job asks the question that the cycle asks before an ingest (one known case: search, header, dates). No answer ends the run as `city_unavailable`, exit 7, before anything is copied or written.
 - **Slow answers:** the 25 minutes end the questions. At 5 s for one request, 29 projects still fit (20 minutes); at 10 s, about 18. The ones left out stay the oldest, and the rule of D2 raises the number of the next nights. No state is needed.
 - **Failures:** a project with a failed request keeps its cache and gets no time. After three projects in a row without a complete answer the job asks no more. One stalled request can take 127 s, so that is about 6 minutes at worst.
+- **Nobody answers after the known case:** the run ends as `city_unavailable` too, not as `unchanged` (added 2026-12-31). The limit is the same three projects, so one project that never answers makes no bad night. An offline night showed it: 3 asked, 0 answered, exit 0. That would count as good, and the warning of 60 hours would stay away until an answer is 28 days old.
 - **Empty answers:** the platform can answer with an empty reply for every case. Then cases read 無, D5 holds these projects back, and more than 5 refuse the night. Nothing of it reaches the payload.
 - In all these nights, what was answered completely is published.
 
@@ -229,7 +230,7 @@ So the order is: first the pages of projects whose city data changed at least 28
 | `dirty_tree` | 6 | no |
 | `city_unavailable` | 7 | no |
 
-**`not_published`** came in with the code. A person starts the first live run without `--publish` (task 5.4). It rebuilds nothing in the tree, so a gazette meets a clean one. The caches keep the new data and the list stays, so the next run with `--publish` publishes them. Until then a sweep that links a project is refused, as after a broken night: do not leave this state over a Wednesday.
+**`not_published`** came in with the code. A person starts the first live run without `--publish` (task 5.4). It rebuilds nothing in the tree, so a gazette meets a clean one. The caches keep the new data and the list stays, so the next run with `--publish` publishes them. Until then a sweep that links a project is refused, as after a broken night: do not leave this state over a Wednesday. Tried offline on 2026-12-31: the guard of the sweep refuses (exit 2) and the payload stays uncommitted. Then each later night ends as `dirty_tree` and a new gazette would stop with exit 6, until a person runs `publish_emission.py` without an option.
 
 The section stands between the pending lane and the sweep. It warns when no good run is newer than 60 hours, because Tuesday to Thursday is 48, and when an answer of the city is older than 28 days. The task has a second action, `cycle_status.py`, as the pending lane has.
 

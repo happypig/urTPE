@@ -1342,7 +1342,7 @@ A project that breaks the rule gets its earlier data back. The other projects ar
 | --- | --- | --- |
 | `published` | 0 | the remote holds the changes |
 | `unchanged` | 0 | the city gave the same data; no emitted file was written |
-| `not_published` | 0 | a run without `--publish` found changes. The caches hold them, and the next run with `--publish` publishes them. Do not leave this over a Wednesday, because the sweep would refuse it |
+| `not_published` | 0 | a run without `--publish` found changes. The caches hold them, and the next run with `--publish` publishes them. Do not leave this over a Wednesday; see below |
 | `foreign_change` | 1 | the caches or the code already give another payload than the committed one. Nobody was asked |
 | `unpushed_work` | 1 | `main` holds a commit of other work that is not pushed. Nobody was asked |
 | `refused` | 1 | the rule, the check of the viewer or the publisher said no. The earlier data and the earlier times are back |
@@ -1350,7 +1350,7 @@ A project that breaks the rule gets its earlier data back. The other projects ar
 | `publish_failed` | 1 | the commit exists and the push did not land. The next run pushes it |
 | `lock_held` | 5 | the cycle, the sweep or a writer of `data/` did not end in time |
 | `dirty_tree` | 6 | an emitted file or a file of the code has an uncommitted change |
-| `city_unavailable` | 7 | the city did not answer about a known case. Nobody was asked |
+| `city_unavailable` | 7 | the city did not answer about a known case, and nobody was asked. Or the first three projects gave no complete answer; then the earlier data and times are back |
 
 Bad usage gives exit code 2 and no record. The record is `data/.link_cache/nightly_runs.jsonl`, one line for each run.
 
@@ -1367,6 +1367,10 @@ Bad usage gives exit code 2 and no record. The record is `data/.link_cache/night
 3. If the change is good, rebuild and publish it as section 11.4 says. If not, put the caches back. The next night then runs by itself.
 
 **When a night ended with `unpushed_work`:** the record names the commit. Ask its owner. Push it only when it may be public.
+
+**After a run that ended as `not_published`:** start a run with `--publish` on the same day, and never later than Tuesday. If the sweep of Wednesday links a project, its guard refuses the changes of this job. Then the
+payload stays uncommitted, each later night ends as `dirty_tree`, and a new gazette stops with exit 6. To repair it: look at `git diff --stat`, then run `python scripts/publish_emission.py --dry-run`, and then the same command without
+`--dry-run`. The next night then empties the list by itself.
 
 **When a night ended with `refused` or `rebuild_failed`:** read the cause. The tree is clean, and the next night asks the same projects. When the cause says that the payload in the tree does not equal `HEAD`,
 or that the lock was not free for the way back, look at `git status` first.

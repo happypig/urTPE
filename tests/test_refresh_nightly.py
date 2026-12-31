@@ -615,6 +615,28 @@ def test_failures_that_do_not_follow_each_other_do_not_end_the_questions(night):
     assert night.run() == 0 and len(night.city.asked) == 12 and len(night.records()[-1]["failed"]) == 5
 
 
+def test_a_night_on_which_nobody_answered_is_no_good_night(night):
+    """The city answers about the known case and then no more. `unchanged` would count as good, and the warning of the page would wait
+    until an answer is 28 days old (seen 2026-12-31 in an offline night: 3 asked, 0 answered, exit 0)."""
+    night.city.down = set(PIDS)
+    times = night.times()
+    assert night.run() == 7
+    record = night.records()[-1]
+    assert record["result"] == "city_unavailable" and "3 projects" in record["cause"] and PIDS[0] in record["cause"]
+    assert (record["asked"], record["answered"], list(record["failed"])) == (3, [], PIDS[:3])
+    assert night.times() == times and night.dirty() == "" and note(night) == {}
+
+
+def test_the_rest_of_a_broken_night_is_published_also_when_nobody_answers(night):
+    night.city.news, night.city.kill_after = {PIDS[0]: status(0)}, 5
+    with pytest.raises(Killed):
+        night.run()
+    night.city.kill_after, night.city.down = None, set(PIDS)
+    assert night.run(MONDAY + timedelta(1)) == 0
+    record = night.records()[-1]
+    assert (record["result"], record["changed"], record["answered"]) == ("published", [PIDS[0]], [])
+
+
 def test_a_project_that_never_answers_is_named(night):
     night.city.down = {PIDS[0]}
     for i in (0, 1, 3):                                                # no run on Wednesday

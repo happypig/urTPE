@@ -1161,3 +1161,45 @@ The other states of 計畫與執行 are 使照 344, 開工 172, 建照 22 and �
 *Added 2026-12-31 (step 34), from the user's question. Proposed: a report, read only.*
 
 The report answers: is each figure right; does the dashboard agree with the filter and the badge of the viewer; which data came after its design and is not used (`rewards_by_case`, `implementation_by_area`, `links.licences`, corrected dates); is each term clear in both languages; and shall it show the applications under review. A repair becomes a row of its own after the user's answers.
+
+*Closed 2026-12-31.* The review is done and the user answered all its questions (O-D27 to O-D34). The repairs are the steps 8y, 35, 36 and 37.
+
+### O25 — one stage for each unit, for both pages
+
+*Added 2026-12-31 (step 35), from findings 3 and 4 of O24. Decided: O-D28. Nothing is built.*
+
+The dashboard calculates its stage in `viewer/dashboard.js`, and the badge and the filter of the graph take the latest date of the project. Ten projects differ:
+
+- 已完工 on the dashboard only: 長春764, 臨沂507, 大業314, 南港19-1, 大龍265, 玉泉40, 木柵623. The use permit of the building authority says so. It is right for five; 大龍265 and 木柵623 have another area that is still a building site.
+- 建照 in the graph and 施工中 on the dashboard: 吉林508, 仁愛687. The dashboard is right.
+- 龍泉169: step 8y.
+
+Eight projects are 已核定未領建照 on the dashboard although `links.licences` holds a licence of 2026-06-23 to 2026-11-27 (敦化693: `115建字第0078號`). The licences were matched by parcels.
+
+With 8y the four stages change from 142 / 20 / 168 / 351 to about 136 / 27 / 169 / 349. The badge and the filter 計畫與執行 of the graph change too, so the plan must agree with step 33 (suggestion a).
+
+### O26 — the dashboard says what its figures count
+
+*Added 2026-12-31 (step 36), from O24. Decided: O-D27, O-D29 to O-D32. Nothing is built.*
+
+1. 停滯 without building sites, and a list of the long sites (O-D27).
+2. Three review times: to the first approval, to the last approval before the building permit, and the wait of the open applications so far. The last one comes from the daily file and has a date of its own. Of 625 open applications 603 have a date; 71 wait five years or longer (O-D29).
+3. 原戶數 in place of 已搬遷或等待中的住戶 (O-D30).
+4. No progress from an ended case. 萬大571: 2.5 years on the page, 14.4 without them (O-D31).
+5. The words of the glossary of `viewer/about.html`. `dashboard.js` says 專案 33 times and 公報 three times, and never 核定單元. 專案歷史圖 is the name of a page and stays.
+6. The findings without a question, for the plan to choose: 擬訂 counts approvals and not projects (763 for 681); a split unit without a record of the whole shows the figures of one area (吉林508, 南港528); one date for sources of different dates; the watchlist on a phone; one colour for 已完工 and 推進中; charts whose values need a pointer.
+
+### O27 — the full spectrum, and the ranking of the 實施者
+
+*Added 2026-12-31 (step 37), from the user's words of that day. Decided: O-D33 and O-D34. Nothing is built.*
+
+**The controls.** Stage: Total / 已完工 / approved and not completed / under review / 已結案未核定單元. Measure: units or 基地面積. District. The gazette of 2026-12-23 and the reading of 2026-12-30 give 1,154 = 351 + 330 + 473 units, and 606 beside them.
+
+**Rules for the plan.**
+
+- A unit counts for its present 實施者 as the gazette or the city's list prints it, and never for `app_name`, which is often a private person.
+- Each registered company counts by itself. 16 pairs (91 units) have almost the same name, and nothing proves that they are one company.
+- The page says how many units have no 基地面積 (24 under review), and it needs a limit for impossible areas (百齡35-6: 3.41 ㎡ for 39 parcels). For 已結案未核定單元 the measure 基地面積 is not active.
+- A row shows both measures, because one large site can bring a developer to the top by area.
+- The two sources have different dates, and an error in the daily file must not reach the figures of the approvals.
+- The order shows number or size, and not quality.

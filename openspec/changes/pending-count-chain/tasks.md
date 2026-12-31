@@ -1,4 +1,4 @@
-No code before the operator answered the open questions of `design.md`. "The operator" marks a task that needs the operator's word on that day. No test counts live data (U-D12).
+The operator answered the open questions on 2026-12-31 (`design.md`). "The operator" marks a task that needs the operator's word on that day. No test counts live data (U-D12).
 
 ## 1. Measurement (read-only)
 
@@ -7,18 +7,18 @@ No code before the operator answered the open questions of `design.md`. "The ope
 
 ## 2. Tests first (offline; red before 3)
 
-- [ ] 2.1 Domain: the counts of a reading with a row set aside, a meeting row, a repeated row, two names under one number, and none of them; a reading that was kept before
-- [ ] 2.2 Domain: a row that a fault drops makes the chain fail
-- [ ] 2.3 Page: each line is the sum of its parts and agrees with the header; three parts under review; a line with 0 is left out
-- [ ] 2.4 Page: counts that do not add up, missing counts, damaged counts, a project that is gone, no application data
-- [ ] 2.5 Page: closed at first; mouse, keyboard and tap; the header keeps its height
-- [ ] 2.6 Confirm that 2.1 to 2.5 are red for the right reason
+- [x] 2.1 Domain: the counts of a reading with a row set aside, a meeting row, a repeated row, two names under one number, and none of them; a reading that was kept before
+- [x] 2.2 Domain: a row that a fault drops makes the chain fail
+- [x] 2.3 Page: each line is the sum of its parts and agrees with the header; three parts under review; a line with 0 is left out
+- [x] 2.4 Page: counts that do not add up, missing counts, damaged counts, a project that is gone, no application data
+- [x] 2.5 Page: closed at first; mouse, keyboard and tap; the header keeps its height
+- [x] 2.6 Confirm that 2.1 to 2.5 are red for the right reason
 
 ## 3. Implementation
 
 - [ ] 3.1 Domain: `urtpe/pending_dataset.py`, the three counts
 - [ ] 3.2 Page: one function in `viewer/applications.js`, its call, its styles behind `.with-applications`; `python -m urtpe.viewer`
-- [ ] 3.3 The link from the release-diff report, when the operator wants it
+- [ ] 3.3 The link from the release-diff report, in the generator only
 - [ ] 3.4 `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html` (both languages), `docs/viewer/applications-page-design.md` (its chain is of 2026-12-24)
 
 ## 4. Proof

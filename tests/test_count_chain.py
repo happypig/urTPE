@@ -281,3 +281,11 @@ def test_the_text_under_the_releases_does_not_promise_the_count_of_the_ingest(wo
 def test_the_highest_number_comes_from_the_rows_and_not_from_a_sum():
     assert report.highest_recno([{"recno": "1"}, {"recno": "7"}, {"recno": ""}], ["9", "x"]) == 9
     assert report.highest_recno([], []) == 0
+
+
+# --- the way to the other chain ------------------------------------------------
+
+def test_the_section_names_the_chain_of_the_applications(world):
+    """The page of the viewer explains the applications (openspec pending-count-chain). The link stands also when this chain is not drawn."""
+    for doc in (payload(*SAME), None):
+        assert '<a href="../viewer/index.html">' in section(world(READ, doc)) and "怎麼算的？" in section(world(READ, doc))

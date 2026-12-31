@@ -224,6 +224,51 @@ def test_every_application_is_an_entry_and_labels_are_counted():
     assert entry(data, "11511010")["place"] == next(r[3] for r in PAGES["內湖區"] if r[1] == "11511010") != ""
 
 
+# ── what the city printed (openspec pending-count-chain) ─────────────────────
+
+def counts(pages=PAGES, lose=0):
+    kept = reading(pages)
+    rows = D.rows_of(kept, PROJECTS)
+    return D.build(rows[lose:], PROJECTS, I.replay([]), observed_at=SEEN, source={}, printed=D.printed_rows(kept))["counts"]
+
+
+def gap(c) -> int:
+    """How many rows have no place."""
+    return c["rows_printed"] - c["rows_set_aside"] - c["meeting_labels_left_out"] - c["rows_repeated"] - c["applications"]
+
+
+def _with(district, *rows):
+    return {**PAGES, district: [*PAGES[district], *rows]}
+
+
+def test_each_printed_row_has_its_place():
+    c, total = counts(), sum(map(len, PAGES.values()))
+    assert (c["rows_printed"], c["rows_set_aside"], c["rows_repeated"], gap(c)) == (total, 0, 0, 0)
+    again = PAGES["北投區"][0]
+    c = counts(_with("北投區", WRONG, again))
+    assert (c["rows_printed"], c["rows_set_aside"], c["rows_repeated"], gap(c)) == (total + 2, 1, 1, 0)
+
+
+def test_two_names_under_one_number_and_a_repeated_meeting_name_are_repeated_rows():
+    """`meeting_labels_left_out` counts a meeting once, so its second row must stand with the repeated ones."""
+    label = PAGES["大安區"][-1]
+    assert "審議會" in label[2]
+    c = counts(_with("大安區", label))
+    assert (c["meeting_labels_left_out"], c["rows_repeated"], gap(c)) == (1, 1, 0)
+    first = PAGES["內湖區"][0]
+    c = counts(_with("內湖區", [*first[:2], "擬訂臺北市內湖區乙段9地號等3筆土地都市更新事業計畫案", *first[3:]]))
+    assert (c["rows_repeated"], gap(c)) == (1, 0)
+
+
+def test_a_lost_row_shows():
+    """No count is the remainder of the others, or a lost row would read as a repeated one."""
+    assert gap(counts(lose=1)) == 1
+
+
+def test_a_dataset_made_without_the_reading_states_no_printed_rows():
+    assert "rows_printed" not in dataset()["counts"] and "rows_set_aside" not in dataset()["counts"]
+
+
 def test_the_date_comes_from_the_same_case_or_stays_empty():
     data = dataset()
     held, other = entry(data, "11510016", "大安區"), entry(data, "11510016", "信義區")
@@ -324,6 +369,7 @@ def test_read_then_build(run):
     data = json.loads((run.out / CLI.DATASET).read_text(encoding="utf-8"))
     source = data["source"]
     assert data["counts"]["applications"] == sum(map(len, PAGES.values())) - 1 and "meeting labels left out" in out.out
+    assert data["counts"]["rows_printed"] == sum(map(len, PAGES.values())) and gap(data["counts"]) == 0
     assert source["gazette"] == "2026-12-17" and len(source["payload_sha256"]) == 64 and source["identity_entries"] == 0
     assert source["payload_commit"] == ""       # the temporary payload is in no commit
     assert set(_files(run.root)) == {str(Path(*p)) for p in (("data", "projects.json"), ("pending", CLI.DATASET),

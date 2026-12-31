@@ -37,7 +37,7 @@ The page cannot know the lines above 「申請」. The dataset gives them, becau
 
 ### D2 Three new counts, no new version
 
-`rows_printed`, `rows_set_aside`, `rows_repeated`, beside `meeting_labels_left_out`. `rows_printed` is the sum of `row_counts` of the reading and of its `set_aside`. `rows_repeated` is counted where rows become applications, and not as a remainder: a remainder
+`rows_printed`, `rows_set_aside`, `rows_repeated`, beside `meeting_labels_left_out`. `rows_printed` is the sum of `row_counts` of the reading and of its `set_aside`. `rows_repeated` is counted where rows become applications (also for a meeting name, because `meeting_labels_left_out` counts each of them once), and not as a remainder: a remainder
 would make the chain add up by definition, and a lost row would read as a repeated one.
 
 `SCHEMA_VERSION` stays 1. A new version refuses every kept reading, and an older page ignores a count that it does not know.
@@ -53,21 +53,26 @@ If one fails, the block gives the two numbers and one sentence, and no table. If
 
 A closed `<details>` in the header, after the line of the applications. Its panel opens over the page and closes again, so the header keeps its height, and a phone shows it in the full width.
 
-| 步驟 | 申請 |
+| 步驟 | 案件 |
 |---|---:|
-| 更新審議辦理情形 12 個行政區頁面印出的列 | 3,676 |
+| 12 個行政區頁面印出的列 | 3,676 |
 | 案件編號有誤，暫不採用 | −1 |
 | 審議會會議名稱，不是案件 | −3 |
-| **申請** | **3,672** |
+| **申請案件** | **3,672** |
 | 在核定單元內（681 個） | 2,116 |
-| 　核定表已有核定（實心圓）／沒有（虛線圓） | 1,514／602 |
+| 　核定表已有核定（實心圓） | 1,514 |
+| 　核定表沒有核定（虛線圓） | 602 |
 | 在沒有核定的單元內（1,079 個） | 1,556 |
 | **審議中** | **625** |
-| 　核定表已有核定／核定單元內其他／沒有核定的單元內 | 23／114／488 |
+| 　核定表已有核定 | 23 |
+| 　其他，在核定單元內 | 114 |
+| 　其他，在沒有核定的單元內（473 個） | 488 |
 
-Below it: 其中 12 件的歸屬待人工確認. And a link to the gazette chain in `docs/release-diff.html`. That page gets a link back when the operator wants one (open question 5): it is a page of the gazette lane.
+Each line has one number, so a reader can add them up without a rule for the order inside a cell.
 
-A line with 0 is left out, except 「申請」 and 「審議中」. The three terms of the last line always stand there: on 2026-12-29 two different sums gave 599 by chance, and two terms read as the wrong one.
+Below it: 其中 12 件的歸屬待人工確認. And a link to the gazette chain in `docs/release-diff.html`. That page gets a link back as text of its generator.
+
+A line with 0 is left out, except 「申請案件」, 「審議中」 and the three parts of 「審議中」: on 2026-12-29 two different sums gave 599 by chance, and two terms read as the wrong one.
 
 ### D5 The first counts
 
@@ -84,12 +89,12 @@ The lane builds the dataset only when the reading, the payload or the identity l
 
 Merge, then one `build` by hand on the operator's word, or wait for the next change. To go back: revert; the three counts stay in the file and nobody reads them.
 
-## Open Questions
+## Decided by the operator, 2026-12-31
 
-For the operator, each with a recommendation:
+All five recommendations ("Yes to all five, build it"):
 
-1. **Where does the block open?** (a) A small 「怎麼算的？」 at the end of the second line of the header; (b) a line of its own below the header, which takes about 24 pixels on every visit. Recommendation: (a).
-2. **Does the block name the row with the wrong number?** Recommendation: no, only the count and the reason. The status page names it for us, and the row is an error of the city that it may correct any day.
-3. **Does it say that 12 applications wait for a person?** Recommendation: yes, as one sentence. The page marks these cases already.
-4. **The first counts:** a `build` by hand on the day of the merge, or wait? Recommendation: by hand, because a change of the city can take days. It is a live run and needs a word of its own.
-5. **A link from `docs/release-diff.html` back to the page?** Recommendation: yes, but as text of the generator, so it appears with the next gazette and needs no run by hand.
+1. The block opens from a small 「怎麼算的？」 at the end of the second line of the header.
+2. It gives the count and the reason of a row with a wrong number, and does not name the row.
+3. It says in one sentence how many applications wait for a person.
+4. One `build` by hand on the day of the merge. It is a live run, and the operator gives the word on that day.
+5. `docs/release-diff.html` gets a link back, as text of the generator. Nobody runs the generator for it: the link appears with the next report.

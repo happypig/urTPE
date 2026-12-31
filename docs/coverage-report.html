@@ -90,6 +90,8 @@
   .p-ok{color:var(--ok)} .p-warn{color:var(--warn)} .p-bad{color:var(--bad)}
   .p-info{color:var(--info)}
   .wrap{overflow-x:auto}
+  .org{display:inline-block;border-radius:999px;padding:0 7px;font-size:10.5px;line-height:16px;font-weight:600;white-space:nowrap;color:#fff}
+  .o-uro{background:#ad4d2a} .o-nlma{background:#7e22ce}
   .navlink{color:var(--accent);font-size:13px;text-decoration:none;
            border:1px solid var(--line);border-radius:8px;padding:6px 12px;
            white-space:nowrap;flex:none}
@@ -103,7 +105,7 @@
 <header>
 <div>
 <h1>資料覆蓋度報告 — 三個問題的證明</h1>
-<p class="sub">三個問題：有哪些核定單元不在名單裡、有哪些編號不屬於任何核定單元、每個編號是否都對應到更新案件進度查詢的案件。每一個數字都在 2026-12-31T18:38:34+08:00 由 <code>scripts/coverage_report.py</code> 重新產出，資料集統計至 2026-12-23，1459 筆核定案件、681 個核定單元。</p>
+<p class="sub">三個問題：有哪些核定單元不在名單裡、有哪些編號不屬於任何核定單元、每個編號是否都對應到更新案件進度查詢的案件。每一個數字都在 2026-12-31T19:37:16+08:00 由 <code>scripts/coverage_report.py</code> 重新產出，資料集統計至 2026-12-23，1459 筆核定案件、681 個核定單元。</p>
 </div>
 <a class="navlink" href="../viewer/about.html">關於</a>
 </header>
@@ -120,7 +122,7 @@
 </section>
 <section id="q1">
 <h2><span class="n">2</span>問題一：有哪些核定單元不在名單裡</h2>
-<p class="lead">一個核定單元算「在名單裡」，當它帶著的某個案件編號出現在那份名單上。兩份名單是臺北市的 168 專案清單（<code>Get_project168.ashx</code>）與都市更新入口網的清單（<code>twur.nlma.gov.tw</code>）。</p>
+<p class="lead">一個核定單元算「在名單裡」，當它帶著的某個案件編號出現在那份名單上。兩份名單是 168 專案清單 <span class="org o-uro" title="臺北市都市更新處">都更處</span>（<code>Get_project168.ashx</code>）與都市更新入口網 <span class="org o-nlma" title="國土管理署">國土署</span> 的清單（<code>twur.nlma.gov.tw</code>）。</p>
 <div class="wrap"><table><thead><tr><th>族群</th><th class="num">數量</th><th>說明</th></tr></thead><tbody>
 <tr><td>資料集裡的核定單元</td><td class='num'>681</td><td>—</td></tr>
 <tr><td>在 168 清單上</td><td class='num'>218</td><td>至少一個案件編號在名單上</td></tr>
@@ -132,7 +134,7 @@
 <p style="margin:0;font-size:13.5px">清單有 476 件，資料集命名了 2076 個案件編號，其中 385 個在清單上。清單上資料集沒有的 91 件，其中 82 件在現存標頭掃描中查過：81 件未核定，1 件經本府撤銷核准，1 件已有核定日期。其餘 9 件未在現存掃描中查過，不能分類。168 快照時間：2026-12-30T16:30:05+00:00；標頭掃描檔案時間：2026-11-05T22:04:18+08:00。本段不把未掃描的案件算作未核定或撤銷。</p>
 </div>
 <div class="card info">
-<div class="ttl">國土署的清單以土地核心比對，不是案件編號<small>而且它的爬取被 WAF 限制</small></div>
+<div class="ttl">都市更新入口網的清單以土地核心比對，不是案件編號<small>而且它的爬取被 WAF 限制</small></div>
 <p style="margin:0;font-size:13.5px">快取索引只有 110 筆，而資料集命名了 660 個 view id，其中 109 個在索引內。爬取不完整不等於核定單元遺漏；要證明那份清單完整，需要重新實地爬取一次，而不是讀這個快取檔。</p>
 </div>
 </section>
@@ -179,8 +181,8 @@
     </div>
     <div class="card">
       <div class="ttl">名單的兩種比對方式<small>案件編號，以及土地核心</small></div>
-      <p style="margin:0;font-size:13.5px">台北市的清單以案件編號比對，
-      所以 168 清單可以直接對上。國土署的清單只有土地核心，
+      <p style="margin:0;font-size:13.5px">168 專案清單以案件編號比對，
+      所以可以直接對上。都市更新入口網的清單只有土地核心，
       而它的爬取被 WAF 限制在 110 筆，因此那一側的完整性不能由快取檔證明。</p>
     </div>
     <div class="card">

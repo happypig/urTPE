@@ -135,10 +135,10 @@
 <section id="sources">
   <h2>資料來源與處理</h2>
   <ul>
-    <li><b>核定表 PDF</b>：臺北市都市更新處發布的「臺北市都市更新核定案件一覽表」，約每週至每月發布一次，本站逐期封存。</li>
-    <li><b>更新案件進度查詢</b>（<code>gis.uro.taipei</code>）：個案審議過程、建造執照與實施情形。</li>
-    <li><b>更新審議辦理情形</b>（<code>uro.gov.taipei</code>）：申請案的名稱、實施者與審議狀態，每日讀取一次。</li>
-    <li><b>都市更新入口網</b>（<code>twur.nlma.gov.tw</code>，國土署（國土管理署））：推動歷程，每個核定單元一頁。</li>
+    <li><b>核定表 PDF</b> <span class="org o-uro" title="臺北市都市更新處">都更處</span>：臺北市都市更新處發布的「臺北市都市更新核定案件一覽表」，約每週至每月發布一次，本站逐期封存。</li>
+    <li><b>更新案件進度查詢</b> <span class="org o-uro" title="臺北市都市更新處">都更處</span>（<code>gis.uro.taipei</code>）：個案審議過程、建造執照與實施情形。</li>
+    <li><b>更新審議辦理情形</b> <span class="org o-uro" title="臺北市都市更新處">都更處</span>（<code>uro.gov.taipei</code>）：申請案的名稱、實施者與審議狀態，每日讀取一次。</li>
+    <li><b>都市更新入口網</b> <span class="org o-nlma" title="國土管理署">國土署</span>（<code>twur.nlma.gov.tw</code>）：推動歷程，每個核定單元一頁。</li>
   </ul>
   <p>處理流程：從核定表 PDF 的表格逐格讀出原始欄位，清洗已知錯字與日期格式；同一更新單元多次核定的紀錄，以文字相似度合併為一個核定單元；再向更新案件進度查詢與都市更新入口網補齊審議里程碑。讀不出來或出版端截斷的紀錄一律<b>排除並具名列出</b>，不以推測補值，因此短少的核定表不會被誤讀為完整的一期。</p>
   <p><b>資料範圍：</b>核定單元與統計只收<b>已核定</b>的案件。申請中的案件取自更新審議辦理情形，每日更新，另以虛線標示，不計入核定。依官方統計：臺北市自 87 年都市更新條例公布以來共報核 <a class="ext" rel="noopener" target="_blank" href="https://uro.gov.taipei/News_Content.aspx?n=B649EEAA7A7E35DB&sms=3DCF9FD28E559058&s=F0E9E31078AF60FE">1,480 件事業計畫，其中 630 件經核定實施</a>（臺北市都市更新處推動成果）；國土署統計表列臺北市 <a class="ext" rel="noopener" target="_blank" href="https://twur.nlma.gov.tw/zh/urban/statistics/view/7">433 件報核中</a>（統計至 2026/09/30）。核定單元與核定的即時件數以各頁面上方的資料列為準，隨每期核定表更新。</p>
@@ -153,7 +153,7 @@
     <thead><tr><th scope="col">標示</th><th scope="col">主管機關</th><th scope="col">來源</th></tr></thead>
     <tbody>
       <tr><td><span class="org o-uro">都更處</span></td><td>臺北市都市更新處</td><td><a href="../docs/etl_process.html#lane-gazette">核定表 PDF</a>、<a href="../docs/etl_process.html#lane-platform">更新案件進度查詢</a>、<a href="../docs/etl_process.html#lane-district">更新審議辦理情形</a>、<a href="../docs/etl_process.html#lane-p168">168 清單</a>、<a href="../docs/etl_process.html#lane-announce">公告清單</a></td></tr>
-      <tr><td><span class="org o-nlma">國土署</span></td><td>國土署（國土管理署）</td><td><a href="../docs/etl_process.html#lane-national">都市更新入口網</a></td></tr>
+      <tr><td><span class="org o-nlma">國土署</span></td><td>國土管理署</td><td><a href="../docs/etl_process.html#lane-national">都市更新入口網</a></td></tr>
       <tr><td><span class="org o-bld">建管處</span></td><td>臺北市建築管理工程處</td><td><a href="../docs/etl_process.html#lane-permits">使用執照與建造執照</a></td></tr>
       <tr><td><span class="org o-udd">都發局</span></td><td>臺北市政府都市發展局</td><td><a href="../docs/etl_process.html#boundary-map">範圍圖資</a></td></tr>
       <tr><td><span class="org o-own">本站</span></td><td>不屬於任何機關，由本專案的人決定</td><td><a href="../docs/etl_process.html#lane-ledgers">人工帳本</a></td></tr>
@@ -167,7 +167,7 @@
       <tr><th scope="row">核定表</th><td>事業計畫核定一覽表，即核定案件的 PDF</td><td lang="en">Gazette</td></tr>
       <tr><th scope="row">更新審議辦理情形</th><td>市府每一件申請的清單，每個行政區一頁</td><td lang="en">District pages</td></tr>
       <tr><th scope="row">更新案件進度查詢</th><td>都市更新處的案件平台，每件案件一頁</td><td lang="en">Case platform</td></tr>
-      <tr><th scope="row">都市更新入口網</th><td>國土署（國土管理署）的網站：推動歷程，每個核定單元一頁</td><td lang="en">National portal</td></tr>
+      <tr><th scope="row">都市更新入口網</th><td>國土管理署的網站：推動歷程，每個核定單元一頁</td><td lang="en">National portal</td></tr>
       <tr><th scope="row">核定單元</th><td>有核定的單元；檔案中的 <code>project_id</code></td><td lang="en">Project, approved unit</td></tr>
       <tr><th scope="row">審議中單元</th><td>沒有核定，而有審議中的申請</td><td lang="en">Unit under review</td></tr>
       <tr><th scope="row">核定</th><td>核定表的一筆紀錄；「現況」是目前的一筆</td><td lang="en">Approval</td></tr>

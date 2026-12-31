@@ -1126,8 +1126,8 @@
     </tbody>
   </table>
   <p><span class="en">These are the codes of <code>urtpe.cli</code>. The jobs around it use the same numbers and add two: <strong>6</strong>, an emitted file or code has an uncommitted change,
-    and <strong>7</strong>, the city host gives no answer. Neither changes the emitted files. Each job still writes its run record. After 7 the next run tries again. After 6 each run stops at the same place until a person commits or reverts the change; only the refresh finishes the rest of its own broken night. The publishers use 2 for a refusal and 1 for a push that did not land.</span><span class="zh">以上是 <code>urtpe.cli</code> 的結束碼。外圍的工作沿用同樣的數字，並增加兩個：<strong>6</strong>，輸出檔或程式碼有未提交的變更；
-    <strong>7</strong>，市府主機沒有回應。兩者都不改變輸出檔，但各工作仍會寫入自己的執行紀錄。7 之後，下一次執行會再試；6 之後，每次執行都停在同一處，直到有人提交或還原該變更；只有每夜刷新會自行收拾自己中斷的一夜。發布腳本以 2 表示拒絕，以 1 表示推送未完成。</span></p>
+    and <strong>7</strong>, the city host gives no answer. Neither changes the emitted files. The cycle has polled by then and writes its log. The nightly refresh writes its run record, and when it had already asked, it puts the earlier data back. After 7 the next run tries again. After 6 each run stops at the same place until a person commits or reverts the change; only the refresh finishes the rest of its own broken night. The publishers use 2 for a refusal and 1 for a push that did not land.</span><span class="zh">以上是 <code>urtpe.cli</code> 的結束碼。外圍的工作沿用同樣的數字，並增加兩個：<strong>6</strong>，輸出檔或程式碼有未提交的變更；
+    <strong>7</strong>，市府主機沒有回應。兩者都不改變輸出檔。此時 cycle 已完成輪詢，並寫入自己的紀錄；每夜刷新寫入執行紀錄，若已開始查詢，則還原先前的資料。7 之後，下一次執行會再試；6 之後，每次執行都停在同一處，直到有人提交或還原該變更；只有每夜刷新會自行收拾自己中斷的一夜。發布腳本以 2 表示拒絕，以 1 表示推送未完成。</span></p>
   <div class="callout gate">
     <div class="h"><span class="en">A non-zero exit is a refusal, not a flake</span><span class="zh">非零結束碼是拒絕，不是偶發</span></div>
     <span class="en">Do not retry past it and do not pass a flag to get around it.

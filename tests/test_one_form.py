@@ -356,7 +356,7 @@ def test_the_header_has_two_lines_with_links(page):
     lines = re.findall(r"<div>(.*?)</div>", markup, re.S)
     every = data["applications"]["applications"]
     review = [a for a in every if a["group"] == "review"]
-    assert _text(lines[0]) == f"事業計畫核定一覽表：7 個專案、{data['projects']['counts']['records']} 筆核定，統計至 2026-12-17"
+    assert _text(lines[0]) == f"事業計畫核定一覽表：7 個單元、{data['projects']['counts']['records']} 筆核定，統計至 2026-12-17"
     assert _text(lines[1]) == f"更新審議辦理情形：{len(every)} 案件，審議中 {len(review)} 件（1 件已有核定案件）。2026-12-29 03:00 確認"
     assert len(lines) == 2
     assert re.findall(r'<a href="([^"]+)" target="_blank" rel="noopener">(.*?)</a>', markup) == [
@@ -369,7 +369,7 @@ def test_the_header_with_a_part_of_the_data(page):
     markup, *_, stale, rows = page(HEADER, **_alone())
     assert "確認" not in markup and "無法確認" in stale and rows > 0
     markup, *_, stale, rows = page(HEADER, applications=None)
-    assert "只含專案內的案件" in markup and "未載入" in stale and rows == 7
+    assert "只含核定單元內的案件" in markup and "未載入" in stale and rows == 7
     markup, *_ = page(HEADER, stamp=STAMP)
     assert "2026-12-29 03:00 確認" in markup and "2026-12-24 07:33 讀取" in markup, "two readings have two times"
 

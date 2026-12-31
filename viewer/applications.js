@@ -234,7 +234,7 @@ function rowMarks(p) {
     (isUnit(p) && rowKind(p) === "ended" ? mark("quiet", GROUP_LABEL[p.apps[0].group] || GROUP_LABEL.none) : "") +
     (shut ? mark("doubt", `⚠ 進度查詢記載${shut}`, `更新審議辦理情形仍列審議中，更新案件進度查詢記載${shut}`) : "") +
     (p.apps.some(a => a.why) ? mark("doubt", "待人工確認") : "") +
-    (p.apps.some(a => isJoined(p, a)) ? mark("quiet", "含人工併入的申請", "這件申請宣告的筆數與本專案不同，由人工併入") : "");
+    (p.apps.some(a => isJoined(p, a)) ? mark("quiet", "含人工併入的申請", "這件申請宣告的筆數與本單元不同，由人工併入") : "");
 }
 function rowHtml(p, chips, area) {
   const others = plansOf(p, p.apps.filter(a => p.drawn.get(a) !== "node")).length;
@@ -288,14 +288,15 @@ function applicationBar(filters, dims, dropdowns, rows, view, changed) {
   };
   const buttons = {};
   const showKinds = () => Object.entries(buttons).forEach(([k, b]) => b.setAttribute("aria-pressed", String(view.kinds[k])));
-  for (const [k, label] of [["approval", "核定專案"], ["review", "審議中的申請單元"], ["ended", "其他申請單元"]]) {
+  for (const [k, label] of [["approval", "核定單元"], ["review", "審議中單元"], ["ended", "其他單元"]]) {
     const n = rows.filter(p => rowKind(p) === k).length;
     if (!n) continue;
     const b = document.createElement("button");
     b.type = "button";
     b.className = k === "approval" ? "kind" : "kind unit-kind";
     b.textContent = `${label} ${n.toLocaleString("en")}`;
-    if (k === "ended") b.title = "撤回、駁回、失效、撤銷，或辦理情形記載核定／核准但未列核定表的申請單元";
+    if (k === "review") b.title = "未列核定表、有案件審議中的單元。核定單元的審議中案件不計入此數";
+    if (k === "ended") b.title = "撤回、駁回、失效、撤銷，或辦理情形記載核定／核准但未列核定表的單元";
     b.onclick = () => { view.kinds[k] = !view.kinds[k]; showKinds(); changed(); };
     buttons[k] = b;
     box("顯示").appendChild(b);
@@ -305,7 +306,7 @@ function applicationBar(filters, dims, dropdowns, rows, view, changed) {
   const order = document.createElement("select");
   order.className = "sort";
   order.setAttribute("aria-label", "排序");
-  order.title = "專案依最近一次核定日期；申請單元依最新申請案的申請日期。申請日期未記錄者，只在排序時以案件編號的年月代替。";
+  order.title = "核定單元依最近一次核定日期；申請單元依最新申請案的申請日期。申請日期未記錄者，只在排序時以案件編號的年月代替。";
   order.innerHTML = `<option value="date">最新日期</option><option value="case">最新案件編號</option><option value="recno">核定表編號</option>`;
   order.onchange = () => { view.order = order.value; changed(); };
   box("排序").appendChild(order);
@@ -320,18 +321,18 @@ const cityPage = (name, id) => `<a href="https://uro.gov.taipei/cp.aspx?n=${id}"
 function headerLines(payload, own, stamp, rows) {
   const every = rows.flatMap(p => p.apps.map(a => [a, p])), n = x => x.toLocaleString("en"), e = escapeHtml;
   const inside = payload.applications_observed_at, review = every.filter(([a]) => a.group === "review");
-  const times = [own && stamp && stamp.confirmed_at ? `${inside ? "申請單元 " : ""}${toMinute(stamp.confirmed_at)} 確認` : "", inside ? `專案內的申請 ${toMinute(inside)} 讀取` : ""].filter(Boolean);
-  return `<div>${cityPage("事業計畫核定一覽表", "963B15B39CADB94E")}：${e(payload.counts.projects)} 個專案、${e(payload.counts.records)} 筆核定，統計至 ${e(payload.published_date || payload.generated_at || "")}</div>` +
+  const times = [own && stamp && stamp.confirmed_at ? `${inside ? "申請單元 " : ""}${toMinute(stamp.confirmed_at)} 確認` : "", inside ? `核定單元內的申請 ${toMinute(inside)} 讀取` : ""].filter(Boolean);
+  return `<div>${cityPage("事業計畫核定一覽表", "963B15B39CADB94E")}：${e(payload.counts.projects)} 個單元、${e(payload.counts.records)} 筆核定，統計至 ${e(payload.published_date || payload.generated_at || "")}</div>` +
     // The application file holds every application that the payload does not hold, so only with it the number is a total.
-    `<div>${cityPage("更新審議辦理情形", "E06DCE2A43AF2B4F")}：${n(every.length)} 案件${own ? "" : "（只含專案內的案件）"}，審議中 ${n(review.length)} 件（${n(review.filter(([a, p]) => isLate(p, a)).length)} 件已有核定案件）` +
+    `<div>${cityPage("更新審議辦理情形", "E06DCE2A43AF2B4F")}：${n(every.length)} 案件${own ? "" : "（只含核定單元內的案件）"}，審議中 ${n(review.length)} 件（${n(review.filter(([a, p]) => isLate(p, a)).length)} 件已有核定案件）` +
     `${times.length ? `。${e(times.join("；"))}` : ""}</div>`;
 }
 // A failed day writes nothing, so only the clock of the reader can say that the file is old.
 function ageWarning(own, stamp, now) {
-  if (!own) return "未載入申請資料（缺少 applications.data.js）。以下只有核定專案，以及隨核定表更新的申請狀態。";
+  if (!own) return "未載入申請資料（缺少 applications.data.js）。以下只有核定單元，以及隨核定表更新的申請狀態。";
   const hours = (now - new Date((stamp || {}).confirmed_at || NaN)) / 36e5;
-  if (Number.isNaN(hours)) return `無法確認申請資料的時間：申請單元是 ${toMinute(own.observed_at)} 讀取的內容，可能已過時。核定專案不受影響。`;
-  return hours < STALE_HOURS ? "" : `申請單元的資料可能已過時：更新審議辦理情形最後一次確認是 ${toMinute(stamp.confirmed_at)}，距今 ${Math.floor(hours)} 小時。核定專案不受影響。`;
+  if (Number.isNaN(hours)) return `無法確認申請資料的時間：申請單元是 ${toMinute(own.observed_at)} 讀取的內容，可能已過時。核定單元不受影響。`;
+  return hours < STALE_HOURS ? "" : `申請單元的資料可能已過時：更新審議辦理情形最後一次確認是 ${toMinute(stamp.confirmed_at)}，距今 ${Math.floor(hours)} 小時。核定單元不受影響。`;
 }
 
 // ---------- the graph ----------
@@ -379,14 +380,14 @@ const sideBySide = (p, a, b) => (isUnit(p) || a.added || b.added) && casePartKey
 // applicant and the counts are statements of the record (joined-application-notice, O15); a part that it does not state is left out.
 const JOINED = { parcels_most: "抽查的地號多數相同，筆數相近", parcels_part: "抽查的地號有相同者，但筆數不同，可能是範圍調整",
   parcel_named: "只確認案名的地號在本單元內，其他範圍未確認" };
-const JOINED_APPLICANT = { same: "申請人是本專案核定案的實施者", different: "更新審議辦理情形的申請人與本專案實施者的名稱不同", unknown: "更新審議辦理情形沒有可比對的申請人" };
-// A row without a project of the payload has no 本專案 to compare with.
+const JOINED_APPLICANT = { same: "申請人是本單元核定案的實施者", different: "更新審議辦理情形的申請人與本單元實施者的名稱不同", unknown: "更新審議辦理情形沒有可比對的申請人" };
+// A row without a project of the payload has no 本單元 to compare with.
 const isJoined = (p, a) => !isUnit(p) && !!a.joined;
 function joinedText(a) {
   const j = a.joined, counts = j.counts || [];
-  const parts = [JOINED[j.strength], j.declared && counts.length ? `案名記載 ${j.declared} 筆，本專案的核定記載 ${counts.join("、")} 筆` : "",
-    JOINED_APPLICANT[j.applicant], j.later ? "編號晚於本專案最早的案件" : ""].filter(Boolean);
-  return `由人工併入本專案${parts.length ? `：${parts.join("；")}` : ""}。`;
+  const parts = [JOINED[j.strength], j.declared && counts.length ? `案名記載 ${j.declared} 筆，本單元的核定記載 ${counts.join("、")} 筆` : "",
+    JOINED_APPLICANT[j.applicant], j.later ? "編號晚於本單元最早的案件" : ""].filter(Boolean);
+  return `由人工併入本單元${parts.length ? `：${parts.join("；")}` : ""}。`;
 }
 
 function detailHead(p, hasOrphans, hasCallouts) {
@@ -549,18 +550,18 @@ function notesOf(p) {
   const out = [], u = p.unit || {}, e = escapeHtml, projects = ids => ids.map(projectLink).join("、");
   const plain = a => e(a.case_id);
   const kinds = [      // [is it about this case?, its text with {no} for the number, the number]
-    [a => a.why, a => `{no} 待人工確認：${e(a.why)}。` + ((a.fits || []).length ? `可能的專案：${projects(a.fits)}。` : "") +
-      (a.held_by ? `目前收錄這個編號的專案：${projects(a.held_by)}。` : ""), plain],
+    [a => a.why, a => `{no} 待人工確認：${e(a.why)}。` + ((a.fits || []).length ? `可能的單元：${projects(a.fits)}。` : "") +
+      (a.held_by ? `目前收錄這個編號的單元：${projects(a.held_by)}。` : ""), plain],
     [a => a.conflict, a => `編號 {no} 重複：更新審議辦理情形也把${a.printed_as ? e(a.printed_as) : "它"}印在「${a.conflict.map(e).join("」「")}」。個案連結可能開啟另一件。`,
       a => `${e(a.case_id)}${a.printed_as ? `（更新審議辦理情形印為 ${e(a.printed_as)}）` : ""}`],
-    [a => a.known_as, a => `{no}：同名案件在本專案另有編號 ${a.known_as.map(e).join("、")}。更新審議辦理情形兩個編號都有刊載，未合併。`, plain],
+    [a => a.known_as, a => `{no}：同名案件在本單元另有編號 ${a.known_as.map(e).join("、")}。更新審議辦理情形兩個編號都有刊載，未合併。`, plain],
     [a => isJoined(p, a), a => `{no} ${e(joinedText(a))}`, plain],
     [a => a.maybe, a => `{no} 可能就是本圖的 ${e(a.maybe)}：案名不完全相同，未自動合併。`, plain],
   ];
   for (const zones of plansOf(p, p.apps)) {
     out.push(...kinds.map(([about, text, no]) => oneNotice(p, zones, zones.filter(about), text, no)), approvalNotice(p, zones.filter(a => !shown.includes(a))));
   }
-  if (u.lost_project) out.push(`這件申請符合專案 ${e(u.lost_project)}，但目前的核定表資料沒有這個專案。`);
+  if (u.lost_project) out.push(`這件申請符合單元 ${e(u.lost_project)}，但目前的核定表資料沒有這個單元。`);
   for (const x of u.applicant_changes || []) out.push(`實施者曾變更：${e(x.from)} → ${e(x.to)}`);
   for (const x of u.possible_same || []) out.push(`可能為同一單元（未合併）：${applicationLink(x, x.name)}${x.place ? `（${e(x.place)}）` : ""}`);
   return out.filter(Boolean).map(t => `<p class="flag flag-app">⚠ ${t}</p>`).join("");
@@ -623,7 +624,7 @@ function platformApproval(a) {
   if (!a.platform_approval) return "";
   const e = escapeHtml, near = a.gazette_near;
   return `更新案件進度查詢已有 ${Object.entries(a.platform_approval).map(([k, v]) => `${e(k)} ${e(v)}`).join("、")}，但更新審議辦理情形仍為「${e(lastPart(a.status))}」。` +
-    (near ? `核定表在 ${e(near.date)} 有這個專案的核定，編號是 ${near.cases.map(e).join("、")}。兩者可能是同一件，未自動合併。` : "核定表還沒有對應的核定。");
+    (near ? `核定表在 ${e(near.date)} 有這個單元的核定，編號是 ${near.cases.map(e).join("、")}。兩者可能是同一件，未自動合併。` : "核定表還沒有對應的核定。");
 }
 // A function, because app.js loads after this file and holds the labels.
 const platformCards = () => [["階段辦理過程", "dates", {}], ["執行階段", "plan", IMPL_LABELS], ["獎勵資料", "rewards", REWARD_LABELS]];

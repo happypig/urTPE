@@ -33,9 +33,9 @@ The first version said that one time axis is not possible, because 498 of the 62
 
 | Type (a button, on or off) | Rows | At the start |
 |---|---:|---|
-| 公報核定專案 | 681 | on |
-| 審議中的申請單元 (472 pending units, and one case that a person must place) | 473 | on |
-| 其他申請單元 (withdrawn, rejected, expired, and 核定／核准 that the gazette does not show) | 608 | off |
+| 核定單元 | 681 | on |
+| 審議中單元 (472 pending units, and one case that a person must place) | 473 | on |
+| 其他單元 (withdrawn, rejected, expired, and 核定／核准 that the gazette does not show) | 608 | off |
 
 - **The order is 「最新日期」, the newest first (decided by the user).** 「最新案件編號」 and 「公報編號」 are the other two orders.
   - A project stands at the date of its latest approval, also when it has a newer application.
@@ -82,7 +82,7 @@ Today such a row stands above every approval, also above older ones. The rule mo
 - 6 are in the payload, but the graph has no node for them.
 - 17 are missing in the payload.
 - 27 have exactly the name of a case that the project already draws under another number, and the city's page prints both numbers. Example: 仁愛段一小段 92 has `11505026` and `11510009`, so its mark says 「審議中 2」.
-  The page keeps both nodes and says 「同名案件在本專案另有編號 …，未合併」. Nobody has checked whether the two numbers are one application.
+  The page keeps both nodes and says 「同名案件在本單元另有編號 …，未合併」. Nobody has checked whether the two numbers are one application.
 
 **The table** has one row for each node, in the order of the graph. New columns: 案件編號 (first), 申請日期 and the two columns of 目前辦理情形. An application has 「—」 in the gazette columns.
 **A row without an approval has the dashed violet bar of its row in the list** (the user's point, 2026-12-25). A row with an approval has no bar.
@@ -231,7 +231,7 @@ The page loads `applications.stamp.js?t=<hour>` first, and then `applications.da
 
 | State | What the reader sees |
 |---|---|
-| The lane failed for 36 hours | 「申請單元的資料可能已過時：更新處列表最後一次確認是 …，距今 … 小時。公報核定專案不受影響。」 |
+| The lane failed for 36 hours | 「申請單元的資料可能已過時：更新處列表最後一次確認是 …，距今 … 小時。核定單元不受影響。」 |
 | The stamp file is missing | 「無法確認申請資料的時間 …」 |
 | The data file is missing | 「未載入申請資料 …」 and the 681 projects as usual |
 
@@ -435,7 +435,7 @@ These follow from them, and the user has not seen them one by one: 公報核定 
 **Decided 2026-12-29 (the user, on the mock).**
 
 - **Title:** 「臺北市都市更新核定(審議)案件 · 專案歷史圖」. `dashboard.html` and `about.html` have the same first words with another end, and the user has not spoken about them.
-- **Header:** two lines beside the title, together as high as the title. Each name is a link to the page of the city. 「事業計畫核定一覽表：680 個專案、1457 筆核定，統計至 2026-12-17」 and 「更新審議辦理情形：3,667 案件，審議中 621 件（22 件已有核定案件）。2026-12-29 03:00 確認」.
+- **Header:** two lines beside the title, together as high as the title. Each name is a link to the page of the city. 「事業計畫核定一覽表：680 個單元、1457 筆核定，統計至 2026-12-17」 and 「更新審議辦理情形：3,667 案件，審議中 621 件（22 件已有核定案件）。2026-12-29 03:00 確認」.
 - **Legend:** a solid dark red circle 「現況」, when the project has an approval. The graph draws that circle already.
 - **Cards:** no case number, because it stands in the title of the section. *Exception:* 18 projects have two or three cases in one row of the gazette. There the title names more than one, so each card keeps its number.
 - **Columns, in this order:** 核定表編號, 案件編號, 現況, 階段, 事業種類, 案名, 申請日期, 核定日期, 目前辦理情形, 地號, 區段, 實施者, 更新規劃單位, 審查標記, 自動修正, 復原, 國土管理署. 「展開全部」 still adds the six others at the end.
@@ -518,3 +518,4 @@ applications in 98 projects.
 - 玉成166 has the approval of 2026-02-03 as 現況, but the city gives the figures of the whole unit to both of its cases. So 階段辦理過程 shows the dates of 2026, 執行階段 and 獎勵資料 show the columns of 2021-08-03 with that date, and the note of the section says so (the user, 2026-12-30).
 - The site holds no 實施者 of the platform for an approval. So a missing mark there does not prove that the platform agrees.
 - The list counts a plan with several zones once, in 「審議中」 and in 「另有申請 N 件」, and one notice stands for the plan and names its case numbers (the user, 2026-12-30). This changed 17 rows. The head of a detail and the header of the page still count the case numbers of the city.
+- The page says 單元 for a row with and without an approval: 核定單元, 審議中單元, 其他單元 (the user, 2026-12-31). A UID names a unit, and 專案 beside 申請單元 named one thing with two words. 審議中單元 counts only the units without an approval, and its tooltip says so. The title 專案歷史圖, 專案代碼 (the `project_id`) and the page without application data keep 專案.

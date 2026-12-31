@@ -76,8 +76,9 @@ replaces a mark of the approval.
 
 ### Requirement: One list for projects and units
 
-The list SHALL hold every project and every unit without a project. Buttons SHALL show or hide three kinds: 核定專案,
-審議中的申請單元 and 其他申請單元; the last one is off at the start. The first order SHALL be the newest date: the latest
+The list SHALL hold every project and every unit without a project. Buttons SHALL show or hide three kinds: 核定單元,
+審議中單元 and 其他單元; the last one is off at the start. Each is a unit of land, so with application data the page SHALL say 單元 and
+not 專案 for one; 專案代碼, the title and the names of the city stay. 審議中單元 SHALL say in a tooltip that a case under review of a 核定單元 is not in its number. The first order SHALL be the newest date: the latest
 approval of a project, also when it has a newer application, and the application date of the newest case under review of a
 unit. The kind of the case selects that date: 申請計畫日期 for 事業計畫 and for 事業計畫、權利變換, 申請權變日期 for 權利變換,
 申請概要日期 for 事業概要. Each row SHALL print its date with the name of the field. A unit without a date SHALL say so; the
@@ -113,6 +114,26 @@ mark can be a warning.
 
 - **WHEN** the list is too narrow for the name and the marks of a row
 - **THEN** the name ends with an ellipsis, and every mark is visible
+
+### Requirement: Filters in groups, and one application must pass all of them
+
+The filters SHALL stand in three groups. 共用 (地區, 事業種類) SHALL ask both kinds of row; for a project 事業種類 reads the
+gazette rows. 核定 (核定年度, 計畫與執行) SHALL ask projects only, and the page SHALL say so while one is in use. 申請
+(目前辦理情形, 審議進度, 標記) SHALL ask the applications, and one application must pass all filters of the group. A status that
+only hidden units have SHALL show them. When hidden kinds hold a match, the page SHALL give their number, and one click
+SHALL show them. The search SHALL also read the case numbers, the names, the applicants and the places of the
+applications.
+
+#### Scenario: Two filters of one group
+
+- **WHEN** a unit has one application under review and another one whose number is printed twice, and the reader selects 審議中
+  and 案件編號重複
+- **THEN** the unit shows only if one application is both
+
+#### Scenario: A match that is hidden
+
+- **WHEN** the reader searches a case number of a withdrawn unit while 其他單元 is off
+- **THEN** the page says 另有 1 個符合，但類型未勾選, and one click shows the unit
 
 ### Requirement: The table and the newest case under review
 

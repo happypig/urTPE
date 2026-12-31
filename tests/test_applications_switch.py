@@ -156,7 +156,7 @@ def test_a_file_that_is_missing_or_damaged_leaves_the_projects(published, approv
 @needs_node
 def test_the_applications_of_the_payload_need_no_file(published):
     out = _smoke(PROJECTS, None)
-    assert "（只含專案內的案件）" in _header(out) and "2026-12-24 07:33 讀取" in _header(out)
+    assert "（只含核定單元內的案件）" in _header(out) and "2026-12-24 07:33 讀取" in _header(out)
     assert "both files loaded" in _smoke(PROJECTS, published)
 
 

@@ -532,7 +532,7 @@ def test_a_case_for_a_person():
     n = name(1, 5, verb="變更")
     twins = [project(1, 5, held={"11410001": n}), {**project(1, 5, held={"11410001": n}), "project_id": "中山區-甲段一小段-1地號等6筆"}]
     data, (r,), _ = make([row("11410001", n)], twins)
-    assert r["why"] == "地號同時符合 2 個專案" and r["fits"] == r["held_by"] == [p["project_id"] for p in twins] and "project_id" not in r
+    assert r["why"] == "地號同時符合 2 個單元" and r["fits"] == r["held_by"] == [p["project_id"] for p in twins] and "project_id" not in r
     twins[0]["nodes"][0]["links"]["taipei"] = ["11410001"]                               # one of them draws it on a gazette row
     data, (r,), _ = make([row("11410001", n)], twins)
     assert r["project_id"] == twins[0]["project_id"] and "why" in r and "held_by" not in r

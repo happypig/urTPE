@@ -81,9 +81,9 @@ class Page:
         return self(js + "return page.rows();", **data)
 
 
-#: Switch on 其他申請單元, which is off at the start.
+#: Switch on 其他單元, which is off at the start.
 SHOW_ALL = """const kind = label => page.byId.filters.children.flatMap(g => g.children[1].children).find(b => String(b.textContent).startsWith(label));
-if (page.classes.length && kind("其他申請單元")) kind("其他申請單元").onclick({ stopPropagation() {} });
+if (page.classes.length && kind("其他單元")) kind("其他單元").onclick({ stopPropagation() {} });
 """
 #: Check options of a drop-down by its label.
 PICK = """const pick = (label, ...options) => { const dd = page.byId.filters.children.flatMap(g => g.children[1].children).find(d => d.children[0] && String(d.children[0].textContent).startsWith(label));
@@ -208,7 +208,7 @@ def test_the_file_alone_holds_every_application(page):
     state = dict(projects=doc, applications=own, stamp={"confirmed_at": observed})
     show = "return [page.byId.meta.innerHTML, page.rows().map(r => r.text)];"
     both, alone = page(show, stamp={"confirmed_at": observed}), page(show, **state)
-    assert alone[1] == both[1] and _text(alone[0]) == re.sub("；專案內的申請.*", "", _text(both[0])).replace("申請單元 2", "2")
+    assert alone[1] == both[1] and _text(alone[0]) == re.sub("；核定單元內的申請.*", "", _text(both[0])).replace("申請單元 2", "2")
     for title in (LATE, SPLIT, FROM_FILE, W519, W623):
         assert _table(page.detail(title, **state)) == _table(page.detail(title)), title
         assert [c["title"] for c in _circles(page.detail(title, **state))] == [c["title"] for c in _circles(page.detail(title))]
@@ -347,11 +347,24 @@ def test_the_other_orders(page):
     assert order("case")[:4] == [OTHER_CASE, SPLIT, "信義區-雅祥段一小段-227-4地號等10筆", PLATFORM]
 
 
+def test_one_word_for_a_unit_with_and_without_an_approval(page):
+    """The three kinds are units of land, and one UID names each of them (the user, 2026-12-31): the page says 單元 for all.
+    專案代碼 is the name of the project_id, 專案歷史圖 stands in the title, and 168專案 is a list of the city."""
+    out = page(SHOW_ALL + """const box = page.byId.filters.children[0].children[1].children, first = page.byId.detail.innerHTML;
+      const said = page.window.PROJECTS.projects.map(p => { page.window.renderDetail(p); return page.byId.detail.innerHTML; });
+      said.push(first, page.byId.meta.innerHTML, page.byId.rcount.innerHTML, page.byId.filter.placeholder, ...page.rows().map(r => r.html), ...box.map(b => b.textContent + b.title));
+      return { said, first, placeholder: page.byId.filter.placeholder, review: box[1].title };""")
+    left = [t for t in out["said"] if "專案" in re.sub("專案代碼|專案歷史圖|168 ?專案", "", t)]
+    assert left == []
+    assert "從左側選擇一個單元" in out["first"] and out["placeholder"].startswith("搜尋單元")
+    assert "核定單元的審議中案件不計入此數" in out["review"], "473 is not the number of all units with a case under review"
+
+
 def test_the_kinds_and_a_match_that_is_hidden(page):
     out = page(SHOW_ALL.replace("if (page.classes", "if (0 && page.classes") + """const seen = [page.byId.filters.children[0].children[1].children.map(b => [b.textContent, b.attrs["aria-pressed"]]), page.byId.rcount.innerHTML];
       page.byId.filter.value = "09901293"; page.byId.filter.listeners.input(); seen.push(page.rows().length, page.byId.rcount.innerHTML);
       page.byId["show-hidden"].onclick(); seen.push(page.rows().map(r => r.text)); return seen;""")
-    assert out[0] == [["核定專案 7", "true"], ["審議中的申請單元 5", "true"], ["其他申請單元 7", "false"]]
+    assert out[0] == [["核定單元 7", "true"], ["審議中單元 5", "true"], ["其他單元 7", "false"]]
     assert out[1].startswith("顯示 12 / 19") and out[2] == 0 and "另有 1 個符合，但類型未勾選" in out[3]
     assert len(out[4]) == 1 and out[4][0].startswith(WITHDRAWN)
 
@@ -368,7 +381,7 @@ def test_one_application_must_pass_all_filters_of_its_group(page):
 
 def test_the_filters_ask_the_rows_that_they_name(page):
     years = page(PICK + 'pick("核定年度", "2024"); return [page.rows(), page.byId.rcount.innerHTML];')
-    assert _titles(years[0]) == [FROM_FILE, SPLIT] and "核定條件只適用於核定專案" in years[1]
+    assert _titles(years[0]) == [FROM_FILE, SPLIT] and "核定條件只適用於核定單元" in years[1]
     assert UNIT in _titles(page.rows(PICK + 'pick("事業種類", "事業計畫");'))
     assert _titles(page.rows(PICK + 'pick("目前辦理情形", "撤回");')) != [], "a status that only hidden units have shows them"
     assert WITHDRAWN in _titles(page.rows(PICK + 'pick("目前辦理情形", "撤回");'))
@@ -470,7 +483,7 @@ def test_the_two_sources_differ(page):
 
 def test_the_platform_has_a_date_that_the_list_does_not_know(page):
     detail = _text(page.detail(PLATFORM))
-    assert "更新案件進度查詢已有 核定日期 2026-09-29" in detail and "核定表在 2026-09-24 有這個專案的核定，編號是 11505015" in detail and "未自動合併" in detail
+    assert "更新案件進度查詢已有 核定日期 2026-09-29" in detail and "核定表在 2026-09-24 有這個單元的核定，編號是 11505015" in detail and "未自動合併" in detail
     row = next(r for r in page.rows() if r["text"].startswith(PLATFORM))
     assert ">仍列審議中</span>" in row["html"] and "mark review" not in row["html"]
 
@@ -483,7 +496,7 @@ def test_the_platform_opens_another_case_or_knows_nothing(page):
 def test_a_double_number_a_wrong_number_and_a_second_number(page):
     detail = _text(page.detail(SPLIT))
     assert "更新審議辦理情形印為 11509011" in detail and "編號重複" in detail
-    assert "同名案件在本專案另有編號 11202222" in _text(page.detail(LATE))
+    assert "同名案件在本單元另有編號 11202222" in _text(page.detail(LATE))
     doc = _payload()
     next(a for p in doc["projects"] for a in p["links"]["applications"] if a["case_id"] == "11510011")["maybe"] = "10209292"
     assert "11510011 可能就是本圖的 10209292" in _text(page.detail(SPLIT, projects=doc))
@@ -491,7 +504,7 @@ def test_a_double_number_a_wrong_number_and_a_second_number(page):
 
 def test_a_case_for_a_person_names_both_projects(page):
     detail = page.detail(FOR_A_PERSON)
-    assert "10303242 待人工確認：地號同時符合 2 個專案" in _text(detail)
+    assert "10303242 待人工確認：地號同時符合 2 個單元" in _text(detail)
     assert "歸屬待人工確認" in _text(detail)
     from urllib.parse import quote
     assert all(f'href="#project={quote(pid, safe="")}"' in detail for pid in (W519, W623))
@@ -563,7 +576,7 @@ def test_the_link_opens_the_project_after_the_approval_and_a_hidden_kind(page):
 def test_a_link_that_finds_nothing_says_so(page):
     out = page("return [page.byId.detail.innerHTML, page.rows().filter(r => /active/.test(r.cls)).length];", link="#application=nothing")
     assert "找不到連結指定的申請案" in out[0] and out[1] == 0
-    assert "找不到連結指定的專案" in page("return page.byId.detail.innerHTML;", link="#project=nothing")
+    assert "找不到連結指定的單元" in page("return page.byId.detail.innerHTML;", link="#project=nothing")
 
 
 def test_the_header_names_two_readings(page):
@@ -571,9 +584,9 @@ def test_the_header_names_two_readings(page):
     meta = _text(page("return page.byId.meta.innerHTML;", stamp=stamp))
     own, inside = _own()["applications"], [a for p in _payload()["projects"] for a in p["links"]["applications"]]
     review = [a for a in own + inside if a["group"] == "review"]
-    assert f"事業計畫核定一覽表：7 個專案、{_payload()['counts']['records']} 筆核定，統計至 2026-12-17" in meta
+    assert f"事業計畫核定一覽表：7 個單元、{_payload()['counts']['records']} 筆核定，統計至 2026-12-17" in meta
     assert f"更新審議辦理情形：{len(own) + len(inside)} 案件，審議中 {len(review)} 件（1 件已有核定案件）。" in meta
-    assert "申請單元 2026-12-25 03:04 確認；專案內的申請 2026-12-24 07:33 讀取" in meta
+    assert "申請單元 2026-12-25 03:04 確認；核定單元內的申請 2026-12-24 07:33 讀取" in meta
 
 
 def test_the_warning_about_the_age(page):
@@ -581,12 +594,12 @@ def test_the_warning_about_the_age(page):
     show = "return [page.byId.stale.hidden, page.byId.stale.textContent];"
     assert page(show, stamp=hours(30))[0] is True
     hidden, text = page(show, stamp=hours(40))
-    assert hidden is False and "距今 40 小時" in text and "核定專案不受影響" in text
+    assert hidden is False and "距今 40 小時" in text and "核定單元不受影響" in text
     hidden, text = page(show)
     assert hidden is False and "無法確認申請資料的時間" in text
     out = page("return [page.byId.stale.hidden, page.byId.stale.textContent, page.byId.meta.innerHTML, page.rows().length];", applications=None)
     assert out[0] is False and "未載入申請資料" in out[1] and out[3] == 7
-    assert "案件（只含專案內的案件）" in out[2] and "申請單元" not in out[2], "the number is no total of the city"
+    assert "案件（只含核定單元內的案件）" in out[2] and "申請單元" not in out[2], "the number is no total of the city"
 
 
 # --- the step of the gazette cycle ---------------------------------------------------------------

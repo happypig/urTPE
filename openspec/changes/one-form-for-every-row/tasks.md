@@ -50,6 +50,7 @@ The branch `one-form-for-every-row` starts from `uid-on-the-page` (`8e8c630`, th
 - [x] 8.11 The two answers of the operator of 2026-12-30, tests first: 階段辦理過程 of the current cases in 玉成166; a plan counts once in the list, and one notice stands for it
 - [x] 8.9 The full suite after a turn from session O9; `openspec validate --all --strict`; the archive rehearsed on a copy *(2026-12-31: 4,227 collected; 4,224 passed, 1 skipped, 2 xfailed. The first run had one failure, `test_viewer_contract`: a read of `n.zones` behind a condition that the test cannot see. The line was rewritten, no row of the page changed, and all 64 test files that read the page ran again)*
 - [x] 8.12 `main` of 2026-12-31 (`1aa985f`: steps 8n, 8u, 8q, 8r and 26) is in the branch, and the proofs of 8.7 were repeated on its payload *(a rebuild adds only `rewards_by_case`, on 658 nodes; the lane asks the same 578 numbers in the same order; 0 of 681 pages differ without application data; 1,760 rows render without a fault; full suite 4,383 collected, 4,380 passed, 1 skipped, 2 xfailed)*
+- [x] 8.13 One word for a unit (the operator, 2026-12-31), tests first: 核定單元, 審議中單元, 其他單元, and 單元 in each sentence of the page with application data; the title, 專案代碼 and the page without application data stay *(38 tests red before the change)*
 - [ ] 8.10 The operator sees the page again
 
 ## 7. Later, each on the operator's word

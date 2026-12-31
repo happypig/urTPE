@@ -162,7 +162,7 @@ setTimeout(() => {
   console.log("  applications: " + (stampFile !== "yes" ? `${stampFile} stamp file` : dataFile !== "yes" ? `${dataFile} data file` : "both files loaded"));
   const withApplications = !!(doc.applications_observed_at || context.window.APPLICATIONS);
   check("header shows the dataset counts",
-    withApplications ? (metaEl.innerHTML || "").includes(`${doc.counts.projects} 個專案、${doc.counts.records} 筆核定`)
+    withApplications ? (metaEl.innerHTML || "").includes(`${doc.counts.projects} 個單元、${doc.counts.records} 筆核定`)
       : /\d+ 個專案 \/ \d+ 筆記錄/.test(metaEl.textContent || ""),
     JSON.stringify(withApplications ? metaEl.innerHTML.replace(/<[^>]*>/g, "") : metaEl.textContent));
 
@@ -205,7 +205,7 @@ setTimeout(() => {
   const html = detailEl.innerHTML || "";
   check("detail pane was filled", html.length > 200, `${html.length} chars`);
   check("detail pane no longer shows the placeholder",
-    !/從左側選擇一個專案/.test(html));
+    !/從左側選擇一個(專案|單元)/.test(html));
 
   // the clicked entry's own project id must appear in what was rendered
   const clickedId = (String(items[0].innerHTML).match(/>([^<>]*地號等\d+筆)</) || [])[1];
@@ -261,7 +261,7 @@ check("the deep link read path is registered",
       items[i]._onclick(fakeEvent);
       const h = detailEl.innerHTML || "";
       if (h.length < shortest) shortest = h.length;
-      if (/從左側選擇一個專案/.test(h) || h.length < 200) badProjects++;
+      if (/從左側選擇一個(專案|單元)/.test(h) || h.length < 200) badProjects++;
       clicked++;
     } catch (e) {
       badProjects++;

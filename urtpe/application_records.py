@@ -37,15 +37,15 @@ NEAR_DAYS = 10
 WHY_OTHER = "需要人工判斷"
 _WHY = (("is printed with two case names", "這個編號在同一行政區印出兩個案名"), ("is printed for two cases", "這個編號印在兩件不同的案件上"),
         ("the case name has no land core", "案名沒有地號，無法依地號歸戶"), ("only the number before the hyphen fits", "只有母號相符，子號不同"),
-        ("a project holds this case, and its name does not fit", "有專案收錄這個編號，但案名的地號與該專案不符"),
+        ("a project holds this case, and its name does not fit", "有單元收錄這個編號，但案名的地號與該單元不符"),
         ("the identity ledger holds this number for other land", "身分帳本中的這個編號是另一塊土地"),
-        ("the identity ledger holds its unit on two or more projects", "身分帳本中的這個單元目前分屬兩個以上的專案"))
+        ("the identity ledger holds its unit on two or more projects", "身分帳本中的這個永久編號目前分屬兩個以上的單元"))
 
 
 def why(reason: str) -> str:
     """The reason of a placement in the words of the page. A new reason of the code never shows its English."""
     if m := re.fullmatch(r"it fits (\d+) projects", reason):
-        return f"地號同時符合 {m[1]} 個專案"
+        return f"地號同時符合 {m[1]} 個單元"
     return next((said for part, said in _WHY if part in reason), WHY_OTHER)
 
 

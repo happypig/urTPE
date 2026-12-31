@@ -852,6 +852,9 @@ function init() {
   if (withApps) {
     document.title = document.getElementById("title").textContent = PAGE_TITLE;
     meta.innerHTML = headerLines(window.PROJECTS, own, stamp, projects);
+    // index.html says 專案 in these two places, and the page of the approvals alone keeps it.
+    document.getElementById("filter").placeholder = "搜尋單元（地號、行政區、實施者…）";
+    document.getElementById("detail").innerHTML = `<div class="empty">← 從左側選擇一個單元</div>`;
   } else meta.textContent = `${window.PROJECTS.counts.projects} 個專案 / ${window.PROJECTS.counts.records} 筆記錄` +
     ` · 統計至 ${window.PROJECTS.published_date || window.PROJECTS.generated_at || ""}`;
 
@@ -936,7 +939,7 @@ function init() {
     if (withApps) {
       rcount.innerHTML = `顯示 ${shown.length.toLocaleString("en")} / ${total.toLocaleString("en")}` +
         (fit.length > shown.length ? `<br><button type="button" class="linkish" id="show-hidden">另有 ${(fit.length - shown.length).toLocaleString("en")} 個符合，但類型未勾選</button>` : "") +
-        (sel.year.size || sel.stage.size ? "<br>核定條件只適用於核定專案" : "");
+        (sel.year.size || sel.stage.size ? "<br>核定條件只適用於核定單元" : "");
       const more = document.getElementById("show-hidden");
       if (more) more.onclick = () => { fit.forEach(p => { view.kinds[rowKind(p)] = true; }); showKinds(); renderList(); };
     } else rcount.textContent = `顯示 ${shown.length} / ${total}`;
@@ -973,7 +976,7 @@ function init() {
       });
       return el;
     };
-    renderWindowedList(list, shown, makeItem, ROW_H, withApps ? "沒有符合條件的專案或申請單元" : "沒有符合條件的專案");
+    renderWindowedList(list, shown, makeItem, ROW_H, withApps ? "沒有符合條件的單元" : "沒有符合條件的專案");
   }
 
   // viewer-url-writeback-keyboard: one select path for click, Enter and
@@ -1758,7 +1761,7 @@ function init() {
       activeKey = null;
       renderList();
       const why = app ? "申請案。案件編號可能已更正，或更新審議辦理情形已不再刊載"
-        : uid ? `專案。目前的資料沒有永久編號 ${escapeHtml(uid)}` : "專案。專案代碼會隨新的核定表改變";
+        : uid ? `單元。目前的資料沒有永久編號 ${escapeHtml(uid)}` : "單元。專案代碼會隨新的核定表改變";
       document.getElementById("detail").innerHTML = `<div class="empty">找不到連結指定的${why}。請改用搜尋。</div>`;
       return;
     }

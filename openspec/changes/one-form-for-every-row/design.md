@@ -112,4 +112,4 @@ The second word left out its stage, and 無 of the platform did not show. The us
 
 ## Open Questions
 
-None for the build. The user has not yet seen every derived name (核定專案 for the first kind of row, 辦理情形記載, 進度查詢記載); the finished page shows them.
+None for the build. The user has not yet seen every derived name (核定單元 for the first kind of row, 辦理情形記載, 進度查詢記載); the finished page shows them.

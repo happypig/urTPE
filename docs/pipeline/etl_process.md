@@ -1137,6 +1137,12 @@ The files of the building licences follow the same rules in a step of their own 
 hand), so one pair never holds back the other. The page warns when the newest entry of a pair was more than 100 days old on the day of its last
 good renewal: the title of the current dataset names the year, and a new year can get a dataset of its own. Then look for it on data.taipei.
 
+**The page names a known unit that an ingest split** (`split-unit-on-the-status-page`). Each time it is written, it compares the payload with
+the identity ledger. It warns when one uid stands on two or more projects, or when one project holds two or more uids, and names them.
+Decide first if it is one unit. If it is, append a `confirm_merge` to the correction ledger (two projects) or a `merge` to the identity ledger
+(two uids), and ingest the gazette again after a `confirm_merge`. If the city really parted the unit, append a `split` to the identity ledger.
+The check stops no job and changes nothing. It cannot see a new approval that stands alone by mistake, because that approval has no uid.
+
 A failed poll of the gazette page still stops the cycle, but the poll asks up to three times first
 (section 2). The reason in the record and on the page is then, for example, `poll_gazette: failed after 3
 tries: URLError: …`. No hash is marked, and the next run polls again. When the cycle had to end the poll

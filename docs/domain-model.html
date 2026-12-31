@@ -666,8 +666,8 @@
           refuses ambiguous pairs</span>
           <span class="zh">受版控的設定，用於在 <code>project_id</code> 變動時遷移快取；遇到歧義配對會拒絕</span></td></tr>
       <tr><td><code>viewer/patched_values.data.js</code></td><td><code>cli.py</code></td>
-        <td><span class="en">the original values, written by a PDF ingest only; no page loads it yet — see §10</span>
-          <span class="zh">原始值，只有匯入 PDF 時才寫入；目前還沒有頁面讀取它 — 見 §10</span></td></tr>
+        <td><span class="en">the original values, written by a PDF ingest only; the page draws its 修正 marks from it — see §10</span>
+          <span class="zh">原始值，只有匯入 PDF 時才寫入；頁面據此顯示「修正」標記 — 見 §10</span></td></tr>
       <tr><td><code>viewer/applications.data.js</code> · <code>applications.stamp.js</code></td>
         <td><code>scripts/publish_applications.py</code></td>
         <td><span class="en">the daily public file of the applications, beside the payload — see §9</span>
@@ -995,9 +995,9 @@
   </table>
   <p class="note-line"><span class="en">The key is the land core of the 案名 and the approval date <b>as the payload shows them</b>. The
     correction ledger uses the date as the PDF prints it. <code>viewer/patched_values.data.js</code> is the published part,
-    without the reasons. The site serves it, but no page loads it yet.</span>
+    without the reasons. The page draws its 修正 marks from it.</span>
     <span class="zh">鍵是案名的地號核心與核定日期，<b>以 payload 顯示的為準</b>；更正帳本則用 PDF 印出的日期。
-    <code>viewer/patched_values.data.js</code> 是公開的部分，不含理由。網站已提供這個檔案，但目前還沒有頁面讀取它。</span></p>
+    <code>viewer/patched_values.data.js</code> 是公開的部分，不含理由。頁面據此顯示「修正」標記。</span></p>
 
   <h3><span class="en">The use permit</span><span class="zh">使用執照</span></h3>
   <p class="note-line"><span class="en">The building authority (建築管理工程處) publishes two files of 使用執照摘要. They stand in

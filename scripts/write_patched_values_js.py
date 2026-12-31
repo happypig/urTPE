@@ -6,7 +6,9 @@ it, and after a change of the format.
 
     python scripts/write_patched_values_js.py [--data data] [--viewer viewer]
 
-**Commit the file afterwards.** It is a path of the emission: an uncommitted change stops the next gazette
+It also writes the new version of the file into the pages of the viewer.
+
+**Commit the file and `index.html` afterwards.** Both are paths of the emission: an uncommitted change stops the next gazette
 (exit 6) and the publication of the sweep.
 
 Exit codes: 0 written; 2 refused, nothing written: the record is missing or cannot be read, or it belongs to
@@ -42,7 +44,9 @@ def write(data: pathlib.Path, viewer_dir: pathlib.Path) -> int:
               % (record, page["generated_at"], payload.get("generated_at")), file=sys.stderr)
         return 2
     path = viewer.write_patched_values_js(str(viewer_dir), page)
-    print("[OK] %s: %d entries, of the ingest of %s. Now commit the file: it is a path of the emission."
+    if (viewer_dir / "index.html").exists():
+        viewer.stamp_assets(str(viewer_dir))
+    print("[OK] %s: %d entries, of the ingest of %s. Now commit the file and index.html: both are paths of the emission."
           % (path, len(page["entries"]), page["generated_at"]))
     return 0
 

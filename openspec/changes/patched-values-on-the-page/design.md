@@ -62,6 +62,21 @@ Three things must be true: the two `generated_at` are equal, exactly one approva
 The version of the file in `index.html` must come from its content. The version of the payload changes only with the date and the two counts, so a browser could keep an old file after a new correction. This needs the
 reference in `index.html`, so it belongs to part 2, together with the unversioned-reference report of `urtpe/viewer.py`. It has a version of its own and is not in `_SITE_ASSETS`: a new gazette must not make the scripts look changed.
 
+### D6 The form of a mark (part 2, designed 2026-12-31 on the page of step 29)
+
+A small 修正 behind the value, as a native `<details>`: a click, Enter or Space, and a tap open it, with no script of ours, and the pointer shows the same text as a tooltip. It opens **inside** its cell. A box above the table would be cut off, because
+the table scrolls sideways (`.table-wrap`). It states the kind, the value of the gazette and the value of the site. The note of an `auto_fixes` entry stays in its own column, as before.
+
+- **Where.** In the table, in the column of the field. The table has no column for 行政區, so its mark stands in the line below the title, when the project shows the corrected 行政區, and it names the approval. A field that the page does not show gets no mark. The graph and the list get none: the graph is a drawing
+  of fixed widths, and each of its circles has a row in the table.
+- **A change with no recorded original** has no field (D2), so the third condition of D5 cannot apply. Its mark stands in the column 自動修正.
+- **「印為」 and 「讀得」.** The gazette prints a 案名, a date, a 行政區, a 地號 cell and two names. A parcel list, a count and a 階段 are what our reader took from it, so the page says 由核定表讀得 there.
+- **Several steps on one field** are one mark: the first original, every kind, the last value.
+- A long text shows the part that differs (`differingPart` of step 29).
+- The kinds: 自動修正 (`auto_fix`), 人工修正 (`ledger`), 由另一期核定表補全 (`completion`), 由市府網站查詢補全 (`recovery`). An unknown one reads 修正.
+
+The smoke check reads the file as a browser does: a damaged one stops nothing, because the gazette cycle runs that check.
+
 ## Risks / Trade-offs
 
 - [The file is on `main` and no page reads it until part 2] It is small, and each ingest renews it. Part 2 then needs no ingest.
@@ -75,4 +90,4 @@ reference in `index.html`, so it belongs to part 2, together with the unversione
 
 ## Open Questions
 
-None for part 1. The form of a mark is designed again with the page of step 29.
+None. The user looks at the page before the merge of part 2.

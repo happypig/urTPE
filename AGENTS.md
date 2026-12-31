@@ -127,8 +127,9 @@ help text for a reason.
   ingest writes it: `--from-js` reads no PDF and must never write or empty it. It belongs to the payload with the same `generated_at`. No file means "not recorded", and never "nothing was patched". A new
   cleansing rule records its change with `patched(...)` beside its note in `auto_fixes`, and any other step that changes a value puts a `Patch` on the record (`urtpe/models.py`). `raw.tsv` holds the cell *after* a completion or a recovery, so it cannot prove an original of those two.
   **`viewer/patched_values.data.js` is the published part of it** (`patched-values-on-the-page`, board step 20b): the same PDF ingest writes it beside the payload (`patched_values.for_page`), and `publish_emission.py` commits it. It holds the 案名,
-  the approval date, the field, the source, the old and the new value, and **no note**: the ledger notes are written for us, and the user chose marks without a reason (2026-12-29). `--from-js` never touches it. No page reads it before part 2 of that change. To make it
-  without an ingest, run `python scripts/write_patched_values_js.py` and commit the result: an uncommitted one stops the next gazette (exit 6) and the sweep's publication.
+  the approval date, the field, the source, the old and the new value, and **no note**: the ledger notes are written for us, and the user chose marks without a reason (2026-12-29). `--from-js` never touches it. The page draws a 修正 mark from it (`readPatches` and `patchMark` in `viewer/app.js`), and draws none when the two
+  `generated_at` differ, when two approvals fit an entry, or when the value on the page is not the last `new`. A value without a mark is not "as printed", and no text may say so. To make the file
+  without an ingest, run `python scripts/write_patched_values_js.py` and commit it with `index.html`, which holds its version: an uncommitted one stops the next gazette (exit 6) and the sweep's publication.
 - **`data/project_aliases.json` is tracked configuration, not derived data.** It migrates
   `.link_cache` directories across `project_id` churn and refuses ambiguous pairs;
   regenerate with `scripts/build_project_aliases.py`. A project can have more than one former name (萬隆623 has two since

@@ -370,7 +370,7 @@ The page `docs/etl_process.html` says the same at greater length (§2.1, §2.2, 
 | Older archived gazettes | the archive; the scan is kept in `.corpus_cache/` | `urtpe/corpus.py`: the 地號 cell of each row | same section, literal prefix, and the count that the 案名 declares | complete a cut cell (§3.3) |
 | 168 list (`Get_project168.ashx`) | `poll_p168.py`, daily in the cycle; a snapshot for each new hash | the rows as they are, sorted by case number | an empty or broken list is refused, and the last good snapshot stays | none in stages 2–5: a second source of case numbers for a refresh, and the coverage report |
 | Case platform (`gis.uro.taipei/ashx`) | an ingest for a project without a cache; the cycle for cases that await approval; `refresh_nightly.py`; by hand | search by section and parcel; then header, 34 dates, 執行階段 and 獎勵資料 by case number | an empty body of the search means no case; a block page is a failed read; the header sentence becomes a status word (`schedule_from_top`) | the name of a case must state the land of the unit (`membership_verdict`); a case joins an approval by its day, then ±1 day, then by name |
-| District pages (`uro.gov.taipei`, 12 pages) | `pending_applications.py daily`, 03:00; also `find_new_cases.py` in the cycle | each row of six cells with a case number of 7 or 8 digits; the district is the one of the page | a reading is used whole or not at all; more than 5 applications gone from a page is a refusal; at most 3 rows of a page with a wrong number are set aside | key: case number and 行政區; the identity ledger first, then the land (`urtpe/pending.py`, §11.6) |
+| District pages (`uro.gov.taipei`, 12 pages) | `pending_applications.py daily`, 03:00; also `find_new_cases.py` in the cycle | each row of six cells with a case number of 7 or 8 digits; the district is the one of the page | a reading is used whole or not at all; more than 5 applications gone from a page is a refusal; at most 3 rows of a page with a wrong number are set aside | key: case number and 行政區; the identity ledger first, then the land, more strictly than at the platform (232-4 is not 232); no project fits: a unit under review (`urtpe/pending.py`, §11.6) |
 | National portal (`twur.nlma.gov.tw`) | the weekly sweep, for projects without a link, 60–180 s apart | title, 推動歷程 and the related case numbers of `view/N` | a page without a title and a page date is refused (`is_view_page`) | section, first parcel and count must all be equal; `data/twur_overrides.json` for a page that a person checked |
 | Use permits (`data.taipei`, two XML files) | `renew_permit_files.py --apply`, in the cycle before its rebuild | `urtpe/permit_sources.py` | a new pair must hold every held permit; days become ISO, lots become `233-2`, 犂 reads as 犁 | the permit with the most shared parcels, later than the approval; it is a witness and changes no date |
 | Building licences (`data.taipei`, two XML files) | the same command with `--files licences` | `urtpe/building_licences.py` | the same rule; `？和段` in 信義區 is 犁和段 | the licence that a use permit names, or 新建 with at least half of its parcels in the project |
@@ -602,7 +602,7 @@ found by weighted similarity, never equality — parcel coverage changes and
 renumbering break exact keys.
 
 - Candidates: records sharing (district, section), plus shared named anchors.
-- Score `score(r1, r2)`, 0.95 at most because the weights add up to 0.95: section .35, first parcel .2, parcel-set
+- Score `score(r1, r2)`, a weighted sum whose weights add up to 0.95: section .35, first parcel .2, parcel-set
   Jaccard .3, count bridge .1 (`urtpe/merge.py`). Named anchors score 1.0.
   Alias bridges (renumbering) score 0.95; a count bridge (`原N筆`) scores 0.8.
 - Site-shrink rule (S13): when district+section+first-parcel match exactly and
@@ -702,7 +702,8 @@ The task `urtpe-nightly-sweep` has carried `--publish` since 2026-11-29; the nig
 
 Every gate evaluates before the first emitted file is written, so a refused ingestion leaves
 raw.tsv, clean.tsv, merged.tsv, projects.json and the viewer payload exactly
-as they were. Exit 2 has written the change set in the archive before. A check that runs after the damage is not a check.
+as they were. Two refusals come after a write: at exit 2 the change set stands in the archive, and at the coverage
+guard (exit 1) the link cache has already changed. A check that runs after the damage is not a check.
 
 | Order | Gate | Module | Refusal |
 | --- | --- | --- | --- |

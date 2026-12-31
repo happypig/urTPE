@@ -882,9 +882,9 @@
   <h3><span class="en">4.1 The similarity score — one weighted sum decides a family</span><span class="zh">4.1 相似度分數 — 一個加權總和決定家族</span></h3>
   <p class="lead"><span class="en">~<span data-doc-field="repeat-percent-en">53</span>% of records are repeat stage approvals of the same 更新單元.
     <code>score(r1, r2)</code> of <code>urtpe/merge.py</code> compares only rows of the same section, or with the same named anchor.
-    The four weights add up to 0.95, so two equal rows get 0.95:</span><span class="zh">約 <span data-doc-field="repeat-percent-zh">53</span>% 的紀錄是同一更新單元的重複階段核定。
+    The four weights add up to 0.95, so two equal rows get 0.95. The same named anchor gives 1.0, and the site-shrink rule (S13) divides by the weights that are left:</span><span class="zh">約 <span data-doc-field="repeat-percent-zh">53</span>% 的紀錄是同一更新單元的重複階段核定。
     <code>urtpe/merge.py</code> 的 <code>score(r1, r2)</code> 只比較同一小段或同一具名錨點的列。
-    四個權重合計 0.95，所以兩列完全相同時得 0.95：</span></p>
+    四個權重合計 0.95，所以兩列完全相同時得 0.95。具名錨點相同時得 1.0；基地縮小規則（S13）則除以其餘權重之和：</span></p>
   <div class="scorebar">
     <div class="sb-sec"><span class="en">section .35</span><span class="zh">段 .35</span></div>
     <div class="sb-fp"><span class="en">first parcel .20</span><span class="zh">首宗地號 .20</span></div>
@@ -921,8 +921,9 @@
     關卡證明分割總量且互斥。</span></p>
 
   <h3><span class="en">4.2 The keys that hold the sources together</span><span class="zh">4.2 把各來源連在一起的鍵</span></h3>
-  <p><span class="en">No number is shared by all sources, so the land is the common key: the <strong>land core</strong> <code>{district}{section}{first_parcel}地號等{count}筆</code>, which every 案名 states.
-    A case number names one case at the platform only, because the district pages print four numbers for two cases each. The 編號 of the gazette is a position in one PDF and is never a key.</span><span class="zh">沒有任何編號是所有來源共用的，所以共同的鍵是土地：每個案名都寫出的<strong>地號核心</strong> <code>{district}{section}{first_parcel}地號等{count}筆</code>。
+  <p><span class="en">No number is shared by all sources, so the land is the common key: the <strong>land core</strong> <code>{district}{section}{first_parcel}地號等{count}筆</code>, which nearly every 案名 states. A few real cases have none, and they go to a person.
+    A case number names one case at the platform only, because the district pages print four numbers for two cases each. The 編號 of the gazette is a position in one PDF and is never a key.</span><span class="zh">沒有任何編號是所有來源共用的，所以共同的鍵是土地：幾乎每個案名都寫出的<strong>地號核心</strong> <code>{district}{section}{first_parcel}地號等{count}筆</code>。
+    少數真實案件沒有寫出，交由人判斷。
     案號只在審議平台上代表唯一的案件，因為行政區頁面有四個案號各印給兩件案件。公報的編號只是一份 PDF 中的位置，絕不作為鍵。</span></p>
 
   <h3><span class="en">4.3 Cleansing of the other sources</span><span class="zh">4.3 其他來源的淨化</span></h3>
@@ -938,7 +939,7 @@
         <td><span class="en">A section that nobody knows is not guessed</span><span class="zh">未知的段名不猜測</span></td></tr>
       <tr><td><span class="en">Status of a case</span><span class="zh">案件狀態</span></td>
         <td><span class="en">The sentence of the platform becomes one of eleven words: 審查中, 已核准, 已核定, 施工中, 已完工, 完成成果備查, 自行撤回, 已駁回, 已失效, 已撤銷, 無</span><span class="zh">平台的文字歸為十一個詞之一：審查中、已核准、已核定、施工中、已完工、完成成果備查、自行撤回、已駁回、已失效、已撤銷、無</span></td>
-        <td><span class="en">The sentence itself, in <code>case_headers</code></span><span class="zh">原句保存在 <code>case_headers</code></span></td></tr>
+        <td><span class="en">The sentence itself, in <code>case_headers</code> of the link cache</span><span class="zh">原句保存在連結快取的 <code>case_headers</code></span></td></tr>
       <tr><td><span class="en">Dates of the portals</span><span class="zh">網站的日期</span></td>
         <td><span class="en">Compared as ISO: <code>2023/12/20</code>, <code>112.12.20</code> and <code>112/12/20</code> are one day</span><span class="zh">比較時轉為 ISO：<code>2023/12/20</code>、<code>112.12.20</code> 與 <code>112/12/20</code> 是同一天</span></td>
         <td><span class="en">The text of the portal, in the payload</span><span class="zh">payload 中保留網站的原文</span></td></tr>
@@ -950,7 +951,7 @@
   </div>
 
   <h3><span class="en">4.4 How each source joins a unit</span><span class="zh">4.4 各來源如何併入單元</span></h3>
-  <p><span class="en">The gazette makes the units (§4.1). Every other source is joined to a unit that exists, and each has its own rule. A doubt goes to a person and never into the data.</span><span class="zh">單元由公報產生（§4.1）。其他來源都併入已存在的單元，且各有自己的規則。有疑義時交由人判斷，絕不寫入資料。</span></p>
+  <p><span class="en">The gazette makes the units (§4.1). The other sources are joined to these units, and each has its own rule. Only the applications can make a unit of their own, a unit under review. No job decides a doubt: a person does, and until then the page marks a doubtful application 待人工確認.</span><span class="zh">單元由公報產生（§4.1）。其他來源併入這些單元，且各有自己的規則。只有申請案可以自成單元，即審議中單元。有疑義時由人判斷，任何工作都不自行決定；在此之前，頁面把有疑義的申請標示為「待人工確認」。</span></p>
   <div style="overflow-x:auto">
   <table class="src">
     <thead><tr><th><span class="en">Source</span><span class="zh">來源</span></th><th><span class="en">Rule</span><span class="zh">規則</span></th><th><span class="en">When it does not fit</span><span class="zh">不符合時</span></th></tr></thead>
@@ -971,8 +972,8 @@
         <td><span class="en">The licence that a use permit of the project names. Or a licence for a new building, not before the first approval, with at least half of its parcels in the project</span><span class="zh">專案的使照所載的建照；或新建類建照，不早於首次核定，且至少一半的地號在專案內</span></td>
         <td><span class="en">A licence that a later one replaced on the same parcels stands only in <code>replaces</code></span><span class="zh">在相同地號上被後來的建照取代者，只列在 <code>replaces</code></span></td></tr>
       <tr><td><span class="en">Application → unit</span><span class="zh">申請 → 單元</span></td>
-        <td><span class="en">The identity ledger decides first. Then the land, with the same rule as for the platform. Applications that fit no project form a unit under review by their land core</span><span class="zh">先由身分帳本決定；其次依土地，規則與審議平台相同。不屬於任何專案的申請，依地號核心組成審議中單元</span></td>
-        <td><span class="en">Two fitting units, or a number of two cases: 待人工確認</span><span class="zh">符合兩個單元，或案號代表兩件案件時：待人工確認</span></td></tr>
+        <td><span class="en">The identity ledger decides first. Then the land: the land core, or a full parcel number of the unit with a count that it declared. This is stricter than at the platform, because 232-4 is not 232 here. Applications that fit no project form a unit under review by their land core</span><span class="zh">先由身分帳本決定；其次依土地：地號核心相符，或為單元的完整地號且筆數曾由單元宣告。這比審議平台的規則嚴格，因為在此 232-4 不等於 232。不屬於任何專案的申請，依地號核心組成審議中單元</span></td>
+        <td><span class="en">Two fitting units, a number of two cases, or a match of the number before the hyphen only: 待人工確認</span><span class="zh">符合兩個單元、案號代表兩件案件，或僅母號相符時：待人工確認</span></td></tr>
       <tr><td><span class="en">Unit → permanent <code>project_uid</code></span><span class="zh">單元 → 永久編號 <code>project_uid</code></span></td>
         <td><span class="en">The land core and the date of each approval, in the append-only ledger</span><span class="zh">以每筆核定的地號核心與日期，記在只增不改的帳本</span></td>
         <td><span class="en">One uid on two projects, or two in one, is shown on the status page and never repaired by a job</span><span class="zh">一個編號落在兩個專案，或一個專案有兩個編號時，列在狀態頁，任何工作都不自行修復</span></td></tr>
@@ -1044,7 +1045,7 @@
           <code>error</code> → <code>crawl_log.tsv</code></span><span class="zh"><code>resolved</code> / <code>resolved_no_city</code> / <code>unresolved</code> /
           <code>error</code> → <code>crawl_log.tsv</code></span></td></tr>
       <tr><td class="nowrap"><span class="en">5 · Use permits</span><span class="zh">5 · 使用執照</span></td>
-        <td><span class="en">the two files in <code>permits/</code> (<code>urtpe/permit_sources.py</code>); no request</span><span class="zh"><code>permits/</code> 的兩個檔案（<code>urtpe/permit_sources.py</code>）；不發出請求</span></td>
+        <td><span class="en">the two files in <code>permits/</code> (<code>urtpe/permit_sources.py</code>). A request only when a file is absent</span><span class="zh"><code>permits/</code> 的兩個檔案（<code>urtpe/permit_sources.py</code>）。只有檔案不存在時才發出請求</span></td>
         <td><span class="en"><code>links.permit</code>, the witness of the use permit date. After the links of all projects, because the choice compares projects</span><span class="zh"><code>links.permit</code>，使照日期的佐證。在所有專案的連結之後才做，因為選擇時要比較各專案</span></td></tr>
       <tr><td class="nowrap"><span class="en">6 · Building licences</span><span class="zh">6 · 建造執照</span></td>
         <td><span class="en">the two files in <code>licences/</code> (<code>urtpe/building_licences.py</code>); no request</span><span class="zh"><code>licences/</code> 的兩個檔案（<code>urtpe/building_licences.py</code>）；不發出請求</span></td>
@@ -1067,8 +1068,8 @@
 <section>
   <h2><span class="n">6</span><span class="en">Gates — ordered, before any artifact is written</span><span class="zh">關卡 — 有序，在任何產出寫入之前</span></h2>
   <p class="lead"><span class="en">A check that runs after the damage is not a check. Every gate evaluates
-    before the first emitted file is written, so a refused ingestion leaves the dataset and the viewer exactly as they were. Only exit 2 has written before: the change set in the archive.</span><span class="zh">在損害之後才跑的檢查不是檢查。每一道關卡都在
-    第一份輸出檔寫入之前評估，所以被拒絕的匯入讓資料集與檢視器保持原樣。只有 exit 2 之前已有寫入：封存中的變更集。</span></p>
+    before the first emitted file is written, so a refused ingestion leaves the dataset and the viewer exactly as they were. Two refusals come after a write: at exit 2 the change set stands in the archive, and at the coverage guard (exit 1) the link cache has already changed.</span><span class="zh">在損害之後才跑的檢查不是檢查。每一道關卡都在
+    第一份輸出檔寫入之前評估，所以被拒絕的匯入讓資料集與檢視器保持原樣。有兩種拒絕發生在寫入之後：exit 2 時，變更集已寫入封存；覆蓋度防護（exit 1）時，連結快取已經改變。</span></p>
   <div style="overflow-x:auto">
   <table class="gates">
     <thead><tr><th><span class="en">Order</span><span class="zh">順序</span></th><th><span class="en">Gate</span><span class="zh">關卡</span></th><th><span class="en">Module</span><span class="zh">模組</span></th><th><span class="en">Outcome</span><span class="zh">結果</span></th></tr></thead>
@@ -1126,8 +1127,8 @@
     </tbody>
   </table>
   <p><span class="en">These are the codes of <code>urtpe.cli</code>. The jobs around it use the same numbers and add two: <strong>6</strong>, an emitted file or code has an uncommitted change,
-    and <strong>7</strong>, the city host gives no answer. Both write nothing, and the next run tries again. The publishers use 2 for a refusal and 1 for a push that did not land.</span><span class="zh">以上是 <code>urtpe.cli</code> 的結束碼。外圍的工作沿用同樣的數字，並增加兩個：<strong>6</strong>，輸出檔或程式碼有未提交的變更；
-    <strong>7</strong>，市府主機沒有回應。兩者都不寫入任何東西，下一次執行會再試。發布腳本以 2 表示拒絕，以 1 表示推送未完成。</span></p>
+    and <strong>7</strong>, the city host gives no answer. Both come before any change of the dataset; the cycle has polled by then and writes its log. After 7 the next run tries again. After 6 each run stops at the same place until a person commits or reverts the change. The publishers use 2 for a refusal and 1 for a push that did not land.</span><span class="zh">以上是 <code>urtpe.cli</code> 的結束碼。外圍的工作沿用同樣的數字，並增加兩個：<strong>6</strong>，輸出檔或程式碼有未提交的變更；
+    <strong>7</strong>，市府主機沒有回應。兩者都發生在資料集變動之前；此時 cycle 已完成輪詢，並寫入自己的紀錄。7 之後，下一次執行會再試；6 之後，每次執行都停在同一處，直到有人提交或還原該變更。發布腳本以 2 表示拒絕，以 1 表示推送未完成。</span></p>
   <div class="callout gate">
     <div class="h"><span class="en">A non-zero exit is a refusal, not a flake</span><span class="zh">非零結束碼是拒絕，不是偶發</span></div>
     <span class="en">Do not retry past it and do not pass a flag to get around it.
@@ -1389,7 +1390,7 @@
       <tr><td class="num">5.</td><td><span class="en">Use <code>python scripts/post_ingest_check.py --check-only</code> for later read-only verification. Run <code>python -m pytest</code> when code or tests changed; the post-ingest command runs focused tests, not the full suite.</span><span class="zh">後續唯讀驗證使用 <code>python scripts/post_ingest_check.py --check-only</code>。程式或測試改變時執行 <code>python -m pytest</code>；post-ingest 命令執行指定測試，不是完整測試套件。</span></td></tr>
       <tr><td class="num">6.</td><td><span class="en">Review the generated pages and the large dataset diff. Commit only this run's owned paths with a path-limited commit. <code>publish_emission.py</code> does this for the ten emission paths (look first with <code>--dry-run</code>). <code>publish_release_diff.py</code> is not a substitute: it publishes only the four generated pages (<code>docs/release-diff.html</code>, <code>docs/coverage-report.html</code>, <code>docs/domain-model.html</code>, <code>docs/etl_process.html</code>).</span><span class="zh">複核產生的頁面與大型資料集差異。以路徑限定 commit 只提交本次執行擁有的路徑。<code>publish_emission.py</code> 會為十個輸出路徑執行此步驟（先加 <code>--dry-run</code> 查看）。<code>publish_release_diff.py</code> 不能替代此步驟：它只發布四份產生的頁面（<code>docs/release-diff.html</code>、<code>docs/coverage-report.html</code>、<code>docs/domain-model.html</code>、<code>docs/etl_process.html</code>）。</span></td></tr>
       <tr><td class="num">7.</td><td><span class="en">Run <code>git push origin main</code> and confirm the remote holds the commit. After the Pages build, run <code>python scripts/check_deploy.py</code>. Require every listed artifact to be fresh; recheck propagation delay after a confirmed push.</span><span class="zh">執行 <code>git push origin main</code>，確認遠端持有該 commit。Pages 建置後執行 <code>python scripts/check_deploy.py</code>。每個列出的 artifact 都必須是 fresh；確認推送後若遇傳播延遲，重新檢查。</span></td></tr>
-      <tr><td class="num">8.</td><td><span class="en">If the cycle stopped, read the failed stage in <code>cycle_log.jsonl</code> and diagnose it; a stopped hash waits for a person, and later runs only record that it awaits diagnosis. After the repair, run <code>python scripts/run_cycle.py --resume &lt;sha256&gt;</code>. If only the publication failed, the ingest stays finished: run <code>python scripts/publish_emission.py</code> by hand when that step failed, and then <code>python scripts/publish_release_diff.py</code>. Each also pushes a commit that is already ahead of the remote. A run that ended with <code>city_unavailable</code>, <code>locked</code> or <code>dirty_tree</code> needs no resume: the next run tries again.</span><span class="zh">若 cycle 停止，讀 <code>cycle_log.jsonl</code> 中的失敗階段並診斷；已停止的雜湊要等人處理，後續執行只會記錄它在等待診斷。修復後，執行 <code>python scripts/run_cycle.py --resume &lt;sha256&gt;</code>。若只有發布失敗，匯入仍算完成：若失敗的是輸出發布，先手動執行 <code>python scripts/publish_emission.py</code>，再執行 <code>python scripts/publish_release_diff.py</code>。兩者也會推送已領先遠端的 commit。以 <code>city_unavailable</code>、<code>locked</code> 或 <code>dirty_tree</code> 結束的執行不需續跑：下一次執行會再試。</span></td></tr>
+      <tr><td class="num">8.</td><td><span class="en">If the cycle stopped, read the failed stage in <code>cycle_log.jsonl</code> and diagnose it; a stopped hash waits for a person, and later runs only record that it awaits diagnosis. After the repair, run <code>python scripts/run_cycle.py --resume &lt;sha256&gt;</code>. If only the publication failed, the ingest stays finished: run <code>python scripts/publish_emission.py</code> by hand when that step failed, and then <code>python scripts/publish_release_diff.py</code>. Each also pushes a commit that is already ahead of the remote. A run that ended with <code>city_unavailable</code> or <code>locked</code> needs no resume: the next run tries again. After <code>dirty_tree</code> first commit or revert the named files; then the next run goes on by itself.</span><span class="zh">若 cycle 停止，讀 <code>cycle_log.jsonl</code> 中的失敗階段並診斷；已停止的雜湊要等人處理，後續執行只會記錄它在等待診斷。修復後，執行 <code>python scripts/run_cycle.py --resume &lt;sha256&gt;</code>。若只有發布失敗，匯入仍算完成：若失敗的是輸出發布，先手動執行 <code>python scripts/publish_emission.py</code>，再執行 <code>python scripts/publish_release_diff.py</code>。兩者也會推送已領先遠端的 commit。以 <code>city_unavailable</code> 或 <code>locked</code> 結束的執行不需續跑：下一次執行會再試。<code>dirty_tree</code> 之後，須先提交或還原所列檔案，下一次執行便會自行繼續。</span></td></tr>
     </tbody>
   </table>
   <div class="callout note">

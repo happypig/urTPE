@@ -928,8 +928,10 @@ rendered with a `(未核定)` tag when undated), and execution events 建照 →
 開工 → 使照 (`buildConstructionChain`). The 使照 date has three witnesses
 (city, national, building-authority permit data) and the permit record
 decides disagreements. With the application file, the line below 建照核發日期 is
-the number of the building licence (`links.licences`), with its day only when the
-city states another one; the case that gave the date stands in the tooltip.
+the number of the building licence (`links.licences`), and below 使照核發日期 the
+number of the use permit, each with its day only when the city states another
+one. A date of the last 100 days without a number says
+「執照尚未上傳」. Nothing stands below 開工日期; the case that gave a date is in the tooltip.
 
 Badges per node:
 

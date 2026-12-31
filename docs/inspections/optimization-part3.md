@@ -1204,12 +1204,13 @@ With 8y the four stages change from 142 / 20 / 168 / 351 to about 136 / 27 / 169
 - The two sources have different dates, and an error in the daily file must not reach the figures of the approvals.
 - The order shows number or size, and not quality.
 
-### O28 — the number of the building licence in the graph
+### O28 — the numbers of the building licence and of the use permit in the graph
 
 *Added 2026-12-31 (step 38), from a question of the user on the 建照 and the 使照. Decided: O-D23 (the form) and O-D36 (this part now). Built on the branch `licence-numbers-in-the-graph`, not on `main`.*
 
 Below 建照核發日期 the graph said 「案…·編號…」, and the 編號 changes with each gazette. It says the number of the licence now, for example 「112建字第0240號」 for 通化113, and the case stands in the tooltip.
+On the finished page the user asked for the 使照 in the same place and style, and for no case and no 編號 below 開工日期.
 Of the 537 projects with this date, 503 have one licence of the same day, 14 have one of another day (the day stands in brackets), and 20 have two to four licences.
 
-**What stays for later:** the number of the 使照 stands beside its date already, and its form of O-D23 is in step 29 part 2. Eight projects have a licence and no date of the city (榮星347, 永昌446-1 and six more). The graph
+**What stays for later:** eight projects have a licence and no date of the city (榮星347, 永昌446-1 and six more). The graph
 does not draw them, because the badge and the filter would then say another stage; step 35 gives one stage for all.

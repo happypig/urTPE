@@ -375,18 +375,26 @@ function renderImplementation(project) {
   return renderObjectCard("執行階段", "taipei", "北", project.implementation, IMPL_LABELS);
 }
 
-// The building licence below 建照核發日期 (licence-numbers-in-the-graph, O-D23): its number in place of the case and the
-// 編號, because the 編號 changes with each gazette. A day stands beside a number only when the city states another one.
-// More than two numbers are wider than the graph, so the tooltip holds them; it also keeps the case.
+// The line below an execution date (licence-numbers-in-the-graph, O-D23): the number of the 建照 or of the 使照, both in
+// one style, and nothing below 開工日期. A day stands beside a number only when the city states another one. The case and
+// its 編號 stood there; the 編號 changes with each gazette, so the tooltip holds them. More than two numbers are wider
+// than the graph, so the tooltip holds these too. 「執照尚未上傳」 needs a new date: the files of the building authority are
+// at most about nine weeks behind, and an older date without a number is a miss of our own match (16 on 2026-12-31).
+const LICENCE_FILE_DAYS = 100;
 function withLicence(p, e) {
-  const all = (p.links || {}).licences || [], day = e.date;
-  if (e.label !== "建照核發日期" || !hasApplications() || !all.length) return e;
-  const full = l => `${l.no}（${fmtDateReverse(l.date)}）`, short = l => l.date === day ? l.no : full(l);
-  const lead = all.find(l => l.date === day) || all[all.length - 1];
+  if (!hasApplications()) return e;
+  const links = p.links || {}, permit = links.permit || {}, used = e.label === "使照核發日期";
+  const all = e.label === "建照核發日期" ? links.licences || [] : used && permit.permit_no ? [{ no: permit.permit_no, date: permit.date }] : [];
+  const full = l => l.date ? `${l.no}（${fmtDateReverse(l.date)}）` : l.no, short = l => l.date === e.date ? l.no : full(l);
+  const lead = all.find(l => l.date === e.date) || all[all.length - 1];
+  const unclear = used && !!permit.ambiguous;
+  const missing = e.label !== "開工日期" && !all.length && !unclear, word = used ? "使用執照" : "建造執照";
+  const fresh = missing && Date.parse((window.PROJECTS || {}).generated_at) - Date.parse(e.date) <= LICENCE_FILE_DAYS * 864e5;
   return {
     ...e,
-    prov: all.length > 2 ? `${short(lead)} 等 ${all.length} 張` : all.map(short).join("、"),
-    tip: `${e.prov ? `日期取自${e.prov}；` : ""}建造執照摘要：${all.map(full).join("、")}`,
+    prov: fresh ? "執照尚未上傳" : all.length > 2 ? `${short(lead)} 等 ${all.length} 張` : all.map(short).join("、"),
+    tip: [e.prov && `日期取自${e.prov}`, all.length && `${word}摘要：${all.map(full).join("、")}`,
+      missing && (fresh ? `建管處的${word}摘要尚無此執照` : `尚未對應到建管處的${word}`), unclear && `使用執照無法確定：${(permit.permits || []).join("、")}`].filter(Boolean).join("；"),
   };
 }
 
@@ -1328,7 +1336,7 @@ function init() {
     };
     const permit = (p.links || {}).permit || null;
     const eventText = (e) => `${e.label}：${fmtDateReverse(e.date)}` +
-      (e.label === "使照核發日期" && permit && permit.permit_no
+      (!withApps && e.label === "使照核發日期" && permit && permit.permit_no
         ? `　執照${permit.permit_no}${permit.date ? `（${fmtDateReverse(permit.date)}）` : ""}` : "");
 
     // reach: where the longest label ends. The label of an execution date can name a permit, and the

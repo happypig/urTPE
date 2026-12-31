@@ -1,4 +1,4 @@
-# The graph shows the number of the building licence
+# The graph shows the numbers of the building licence and of the use permit
 
 ## Why
 
@@ -12,9 +12,10 @@ O-D23 (2026-12-30) decided the form: the number stands in place of 「案…·�
 
 - With application data, the line below 建照核發日期 is the number of the licence, for example 「112建字第0240號」. The case, its 編號 and all licences of the project stand
   in the tooltip.
-- A project without a licence number keeps the line of today.
+- The number of the 使照 moves from the side of its date to the same place and the same style, and its day shows only when it differs (the user, 2026-12-31, on the finished page).
+- No line names a case or a 編號 any more: nothing stands below 開工日期. The tooltip keeps them.
 
-Not in this change, and still in step 29 part 2 or step 35: the number of the 使照 (it stands beside its date already), the eight projects whose licence the
+Not in this change, and still in step 29 part 2 or step 35: the eight projects whose licence the
 city does not state yet, and the source 建造執照摘要 as a card.
 
 ## Capabilities

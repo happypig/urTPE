@@ -9,6 +9,7 @@ The user's word of 2026-12-31: open and build it on a local branch. No merge and
 ## 2. The page
 
 - [x] 2.1 `viewer/app.js`: the text and the tooltip of 建照核發日期; `python -m urtpe.viewer`
+- [x] 2.3 The use permit in the same place and style, and no case or 編號 below a date (the user, 2026-12-31)
 - [x] 2.2 `node scripts/viewer_smoke.js`; one browser pass on the live files
 
 ## 3. Documents

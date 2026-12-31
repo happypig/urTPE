@@ -16,6 +16,8 @@ Actors: a reader of the public page. The flow is payload -> `buildConstructionCh
 
 Every project with a 建照核發日期 has a number.
 
+The use permits: 325 dates of the city or of 都市更新入口網 have one number of the same day or, for 14 of them, of another day; 懷生16 has one confirmed number and one candidate. 3 dates have only candidates, and 16 have none.
+
 ## Decisions
 
 ### D1. The text
@@ -36,6 +38,18 @@ The tooltip also names each licence with its day, and says that the numbers come
 ### D4. The eight projects without a date of the city
 
 The graph would show 建照 while the badge and the filter still say 事業計畫. Step 35 (O-D28) calculates one stage for each unit, and it reads the licences. The eight come with it.
+
+### D5. The use permit
+
+The number leaves the text of the date, so the two permits stand in one place. Only `permit_no` is a number of the project. The other entries of `permits` are candidates of the same parcels, often of an older building; the
+line does not show them, and the tooltip names them only when nobody could choose.
+
+### D6. 「執照尚未上傳」 only for a new date
+
+The user asked for this text where the city has a date and the building authority gives no number (2026-12-31). On that day 16 projects had a 使照核發日期 and no permit, with dates from 2015 to 2025. **All 16 permits stand in the held
+files**, each with the day of the city and with the building licence of the project as `原核發執照` (吉林705: 105使字第0056號 for 101建字第0053號). The parcel match of `permit_sources.py` missed them, so the text would be false
+for each. The page cannot see this, but it knows the age of the date: the files are at most about nine weeks behind, and the status page warns after 100 days (`building-licence-numbers`). So the text needs a date of the last
+100 days. Today no project has one. The match through the licence is a change of its own, with a rebuild.
 
 ## Risks
 

@@ -894,3 +894,19 @@ The raw PDFs do not show this fault: read alone, all 16 archived PDFs keep the c
 **Not used:** the image search of the building authority (`img2.gov.taipei`). The two files answer the question, and its scans show private addresses.
 
 *Built 2026-12-31 (`building-licence-numbers`).* The rule is not the one of the table above: the date of the 審議平台 is not used, because in six projects it is the day of the second building. A project gets a licence when its use permit names it, or when it holds at least half of the parcels of a 新建 licence that is not older than the first approval. `？和段` in 信義區 reads as 犁和段 (the user, 2026-12-30). A project gets all its licences. A replaced one stands in `replaces` of the later one.
+
+### Step 8z — use permits through the building licence
+
+*Added 2026-12-31, from the user's word on the graph: show 「執照尚未上傳」 where the city has a date and 建管處 has no number. Proposed.*
+
+16 projects have a 使照核發日期 and no use permit in the payload. The text would be false for all of them. Each permit stands in the held files, with the day of the city, and its `原核發執照` is the building licence that
+`links.licences` holds already: 中山812, 吉林705, 德惠573, 榮星306, 長安63, 南海687, 福和165, 虎林629, 東湖245, 石潭479, 立農566, 百齡354, 陽明771, 圓環385, 市府858 and 大安184. The match of the use permits compares parcels and missed them; nobody
+has looked for the reason yet.
+
+The same search over all projects gives more:
+
+- **Several buildings.** 13 projects have two or three permits through their licences, and the page shows one or none. 敦化363-1 has 114使字第0058號 (2025-04-29) and 114使字第0062號 (2025-05-06).
+- **Only candidates.** 奇岩13, 南港566 and 萬隆463 show no number, because the match could not choose. The licences and the city's day decide the first two; 萬隆463 has three permits.
+- **Another building.** 懷生931 shows 104使字第8588號 of 2015-05-22. The city states 2016-05-17, and 105使字第0086號 has that day.
+
+**Open for the plan:**福和165 lost a permit of its neighbour on purpose (step 8m), so the rule must not bring it back. `select_permit_witness()` gives one permit, and the page and the dashboard read `permit_no`; a list needs a new field.

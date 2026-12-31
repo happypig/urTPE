@@ -521,12 +521,13 @@ applications in 98 projects.
 - The page says 單元 for a row with and without an approval: 核定單元, 審議中單元, 其他單元 (the user, 2026-12-31). A UID names a unit, and 專案 beside 申請單元 named one thing with two words. 審議中單元 counts only the units without an approval, and its tooltip says so. The title 專案歷史圖, 專案代碼 (the `project_id`) and the page without application data keep 專案.
 - One case can have another stage for each plan: 83 approvals in 61 projects, and 158 applications (41 under review). The circle and the table give both, 事業計畫 first. The table writes them short, with the full words as a tooltip: 變三/變更, and 事計、權變 (the user, 2026-12-31). The graph keeps the full words. The city writes 擬訂, so the label is 擬訂 too.
 
-## 13. The number of the building licence (board step 38, built on the branch `licence-numbers-in-the-graph`)
+## 13. The numbers of the building licence and of the use permit (board step 38, built on the branch `licence-numbers-in-the-graph`)
 
 *Decided: O-D23 (the form) and O-D36 (this part now).*
 
 The line below 建照核發日期 is the number of the licence, and no longer 「案…·編號…」, because the 編號 changes with each gazette. The day stands in brackets only when it is not the date of the city.
-Two licences both show. Of three or more, the line shows one and 「等 N 張」, and the tooltip names all of them. The tooltip also keeps the case that gave the date.
+The number of the 使照 stands below its date in the same style, and nothing stands below 開工日期 (the user, 2026-12-31). Two building licences both show. Of three or more, the line shows one and 「等 N 張」, and the tooltip names all of them. The tooltip also keeps the case that gave the date, and its 編號.
 
 Measured on the public data of 2026-12-31: all 537 projects with a 建照核發日期 have a number. 503 have one licence of the same day, 14 have one of another day, and 20 have two to four.
+A date of the last 100 days without a number says 「執照尚未上傳」 (the user, 2026-12-31). 16 older dates have no line: their permits are in the files, and our match misses them (board step 8z).
 Eight projects have a licence and no date of the city. Their graph does not change before step 35.

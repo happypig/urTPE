@@ -77,6 +77,32 @@ def test_the_short_and_the_full_name_of_the_agency_never_stand_as_one():
         assert not re.search(r"國土署\s*[（(]\s*國土管理署|國土管理署\s*[（(]\s*國土署", PAGES[path](path)), path
 
 
+#: Each place that presents a source: its full name, and beside it the label of its agency (the user, 2026-12-31).
+NATIONAL, CITY, BUILDING = "國土署", "都更處", "建管處"
+PRESENTED = {
+    "docs/domain-model.html": [("核定表 PDF", CITY), ("更新案件進度查詢", CITY), ("都市更新入口網", NATIONAL),
+                               ("更新審議辦理情形", CITY), ("使用執照", BUILDING)],
+    "viewer/about.html": [("核定表 PDF", CITY), ("更新案件進度查詢", CITY), ("更新審議辦理情形", CITY), ("都市更新入口網", NATIONAL)],
+    "docs/etl_process.html": [("核定表 PDF", CITY), ("更新案件進度查詢", CITY), ("都市更新入口網", NATIONAL),
+                              ("更新審議辦理情形", CITY), ("使用執照與建造執照", BUILDING)],
+    "scripts/coverage_report.py": [("168 專案清單", CITY), ("都市更新入口網", NATIONAL)],
+    "scripts/release_diff_report.py": [("核定表 PDF", CITY)],
+}
+
+
+@pytest.mark.parametrize("path", PRESENTED)
+def test_a_source_stands_with_the_label_of_its_agency(path):
+    text = (ROOT / path).read_text(encoding="utf-8")
+    for name, label in PRESENTED[path]:
+        assert re.search(r'%s(?:</?(?:span|b)[^>]*>|\s)*<span class="org o-\w+" title="[^"]+">(?:<span class="en">[^<]*</span><span class="zh">)?%s<'
+                         % (re.escape(name), label), text), "%s has no label %s on %s" % (name, label, path)
+
+
+def test_the_viewer_names_the_national_source_as_the_glossary_does():
+    js = (ROOT / "viewer/app.js").read_text(encoding="utf-8")
+    assert "國土署入口網" not in js and "國土管理署" not in js
+
+
 def test_the_glossary_names_the_national_source_and_its_agency():
     glossary = re.search(r'<section id="glossary">.*?</section>', (ROOT / "viewer/about.html").read_text(encoding="utf-8"), re.S).group(0)
     assert re.search(r'<span class="org o-nlma">國土署</span></td><td>國土管理署</td>', glossary), "the label and the full name are not in cells of their own"

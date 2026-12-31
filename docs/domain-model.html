@@ -79,6 +79,8 @@
        box-shadow:3px 3px 0 var(--line);
        padding:9px 11px;margin-bottom:9px}
   .ent .name{font-weight:650;font-size:13.5px;display:flex;justify-content:space-between;gap:8px}
+  .org{display:inline-block;border-radius:999px;padding:0 7px;font-size:10.5px;line-height:16px;font-weight:600;white-space:nowrap;color:#fff}
+  .o-uro{background:#ad4d2a} .o-nlma{background:#7e22ce} .o-bld{background:#7a5000}
   .ent .role{color:var(--muted);font-weight:400;font-size:12px}
   .ent ul{margin:7px 0 0;padding-left:16px;font-size:12px;color:var(--muted)}
   .ent li{margin:1px 0}
@@ -134,27 +136,27 @@
     <div class="layer src">
       <h4><span class="en">Sources</span> <span class="zh">來源</span></h4>
       <div class="ent">
-        <div class="name">PDFGazette <span class="role zh">核定案件一覽表</span></div>
+        <div class="name">PDFGazette <span class="role"><span class="zh">核定表 PDF</span> <span class="org o-uro" title="臺北市都市更新處">都更處</span></span></div>
         <div class="tagline"><span class="en">one row for each approval, newest first, 編號 1 = latest</span>
           <span class="zh">每一列是一次核定，由新到舊，編號 1 為最新</span></div>
       </div>
       <div class="ent">
-        <div class="name">TaipeiPortal <span class="role zh">更新案件進度查詢</span></div>
+        <div class="name">TaipeiPortal <span class="role"><span class="zh">更新案件進度查詢</span> <span class="org o-uro" title="臺北市都市更新處">都更處</span></span></div>
         <div class="tagline"><span class="en">per case_id — pre-approval depth</span>
           <span class="zh">以 case_id 為準 — 核定前的深度</span></div>
       </div>
       <div class="ent">
-        <div class="name">NationalPortal <span class="role zh">都市更新入口網</span></div>
+        <div class="name">NationalPortal <span class="role"><span class="zh">都市更新入口網</span> <span class="org o-nlma" title="國土管理署">國土署</span></span></div>
         <div class="tagline"><span class="en">one view/&lt;id&gt; — post-approval breadth</span>
           <span class="zh">每單元一個 view/&lt;id&gt; — 核定後的廣度</span></div>
       </div>
       <div class="ent">
-        <div class="name">DistrictPages <span class="role zh">更新審議辦理情形</span></div>
+        <div class="name">DistrictPages <span class="role"><span class="zh">更新審議辦理情形</span> <span class="org o-uro" title="臺北市都市更新處">都更處</span></span></div>
         <div class="tagline"><span class="en">every application, also the open and the ended ones — see §8</span>
           <span class="zh">每一件申請，包括審議中與已結束的 — 見 §8</span></div>
       </div>
       <div class="ent">
-        <div class="name">PermitFiles <span class="role zh">使用執照摘要</span></div>
+        <div class="name">PermitFiles <span class="role"><span class="zh">使用執照</span> <span class="org o-bld" title="臺北市建築管理工程處">建管處</span></span></div>
         <div class="tagline"><span class="en">the use permits of the building authority, a witness — see §10</span>
           <span class="zh">建築管理工程處的使用執照，作為佐證 — 見 §10</span></div>
       </div>
@@ -335,22 +337,22 @@
       <th><span class="en">Keyed on</span><span class="zh">鍵</span></th>
       <th><span class="en">Contributes</span><span class="zh">提供</span></th></tr></thead>
     <tbody>
-      <tr><td>PDF <span class="zh">核定表</span></td>
+      <tr><td><span class="en">Gazette PDF</span><span class="zh">核定表 PDF</span> <span class="org o-uro" title="臺北市都市更新處">都更處</span></td>
         <td><span class="en"><code>recno</code> inside one gazette only; land core and date across gazettes</span>
           <span class="zh"><code>recno</code>（編號）只在同一期公報內有效；跨期以地號核心與日期為鍵</span></td>
         <td><span class="en">the family skeleton and the heartbeat — every approval that could be read; the report names the rows that could not</span>
           <span class="zh">家族骨架與心跳 — 每一筆讀得出來的核定；讀不出來的列由報告列出</span></td></tr>
-      <tr><td>Taipei <span class="zh">北市</span></td><td><code>case_id</code> <span class="zh">案件編號</span></td>
+      <tr><td><span class="en">Case platform</span><span class="zh">更新案件進度查詢</span> <span class="org o-uro" title="臺北市都市更新處">都更處</span></td><td><code>case_id</code> <span class="zh">案件編號</span></td>
         <td><span class="en">pre-approval depth: 公聽 → 申請 → 審議 → 核定 → 建照 → 開工, plus status</span>
           <span class="zh">核定前深度：公聽 → 申請 → 審議 → 核定 → 建照 → 開工，以及狀態</span></td></tr>
-      <tr><td>National <span class="zh">全國</span></td><td><code>view/&lt;id&gt;</code> <span class="zh">單元</span></td>
+      <tr><td><span class="en">National portal</span><span class="zh">都市更新入口網</span> <span class="org o-nlma" title="國土管理署">國土署</span></td><td><code>view/&lt;id&gt;</code> <span class="zh">單元</span></td>
         <td><span class="en">post-approval breadth: 推動歷程, with 使用核發</span>
           <span class="zh">核定後廣度：推動歷程，包括使用核發</span></td></tr>
-      <tr><td><span class="en">District pages</span><span class="zh">更新審議辦理情形</span></td>
+      <tr><td><span class="en">District pages</span><span class="zh">更新審議辦理情形</span> <span class="org o-uro" title="臺北市都市更新處">都更處</span></td>
         <td><span class="en">case number and 行政區</span><span class="zh">案件編號與行政區</span></td>
         <td><span class="en">every application with its present step, no date</span>
           <span class="zh">每一件申請與目前辦理情形，沒有日期</span></td></tr>
-      <tr><td><span class="en">Building authority</span><span class="zh">建管處</span></td>
+      <tr><td><span class="en">Use permits</span><span class="zh">使用執照</span> <span class="org o-bld" title="臺北市建築管理工程處">建管處</span></td>
         <td><span class="en">permit number; found by parcel</span><span class="zh">執照號碼；以地號尋找</span></td>
         <td><span class="en">the use permit: a third source for the day a building was finished, beside 使照核發日期 of the city and 使用核發日期 of the national page</span>
           <span class="zh">使用執照：完工日期的第三個來源，另兩個是更新案件進度查詢的使照核發日期與都市更新入口網的使用核發日期</span></td></tr>

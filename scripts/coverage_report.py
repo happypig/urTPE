@@ -283,6 +283,8 @@ def render(f: dict) -> str:
   .p-ok{color:var(--ok)} .p-warn{color:var(--warn)} .p-bad{color:var(--bad)}
   .p-info{color:var(--info)}
   .wrap{overflow-x:auto}
+  .org{display:inline-block;border-radius:999px;padding:0 7px;font-size:10.5px;line-height:16px;font-weight:600;white-space:nowrap;color:#fff}
+  .o-uro{background:#ad4d2a} .o-nlma{background:#7e22ce}
   .navlink{color:var(--accent);font-size:13px;text-decoration:none;
            border:1px solid var(--line);border-radius:8px;padding:6px 12px;
            white-space:nowrap;flex:none}
@@ -342,8 +344,8 @@ def render(f: dict) -> str:
     w('<section id="q1">')
     w('<h2><span class="n">2</span>問題一：有哪些核定單元不在名單裡</h2>')
     w('<p class="lead">一個核定單元算「在名單裡」，當它帶著的某個案件編號出現在那份名單上。'
-      '兩份名單是臺北市的 168 專案清單（<code>Get_project168.ashx</code>）'
-      '與都市更新入口網的清單（<code>twur.nlma.gov.tw</code>）。</p>')
+      '兩份名單是 168 專案清單 <span class="org o-uro" title="臺北市都市更新處">都更處</span>（<code>Get_project168.ashx</code>）'
+      '與都市更新入口網 <span class="org o-nlma" title="國土管理署">國土署</span> 的清單（<code>twur.nlma.gov.tw</code>）。</p>')
     w('<div class="wrap"><table><thead><tr><th>族群</th><th class="num">數量</th>'
       '<th>說明</th></tr></thead><tbody>')
     w("<tr><td>資料集裡的核定單元</td><td class='num'>%d</td><td>—</td></tr>"
@@ -401,7 +403,7 @@ def render(f: dict) -> str:
         w("</tbody></table></div>")
 
     w('<div class="card info">')
-    w('<div class="ttl">國土署的清單以土地核心比對，不是案件編號'
+    w('<div class="ttl">都市更新入口網的清單以土地核心比對，不是案件編號'
       '<small>而且它的爬取被 WAF 限制</small></div>')
     w('<p style="margin:0;font-size:13.5px">快取索引只有 %d 筆，'
       '而資料集命名了 %d 個 view id，其中 %d 個在索引內。'
@@ -502,8 +504,8 @@ def render(f: dict) -> str:
     </div>
     <div class="card">
       <div class="ttl">名單的兩種比對方式<small>案件編號，以及土地核心</small></div>
-      <p style="margin:0;font-size:13.5px">台北市的清單以案件編號比對，
-      所以 168 清單可以直接對上。國土署的清單只有土地核心，
+      <p style="margin:0;font-size:13.5px">168 專案清單以案件編號比對，
+      所以可以直接對上。都市更新入口網的清單只有土地核心，
       而它的爬取被 WAF 限制在 %d 筆，因此那一側的完整性不能由快取檔證明。</p>
     </div>
     <div class="card">

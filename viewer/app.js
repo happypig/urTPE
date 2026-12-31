@@ -186,7 +186,7 @@ function nationalBadge(node, project) {
   const twur = project && project.links && project.links.twur;
   if (!twur || !node.national_badges) return "";
   const vm = twur.match(/view\/(\d+)/);
-  const label = vm ? `view/${vm[1]}` : "國土署入口網";
+  const label = vm ? `view/${vm[1]}` : "都市更新入口網";
   return `<a class="node-milestone-badge national badge-link" href="${escapeHtml(twur)}" target="_blank" rel="noopener" title="${escapeHtml(label)}">國</a>`;
 }
 
@@ -775,7 +775,7 @@ function renderMilestones(project, nodes) {
   if (Object.keys(national).length > 0) {
     const cityUlic = (links.milestones_taipei || {})["使照核發日期"];
     const vmView = twurUrl.match(/view\/(\d+)/);
-    const viewTitle = vmView ? `view/${vmView[1]}` : "國土署入口網";
+    const viewTitle = vmView ? `view/${vmView[1]}` : "都市更新入口網";
     const badgeLink = `<a class="milestone-badge national" href="${escapeHtml(twurUrl)}" target="_blank" rel="noopener" title="${escapeHtml(viewTitle)}">國</a>`;
     html += `<details class="milestone-card" open>
       <summary class="milestone-summary">
@@ -1554,7 +1554,7 @@ function init() {
         // national page: a badge that names a portal must open it.
         const vmView = viewUrl.match(/view\/(\d+)/);
         const nationalBadge = (e.national && viewUrl)
-          ? `<foreignObject x="-5" y="-24" width="18" height="14"><div xmlns="http://www.w3.org/1999/xhtml"><a class="node-milestone-badge national badge-link" href="${escapeHtml(viewUrl)}" target="_blank" rel="noopener" title="${vmView ? "view/" + vmView[1] : "國土署入口網"}">國</a></div></foreignObject>`
+          ? `<foreignObject x="-5" y="-24" width="18" height="14"><div xmlns="http://www.w3.org/1999/xhtml"><a class="node-milestone-badge national badge-link" href="${escapeHtml(viewUrl)}" target="_blank" rel="noopener" title="${vmView ? "view/" + vmView[1] : "都市更新入口網"}">國</a></div></foreignObject>`
           : "";
         const inner = `<circle r="6"></circle>
           <text class="event-label ${colorCls}" x="11" y="3">${escapeHtml(eventText(e))}</text>
@@ -1680,7 +1680,7 @@ function init() {
         implementer: "實施者", planner: "更新規劃單位",
         review_flags: "審查標記", auto_fixes: "自動修正",
         recovery: "復原",
-        milestones: withApps ? "國土管理署" : "里程碑",
+        milestones: withApps ? "都市更新入口網" : "里程碑",
         parcels: "地號清單", aliases: "地號別名", land_count: "地號數",
         orig_count: "原地號數", named_anchor: "命名錨點", area_section: "行政區段"
       }[col] || col;

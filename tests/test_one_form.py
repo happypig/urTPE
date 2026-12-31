@@ -283,7 +283,7 @@ def test_a_date_of_the_platform_is_a_warning_with_and_without_a_section(page):
 
 # --- the table ---------------------------------------------------------------------------------------
 
-COLUMNS = ["核定表編號", "案件編號", "現況", "階段", "事業種類", "案名", "申請日期", "核定日期", "目前辦理情形", "地號", "區段", "實施者", "更新規劃單位", "審查標記", "自動修正", "復原", "國土管理署",
+COLUMNS = ["核定表編號", "案件編號", "現況", "階段", "事業種類", "案名", "申請日期", "核定日期", "目前辦理情形", "地號", "區段", "實施者", "更新規劃單位", "審查標記", "自動修正", "復原", "都市更新入口網",
            "地號清單", "地號別名", "地號數", "原地號數", "命名錨點", "行政區段"]
 
 
@@ -388,7 +388,7 @@ def test_the_national_column_holds_only_the_national_badge(page):
     p = _project(doc, SPLIT)
     for n in p["nodes"]:
         n["national_badges"] = n["is_current"]
-    cells = {cid: r["國土管理署"] for cid, r in _cells(page.detail(SPLIT, projects=doc)).items()}
+    cells = {cid: r["都市更新入口網"] for cid, r in _cells(page.detail(SPLIT, projects=doc)).items()}
     assert _text(cells[NOW]) == "國" and f'href="{p["links"]["twur"]}"' in cells[NOW]
     assert {_text(v) for cid, v in cells.items() if cid != NOW} == {"—"}
 
@@ -501,7 +501,7 @@ def test_without_application_data_the_old_form_stays(page):
     cards = [_text(c) for c in re.findall(r'<span class="milestone-title">(.*?)</span>', detail)]
     assert cards == ["推動歷程 (國土署)", "階段辦理過程 (台北市)", "執行階段", "獎勵資料"] and "case-section" not in detail
     head = [_text(h) for h in re.findall(r"<th data-tier[^>]*>(.*?)</th>", detail)]
-    assert head[:6] == ["編號", "核定日期", "階段", "事業種類", "現況", "案名"] and "里程碑" in head and "國土管理署" not in head
+    assert head[:6] == ["編號", "核定日期", "階段", "事業種類", "現況", "案名"] and "里程碑" in head and "都市更新入口網" not in head
     assert "現況</span>" not in re.search(r'<div class="legend">(.*?)</div>', detail, re.S)[1]
     assert re.search(r'<g class="node ghost', page.detail(ABSTRACT, **without))
 

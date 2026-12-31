@@ -361,7 +361,7 @@ function countBlock(own, rows) {
     `</table>` +
     (known ? "" : `<p>申請資料尚未提供列數，所以從申請案件算起。</p>`) +
     (of(a => a.why) ? `<p>其中 ${n(of(a => a.why))} 件的歸屬待人工確認。</p>` : "") +
-    `<p>以上由本站計算。核定案件的算法見<a href="../docs/release-diff.html#chain">歷次公報差異</a>。</p>`);
+    `<p>以上由本站計算。核定案件的算法見<a href="../docs/release-diff.html#chain">核定表各期的差異說明</a>。</p>`);
 }
 // The panel lies over the page, so a click beside it and Escape close it, as with the drop-downs.
 function closeCountBlock(meta) {

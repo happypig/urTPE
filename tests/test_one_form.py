@@ -408,9 +408,16 @@ def _alone():
     return dict(projects=doc, applications=own)
 
 
+def _without_block(markup):
+    """The two lines alone. 「怎麼算的？」 stands at the end of the second one, and `test_count_block.py` reads it."""
+    return re.sub(r" <details class=\"count-block\">.*?</details>", "", markup, flags=re.S)
+
+
 def test_the_header_has_two_lines_with_links(page):
     data = _alone()
-    markup, title, h1, _, _ = page(HEADER, **data, stamp=STAMP)
+    whole, title, h1, _, _ = page(HEADER, **data, stamp=STAMP)
+    markup = _without_block(whole)
+    assert whole.endswith("</details></div>") and whole.count("<details") == 1, "the block closes the second line"
     lines = re.findall(r"<div>(.*?)</div>", markup, re.S)
     every = data["applications"]["applications"]
     review = [a for a in every if a["group"] == "review"]
@@ -425,7 +432,7 @@ def test_the_header_has_two_lines_with_links(page):
 def test_the_header_with_a_part_of_the_data(page):
     """A missing time, a missing file and a payload with applications of its own must not stop the page."""
     markup, *_, stale, rows = page(HEADER, **_alone())
-    assert "確認" not in markup and "無法確認" in stale and rows > 0
+    assert "確認" not in _without_block(markup) and "無法確認" in stale and rows > 0
     markup, *_, stale, rows = page(HEADER, applications=None)
     assert "只含核定單元內的案件" in markup and "未載入" in stale and rows == 7
     markup, *_ = page(HEADER, stamp=STAMP)

@@ -52,9 +52,9 @@ The branch `one-form-for-every-row` starts from `uid-on-the-page` (`8e8c630`, th
 - [x] 8.12 `main` of 2026-12-31 (`1aa985f`: steps 8n, 8u, 8q, 8r and 26) is in the branch, and the proofs of 8.7 were repeated on its payload *(a rebuild adds only `rewards_by_case`, on 658 nodes; the lane asks the same 578 numbers in the same order; 0 of 681 pages differ without application data; 1,760 rows render without a fault; full suite 4,383 collected, 4,380 passed, 1 skipped, 2 xfailed)*
 - [x] 8.13 One word for a unit (the operator, 2026-12-31), tests first: 核定單元, 審議中單元, 其他單元, and 單元 in each sentence of the page with application data; the title, 專案代碼 and the page without application data stay *(38 tests red before the change)*
 - [x] 8.14 The stage of both plans in the table and in the dashed circles, and short labels with a tooltip in 階段 and 事業種類 (the operator, 2026-12-31), tests first
-- [ ] 8.10 The operator sees the page again
+- [x] 8.10 The operator sees the page again *(2026-12-31; the user asked for the word 單元 and for the stage of both plans, and gave the word for the merge)*
 
 ## 7. Later, each on the operator's word
 
-- [ ] 7.1 The operator: merge, rebuild and publication in one sitting (`design.md`, Migration Plan), after step 26 is on `main`
+- [x] 7.1 The operator: merge, rebuild and publication in one sitting (`design.md`, Migration Plan), after step 26 is on `main` *(2026-12-31, `3c63cce`, together with `building-licence-numbers`; without the licences the payload differs only in `rewards_by_case`, 658 nodes with 688 cases)*
 - [ ] 7.2 `check_deploy.py` and a look at the public page; the first weekly sweep and the first gazette night after it are good. Then archive

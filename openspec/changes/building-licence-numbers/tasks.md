@@ -56,6 +56,6 @@ The files, the cycle and the page:
 
 ## 6. Release (the user's word)
 
-- [ ] 6.1 In one sitting: merge, the first files, rebuild, the check of 4.1 on the live payload, publication
+- [x] 6.1 In one sitting: merge, the first files, rebuild, the check of 4.1 on the live payload, publication *(2026-12-31, `3c63cce`: the two files of 2026-12-30 by copy, no request; 545 projects with 569 licences, and beside `rewards_by_case` of step 29 no other difference. A trial ingest of the PDF on a copy gives the same projects)*
 - [ ] 6.2 The next gazette night is observed: the word in the record and the row on the page
 - [ ] 6.3 Archive, after `permit-files-renewed` and `permit-section-names`

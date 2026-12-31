@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 4938 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 4949 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,7 +20,7 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **4938 collected**;
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **4949 collected**;
   the full run reports **4935 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
@@ -281,7 +281,10 @@ Violating any of these corrupts output silently rather than raising.
   difference; the hyphen is one. 國土管理署 is not compared. 目前辦理情形 gives both words in full, first (審議), then (進度), and one word when they agree. The site holds no 實施者 of the platform for an approval, so it says nothing about it. Never publish `app_name` of the platform: it is often a private person.
 - **The use permit of a project** (`urtpe/permit_sources.py`, `links._attach_permit_witnesses`) is chosen by the parcels, and only after the links of **all** projects exist, because the last test compares projects
   (`permit-of-another-project`, board step 8m). A permit goes to the neighbour when another project holds more of its parcels **and** its building licence is of a later year than both construction dates of the city (福和165 showed the permit of
-  福和10-1). Never use the parcels alone: a gazette can split one unit into two projects (萬隆519 with 萬隆623, 2026-12-16), and one half would lose its own permit. What another project holds is counted from the gazette alone, so a refresh
+  福和10-1). Never use the parcels alone: a gazette can split one unit into two projects (萬隆519 with 萬隆623, 2026-12-16), and one half would lose its own permit.
+  **A project that the parcels give nothing** takes the one permit whose `原核發執照` is a licence of `links.licences`
+  (`_attach_permits_through_licences`, `use-permit-through-the-licence`, board step 8z): after 權利變換 the permit states the new, joined parcel
+  number. Several such permits give none. It runs after `_attach_licences` and must stay there. What another project holds is counted from the gazette alone, so a refresh
   of one project never changes the permit of another. The 使照 date of a portal never takes part: the permit is its witness.
   The files write some sections in another way (`permit-section-names`, board step 8u): `permit_sources.section_name()` reads 犂 as 犁 on both sides, and a section that the files do not know counts without its leading
   place name (崇仁新村青年段 is 青年段 there). Never shorten a section that the files know, and never compare a section name that did not go through `section_name()`.

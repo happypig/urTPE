@@ -183,9 +183,10 @@ def match_project_permits(index: dict, project_parcels: list[tuple[str, str, str
 
     A 雜字 permit is a 雜項 or a second building, never the building's 使照
     (奇岩13's 2014-06-19, 龍泉712's 2006). Ties keep all (an area split
-    issues one permit per area — 懷生931 東區/西區). No overlap → no witness:
-    the permit's absence is never repaired by inference (榮星306, 德惠573 —
-    the permit sits on parcels the gazette lists under another number).
+    issues one permit per area — 懷生931 東區/西區). No overlap → no witness from
+    the parcels (榮星306, 德惠573 — the permit sits on parcels the gazette lists
+    under another number); `links._attach_permits_through_licences` then asks
+    the building licences of the project.
 
     Only permits that :func:`licensed_after_approval` accepts are counted: tested on the
     winner alone, an old building on more parcels would hide the project's own (辛亥518).

@@ -40,15 +40,18 @@ So the known set holds `view_rejected` too, and the merge of a former cache fold
 **D7. The nightly job.** `nightly.explain()` counts the keys of `case_milestones` as cases of a project. So for 大安557, 龍泉169 and 中山254 a night that removed the leftovers would be refused ("the case … is gone"), and for the other three it would be accepted. A new rejection in a night takes the case from `links.taipei` and is held back for a person, today and after this change.
 That is right: a case that leaves a project is a decision that a person sees. The rule stays, a test pins both results, and the six projects are repaired by hand.
 
-**D8. The check of the payload is a pure function in `post_ingest_check.py`** and its findings are faults. It reads the case keys of `case_milestones` and `case_schedules`, the sources in `milestones_source`, and the `case_id` of the two cards and of the areas; and the cases that a node names.
-A fault stops the gazette cycle before the publication. That is acceptable, because `find_new_cases.py --apply` runs before the rebuild and removes each recorded leftover. What remains has no record, so nobody knows why it is there. The check is not in `urtpe.emission.emission_faults`, which warns only about link data that is absent as a whole.
+**D8. A foreign value is a warning and never a stop.** `urtpe.emission.foreign_values()` is pure and uses the standard library alone. It reads the case keys of `case_milestones` and `case_schedules`, the sources in `milestones_source`, the `case_id` of the two cards and of the areas, and the cases that a node names.
+`post_ingest_check.py` prints each finding as `[WARN]` and keeps its exit code. The status page shows a warning that names project, field and case, beside the one for a split unit, and a line without a warning when there is none.
+Can a leftover reach the check in a gazette night? `find_new_cases.py --apply` calls the removal after its questions, before the rebuild. The removal is offline and does not depend on an answer, so it also runs when the city stalls, when a limit ends the questions and when there is nothing to ask. It reads the projects of the payload that the ingest wrote just before, so a new project is included. A test pins the stall and the new project.
+Two ways stay open, and neither damages anything: data without a record, and an old card that the emission keeps because the cache of the project holds an error.
+*Alternative:* a fault. Rejected: it would keep a whole gazette from its readers because of one project, and the page published before shows the same wrong value.
 
 **D9. No filter in the emission.** It would hide the leftovers, and the merge would change a rebuild, so each night would end as `foreign_change` until the data step.
 
 ## Risks / Trade-offs
 
 - [The merge comes before the repair] Nothing changes on the pages until the data step. If a gazette comes first, its night repairs the caches and the ingest publishes the result.
-- [A gazette ingest with a leftover without a record stops] Measured: none in 681 projects. The message names project, field and case.
+- [Nobody reads a warning] The status page is where the operator looks after each night, and the warning stays until the value is gone.
 - [The city renames a rejected case, and the name fits now] The refresh does not ask about the case, so it does not see the new name. `find_new_cases.py` reads the header in the gazette night and lists the case for a person.
 
 ## Migration Plan

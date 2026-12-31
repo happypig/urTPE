@@ -16,7 +16,7 @@ The writer is proved. `scripts/refresh_rederive_pass.py` of 2026-11-06 read the 
 - A case that the ownership check rejects leaves every layer of the cache. Its rejection record and its name stay, because a later check needs both.
 - A refresh does not ask about a case that has a record of leaving and that the project does not hold. No search, list, portal page or former cache folder brings it back while the record stands.
 - `remove_foreign_cases()` also finds and removes the data that such a case left behind. Its callers, one of them in the gazette night, remove it without a new step.
-- `post_ingest_check.py` names each value of the payload whose case is not one of the project.
+- `post_ingest_check.py` and the status page name each value of the payload whose case is not one of the project. This is a warning and never stops a gazette.
 
 The rule that rejects a case, the offer to its owner, the emission and the publication rule of the nightly job stay as they are.
 
@@ -29,9 +29,10 @@ None.
 ### Modified Capabilities
 
 - `cache-freshness`: a rejected case leaves every layer, is not asked again and does not come back; leftovers are found and removed
-- `post-ingest-verification`: a value whose case is not one of the project is a named fault
+- `post-ingest-verification`: a value whose case is not one of the project is named
+- `cycle-status-page`: the page warns about such a value
 
 ## Impact
 
-`urtpe/links.py`, `scripts/remove_foreign_cases.py`, `scripts/refresh_awaiting_caches.py`, `scripts/find_new_cases.py`, `scripts/post_ingest_check.py`; `docs/pipeline/etl_process.md`, `docs/etl_process.html`, `AGENTS.md`.
+`urtpe/links.py`, `urtpe/emission.py`, `scripts/remove_foreign_cases.py`, `scripts/refresh_awaiting_caches.py`, `scripts/find_new_cases.py`, `scripts/post_ingest_check.py`, `scripts/cycle_status.py`; `docs/pipeline/etl_process.md`, `docs/etl_process.html`, `AGENTS.md`.
 The merge alone does not change a rebuild. The repair of the six caches is a data step of its own: an operator runs it after the merge, then rebuilds and publishes in one sitting.

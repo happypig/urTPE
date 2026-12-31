@@ -280,3 +280,35 @@ def test_a_night_refuses_to_lose_the_dates_of_a_case_and_accepts_the_rest():
     dates = _payload(case_milestones={"1": {}, "2": {}})
     assert N.explain(dates, clean, asked) == [("a", "the case 2 is gone")]
     assert N.explain(_payload(taipei=["1", "2"]), clean, asked) == [("a", "the case 2 is gone")]
+
+
+# ── the status page (design D8) ──────────────────────────────────────────────
+
+def _page(tmp_path, text):
+    import re
+    from scripts import cycle_status as cs
+    payload = tmp_path / "projects.data.js"
+    if text is not None:
+        payload.write_text(text if isinstance(text, str) else "window.PROJECTS = %s;" % json.dumps(text), encoding="utf-8")
+    html = cs.render([], "2026-12-31T12:00:00+08:00", values=cs.check_values(payload))
+    assert html.rstrip().endswith("</html>")
+    found = re.search(r'<div id="values" class="([^"]*)">(.*?)</div>', html, re.S)
+    return found.group(2), "show" in found.group(1).split()
+
+
+def test_the_status_page_warns_about_a_foreign_value(tmp_path):
+    doc = _payload()
+    doc["projects"][0] |= {"project_id": "<b>x</b>", "implementation": {"case_id": REJECTED}}
+    text, warns = _page(tmp_path, doc)
+    assert warns and REJECTED in text and "implementation" in text and "&lt;b&gt;x" in text and "<b>" not in text
+
+
+def test_the_status_page_says_when_every_value_belongs_to_its_project(tmp_path):
+    text, warns = _page(tmp_path, _payload())
+    assert not warns and "已核對 1 個專案" in text
+
+
+@pytest.mark.parametrize("text", [None, "", "window.PROJECTS = {", 'window.PROJECTS = {"projects": 3};', "window.PROJECTS = [];"])
+def test_the_status_page_never_says_that_all_is_well_without_a_payload(tmp_path, text):
+    shown, warns = _page(tmp_path, text)
+    assert not warns and "沒有核對" in shown and "已核對" not in shown

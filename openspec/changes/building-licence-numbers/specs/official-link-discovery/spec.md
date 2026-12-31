@@ -74,7 +74,8 @@ In the licence files, the system SHALL read the section name `？和段` in 信�
 ### Requirement: The licence files are read as they are held
 
 An ingest or a rebuild SHALL read the held licence files and SHALL NOT ask data.taipei for one, also when it is absent. When both of them and the held use-permit files are read, the system SHALL assign or
-remove `links.licences` for each project that it emits. When one of these files is absent or cannot be read, the run SHALL report it, SHALL leave each emitted `links.licences` as it is, and SHALL NOT stop.
+remove `links.licences` for each project that it emits. When one of these files is absent or cannot be read, the run SHALL report it and SHALL NOT stop. A rebuild SHALL
+then leave each emitted `links.licences` as it is. An ingest holds no emitted value; it SHALL emit no licence, and the next rebuild with readable files SHALL give them.
 
 #### Scenario: A held value that is no longer true
 - **WHEN** the payload holds a licence for a project, and the held files give it another one

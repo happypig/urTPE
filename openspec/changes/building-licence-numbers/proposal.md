@@ -39,7 +39,7 @@ None.
 
 ## Impact
 
-- Code: `urtpe/permit_sources.py`, `urtpe/links.py`, `urtpe/cycle.py`, `scripts/renew_permit_files.py`, `scripts/run_cycle.py`, `scripts/cycle_status.py`; and `urtpe/nightly.py` when board step 8 is on `main`.
+- Code: `urtpe/building_licences.py` (new), `urtpe/permit_sources.py`, `urtpe/graph.py`, `urtpe/cli.py`, `urtpe/links.py`, `urtpe/cycle.py`, `scripts/renew_permit_files.py`, `scripts/run_cycle.py`, `scripts/cycle_status.py`; and `urtpe/nightly.py` when board step 8 is on `main`.
 - Payload: one new field, `links.licences`, in 545 projects. So the merge, the first files, a rebuild and the publication stand in one sitting.
 - Archive root: a new folder `licences/` with two files, 94 MB.
 - Requests: one a gazette night (2.6 MB). The 91 MB come only when a held licence would be lost: on each gazette night from New Year until the past-years file holds the old year. In 2026 that

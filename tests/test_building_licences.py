@@ -103,8 +103,9 @@ def test_a_licence_file_gives_number_day_kind_and_parcels(tmp_path, as_file):
     assert (b.kind, b.parcels) == ("改建", [("中山區", "長安段一小段", "579")])
 
 
-@pytest.mark.parametrize("body", [b"<html><body>busy</body></html>", doc(R313)[:-30], doc(), b"", b'{"error": "busy"}'],
-                         ids=["error page", "cut", "no licence", "empty", "json"])
+@pytest.mark.parametrize("body", [b"<html><body>busy</body></html>", doc(R313)[:-30], doc(), b"", b'{"error": "busy"}',
+                                  doc(permit("096使字第0497號", "095建字第0313號", lots(RONG, 53)))],
+                         ids=["error page", "cut", "no licence", "empty", "json", "a file of the use permits"])
 def test_an_answer_without_licences_is_no_licence_file(body):
     with pytest.raises(ValueError):
         B.licence_records(body)
@@ -163,10 +164,12 @@ def test_a_building_under_construction_has_its_licence_from_the_parcels():
     assert got == {"261-4": [{"no": "114建字第0212號", "date": "2025-12-23", "by": "parcels"}]}
 
 
-@pytest.mark.parametrize("held,found", [(4, True), (2, True), (1, False)], ids=["all", "half", "a quarter"])
-def test_a_project_holds_at_least_half_of_the_parcels_of_its_licence(held, found):
-    p = project(RONG, [58, "57-6", "69-2", "57-22"][:held] + [900], "2005-11-03")
-    assert one(p, [R327]) == ([("095建字第0327號", "parcels")] if found else None)
+@pytest.mark.parametrize("held,of,found", [(4, 4, True), (2, 4, True), (2, 5, False), (1, 3, False)], ids=["all", "half", "two of five", "a third"])
+def test_a_project_holds_at_least_half_of_the_parcels_of_its_licence(held, of, found):
+    """南港274 holds a third of the parcels of its neighbour's licence."""
+    where = [58, "57-6", "69-2", "57-22", "57-23"][:of]
+    assert one(project(RONG, where[:held] + [900], "2005-11-03"), [licence("095建字第0327號", "0950711", lots(RONG, *where))]) == (
+        [("095建字第0327號", "parcels")] if found else None)
 
 
 @pytest.mark.parametrize("day,kind,found", [("0941103", "新建", True), ("0941102", "新建", False), ("0950711", "增建", False), ("0950711", "修建", False),
@@ -182,6 +185,7 @@ def test_the_full_parcel_number_counts():
 
 def test_a_section_fits_without_its_leading_place_name():
     p = project("萬華區崇仁新村青年段一小段", ["711-3"], "2004-10-01")
+    p.members[0].name = "擬訂臺北市萬華區崇仁新村土地都市更新事業計畫及權利變換計畫案"
     assert one(p, [licence("094建字第0162號", "0940411", lots("萬華區青年段一小段", "711-3"))]) == [("094建字第0162號", "parcels")]
 
 
@@ -200,10 +204,11 @@ def test_each_building_has_its_licence_in_the_order_of_the_days():
 
 @pytest.mark.parametrize("day", ["2006/07/11", "2006/07/05", "2012/01/01", None])
 def test_the_date_of_the_city_takes_no_part(day):
-    """榮星53: the city states the day of the second building, and the use permit is of the first one."""
+    """榮星53: the city states the day of the second building, and the use permit is of the first one. A date can take the use permit
+    away (permit-after-approval), and then the parcels find the same licence."""
     p = RONG53()
     got = one(p, [R313, R327], [permit("096使字第0497號", "095建字第0313號", lots(RONG, 53, 54, 57, 62), "0961129")], city={"53": day} if day else None)
-    assert got == [("095建字第0313號", "permit"), ("095建字第0327號", "parcels")]
+    assert got == [("095建字第0313號", "parcels" if day == "2012/01/01" else "permit"), ("095建字第0327號", "parcels")]
     assert p.links["milestones_taipei"].get("建照核發日期") == day
 
 
@@ -243,6 +248,12 @@ def test_each_older_licence_is_named_by_the_one_that_stands():
     assert got == [{"no": "104建字第0001號", "date": "2015-06-01", "by": "parcels", "replaces": ["100建字第0001號", "102建字第0001號"]}]
 
 
+def test_the_licence_that_was_built_names_the_older_one():
+    a, b, c = (licence("%d建字第0001號" % y, "%d0601" % y, lots(RONG, 58)) for y in (100, 102, 104))
+    got = emit([RONG53()], index(a, b, c), [permit("103使字第0001號", "102建字第0001號", lots(RONG, 58), "1031201")])["53"]
+    assert [(e["no"], e.get("replaces")) for e in got] == [("102建字第0001號", ["100建字第0001號"]), ("104建字第0001號", None)]
+
+
 def test_two_licences_of_one_day_are_two_buildings():
     got = one(RONG53(), [licence("113建字第0158號", "1130801", lots(RONG, 58)), licence("113建字第0159號", "1130801", lots(RONG, 58))])
     assert got == [("113建字第0158號", "parcels"), ("113建字第0159號", "parcels")]
@@ -280,7 +291,10 @@ def test_the_lost_letter_of_one_section_is_read():
                                            ("信義區犁和段三小段", "信義區？犁和段三小段")],
                          ids=["the other 和段", "another district", "another name", "two letters", "a letter more"])
 def test_no_other_lost_letter_is_read(gazette, files):
-    assert one(project(gazette, [89], "2019-03-21"), [licence("109建字第0089號", "1090427", lots(files, 89))]) is None
+    text = licence("109建字第0089號", "1090427", lots(files, 89))
+    assert one(project(gazette, [89], "2019-03-21"), [text]) is None
+    if not files.startswith("信義區？和段"):
+        assert B.licence_records(doc(text))[0].parcels == [(files[:3], files[3:], "89")], "the text stays as it is printed"
 
 
 # --- 1.7 no comparison between projects -----------------------------------------------------------------------------------

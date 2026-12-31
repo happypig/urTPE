@@ -56,7 +56,8 @@ and no list of buildings is needed. The page can show them in the order of their
 | 正義187 | `107建字第0130號`, 2018-07-12 | `109建字第0175號`, 2020-08-10 | nothing; both have 12 floors and 35 households |
 | 奇岩13 | `099建字第0341號`, 2010-09-09 | `101建字第0112號`, 2012-05-01 | the later one names it |
 
-The rule: the same set of parcels, a later day, and no use permit names the older one. Two licences of one day are two buildings. The later licence keeps the number of the older one in `replaces`, so nothing disappears silently.
+The rule: the same set of parcels, a later day, and no use permit names the older one. Two licences of one day are two buildings. The later licence keeps the number of the older one in `replaces`, so nothing disappears silently. With three licences on the same
+parcels, the next one that was built names the older ones, or else the latest one (no case yet).
 *Alternative:* read the notes. Rejected: their words are mostly standard text (註銷 stands in 3,076 records, mostly about door plates), and they miss one of the three.
 
 *Limit:* a licence that lapsed with no later one on its parcels cannot be seen. The files do not say it. The city's date has the same limit today.
@@ -66,9 +67,10 @@ The rule: the same set of parcels, a later day, and no use permit names the olde
 district. Any other `？` matches nothing. Effect: 犁和102 gets `108建字第0111號` (3 of its 4 parcels, 2019-06-25) and 犁和89 gets `109建字第0089號` (16 of 16, 2020-04-27). In both the day is the city's day, which the rule did not use.
 
 **D5. One field, assigned at each emission.** `links.licences` is a list in the order of the days: `{"no", "date", "by", "replaces"}`. `by` is `permit` or `parcels`. `replaces` is absent when there is nothing. A project without a licence has no field.
-When both files are read, the field is assigned or removed; the loader of `--from-js` brings the old one back otherwise (`rebuild-renews-cached-values`). When a file is absent or cannot be read, there is no
-answer: one `[WARN]` line, and each emitted field stays, as `links.permit` does. **The same is true when the use-permit files cannot be read:** way 1 of D1 and the test "no use permit names the older one" of D3 need
-them, and without them a rebuild would remove correct numbers.
+The link step builds `project.links` anew on each run, so an old value goes by itself. When one of the two files is absent or cannot be read, there is no answer: one `[WARN]` line, and a rebuild writes the emitted value again. For that the loader of
+`--from-js` keeps it beside the project (`project.licences`). **The same is true when the use-permit files cannot be read:** way 1 of D1 and the test "no use permit names the older one" of D3 need them, and without them a rebuild would remove correct
+numbers. An ingest comes from the PDF and holds no earlier value, so it emits no number in that case. In a gazette night the renewal (D7) replaces a damaged file, and the rebuild after it gives the numbers.
+*Found while building:* `links.permit` has no such protection. Without its files a rebuild loses every use permit, with one `[WARN]` line. This change does not touch that.
 
 **D6. The files have a folder of their own, and only the renewal writes it.** `licences/` in the archive root. The use permits download an absent file in any run. The licences do not: 91 MB in the middle of an ingest, and a payload that changes in a job
 that does not publish it, are both wrong. The first files are placed by hand (Migration Plan).
@@ -83,8 +85,8 @@ updated each month up to the end of the month before, so its newest licence is a
 day of the page: the held files change on gazette nights only. A `refused` night causes no such warning, because the file did start again, and its row says the word. The record of a good renewal holds that day already (`newest`,
 `permit-files-renewed`). The use permits may have the same danger (their dataset page was not read), so the warning covers both pairs.
 
-**D9. The time and the memory in the gazette night.** Read as a stream, field by field, the 91 MB need 0.6 s and almost no memory. Read as a whole, as the use permits are today, they need 393 MB for a moment, on a computer that runs out of memory. So the licences are read as
-a stream. A rebuild takes about 1 s longer (about 20 s on a copy today). The download on a normal night is 2.6 MB. The 91 MB come on each gazette night of the
+**D9. The time and the memory in the gazette night.** Read record by record, both files need 1.2 s and 26 MB more memory, with the index. Read as a whole, as the use permits are today, they need 393 MB for a moment, on a computer that runs out of memory. So the licences are read as
+a stream. Measured on copies: a rebuild takes 10.5 s and not 9.2 s, and its highest memory stays 403 MB (the use permits set it). A renewal needs 1.1 s and 145 MB beside the download. The download on a normal night is 2.6 MB. The 91 MB come on each gazette night of the
 `refused` weeks (D8): ten gazettes came in the last twelve weeks, so about six or seven times a year. The step has a limit of 600 s; the time of that download was not measured.
 When it does not fit, the word is `timeout`, the held files stay, and the next gazette asks again. The last gazette night took 51 minutes (2026-12-30, 00:30 to 01:21) of the two hours of its task, so the full 600 s fit, also together with the 600 s of the use permits.
 
@@ -95,7 +97,7 @@ When it does not fit, the word is `timeout`, the held files stay, and the next g
 | the sweep, `SWEEP_LINK_KEYS` in `scripts/publish_emission.py` | **not in the list** | a sweep changes links to the national portal. No such link takes part in D1. A licence that changes in that night comes from another writer, and the guard must refuse |
 | the nightly refresh, `CITY_LINKS` in `urtpe/nightly.py` | **in the list, beside `permit`** | the dates of the city choose the use permit, and the use permit names the licence |
 
-`urtpe/nightly.py` is not on `main` yet. Its own test lists every key of the payload, so the change that arrives second must sort the key.
+`urtpe/nightly.py` is not on `main` yet. Its own test (`test_each_field_of_the_payload_is_in_a_scope_or_refused_by_a_person`) reads the payload and fails for a field that nobody sorted, so the change that arrives second must sort `licences`.
 
 ## Risks / Trade-offs
 
@@ -103,19 +105,36 @@ When it does not fit, the word is `timeout`, the held files stay, and the next g
   of this design stay. The proof on copies counts once more (task 4.1).
 - The authority changes the parcels of a licence. → A value may change, as with the use permits. The number stays.
 - The page of today reads `links` and does not know the field. → `viewer_smoke` and the project pages before and after: no difference.
-- The payload grows by about 50 kB (an estimate: 545 projects, one short line each).
+- The payload grows by 47 kB.
+- The `?v=` of the payload in `index.html` comes from the date and the counts of the gazette only, so a rebuild by hand does not change it, and a browser can keep the old payload for the ten minutes of GitHub Pages. → It is so for each rebuild by hand today. No page reads the
+  new field yet.
 
 ## Migration Plan
 
 One sitting, on the user's word, finished before 23:30, not on a Tuesday evening:
 
 1. `permit-files-renewed` and `permit-section-names` are on `main`. Merge.
-2. Place the two files in `licences/`: the copies of 2026-12-30, or a new download (two requests, a word of its own).
+2. Place the two files in `licences/`: the copies of 2026-12-30, or `python scripts/renew_permit_files.py --files licences --apply` (two requests, 94 MB, a word of its own). Without them the first gazette night asks for them itself.
 3. Rebuild. Check that `links.licences` is the only difference. Publish.
 
 Rollback: `git revert`, remove the folder `licences/`, rebuild.
 
 Archive order: after `permit-files-renewed` and `permit-section-names`. This change only adds requirements.
+
+## Proof on copies (2026-12-31, no connection possible)
+
+Payload of `main` `276bbf5` (681 projects), the live link cache, the use permits of 2026-12-31, the licence files of 2026-12-30:
+
+| Rebuild | Result |
+|---|---|
+| code of `main` | the published payload, byte for byte |
+| this code, no licence files | the published payload, byte for byte; one warning |
+| this code, with the files | `links.licences` in 545 projects, and no other difference in either payload file |
+| the same once more | equal bytes |
+| then with a damaged file | equal bytes; one warning |
+
+The licences equal the measured rule in each project: 537 of 537 projects with 建照核發日期, and 8 without; 337 through the use permit and 232 through the parcels; 3 replaced ones in 2 projects. In the 335 projects whose use permit names a licence, the parcels alone find the same one in
+329. The other six say why way 1 is needed: five hold less than half of the parcels, and one licence is a 改建. All 681 project pages, the dashboard and `viewer_smoke` show no difference.
 
 ## Decided by the user (2026-12-30)
 

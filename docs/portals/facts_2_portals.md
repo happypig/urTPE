@@ -347,3 +347,23 @@ The targeted-fetch campaign run/coverage log (§16 incl. §16.1 matcher correcti
 ---
 
 *Sources: interactive exploration (wmux browser + live API probes) 2026-08-23; code claims cross-checked against `urtpe/links.py`, `tests/fixtures_links.py`, `scripts/`, `viewer/projects.data.js` on 2026-08-24. Session narratives and per-incident detail (06.1-6.10, §16-§19) moved 2026-08-29 to `docs/portals/portal_operations_log.md` — see that file's sources footer for the full session provenance.*
+
+---
+
+## 17. The Building Authority's Open Data (data.taipei) *(measured 2026-12-30)*
+
+臺北市建築管理工程處 issues the building licences (建造執照) and the use permits (使用執照), and both portals copy their dates. Its own records are four XML files, one
+request each, no key: `https://data.taipei/api/frontstage/tpeod/dataset/resource.download?rid=<dataset>`.
+
+| File | Dataset | Size | Holds | Updated |
+|---|---|---|---|---|
+| use permits, past years | `0f3f9675-8356-4f1a-9908-1ce8892012fa` | 68 MB | 2001 to 2025 | not measured |
+| use permits, current year | `74a8b311-906e-44c4-91fb-7f413842d4e1` | 2.4 MB | from 2026-01-02 | not measured |
+| building licences, past years (歷年建造執照摘要) | `2d9396af-863b-496a-9893-0d2f2a8d8b71` | 91 MB | 2001 to 2025 | once a year; last on 2026-02-23 |
+| building licences, current year (115年度建造執照摘要) | `43624c8e-c768-4b3c-93c4-595f5af7a9cb` | 2.6 MB | from 2026-01-06 | each month, up to the end of the month before |
+
+- One `<Data>` for each permit or licence: `執照號碼`, `發照日期` (ROC `YYYMMDD`), `地段地號/地段號` (one for each lot), and for a use permit `原核發執照` (the licence that it closes) and `開工日期`.
+- A licence file has no 開工日期 and **no field for a cancelled licence**. Cancelled licences stay in the files: 251 licences since 2001 are called void by a later one, and all 251 are there.
+- The section names differ from the gazette: 犂和段 for 犁和段, and in 20 licences the letter is lost (`？和段`); 青年段 for 崇仁新村青年段.
+- The title of a current-year dataset names the year, so 2027 can get another dataset.
+- The applicant is masked. Readers: `urtpe/permit_sources.py`, `urtpe/building_licences.py`; renewal: `scripts/renew_permit_files.py`.

@@ -21,6 +21,7 @@ from contextlib import nullcontext
 from dataclasses import dataclass, field
 from http.client import HTTPException
 from pathlib import Path
+from typing import Callable
 
 # data.taipei resource ids (measured 2026-11-03, XML, no key)
 PERMIT_DATASET_HISTORIC = "0f3f9675-8356-4f1a-9908-1ce8892012fa"
@@ -277,13 +278,28 @@ def permit_records(body: bytes) -> list[PermitRecord]:
     return records
 
 
-def held_facts(*files: list[PermitRecord]) -> set[tuple[str, str]]:
-    """What the files say, as (permit number, field): the number, and each field that is filled.
+@dataclass(frozen=True)
+class FilePair:
+    """Two files of data.taipei that belong together: the past years, and the current year, which starts again in January."""
+
+    folder: str                                  # in the archive root
+    past: str                                    # the dataset, and the name of the file
+    current: str
+    read: Callable[[bytes], list]                # the records of an answer; ValueError when it is no such file
+    fields: tuple[str, ...]                      # what a record says; the first one is its number
+    noun: str
+
+
+PERMIT_FILES = FilePair("permits", PERMIT_DATASET_HISTORIC, PERMIT_DATASET_CURRENT, permit_records,
+                        ("permit_no", "date", "orig_permit", "parcels", "construction_start"), "permit")
+
+
+def held_facts(*files: list, pair: FilePair = PERMIT_FILES) -> set[tuple[str, str]]:
+    """What the files say, as (number, field): the number, and each field that is filled.
 
     Numbers alone are not enough. When the publisher changes the form of a field, every number stays, the parcels read
     empty, and each project would lose its permit."""
-    return {(r.permit_no, name) for records in files for r in records
-            for name in ("permit_no", "date", "orig_permit", "parcels", "construction_start") if getattr(r, name)}
+    return {(getattr(r, pair.fields[0]), name) for records in files for r in records for name in pair.fields if getattr(r, name)}
 
 
 def fetch_permit_file(rid: str) -> bytes:
@@ -305,24 +321,25 @@ def _place(path: Path, body: bytes) -> None:
         raise
 
 
-def renew_permit_files(archive_root: str | Path, *, fetch=None, accept_loss=(), write: bool = False, lock=None) -> dict:
-    """Ask for newer permit files and replace the held ones when no held permit is lost.
+def renew_permit_files(archive_root: str | Path, *, pair: FilePair = PERMIT_FILES, fetch=None, accept_loss=(), write: bool = False,
+                       lock=None) -> dict:
+    """Ask for newer files of a pair and replace the held ones when no held permit (or licence) is lost.
 
-    Returns ``status`` (``renewed``, ``unchanged``, ``refused`` or ``failed``), ``cause``, ``new`` (how many permit numbers
-    are new), ``numbers`` (at most :data:`REPORT_LIMIT` of them) and ``newest`` (the day of the newest permit). It raises
+    Returns ``status`` (``renewed``, ``unchanged``, ``refused`` or ``failed``), ``cause``, ``new`` (how many numbers
+    are new), ``numbers`` (at most :data:`REPORT_LIMIT` of them) and ``newest`` (the day of the newest record). It raises
     only what ``lock`` raises: a context manager that is held for the replacement and not for the download.
 
-    The file of the past years has 68 MB and did not change in 52 days, so it is asked for only when the pair would lose a
-    fact without it. It takes its place first: a stop between the two leaves more than before, and never less."""
+    The file of the past years has 68 MB (licences: 91 MB) and changes once a year, so it is asked for only when the pair would
+    lose a fact without it. It takes its place first: a stop between the two leaves more than before, and never less."""
     fetch = fetch or fetch_permit_file
-    folder = Path(archive_root) / "permits"
-    paths = {rid: folder / f"{rid}.xml" for rid in (PERMIT_DATASET_HISTORIC, PERMIT_DATASET_CURRENT)}
+    folder = Path(archive_root) / pair.folder
+    paths = {rid: folder / f"{rid}.xml" for rid in (pair.past, pair.current)}
     out = {"status": "failed", "cause": "", "new": 0, "numbers": [], "newest": ""}
     bodies, held = {}, {}
     for rid, path in paths.items():
         try:
             bodies[rid] = path.read_bytes()
-            held[rid] = permit_records(bodies[rid])
+            held[rid] = pair.read(bodies[rid])
         except (FileNotFoundError, ValueError):   # absent or damaged: it holds nothing, and a good one replaces it
             held[rid] = []
         except OSError as exc:
@@ -330,33 +347,33 @@ def renew_permit_files(archive_root: str | Path, *, fetch=None, accept_loss=(), 
             # protection, and a current file that starts again would replace it with the word `renewed`.
             return {**out, "cause": "the held file %s: %s: %s" % (path.name, type(exc).__name__, exc)}
     accepted = set(accept_loss)
-    must_stay = {f for f in held_facts(*held.values()) if f[0] not in accepted}
+    must_stay = {f for f in held_facts(*held.values(), pair=pair) if f[0] not in accepted}
     asked: dict[str, bytes] = {}
     found = dict(held)
 
     def ask(rid: str, name: str) -> str:
         try:
             asked[rid] = fetch(rid)
-            found[rid] = permit_records(asked[rid])
+            found[rid] = pair.read(asked[rid])
         except Exception as exc:  # noqa: BLE001 - whatever failed, the held files stay
             return "the file of the %s: %s: %s" % (name, type(exc).__name__, exc)
         return ""
 
-    out["cause"] = ask(PERMIT_DATASET_CURRENT, "current year")
-    if not out["cause"] and (not held[PERMIT_DATASET_HISTORIC] or must_stay - held_facts(*found.values())):
-        out["cause"] = ask(PERMIT_DATASET_HISTORIC, "past years")
+    out["cause"] = ask(pair.current, "current year")
+    if not out["cause"] and (not held[pair.past] or must_stay - held_facts(*found.values(), pair=pair)):
+        out["cause"] = ask(pair.past, "past years")
     if out["cause"]:
         return out
 
-    lost = sorted({no for no, _ in must_stay - held_facts(*found.values())})
+    lost = sorted({no for no, _ in must_stay - held_facts(*found.values(), pair=pair)})
     if lost:
         out["status"] = "refused"
-        out["cause"] = "the new files lack %d held permits or a field of them: %s%s" % (
-            len(lost), ", ".join(lost[:5]), " ..." if len(lost) > 5 else "")
+        out["cause"] = "the new files lack %d held %ss or a field of them: %s%s" % (
+            len(lost), pair.noun, ", ".join(lost[:5]), " ..." if len(lost) > 5 else "")
         return out
 
-    before = {r.permit_no for records in held.values() for r in records}
-    new = sorted({r.permit_no for records in found.values() for r in records} - before)
+    before, after = ({getattr(r, pair.fields[0]) for records in files.values() for r in records} for files in (held, found))
+    new = sorted(after - before)
     out.update(new=len(new), numbers=new[:REPORT_LIMIT],
                newest=max(r.date for records in found.values() for r in records))
     changed = [rid for rid in paths if rid in asked and asked[rid] != bodies.get(rid)]     # past years first

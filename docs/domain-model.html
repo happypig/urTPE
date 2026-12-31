@@ -1017,6 +1017,26 @@
         <span class="zh"><b>佐證不修正任何資料。</b>有差異時只加上待查標記。</span></td></tr>
     </tbody>
   </table>
+
+  <h3><span class="en">The building licences</span><span class="zh">建造執照</span></h3>
+  <p class="note-line"><span class="en">The same authority publishes two files of 建造執照摘要. They stand in <code>licences/</code> of the
+    archive. <code>links.licences</code> names each building licence of a project, in the order of their days: <code>no</code>,
+    <code>date</code>, <code>by</code> (how it was found) and, when it replaces an older one, <code>replaces</code>. It says which
+    licence was issued, and not that the building stands.</span>
+    <span class="zh">同一機關另公開兩份建造執照摘要，存放在檔案庫的 <code>licences/</code>。<code>links.licences</code> 依核發日期列出專案的每一張建造執照：
+    <code>no</code>、<code>date</code>、<code>by</code>（尋得的方式），取代舊照時另有 <code>replaces</code>。它說明核發了哪一張執照，不代表建物已經完工。</span></p>
+  <table>
+    <tbody>
+      <tr><td><span class="en"><b>Two ways lead to a licence.</b> <code>permit</code>: a use permit of the project names it. <code>parcels</code>: it is a licence for a new building (新建), it is not older than the first approval, and the project holds at least half of its parcels.</span>
+        <span class="zh"><b>有兩種方式找到執照。</b><code>permit</code>：專案的使用執照載明該建照。<code>parcels</code>：建造類別為新建、不早於首次核定，且專案持有它至少一半的地號。</span></td></tr>
+      <tr><td><span class="en"><b>建照核發日期 of a portal takes no part.</b> A licence that is found by that date could never disagree with it.</span>
+        <span class="zh"><b>門戶的建照核發日期不參與選擇。</b>以該日期找到的執照，永遠不可能與它不一致。</span></td></tr>
+      <tr><td><span class="en"><b>A later licence replaces an older one</b> with the same parcels when no use permit names the older one. The older one stands in <code>replaces</code>, and not in the list.</span>
+        <span class="zh"><b>後照取代前照：</b>地號相同、日期較晚，且沒有任何使用執照載明前照時，前照只列在 <code>replaces</code>，不列入清單。</span></td></tr>
+      <tr><td><span class="en"><b>A missing file takes nothing away.</b> Without one of the files, or without the use permits, a rebuild keeps the licences that the payload holds. A run that reads a PDF then has none.</span>
+        <span class="zh"><b>缺少檔案不會刪除既有資料。</b>缺少其中一份檔案或使用執照檔時，重建會保留 payload 既有的建照；讀取 PDF 的執行則沒有建照。</span></td></tr>
+    </tbody>
+  </table>
 </section>
 
 <section>
@@ -1065,9 +1085,9 @@
       <th><span class="en">Fields</span><span class="zh">欄位</span></th></tr></thead>
     <tbody>
       <tr><td><code>RawRecord</code></td><td><code>source_fault</code> · <code>recovery</code> · <code>patches</code></td></tr>
-      <tr><td><code>CleanRecord</code></td><td><code>date</code> · <code>section_land</code> · <code>recovery</code> · <code>national_badges</code> · <code>implementation_by_case</code> · <code>patches</code></td></tr>
+      <tr><td><code>CleanRecord</code></td><td><code>date</code> · <code>section_land</code> · <code>recovery</code> · <code>national_badges</code> · <code>implementation_by_case</code> · <code>rewards_by_case</code> · <code>patches</code></td></tr>
       <tr><td><code>DiscoveryResult</code></td><td><code>case_headers</code> · <code>case_case_names</code> · <code>superseded_by</code> · <code>view_rejected</code> · <code>adopted_from_view</code> · <code>twur_name</code> · <code>own_parcels</code> · <code>own_counts</code> · <code>sibling_probed</code> · <code>foreign_cases</code></td></tr>
-      <tr><td><code>Node</code></td><td><code>stage_index</code> · <code>national_badges</code> · <code>implementation_by_case</code> · <code>recovery</code></td></tr>
+      <tr><td><code>Node</code></td><td><code>stage_index</code> · <code>national_badges</code> · <code>implementation_by_case</code> · <code>rewards_by_case</code> · <code>recovery</code></td></tr>
     </tbody>
   </table>
 
@@ -1089,6 +1109,9 @@
       <tr><td><code>permits/</code></td><td><code>renew_permit_files.py</code></td>
         <td><span class="en">the two files of use permits</span><span class="zh">兩份使用執照檔</span></td>
         <td><span class="en">perhaps some permits: the current file starts again with a new year</span><span class="zh">可能缺少部分執照：當年度的檔案每年重新開始</span></td></tr>
+      <tr><td><code>licences/</code></td><td><code>renew_permit_files.py --files licences</code></td>
+        <td><span class="en">the two files of building licences</span><span class="zh">兩份建造執照檔</span></td>
+        <td><span class="en">nothing for good: until they are loaded again, a PDF ingest emits no licence</span><span class="zh">不會永久遺失：重新下載之前，匯入 PDF 不會產出建照</span></td></tr>
       <tr><td><code>.link_cache/…/result.json</code></td><td><span class="en">the link step, the refreshes</span><span class="zh">連結步驟、定期更新</span></td>
         <td><code>DiscoveryResult</code></td>
         <td><span class="en">cases that no search finds again</span><span class="zh">再也查不到的案件</span></td></tr>

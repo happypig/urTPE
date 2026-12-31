@@ -1401,6 +1401,11 @@ payload stays uncommitted, each later night ends as `dirty_tree`, and a new gaze
 **When a night ended with `refused` or `rebuild_failed`:** read the cause. The tree is clean, and the next night asks the same projects. When the cause says that the payload in the tree does not equal `HEAD`,
 or that the lock was not free for the way back, look at `git status` first.
 
+**When `refused` names a project that "differs and was not asked":** an answer about another project changed it. This can occur with the mark
+片段家族合併候選, which stands on a project when another project holds all its cases. The cause is mostly a wrong national link: the asked project
+then takes the cases of its neighbour. Each later night asks the same projects and ends in the same way, so a person must act on that day. Look for
+the asked project that holds a case of the named one, and correct its link or remove the foreign case (`remove_foreign_cases.py`). Then rebuild and publish.
+
 **A change of the code that changes a rebuild** must be merged, rebuilt and published in one sitting, and not between 03:00 and 06:00. Between the merge and the publication the job ends as `foreign_change`.
 
 **To register the task** (on the user's word only, and never before a run by hand with `--dry-run`, one with `--max-projects 3`, and one with `--max-projects 3 --publish`):

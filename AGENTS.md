@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 4750 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 4753 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **4750 collected**;
-  the full run reports **4747 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **4753 collected**;
+  the full run reports **4750 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -466,8 +466,9 @@ Violating any of these corrupts output silently rather than raising.
   line numbers are cited from outside (`openspec/changes/archive/2026-10-05-no-silent-data-loss/proposal.md`
   pins line 83, and `scripts/baseline_silent_failures.py` asserts that row still reads
   "recommended"). **Append; do not insert above it.**
-- `docs/pipeline/domain_model.md` — entity/mermaid model, in two blocks: the record→graph path, and
-  the gazette cadence layer (archive, ledger, poller, change sets).
+- `docs/pipeline/domain_model.md` — entity/mermaid model: the record→graph path, the gazette cadence layer
+  (archive, ledger, poller, change sets), `project_uid`, the applications and the units under review, the evidence beside
+  a value (original values, use permits, building licences), the rules of membership, and the state files.
   `docs/domain-model.html` — its self-contained bilingual rendering (no CDN, opens from
   `file://`). Current-payload facts carry `data-doc-field` markers; regenerate with
   `python scripts/sync_domain_model.py`. `docs/etl_process.html` follows the same

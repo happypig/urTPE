@@ -329,3 +329,16 @@ def test_a_count_of_one_marker_reads_as_one(n, said):
     fields = _domain_sentences(source_case_missing=n)
     for field in ("anchor-resolution", "asymmetry-current"):
         assert said + " a source case on no record" in fields[field], field
+
+
+@pytest.mark.parametrize("shared, said, zh", [
+    (0, "every bound case sits on one record", "每個已綁定的案只掛在一筆紀錄上"),
+    (1, "1 bound case sits on more than one record", "1 個已綁定的案掛在不只一筆紀錄上"),
+    (3, "3 bound cases sit on more than one record", "3 個已綁定的案掛在不只一筆紀錄上")])
+def test_the_sentence_about_the_bound_cases_follows_the_count(monkeypatch, shared, said, zh):
+    """It said "every bound case sits on one record" beside any count. On the 2026-10-15 payload 344 did not."""
+    from scripts import sync_domain_model as sync
+    real = sync.measure_payload
+    monkeypatch.setattr(sync, "measure_payload", lambda doc: {**real(doc), "cases_multiple_records": shared})
+    field = _domain_sentences()["case-binding"]
+    assert field.startswith(f'<span class="en">{said} (') and f'<span class="zh">{zh}（' in field

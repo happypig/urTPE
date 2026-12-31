@@ -28,5 +28,5 @@ The operator answered the open questions on 2026-12-31 (`design.md`). "The opera
 
 ## 5. After the merge
 
-- [ ] 5.1 The operator: the merge, and one `build` by hand or not (D5)
-- [ ] 5.2 Observe the first daily file with the counts: the block draws the whole chain. Then archive
+- [x] 5.1 The operator: the merge (2026-12-31, `82d00e1`). No `build` by hand: the payload and the identity ledger changed on that day, so the run of 03:00 builds (D5)
+- [x] 5.2 Observe the first daily file with the counts: the block draws the whole chain. Then archive *(2027-01-01: the run of 03:37 by hand gave the counts; 3,676 printed to 3,672 applications on the public page)*

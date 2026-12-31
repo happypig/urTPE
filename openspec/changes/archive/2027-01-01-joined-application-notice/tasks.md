@@ -34,6 +34,6 @@
 
 ## 6. After the merge (the user's word for each step)
 
-- [ ] 6.1 The first good night after the merge publishes the same records as before
-- [ ] 6.2 The user appends the entries; after the next night 60 records have the field, and the public page shows the notices
-- [ ] 6.3 Archive after `applications-publication` and `applications-in-the-viewer` (design, Migration Plan 5)
+- [x] 6.1 The first good night after the merge publishes the same records as before *(2026-12-31 03:00: unchanged, published)*
+- [x] 6.2 The user appends the entries; after the next night 60 records have the field, and the public page shows the notices *(2027-01-01: 60 records with the field, each with its ledger entry; the public page shows the notices)*
+- [x] 6.3 Archive after `applications-publication` and `applications-in-the-viewer` (design, Migration Plan 5) *(2027-01-01, on the user's word)*

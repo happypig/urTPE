@@ -1226,3 +1226,11 @@ Of the 537 projects with this date, 503 have one licence of the same day, 14 hav
 
 **What stays for later:** eight projects have a licence and no date of the city (榮星347, 永昌446-1 and six more). The graph
 does not draw them, because the badge and the filter would then say another stage; step 35 gives one stage for all.
+
+### O29 — the sum of two zones stands below each zone
+
+*Added 2027-01-01 (step 39). Proposed; no code.*
+
+On 玉成166 the box of the graph node of 2026-02-03 shows 基地面積 21982 for A區 and for B區. The city's record holds this number for each of the two cases. The number is the sum of the two zones. The card below says that the current case has no figures for each zone.
+
+No fault of our code is known: the box shows the record of the case. A reader can take the number for the area of each zone. First measure how many projects show the same area under two zones. Then propose what the box says.

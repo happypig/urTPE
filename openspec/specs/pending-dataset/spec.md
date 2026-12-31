@@ -291,3 +291,43 @@ The command SHALL stop asking the city when 7 minutes have passed since the firs
 - **THEN** no further page is asked for, the run is recorded as failed, and its cause names the limit
 - **AND** the readings, the change log and the dataset are unchanged
 
+### Requirement: Count the rows that the city printed
+
+The dataset SHALL state how many rows the 12 district pages printed, how many of them were set aside for a wrong case number, how many name a council meeting and no case, and how many repeat an application that another row already gave. Each of these SHALL be
+counted where it happens, and none SHALL be computed as the remainder of the others. The daily file SHALL carry them. The schema version of the readings SHALL stay, so that every kept reading can still be used.
+
+#### Scenario: Every row has its place
+
+- **WHEN** the pages print ten rows, of which one has a wrong case number, two name a council meeting and one repeats an application
+- **THEN** the dataset states ten printed rows, one set aside, two meeting rows, one repeated row and six applications
+
+#### Scenario: A row is lost on the way
+
+- **WHEN** a fault drops a row between the reading and the applications
+- **THEN** the counts do not add up, and no count hides it
+
+#### Scenario: An older reading
+
+- **WHEN** the dataset is built from a reading that was kept before this change
+- **THEN** the build succeeds and states the same counts as for a new reading with the same rows
+
+### Requirement: Hold the strength of a case that a person joined
+
+When the entry of the identity ledger that gives an application its unit states a strength, the entry of the dataset SHALL hold that strength beside the placement. An entry with other evidence SHALL add nothing. When the entry does not decide, because the reading prints two
+names or other land, the dataset SHALL hold no strength for the application.
+
+#### Scenario: A joined case
+
+- **WHEN** the ledger assigns `09511191` to the uid of 振興166-2 with the strength `parcels_most`
+- **THEN** its entry is in that project, with the identity ledger as the reason and with that strength
+
+#### Scenario: The entries of today
+
+- **WHEN** the ledger holds only entries with the evidence `land_core` or `manual`
+- **THEN** the dataset is the same as before this change
+
+#### Scenario: The city prints other land under the number
+
+- **WHEN** a joined case is printed with a name of another section
+- **THEN** it is one for a person, and it has no strength
+

@@ -19,4 +19,4 @@
 
 ## 4. Observation
 
-- [ ] 4.1 After the first cycle on `main`: the live page shows the line, and its number of projects is the one of the payload. Then archive
+- [x] 4.1 After the first cycle on `main`: the live page shows the line, and its number of projects is the one of the payload. Then archive *(2027-01-01: the status page shows the line for 681 projects, no unit split)*

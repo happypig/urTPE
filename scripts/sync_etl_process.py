@@ -62,7 +62,8 @@ def fields_for(doc: dict, root: Path, test_count: int | None = None,
             f"      {m['date_first']} → {m['date_last']}。"),
         "schema-date": m["published_date"],
         "schema-projects": str(m["projects"]), "schema-records": str(m["records"]),
-        "viewer-badge": (f"{m['projects']} 個專案 / {m['records']} 筆記錄 · "
+        # the first line of the viewer's header, in the words of viewer/applications.js (headerLines)
+        "viewer-badge": (f"事業計畫核定一覽表：{m['projects']} 個單元、{m['records']} 筆核定，"
                          f"統計至 {m['published_date']}"),
         "footer-provenance-en": (f"Measured figures from the {m['published_date']} payload, "
                                  f"synchronised {m['measurement_date']}."),

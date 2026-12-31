@@ -145,10 +145,10 @@
   @media(max-width:760px){.scorekey{grid-template-columns:1fr 1fr}}
   .band{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:12.5px}
   .band .track{flex:1;height:14px;border-radius:7px;
-    background:linear-gradient(to right,var(--gate-bg) 0 50%,var(--ok-bg) 50% 78%,var(--mrg-bg) 78% 100%);
+    background:linear-gradient(to right,var(--gate-bg) 0 50%,var(--mrg-bg) 50% 70%,var(--ok-bg) 70% 100%);
     border:1px solid var(--line);position:relative}
   .band .tick{position:absolute;top:-7px;bottom:-7px;width:2px;background:var(--ink);opacity:.55}
-  .band .tick.b1{left:50%} .band .tick.b2{left:78%}
+  .band .tick.b1{left:50%} .band .tick.b2{left:70%}
   .band .lbl{white-space:nowrap;color:var(--muted)}
 
   /* ---- §8 gates ---- */
@@ -182,7 +182,8 @@
   .vchip{border:1px solid var(--line);border-radius:999px;padding:3px 12px;color:var(--muted);
          background:var(--bg)}
   .viewer .vbody{display:grid;grid-template-columns:300px 1fr;min-height:430px}
-  @media(max-width:820px){.viewer .vbody{grid-template-columns:1fr}}
+  @media(max-width:820px){.viewer .vbody{grid-template-columns:minmax(0,1fr)}.vlist .vitem .pid{flex-wrap:wrap}}
+  table.src td{min-width:9.5em} table.src th{white-space:nowrap}
   .vlist{border-right:1px solid var(--line);background:var(--panel);padding:10px}
   @media(max-width:820px){.vlist{border-right:0;border-bottom:1px solid var(--line)}}
   .vitem{background:var(--bg);border:1px solid var(--line);border-radius:8px;
@@ -202,7 +203,7 @@
   .badge.cur{background:var(--vw)}
   .badge.orphan{background:var(--muted)}
   .vtimeline{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--panel)}
-  .vrow{display:grid;grid-template-columns:34px 16px 1fr;gap:8px;align-items:center}
+  .vrow{display:grid;grid-template-columns:62px 16px 1fr;gap:8px;align-items:center}
   .vrow .yr{color:var(--muted);font-size:10.5px;text-align:right;white-space:nowrap}
   .vrow .nd{position:relative;height:22px}
   .vrow .nd::before{content:"";position:absolute;left:50%;top:-8px;bottom:-8px;width:2px;
@@ -244,10 +245,11 @@
 <header>
   <div class="hwrap">
     <h1><span class="en">ETL Process — PDF and Portals to Viewer</span><span class="zh">ETL 流程 — 從 PDF 與網站到檢視器</span></h1>
-    <p class="sub"><span class="en">How the Taipei urban-renewal gazette (核定案件一覽表) and two web portals
-      (the Taipei platform and the national portal) become
-      <code>viewer/projects.data.js</code> and the static HTML viewer.</span><span class="zh">臺北市都市更新公報（核定案件一覽表）與兩個網站（臺北市平台、全國門戶）如何變成
-      <code>viewer/projects.data.js</code> 與靜態 HTML 檢視器。</span>
+    <p class="sub"><span class="en">How the Taipei urban-renewal gazette (核定案件一覽表), two web portals
+      (the Taipei case platform and the national portal) and the open data of the building authority become
+      <code>viewer/projects.data.js</code> and the static HTML viewer. The 12 district pages of the city become a second,
+      daily file with the applications. §2.1 lists every source.</span><span class="zh">臺北市都市更新公報（核定案件一覽表）、兩個網站（臺北市審議平台、全國門戶）與建管處的開放資料，如何變成
+      <code>viewer/projects.data.js</code> 與靜態 HTML 檢視器。市府的 12 個行政區頁面則另成一份每日的申請資料檔。§2.1 列出每一個來源。</span>
       <span class="en">Prose source of truth: <a href="pipeline/etl_process.md"><code>docs/pipeline/etl_process.md</code></a> ·
       Companion pages: <a href="domain-model.html">domain model</a> ·
       <a href="release-diff.html">release-diff report</a>.</span><span class="zh">文字版的 source of truth：<a href="pipeline/etl_process.md"><code>docs/pipeline/etl_process.md</code></a> ·
@@ -267,21 +269,22 @@
 <!-- ============================================================= -->
 <section>
   <h2><span class="n">1</span><span class="en">Pipeline overview</span><span class="zh">管線總覽</span></h2>
-  <p class="lead"><span class="en">One command runs the whole flow:
+  <p class="lead"><span class="en">One command runs stages 2 to 8:
     <code class="cmd">python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated</code>.
-    Stages 2–8 run inside the single-writer lock; every gate (§6) evaluates
-    before the first artifact is written. Portal data joins the project records at stage 6; the sweep and the
-    refresh scripts update that cache between ingests and run on their own (table below).</span><span class="zh">一行命令跑完整條流程：
+    Stage 1 is a job of its own, because a poll never ingests. The whole command runs inside the single-writer lock, and every gate (§6)
+    evaluates before the first emitted file is written. Portal data joins the project records at stage 6. The sweep and the
+    refresh scripts update that cache between ingests and run on their own (table below). The applications of the district pages take
+    another way: a daily job of its own reads, places and publishes them, and stages 2 to 8 do not see them.</span><span class="zh">一行命令執行第 2 至 8 階段：
     <code class="cmd">python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated</code>。
-    第 2–8 階段在單一寫入者鎖內執行；每一道關卡（§6）都在第一份產出寫入之前評估。網站資料在第 6 階段併入專案紀錄；掃描與刷新腳本在兩次匯入之間更新該快取，且各自獨立執行（見下表）。</span></p>
+    第 1 階段是獨立的工作，因為輪詢從不匯入。整個命令在單一寫入者鎖內執行；每一道關卡（§6）都在第一份輸出檔寫入之前評估。網站資料在第 6 階段併入專案紀錄；掃描與刷新腳本在兩次匯入之間更新該快取，且各自獨立執行（見下表）。行政區頁面的申請案走另一條路：由每日的獨立工作讀取、歸戶與發布，第 2 至 8 階段不處理它們。</span></p>
 
   <div class="pipe">
     <div class="stage s-acq">
       <div class="rail"><div class="dot">1</div><div class="bar"></div></div>
       <div class="who">Acquire<span class="src"><span class="en">PDF · 168 list</span><span class="zh">PDF · 168 清單</span></span><span class="mod">scripts/poll_gazette.py <span class="en">(PDF)</span><span class="zh">（PDF）</span></span><span class="mod">scripts/poll_p168.py <span class="en">(168 list)</span><span class="zh">（168 清單）</span></span></div>
-      <div class="what"><span class="en">Hash-gated checks. The PDF poller reads the publisher page and downloads the ~2 MB PDF
-        only when the page's bytes change. The 168-list poller makes two requests (a probe for the row count, then the full list) and hashes the list.
-        Both archive outside the repo and never ingest. Stages 2–5 do not read the 168 snapshot; the coverage report does, after stage 8.</span><span class="zh">以雜湊把關的檢查。PDF 輪詢器讀出版方頁面，僅在頁面位元組改變時下載約 2 MB 的 PDF；
+      <div class="what"><span class="en">Hash-gated checks. The PDF poller reads the publisher page, downloads the ~2 MB PDF
+        when the page changed, and lets the hash of the PDF decide. The 168-list poller makes two requests (a probe for the row count, then the full list) and hashes the list.
+        Both archive outside the repo and never ingest. Stages 2–5 do not read the 168 snapshot; the coverage report does, after stage 8.</span><span class="zh">以雜湊把關的檢查。PDF 輪詢器讀出版方頁面，頁面有變動時下載約 2 MB 的 PDF，再由 PDF 的雜湊決定；
         168 清單輪詢器發兩次請求（先探測筆數，再取完整清單）並對清單取雜湊。兩者都封存到 repo 之外，且絕不匯入。第 2–5 階段不讀 168 快照；覆蓋度報告在第 8 階段之後才讀。</span>
         <span class="out">→ <code>urtpe-gazettes/核定案件-YYYY-MM-DD.pdf</code> + <code>index.jsonl</code>; <code>p168_snapshots/</code></span>
         <span class="out"><span class="en">Runs: scheduled by <code>urtpe-cycle</code> (daily 00:30), as its first two steps: <code>poll_gazette.py</code> for the PDF, <code>poll_p168.py</code> for the 168 list. Neither ingests.</span><span class="zh">執行：由 <code>urtpe-cycle</code> 排程（每日 00:30），為它的前兩個步驟：PDF 用 <code>poll_gazette.py</code>，168 清單用 <code>poll_p168.py</code>。兩者都不匯入。</span></span></div>
@@ -321,12 +324,14 @@
     </div>
     <div class="stage s-lnk">
       <div class="rail"><div class="dot">6</div><div class="bar"></div></div>
-      <div class="who">Links<span class="src"><span class="en">PDF + portals</span><span class="zh">PDF + 網站</span></span><span class="mod">urtpe/links.py <span class="en">(in the CLI)</span><span class="zh">（CLI 內）</span></span><span class="mod">scripts/fetch_remaining_national_portal.py <span class="en">(sweep)</span><span class="zh">（掃描）</span></span><span class="mod">scripts/refresh_awaiting_caches.py, find_new_cases.py, renew_permit_files.py <span class="en">(cycle)</span><span class="zh">（cycle）</span></span></div>
+      <div class="who">Links<span class="src"><span class="en">PDF + portals</span><span class="zh">PDF + 網站</span></span><span class="mod">urtpe/links.py <span class="en">(in the CLI)</span><span class="zh">（CLI 內）</span></span><span class="mod">scripts/fetch_remaining_national_portal.py <span class="en">(sweep)</span><span class="zh">（掃描）</span></span><span class="mod">scripts/refresh_awaiting_caches.py, find_new_cases.py, renew_permit_files.py <span class="en">(cycle)</span><span class="zh">（cycle）</span></span><span class="mod">scripts/refresh_nightly.py <span class="en">(six nights a week)</span><span class="zh">（每週六夜）</span></span></div>
       <div class="what"><span class="en">Where portal data joins the project records. Cache-first discovery (Taipei ashx + national portal),
-        <code>--links</code>, onto the merged families. Stages 2–5 read only the PDF and the ledger.</span><span class="zh">網站資料在這一階段併入專案紀錄。快取優先的門戶探索（北市 ashx + 全國門戶），
-        <code>--links</code>，掛到合併後的家族上。第 2–5 階段只讀 PDF 與帳本。</span>
+        <code>--links</code>, onto the merged families. The use permits and the building licences join here too, from held files (§5). Stages 2–5 read
+        the PDF, the archived gazettes and the ledger; only the recovery of a cut row asks the city (§3.2).</span><span class="zh">網站資料在這一階段併入專案紀錄。快取優先的門戶探索（北市 ashx + 全國門戶），
+        <code>--links</code>，掛到合併後的家族上。使用執照與建造執照也在此由已存檔的檔案併入（§5）。第 2–5 階段讀取
+        PDF、封存的公報與帳本；只有復原被截斷的列時才向市府查詢（§3.2）。</span>
         <span class="out">→ <code>data/.link_cache/</code>, <code>crawl_log.tsv</code></span>
-        <span class="out"><span class="en">Runs: inside the ingest and the rebuild (cache-first). Outside the CLI, other scripts write the same cache: the sweep <code>fetch_remaining_national_portal.py</code> (scheduled by <code>urtpe-nightly-sweep</code>, Wednesday 03:30); <code>refresh_awaiting_caches.py</code> and then <code>find_new_cases.py</code> (<code>urtpe-cycle</code>, after a new gazette); and <code>refresh_whole_corpus.py</code> and other passes (by hand). See the table below.</span><span class="zh">執行：在匯入與重建內（快取優先）。CLI 之外，其他腳本也寫同一份快取：掃描 <code>fetch_remaining_national_portal.py</code>（由 <code>urtpe-nightly-sweep</code> 排程，每週三 03:30）；<code>refresh_awaiting_caches.py</code> 與接著的 <code>find_new_cases.py</code>（由 <code>urtpe-cycle</code> 在新公報之後執行）；以及 <code>refresh_whole_corpus.py</code> 等補跑（手動）。見下表。</span></span></div>
+        <span class="out"><span class="en">Runs: inside the ingest and the rebuild (cache-first). Outside the CLI, other scripts write the same cache: the sweep <code>fetch_remaining_national_portal.py</code> (scheduled by <code>urtpe-nightly-sweep</code>, Wednesday 03:30); <code>refresh_nightly.py</code> (<code>urtpe-refresh</code>, 03:30 on the other days); <code>refresh_awaiting_caches.py</code> and then <code>find_new_cases.py</code> (<code>urtpe-cycle</code>, after a new gazette); and <code>refresh_whole_corpus.py</code> and other passes (by hand). See the table below.</span><span class="zh">執行：在匯入與重建內（快取優先）。CLI 之外，其他腳本也寫同一份快取：掃描 <code>fetch_remaining_national_portal.py</code>（由 <code>urtpe-nightly-sweep</code> 排程，每週三 03:30）；<code>refresh_nightly.py</code>（由 <code>urtpe-refresh</code> 排程，其餘各日 03:30）；<code>refresh_awaiting_caches.py</code> 與接著的 <code>find_new_cases.py</code>（由 <code>urtpe-cycle</code> 在新公報之後執行）；以及 <code>refresh_whole_corpus.py</code> 等補跑（手動）。見下表。</span></span></div>
     </div>
     <div class="stage s-grf">
       <div class="rail"><div class="dot">7</div><div class="bar"></div></div>
@@ -344,7 +349,7 @@
         <code>file://</code> 頁面的 payload <code>window.PROJECTS = {…}</code>，加上 payload、程式檔與樣式檔的
         <code>?v=</code> 快取破除。</span>
         <span class="out">→ <code>viewer/projects.data.js</code></span>
-        <span class="out"><span class="en">Runs: the rebuild (<code>--from-js</code>) runs stages 6–8. A person starts it, and the sweep starts it after a run that updated a project.</span><span class="zh">執行：重建（<code>--from-js</code>）跑第 6–8 階段。由人啟動，掃描在有專案更新的執行之後也會啟動它。</span></span></div>
+        <span class="out"><span class="en">Runs: the rebuild (<code>--from-js</code>) runs stages 6–8. The cycle starts it after the refresh, the nightly refresh and the sweep start it after a run that changed a project, and a person can start it.</span><span class="zh">執行：重建（<code>--from-js</code>）跑第 6–8 階段。cycle 在刷新之後啟動它；每夜刷新與掃描在有專案變動的執行之後啟動它；人也可以啟動。</span></span></div>
     </div>
   </div>
 
@@ -354,15 +359,15 @@
     <code>--from-js</code> 重新載入並重新輸出，所以 payload 是狀態，不是暫存。</span></div>
 
   <div class="loopback" style="margin-top:8px">↓ &nbsp;<strong><span class="en">After stage 8, outside the CLI:</span><span class="zh">第 8 階段之後，CLI 之外：</span></strong>
-    <span class="en">When the archive holds a verified gazette newer than the dataset, <code>urtpe-cycle</code> (<code>run_cycle.py</code>) runs stages 1–8 itself, refreshes the cases that await approval, looks for cases that no project holds, and rebuilds stages 6–8. Then it runs <code>post_ingest_check.py</code> (it verifies the emission and regenerates the reports), the tests and the viewer smoke run. After a finished ingest it runs two child commands, emission first: <code>publish_emission.py</code> commits and pushes the ten emission paths, then <code>publish_release_diff.py</code> publishes the four generated pages when the report or the payload counts changed. The coordinator&rsquo;s own use of git stays read-only. <code>check_deploy.py</code> compares the served site. See the table below.</span><span class="zh">當封存中有一份已驗證、且比資料集新的公報時，<code>urtpe-cycle</code>（<code>run_cycle.py</code>）自己執行第 1–8 階段，刷新待核定的案件，尋找沒有專案持有的案件，並重建第 6–8 階段。接著執行 <code>post_ingest_check.py</code>（驗證輸出並重新產生報告）、測試與檢視器煙霧測試。匯入完成後，它依序執行兩個子命令：<code>publish_emission.py</code> 提交並推送十個輸出路徑，接著 <code>publish_release_diff.py</code> 在報告或 payload 計數改變時發布四份產生的頁面。協調器本身使用 git 仍然唯讀。<code>check_deploy.py</code> 比對線上站台。見下表。</span></div>
+    <span class="en">When the archive holds a verified gazette newer than the dataset, <code>urtpe-cycle</code> (<code>run_cycle.py</code>) runs stages 1–8 itself, refreshes the cases that await approval, looks for cases that no project holds, renews the files of the use permits and of the building licences, and rebuilds stages 6–8. Then it runs <code>post_ingest_check.py</code> (it verifies the emission and regenerates the reports), the tests and the viewer smoke run. After a finished ingest it runs two child commands, emission first: <code>publish_emission.py</code> commits and pushes the ten emission paths, then <code>publish_release_diff.py</code> publishes the four generated pages when the report or the payload counts changed. The coordinator&rsquo;s own use of git stays read-only. <code>check_deploy.py</code> compares the served site. See the table below.</span><span class="zh">當封存中有一份已驗證、且比資料集新的公報時，<code>urtpe-cycle</code>（<code>run_cycle.py</code>）自己執行第 1–8 階段，刷新待核定的案件，尋找沒有專案持有的案件，更新使用執照與建造執照的檔案，並重建第 6–8 階段。接著執行 <code>post_ingest_check.py</code>（驗證輸出並重新產生報告）、測試與檢視器煙霧測試。匯入完成後，它依序執行兩個子命令：<code>publish_emission.py</code> 提交並推送十個輸出路徑，接著 <code>publish_release_diff.py</code> 在報告或 payload 計數改變時發布四份產生的頁面。協調器本身使用 git 仍然唯讀。<code>check_deploy.py</code> 比對線上站台。見下表。</span></div>
 
   <div class="regimes">
     <div class="regime">
       <div class="h"><span class="en">Full ingest</span><span class="zh">完整匯入</span></div>
       <div class="cmd"><code>python -m urtpe.cli &lt;pdf&gt; -o data --viewer viewer --links --recover-truncated</code></div>
-      <div class="stages"><span class="en">Stages 1–8, from the PDF. ~45 s; the only way a reader change
-        reaches historical records uniformly.</span><span class="zh">第 1–8 階段，從 PDF 開始。約 45 秒；讀取器改變要一致地
-        觸及歷史紀錄，只有這一條路。</span></div>
+      <div class="stages"><span class="en">Stages 2–8, from an archived PDF. Less than a minute when the older gazettes are already scanned; some minutes with a new
+        gazette, because then each archived PDF is scanned again (§3.2). The only way a reader change reaches historical records uniformly.</span><span class="zh">第 2–8 階段，從封存的 PDF 開始。較舊的公報已掃描過時不到一分鐘；有新公報時需要數分鐘，
+        因為會重新掃描每一份封存的 PDF（§3.2）。讀取器改變要一致地觸及歷史紀錄，只有這一條路。</span></div>
     </div>
     <div class="regime">
       <div class="h"><span class="en">Rebuild</span><span class="zh">重建</span></div>
@@ -374,7 +379,7 @@
   </div>
 
   <h3><span class="en">What runs, and who starts it</span><span class="zh">執行內容與啟動者</span></h3>
-  <p class="lead"><span class="en">Four Windows tasks run on a schedule, one after the other: <code>urtpe-cycle</code> (daily 00:30), <code>urtpe-pending</code> (daily 03:00), <code>urtpe-refresh</code> (03:30 on every day but Wednesday) and <code>urtpe-nightly-sweep</code> (Wednesday 03:30). Each starts after the limit of the one before it. When a late computer start runs them together, the cycle goes first: the sweep looks at the lock that the cycle holds for its whole run. The weekly <code>urtpe-poll</code> task is disabled (not deleted), because the cycle now runs its two pollers and its publisher every day. When a new gazette is archived, the cycle also runs the ingest, the refresh, the search for new cases, the rebuild and the checks, so a person starts those routine rows below only to repair or to resume. Every other step starts by hand. The task <code>urtpe-refresh</code> was registered on 2026-12-31, with its first night on 2027-01-01. The table has six groups: the <code>urtpe-cycle</code> task, the <code>urtpe-pending</code> task, the <code>urtpe-refresh</code> task, the <code>urtpe-nightly-sweep</code> task, the routine steps a person starts, and the one-off passes. Each row is one script, with the stage it touches, the source it reads, whether it takes the single-writer lock, and what it writes. The scheduled groups show the state of 2026-12-24. What is planned next is on the optimization board (<code>docs/inspections/optimization.md</code>).</span><span class="zh">有四個 Windows 排程工作依序執行：<code>urtpe-cycle</code>（每日 00:30）、<code>urtpe-pending</code>（每日 03:00）、<code>urtpe-refresh</code>（週三以外每日 03:30）與 <code>urtpe-nightly-sweep</code>（每週三 03:30），每個都在前一個的時限之後才開始。電腦較晚開機而同時補跑時，由 cycle 先執行：掃描會查看 cycle 在整個執行期間持有的鎖。每週一次的 <code>urtpe-poll</code> 工作已停用（未刪除），因為 cycle 現在每天執行它的兩個輪詢器與發布腳本。新公報封存後，cycle 也會執行匯入、刷新、新案搜尋、重建與檢查，所以下方的這些例行列只在修復或續跑時由人啟動。其餘步驟都由人啟動。<code>urtpe-refresh</code> 工作於 2026-12-31 註冊，自 2027-01-01 起執行。下表分六組：<code>urtpe-cycle</code> 工作、<code>urtpe-pending</code> 工作、<code>urtpe-refresh</code> 工作、<code>urtpe-nightly-sweep</code> 工作、人在例行流程中啟動的步驟，以及一次性補跑。每列是一個腳本，列出它觸及的階段、讀取的來源、是否取單一寫入者鎖，以及寫入什麼。排程各組是 2026-12-24 的狀態；後續規劃見最佳化看板（<code>docs/inspections/optimization.md</code>）。</span></p>
+  <p class="lead"><span class="en">Four Windows tasks run on a schedule, one after the other: <code>urtpe-cycle</code> (daily 00:30), <code>urtpe-pending</code> (daily 03:00), <code>urtpe-refresh</code> (03:30 on every day but Wednesday) and <code>urtpe-nightly-sweep</code> (Wednesday 03:30). Each starts after the limit of the one before it. When a late computer start runs them together, the cycle goes first: the sweep and the refresh look at the lock that the cycle holds for its whole run. The weekly <code>urtpe-poll</code> task is disabled (not deleted), because the cycle now runs its two pollers and its publisher every day. When a new gazette is archived, the cycle also runs the ingest, the refresh, the search for new cases, the rebuild and the checks, so a person starts those routine rows below only to repair or to resume. Every other step starts by hand. The task <code>urtpe-refresh</code> was registered on 2026-12-31, with its first night on 2027-01-01. The table has six groups: the <code>urtpe-cycle</code> task, the <code>urtpe-pending</code> task, the <code>urtpe-refresh</code> task, the <code>urtpe-nightly-sweep</code> task, the routine steps a person starts, and the one-off passes. Each row is one script, with the stage it touches, the source it reads, whether it takes the single-writer lock, and what it writes. The scheduled groups show the state of 2026-12-31. What is planned next is on the optimization board (<code>docs/inspections/optimization.md</code>).</span><span class="zh">有四個 Windows 排程工作依序執行：<code>urtpe-cycle</code>（每日 00:30）、<code>urtpe-pending</code>（每日 03:00）、<code>urtpe-refresh</code>（週三以外每日 03:30）與 <code>urtpe-nightly-sweep</code>（每週三 03:30），每個都在前一個的時限之後才開始。電腦較晚開機而同時補跑時，由 cycle 先執行：掃描與刷新都會查看 cycle 在整個執行期間持有的鎖。每週一次的 <code>urtpe-poll</code> 工作已停用（未刪除），因為 cycle 現在每天執行它的兩個輪詢器與發布腳本。新公報封存後，cycle 也會執行匯入、刷新、新案搜尋、重建與檢查，所以下方的這些例行列只在修復或續跑時由人啟動。其餘步驟都由人啟動。<code>urtpe-refresh</code> 工作於 2026-12-31 註冊，自 2027-01-01 起執行。下表分六組：<code>urtpe-cycle</code> 工作、<code>urtpe-pending</code> 工作、<code>urtpe-refresh</code> 工作、<code>urtpe-nightly-sweep</code> 工作、人在例行流程中啟動的步驟，以及一次性補跑。每列是一個腳本，列出它觸及的階段、讀取的來源、是否取單一寫入者鎖，以及寫入什麼。排程各組是 2026-12-31 的狀態；後續規劃見最佳化看板（<code>docs/inspections/optimization.md</code>）。</span></p>
   <div style="overflow-x:auto">
   <table>
     <thead><tr><th><span class="en">Script</span><span class="zh">腳本</span></th><th><span class="en">Stage</span><span class="zh">階段</span></th><th><span class="en">Source</span><span class="zh">來源</span></th><th><span class="en">Purpose</span><span class="zh">用途</span></th><th><span class="en">Lock</span><span class="zh">鎖</span></th><th><span class="en">Writes</span><span class="zh">寫入</span></th></tr></thead>
@@ -406,22 +411,22 @@
         <td>—</td>
         <td><code>docs/release-diff.html</code>, <code>docs/coverage-report.html</code>, <code>docs/domain-model.html</code>, <code>docs/etl_process.html</code> <span class="en">(commit and push)</span><span class="zh">（commit 並推送）</span></td></tr>
 
-      <tr class="grp"><th colspan="6"><span class="en">Scheduled: <code>urtpe-pending</code>, daily 03:00, ten minutes at most. A lane of its own: it never starts, stops or changes the other two tasks. It carries <code>--publish</code> since 2026-12-27: after a good day it also publishes the applications, in one commit of two files and one push.</span><span class="zh">排程：<code>urtpe-pending</code>，每日 03:00，最多十分鐘。這是獨立的一條線：從不啟動、停止或改變另外兩個工作。自 2026-12-27 起排程工作加上 <code>--publish</code>：成功的一日之後也會發布申請資料，一次提交兩個檔案並推送一次。</span></th></tr>
-      <tr><td><code>pending_applications.py daily</code><sup>11</sup></td><td class="nowrap"><span class="en">apart from 1–8</span><span class="zh">不屬於 1–8</span></td>
+      <tr class="grp"><th colspan="6"><span class="en">Scheduled: <code>urtpe-pending</code>, daily 03:00, ten minutes at most. A lane of its own: it never starts, stops or changes the other three tasks. It carries <code>--publish</code> since 2026-12-27: after a good day it also publishes the applications, in one commit of two files and one push.</span><span class="zh">排程：<code>urtpe-pending</code>，每日 03:00，最多十分鐘。這是獨立的一條線：從不啟動、停止或改變另外三個工作。自 2026-12-27 起排程工作加上 <code>--publish</code>：成功的一日之後也會發布申請資料，一次提交兩個檔案並推送一次。</span></th></tr>
+      <tr><td><code>pending_applications.py daily</code><sup>11, 12</sup></td><td class="nowrap"><span class="en">apart from 1–8</span><span class="zh">不屬於 1–8</span></td>
         <td><span class="en">District case pages and the case platform; the payload, the link cache and the identity ledger (read only)</span><span class="zh">行政區案件頁（更新審議辦理情形）與審議平台（更新案件進度查詢）；payload、連結快取與身分帳本（唯讀）</span></td>
         <td><span class="en">Read the 12 pages, compare them with the last kept reading, build the dataset of pending applications when an input changed (it also counts the printed rows, for the block 「怎麼算的？」 of the viewer), ask the case platform about the open cases that are due, and record the run.</span><span class="zh">讀取 12 個頁面，與上一份保留的讀取比對，在輸入改變時建立審議中案件資料集（同時計算印出的列數，供 viewer 的「怎麼算的？」使用），向審議平台查詢當日輪到的審議中案件，並記錄該次執行。</span></td>
         <td><span class="en">its own, over <code>pending/</code></span><span class="zh">自己的鎖，範圍為 <code>pending/</code></span></td>
         <td><span class="en"><code>pending/</code> only:</span><span class="zh">僅 <code>pending/</code>：</span> <code>readings/</code>, <code>changes.jsonl</code>, <code>projects.pending.json</code>, <code>platform_answers.jsonl</code>, <code>runs.jsonl</code></td></tr>
       <tr><td><code>cycle_status.py</code></td><td class="nowrap">—</td>
         <td><span class="en">The run records</span><span class="zh">各工作的執行紀錄</span></td>
-        <td><span class="en">Write the status page again, so that it shows the run of the day. The sweep task does the same after its run. The page also compares the payload with the identity ledger, and names a known unit that an ingest split.</span><span class="zh">重寫狀態頁，使其顯示當日的執行。掃描工作在執行後也會這樣做。本頁也會比對 payload 與身分帳本，並指出被匯入拆開的已知更新單元。</span></td>
+        <td><span class="en">Write the status page again, so that it shows the run of the day. The refresh and the sweep do the same after their runs, and the cycle writes the page itself. The page also compares the payload with the identity ledger, and names a known unit that an ingest split.</span><span class="zh">重寫狀態頁，使其顯示當日的執行。刷新與掃描工作在執行後也會這樣做，cycle 則自己寫入該頁。本頁也會比對 payload 與身分帳本，並指出被匯入拆開的已知更新單元。</span></td>
         <td>—</td>
         <td><span class="en">The archive root:</span><span class="zh">封存根目錄：</span> <code>cycle_status.html</code></td></tr>
 
       <tr class="grp"><th colspan="6"><span class="en">The task <code>urtpe-refresh</code>, 03:30 on every day but Wednesday. It waits up to 90 minutes for its turn, and the questions end 25 minutes after it got its turn, never past 00:15.</span><span class="zh"><code>urtpe-refresh</code> 工作，週三以外每日 03:30。最多等待 90 分鐘輪到自己，輪到之後 25 分鐘停止查詢，且不超過 00:15。</span></th></tr>
-      <tr><td><code>refresh_nightly.py</code><sup>14</sup></td><td class="nowrap"><span class="en">6, then 7–8</span><span class="zh">6，再到 7–8</span></td>
+      <tr><td><code>refresh_nightly.py</code><sup>16</sup></td><td class="nowrap"><span class="en">6, then 7–8</span><span class="zh">6，再到 7–8</span></td>
         <td><span class="en">Taipei platform</span><span class="zh">北市平台</span></td>
-        <td><span class="en">Ask the city about the projects that were asked longest ago, each one at least once in 28 days, and first about those that changed on a district page. Then rebuild. With <code>--publish</code> (default off), call <code>publish_emission.py --asked</code> once.</span><span class="zh">向市府查詢最久未查詢的專案，每個專案至少 28 天一次；行政區頁面上有變動者優先。之後重建。加 <code>--publish</code>（預設關閉）時呼叫一次 <code>publish_emission.py --asked</code>。</span></td>
+        <td><span class="en">Ask the city about the projects that were asked longest ago, each one at least once in 28 days, and first about those that changed on a district page. Then rebuild. With <code>--publish</code>, which the task carries, call <code>publish_emission.py --asked</code> once.</span><span class="zh">向市府查詢最久未查詢的專案，每個專案至少 28 天一次；行政區頁面上有變動者優先。之後重建。加 <code>--publish</code> 時（排程工作有加）呼叫一次 <code>publish_emission.py --asked</code>。</span></td>
         <td><span class="en">the lock of <code>data/</code> for the questions; <code>data/.portal-job.lock</code> for the whole run</span><span class="zh">查詢時取 <code>data/</code> 的鎖；整個執行期間持有 <code>data/.portal-job.lock</code></span></td>
         <td><code>data/.link_cache/</code>, <code>nightly_runs.jsonl</code>, <code>asked_projects.json</code></td></tr>
 
@@ -433,12 +438,12 @@
         <td><code>data/.link_cache/</code>, <code>no_match_ledger.json</code>, <code>sweep_runs.jsonl</code>, <code>publish_log.txt</code></td></tr>
 
       <tr class="grp"><th colspan="6"><span class="en">By hand: routine steps.</span><span class="zh">手動：例行步驟。</span></th></tr>
-      <tr><td><code>python -m urtpe.cli &lt;pdf&gt; … --links --recover-truncated</code></td><td class="nowrap">1–8</td>
+      <tr><td><code>python -m urtpe.cli &lt;pdf&gt; … --links --recover-truncated</code></td><td class="nowrap">2–8</td>
         <td><span class="en">PDF</span><span class="zh">PDF</span></td>
-        <td><span class="en">Full ingest: run all eight stages from an archived PDF (§9).</span><span class="zh">完整匯入：從封存的 PDF 跑完整八個階段（§9）。</span></td>
+        <td><span class="en">Full ingest: run stages 2 to 8 from an archived PDF (§9).</span><span class="zh">完整匯入：從封存的 PDF 執行第 2 至 8 階段（§9）。</span></td>
         <td><span class="en">yes</span><span class="zh">有</span></td>
         <td><code>data/*</code>, <code>viewer/projects.data.js</code>, <span class="en">the archive index</span><span class="zh">封存索引</span></td></tr>
-      <tr><td><code>refresh_awaiting_caches.py</code><sup>3</sup></td><td class="nowrap">6</td>
+      <tr><td><code>refresh_awaiting_caches.py</code><sup>3, 13, 14</sup></td><td class="nowrap">6</td>
         <td><span class="en">Taipei platform</span><span class="zh">北市平台</span></td>
         <td><span class="en">Refresh the caches whose cases were awaiting approval when last written. The cycle runs it after the ingest of a new gazette.</span><span class="zh">刷新上次寫入時案件仍待核定的快取。新公報匯入之後，cycle 會執行它。</span></td>
         <td><span class="en">yes</span><span class="zh">有</span></td>
@@ -448,7 +453,7 @@
         <td><span class="en">Look for cases that no project holds. Join the clear ones and list the others for a person. The cycle runs it after the refresh of a new gazette.</span><span class="zh">尋找沒有任何專案持有的案件。明確者加入，其餘列出供人檢視。新公報刷新之後，cycle 會執行它。</span></td>
         <td><span class="en">yes, with <code>--apply</code></span><span class="zh">有，加 <code>--apply</code> 時</span></td>
         <td><code>data/.link_cache/</code>, <code>new_cases.json</code>, <span class="en">a dated backup</span><span class="zh">一份有日期的備份</span></td></tr>
-      <tr><td><code>renew_permit_files.py</code><sup>14</sup></td><td class="nowrap">6</td>
+      <tr><td><code>renew_permit_files.py</code><sup>15</sup></td><td class="nowrap">6</td>
         <td><span class="en">data.taipei (building authority)</span><span class="zh">data.taipei（建管處）</span></td>
         <td><span class="en">Ask for newer files of the use permits, or of the building licences with <code>--files licences</code>. Replace the held ones only when no held permit or licence is lost. The cycle runs it twice, once for each pair, directly before its rebuild.</span><span class="zh">索取較新的使用執照檔案；加 <code>--files licences</code> 時索取建造執照檔案。只有在不失去任何已有的使照或建照時，才取代現有檔案。cycle 在重建之前執行它兩次，每組檔案一次。</span></td>
         <td><span class="en">yes, with <code>--apply</code>, for the replacement only</span><span class="zh">有，加 <code>--apply</code> 時，只在取代檔案期間</span></td>
@@ -462,7 +467,7 @@
         <td><span class="en">Payload</span><span class="zh">Payload</span></td>
         <td><span class="en">Rebuild: reload the payload and re-emit links, graph and viewer.</span><span class="zh">重建：重新載入 payload，重新輸出 links、graph、viewer。</span></td>
         <td><span class="en">yes</span><span class="zh">有</span></td>
-        <td><code>data/*</code>, <code>viewer/projects.data.js</code></td></tr>
+        <td><code>data/projects.json</code>, <code>data/review_report.txt</code>, <code>data/crawl_log.tsv</code>, <code>viewer/projects.data.js</code> <span class="en">and the versions in the two pages; never the TSV files</span><span class="zh">以及兩個頁面中的版本；不寫 TSV 檔</span></td></tr>
       <tr><td><code>post_ingest_check.py</code><sup>4</sup></td><td class="nowrap"><span class="en">after 8</span><span class="zh">8 之後</span></td>
         <td><span class="en">Checks</span><span class="zh">檢查</span></td>
         <td><span class="en">Verify an emission, apply bounded existing repairs, then update the reports.</span><span class="zh">驗證輸出，套用有界的既有修復，然後更新報告。</span></td>
@@ -540,6 +545,26 @@
         <td><span class="en">Run the sweep now, until a given local deadline.</span><span class="zh">立即執行掃描，直到指定的本地截止時間。</span></td>
         <td><span class="en">crawl only</span><span class="zh">僅爬取時</span></td>
         <td><code>data/.link_cache/</code></td></tr>
+      <tr><td><code>correct_finished_statuses.py</code><sup>14</sup></td><td class="nowrap">6</td>
+        <td><span class="en">Link caches</span><span class="zh">連結快取</span></td>
+        <td><span class="en">Correct the held status of a finished case from the header that the cache holds. No request.</span><span class="zh">依快取中已有的目前辦理情形，更正已完工案件的狀態。不發出請求。</span></td>
+        <td><span class="en">yes, with <code>--apply</code></span><span class="zh">有，加 <code>--apply</code> 時</span></td>
+        <td><code>data/.link_cache/</code>, <span class="en">a dated backup</span><span class="zh">一份有日期的備份</span></td></tr>
+      <tr><td><code>build_departure_causes.py</code></td><td class="nowrap"><span class="en">after 8</span><span class="zh">8 之後</span></td>
+        <td><span class="en">District case pages, the announcement list</span><span class="zh">行政區案件頁、核定案公告清單</span></td>
+        <td><span class="en">Add why a family left the gazette, for the release-diff report. It never rewrites an entry.</span><span class="zh">補記某家族為何自公報消失，供歷次公報差異報告使用。從不改寫既有條目。</span></td>
+        <td>—</td>
+        <td><code>data/departure_causes.json</code></td></tr>
+      <tr><td><code>write_patched_values_js.py</code></td><td class="nowrap">8</td>
+        <td><code>data/patched_values.json</code></td>
+        <td><span class="en">Make the published file of the 修正 marks again without an ingest. Commit it with <code>index.html</code>.</span><span class="zh">不經匯入而重新產生「修正」標記的發布檔。須與 <code>index.html</code> 一併提交。</span></td>
+        <td><span class="en">yes</span><span class="zh">有</span></td>
+        <td><code>viewer/patched_values.data.js</code>, <code>viewer/index.html</code></td></tr>
+      <tr><td><code>identity_ledger.py</code></td><td class="nowrap"><span class="en">apart from 1–8</span><span class="zh">不屬於 1–8</span></td>
+        <td><span class="en">Payload, a reading of the district pages</span><span class="zh">Payload、行政區頁面的一次讀取</span></td>
+        <td><span class="en"><code>status</code> and <code>draft</code> read only. <code>append</code> gives a unit its permanent <code>project_uid</code>; only a person runs it.</span><span class="zh"><code>status</code> 與 <code>draft</code> 唯讀。<code>append</code> 給單元永久編號 <code>project_uid</code>，只由人執行。</span></td>
+        <td><span class="en">its own, for <code>append</code></span><span class="zh">自己的鎖，<code>append</code> 時</span></td>
+        <td><span class="en">The archive root: <code>identities.jsonl</code></span><span class="zh">封存根目錄：<code>identities.jsonl</code></span></td></tr>
       <tr><td><code>repair_*.py</code>, <code>restore_*.py</code>, <code>rebuild_cache_union.py</code><sup>7</sup></td><td class="nowrap">6</td>
         <td><span class="en">Cache backups</span><span class="zh">快取備份</span></td>
         <td><span class="en">Repair or restore caches after a named incident. <code>rebuild_cache_union.py</code> union-restores them from backup generations.</span><span class="zh">在特定事故之後修復或還原快取。<code>rebuild_cache_union.py</code> 由備份世代聯集還原。</span></td>
@@ -556,7 +581,7 @@
     <li><span class="en"><code>post_ingest_check.py</code> takes no lock of its own; its repairs call the CLI. <code>--check-only</code> is read-only. After a clean recheck it runs <code>sync_etl_process.py</code>, <code>sync_domain_model.py</code>, <code>release_diff_report.py</code> and <code>coverage_report.py</code>, which rewrite the documentation pages and reports.</span><span class="zh"><code>post_ingest_check.py</code> 本身不取鎖；其修復呼叫 CLI。<code>--check-only</code> 為唯讀。全部通過後執行 <code>sync_etl_process.py</code>、<code>sync_domain_model.py</code>、<code>release_diff_report.py</code> 與 <code>coverage_report.py</code>，重寫文件頁面與報告。</span></li>
     <li><span class="en"><code>walk_unit_siblings.py</code> defaults to a dry run that makes no request. With <code>--apply</code> it takes the lock and copies each changed <code>result.json</code> to a backup first.</span><span class="zh"><code>walk_unit_siblings.py</code> 預設為不發出任何請求的試跑。加 <code>--apply</code> 時才取鎖，並先把每個會變動的 <code>result.json</code> 備份。</span></li>
     <li><span class="en"><code>twur_sweep.py</code> is a stub of 34 lines. <code>run_sweep_until.py HH MM</code> calls the sweep's <code>main()</code> with that <code>--deadline</code>, so the lock applies.</span><span class="zh"><code>twur_sweep.py</code> 是只有 34 行的空殼。<code>run_sweep_until.py HH MM</code> 以該 <code>--deadline</code> 呼叫掃描的 <code>main()</code>，所以套用其鎖。</span></li>
-    <li><span class="en">The cache is durable state, and five backup directories exist from past incidents. Use these tools only after an incident.</span><span class="zh">快取是持久狀態，過去事故留下五個備份目錄。這些工具只在事故之後使用。</span></li>
+    <li><span class="en">The cache is durable state. The dated <code>data/.link_cache_backup_*</code> directories hold it as it was before a past incident or a change by hand. Use these tools only after an incident.</span><span class="zh">快取是持久狀態。帶日期的 <code>data/.link_cache_backup_*</code> 目錄保存過去事故或手動變更之前的狀態。這些工具只在事故之後使用。</span></li>
     <li><span class="en">The city lists some cases under one parcel of a unit only. First discovery and <code>refresh_whole_corpus.py</code> ask for the unit's first parcel and at most 2 others, and record the answers in each project's <code>parcel_search.json</code>. <code>refresh_awaiting_caches.py</code> can do the same with <code>--extra-parcels N</code>, but its default is 0, so the daily cycle asks for the first parcel only: a found case is mostly an old one, and it can move a project date back. A failed search of one of the others does not fail the run. <code>search_unit_parcels.py</code> covers the projects that no refresh selects. It defaults to a dry run that makes no request. With <code>--apply</code> it takes the lock, works in rounds of one parcel per project, and stops at a search limit, a time limit or the third failure. When it added a case, rebuild and commit in the same sitting.</span><span class="zh">有些案件在市府平台上只登記於單元的某一筆地號之下。首次探索與 <code>refresh_whole_corpus.py</code> 會查詢單元的第一筆地號，並最多再查 2 筆，答覆記錄於各專案的 <code>parcel_search.json</code>。<code>refresh_awaiting_caches.py</code> 加 <code>--extra-parcels N</code> 時亦可如此，但預設為 0，因此每日週期只查第一筆地號：找到的案件多為舊案，可能使專案日期倒退。其他地號查詢失敗不會使該次執行失敗。<code>search_unit_parcels.py</code> 處理未被任何更新程序選中的專案，預設為不發出任何請求的試跑。加 <code>--apply</code> 時才取鎖，每輪每個專案查一筆地號，並在達到查詢數上限、時間上限或第三次失敗時停止。若有加入案件，請在同一次作業中重建並提交。</span></li>
     <li><span class="en">A unit that was split from a larger one gets the larger one's cases from the parcel search. <code>remove_foreign_cases.py</code> lists them (offline, no request) and removes them with <code>--apply</code>. The removal is recorded, so no later search adds the case again. A case also leaves when its name stands in another section than the unit, although no other project holds it: the city gave two cases of 振興段四小段176 for 文林段四小段176. Since 2026-12-25 the search guard refuses such a case at the search. <code>refresh_awaiting_caches.py</code> and <code>find_new_cases.py --apply</code> apply the same rule at their end, to at most ten cases. <code>admit_unit_cases.py</code> adds a case that no search returns; the case's own header must name the unit. Rebuild and commit in the same sitting after either one.</span><span class="zh">從較大單元分割出來的單元，會在地號查詢中得到較大單元的案件。<code>remove_foreign_cases.py</code> 列出它們（離線，不發出請求），加 <code>--apply</code> 時移除。移除會留下紀錄，因此之後的查詢不會再加入該案件。案名所在的段小段與單元不同時，即使沒有其他專案持有該案件，也會移除：市府對文林段四小段176的查詢，曾傳回兩件振興段四小段176的案件。自 2026-12-25 起，查詢時即拒絕這類案件。<code>refresh_awaiting_caches.py</code> 與 <code>find_new_cases.py --apply</code> 在結尾套用同一規則，最多十件。<code>admit_unit_cases.py</code> 加入查詢不會傳回的案件；案件本身的案名必須指向該單元。執行任一個之後，請在同一次作業中重建並提交。</span></li>
     <li><span class="en"><code>find_new_cases.py</code> reads the 12 district case pages, then searches the first parcel of every project. A case joins only when its own name fits exactly one project and the city shows it as approved, or as under review with an application later than the project's newest gazette row. An unclear case goes to the review list on the status page. The command ends itself after 45 minutes or the third failed request, keeps its results and exits 0, so a city that stalls never stops a gazette. More than 20 joins in one run: none is written. Without <code>--apply</code> it writes nothing.</span><span class="zh"><code>find_new_cases.py</code> 讀取 12 個行政區案件頁，再查詢每個專案的第一筆地號。只有當案件本身的案名恰好符合一個專案，且市府顯示為已核定，或顯示為審議中而申請日晚於該專案最新的公報紀錄時，案件才會加入。不明確的案件列入狀態頁的待檢視清單。命令在 45 分鐘或第三次請求失敗後自行結束，保留結果並 exit 0，所以市府網站停滯不會阻擋公報。單次加入超過 20 件時，全部不寫入。不加 <code>--apply</code> 時不寫入任何東西。</span></li>
@@ -576,9 +601,9 @@
     published a gazette we do not hold? It archives; it never ingests. Ingesting is a
     separate explicit act. <code>scripts/poll_p168.py</code> follows the same rule for the 168 list: a hash of the
     canonical JSON, a snapshot in the archive, and a log row for every check, failures included. It never ingests
-    and writes nothing under <code>data/</code>.</span><span class="zh"><code>scripts/poll_gazette.py</code> 只回答一個問題：市政府是否發布了我們
+    and writes nothing under <code>data/</code>. This section shows these two in detail, and §2.1 shows how every other source is read.</span><span class="zh"><code>scripts/poll_gazette.py</code> 只回答一個問題：市政府是否發布了我們
     還沒有的公報？它只封存，從不匯入。匯入是另一個明確的動作。<code>scripts/poll_p168.py</code> 對 168 清單遵守同一規則：對正規化 JSON 取雜湊、在封存中留下快照，
-    每次檢查（含失敗）都留一筆紀錄。它絕不匯入，也不寫入 <code>data/</code> 下任何東西。</span></p>
+    每次檢查（含失敗）都留一筆紀錄。它絕不匯入，也不寫入 <code>data/</code> 下任何東西。本節詳述這兩者，其他各來源的讀取方式見 §2.1。</span></p>
   <div style="overflow-x:auto">
   <table>
     <thead><tr><th><span class="en">Property</span><span class="zh">性質</span></th><th><span class="en">Rule</span><span class="zh">規則</span></th><th><span class="en">Why</span><span class="zh">原因</span></th></tr></thead>
@@ -587,8 +612,10 @@
         <td><span class="en">The publisher re-uploads unchanged documents under a later 資料更新 stamp
           (measured 2026-10-05); a timestamp poller would re-ingest weekly.</span><span class="zh">出版方會以較新的 資料更新 標記重新上傳未變更的文件
           （2026-10-05 量測）；時間戳記輪詢器會每週重複匯入。</span></td></tr>
-      <tr><td><span class="en">Steady-state cost</span><span class="zh">穩態成本</span></td><td><span class="en">one ~86 KB page GET</span><span class="zh">一次約 86 KB 的頁面 GET</span></td>
-        <td><span class="en">The ~2 MB PDF downloads only when the page's bytes change.</span><span class="zh">約 2 MB 的 PDF 只在頁面位元組改變時下載。</span></td></tr>
+      <tr><td><span class="en">Cost of a check</span><span class="zh">每次檢查的成本</span></td><td><span class="en">one ~86 KB page GET, and mostly the ~2 MB PDF</span><span class="zh">一次約 86 KB 的頁面 GET，多半再加約 2 MB 的 PDF</span></td>
+        <td><span class="en">The PDF is not loaded when the page is the same as at the last check, without its view counter. But other parts of the page
+        change too: from November to 2026-12-31 one check read <code>unchanged</code>, and 37 read <code>reuploaded</code>, which means that the PDF was loaded and is the held one.</span><span class="zh">扣除瀏覽計數器後，頁面與上次檢查相同時不下載 PDF。但頁面的其他部分也會變動：
+        自 11 月至 2026-12-31，只有一次檢查為 <code>unchanged</code>，37 次為 <code>reuploaded</code>，即已下載 PDF，內容與現有的相同。</span></td></tr>
       <tr><td><span class="en">Every check leaves a record</span><span class="zh">每次檢查都留紀錄</span></td><td><code>poll_log.jsonl</code>:
         <code>new_gazette</code> / <code>reuploaded</code> / <code>unchanged</code> / <code>failed</code></td>
         <td><span class="en">A check that found nothing must not look like a check that never ran.</span><span class="zh">沒有發現任何東西的檢查，不能看起來像從未執行的檢查。</span></td></tr>
@@ -602,6 +629,98 @@
           成員永不刪除。</span></td></tr>
       <tr><td><span class="en">PDF links</span><span class="zh">PDF 連結</span></td><td><span class="en">live link repoints; version-specific URL durable</span><span class="zh">即時連結會改指；版本特定 URL 持久</span></td>
         <td><span class="en">The archive index records each publication's <code>publisher_url</code>.</span><span class="zh">封存索引記錄每次發行的 <code>publisher_url</code>。</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3><span class="en">2.1 Every source, and who asks it</span><span class="zh">2.1 每一個來源，以及由誰查詢</span></h3>
+  <p class="lead"><span class="en">Ten sources feed the site. Each one has its own job, its own store and its own test for a change. No job reads two sources as one:
+    each answer keeps its source and its time, and the merge of values comes later (§4.4 and §4.5).</span><span class="zh">本站有十個來源。每個來源有自己的工作、自己的存放處，以及自己的變動判斷。沒有任何工作把兩個來源當成一個來讀：
+    每個答覆都保留其來源與時間，數值的合併在之後才進行（§4.4 與 §4.5）。</span></p>
+  <div style="overflow-x:auto">
+  <table class="src">
+    <thead><tr><th><span class="en">Source</span><span class="zh">來源</span></th><th><span class="en">What it knows</span><span class="zh">提供的資料</span></th><th><span class="en">How it is asked</span><span class="zh">查詢方式</span></th><th><span class="en">Who asks, and when</span><span class="zh">由誰查詢、何時查詢</span></th><th><span class="en">What is kept</span><span class="zh">保存的內容</span></th></tr></thead>
+    <tbody>
+      <tr><td><span class="en"><strong>Gazette PDF</strong><br>事業計畫核定一覽表</span><span class="zh"><strong>公報 PDF</strong><br>事業計畫核定一覽表</span></td>
+        <td><span class="en">Every approval since 2002: number, date, district, name, parcels, applicant, planner</span><span class="zh">2002 年以來的每一筆核定：編號、日期、行政區、案名、地號、實施者、規劃單位</span></td>
+        <td><span class="en">The page of <code>uro.gov.taipei</code>, then its one PDF link</span><span class="zh"><code>uro.gov.taipei</code> 的頁面，再取其唯一的 PDF 連結</span></td>
+        <td><span class="en"><code>poll_gazette.py</code>, first step of the cycle, daily</span><span class="zh"><code>poll_gazette.py</code>，cycle 的第一步，每日</span></td>
+        <td><span class="en">Each PDF for good, with its SHA-256 in <code>index.jsonl</code></span><span class="zh">每一份 PDF 永久保存，SHA-256 記在 <code>index.jsonl</code></span></td></tr>
+      <tr><td><span class="en"><strong>168 list</strong><br>168 專案</span><span class="zh"><strong>168 清單</strong><br>168 專案</span></td>
+        <td><span class="en">The cases of the fast-track programme, with their numbers and names</span><span class="zh">快速審查專案的案件，含編號與案名</span></td>
+        <td><span class="en"><code>Get_project168.ashx</code> of <code>gis.uro.taipei</code>: one request for the count, one for all rows, because its paging is broken</span><span class="zh"><code>gis.uro.taipei</code> 的 <code>Get_project168.ashx</code>：一次請求取筆數，一次取全部的列，因為它的分頁有誤</span></td>
+        <td><span class="en"><code>poll_p168.py</code>, second step of the cycle, daily</span><span class="zh"><code>poll_p168.py</code>，cycle 的第二步，每日</span></td>
+        <td><span class="en">A snapshot for each new hash of the sorted rows, in <code>p168_snapshots/</code></span><span class="zh">排序後的列每有新的雜湊就存一份快照，在 <code>p168_snapshots/</code></span></td></tr>
+      <tr><td><span class="en"><strong>Case platform</strong><br>更新案件進度查詢</span><span class="zh"><strong>審議平台</strong><br>更新案件進度查詢</span></td>
+        <td><span class="en">Each case by its number: present step, all dates of the process, plan figures, rewards</span><span class="zh">以案號查詢每一案：目前辦理情形、各階段日期、計畫數據、獎勵</span></td>
+        <td><span class="en">JSON of <code>gis.uro.taipei</code>, by parcel or by case number (§2.2)</span><span class="zh"><code>gis.uro.taipei</code> 的 JSON，以地號或案號查詢（§2.2）</span></td>
+        <td><span class="en">After a gazette: the cases that wait for an approval. Six nights a week: the projects that were asked longest ago. Daily: the newest open cases of the pending lane</span><span class="zh">新公報之後：待核定的案件。每週六夜：最久未查詢的專案。每日：pending 工作中最新的審議中案件</span></td>
+        <td><span class="en"><code>data/.link_cache/&lt;project_id&gt;/result.json</code>; the answers of the pending lane in <code>pending/platform_answers.jsonl</code></span><span class="zh"><code>data/.link_cache/&lt;project_id&gt;/result.json</code>；pending 工作的答覆在 <code>pending/platform_answers.jsonl</code></span></td></tr>
+      <tr><td><span class="en"><strong>District pages</strong><br>更新審議辦理情形</span><span class="zh"><strong>行政區頁面</strong><br>更新審議辦理情形</span></td>
+        <td><span class="en">Every application, also the ones under review, withdrawn or rejected: district, number, name, place, applicant, present step. No date and no parcel list</span><span class="zh">每一件申請，包括審議中、撤回與駁回：行政區、編號、案名、區位、實施者、目前辦理情形。沒有日期，也沒有地號清單</span></td>
+        <td><span class="en">12 HTML pages of <code>uro.gov.taipei</code>. The first page names the other eleven, because the city can change their addresses</span><span class="zh"><code>uro.gov.taipei</code> 的 12 個 HTML 頁面。第一頁列出其餘十一頁，因為市府可能更換網址</span></td>
+        <td><span class="en"><code>pending_applications.py daily</code>, 03:00. Also <code>find_new_cases.py</code>, after a gazette</span><span class="zh"><code>pending_applications.py daily</code>，每日 03:00。另有 <code>find_new_cases.py</code>，在新公報之後</span></td>
+        <td><span class="en">A reading in <code>pending/readings/</code> only when an application changed, and the changes in <code>changes.jsonl</code></span><span class="zh">只在申請有變動時，把該次讀取存入 <code>pending/readings/</code>，變動記在 <code>changes.jsonl</code></span></td></tr>
+      <tr><td><span class="en"><strong>National portal</strong><br>國土管理署 都市更新入口網</span><span class="zh"><strong>全國門戶</strong><br>國土管理署 都市更新入口網</span></td>
+        <td><span class="en">One page for each project: 推動歷程, with the use permit date</span><span class="zh">每個專案一頁：推動歷程，含使用執照日期</span></td>
+        <td><span class="en">Its title search with the 段小段, then the page <code>view/N</code>. The list of all projects shows only about 110 entries, because the site blocks fast readers</span><span class="zh">以段小段查詢標題，再取 <code>view/N</code> 頁面。專案總表只能讀到約 110 筆，因為該站會阻擋快速讀取</span></td>
+        <td><span class="en">The weekly sweep, for the projects without a link, 60 to 180 seconds apart</span><span class="zh">每週的掃描，只查尚無連結的專案，每次間隔 60 至 180 秒</span></td>
+        <td><span class="en"><code>view.html</code> beside <code>result.json</code>; a search without a match in <code>no_match_ledger.json</code></span><span class="zh"><code>result.json</code> 旁的 <code>view.html</code>；查無結果者記在 <code>no_match_ledger.json</code></span></td></tr>
+      <tr><td><span class="en"><strong>Use permits</strong><br>使用執照摘要</span><span class="zh"><strong>使用執照</strong><br>使用執照摘要</span></td>
+        <td><span class="en">Number, day, parcels, building licence and construction start of each permit</span><span class="zh">每件使照的字號、日期、地號、原建照與開工日期</span></td>
+        <td><span class="en">Two XML files of <code>data.taipei</code>: the past years (68 MB) and the current year</span><span class="zh"><code>data.taipei</code> 的兩個 XML 檔：歷年檔（68 MB）與當年檔</span></td>
+        <td><span class="en"><code>renew_permit_files.py</code>, directly before the rebuild of a gazette night</span><span class="zh"><code>renew_permit_files.py</code>，新公報之夜，在重建之前</span></td>
+        <td><span class="en"><code>permits/</code> of the archive root</span><span class="zh">封存根目錄的 <code>permits/</code></span></td></tr>
+      <tr><td><span class="en"><strong>Building licences</strong><br>建造執照摘要</span><span class="zh"><strong>建造執照</strong><br>建造執照摘要</span></td>
+        <td><span class="en">Number, day, kind and parcels of each licence. No field says that a licence was cancelled</span><span class="zh">每件建照的字號、日期、類別與地號。沒有欄位記載建照是否作廢</span></td>
+        <td><span class="en">Two XML files of <code>data.taipei</code>: the past years (91 MB) and the current year</span><span class="zh"><code>data.taipei</code> 的兩個 XML 檔：歷年檔（91 MB）與當年檔</span></td>
+        <td><span class="en">The same command with <code>--files licences</code>, as a step of its own</span><span class="zh">同一命令加 <code>--files licences</code>，為獨立的一步</span></td>
+        <td><span class="en"><code>licences/</code> of the archive root</span><span class="zh">封存根目錄的 <code>licences/</code></span></td></tr>
+      <tr><td><span class="en"><strong>Boundary map</strong><br>都市發展局 GeoServer</span><span class="zh"><strong>範圍圖資</strong><br>都市發展局 GeoServer</span></td>
+        <td><span class="en">The boundary of a renewal case, and the parcels of a section</span><span class="zh">更新案的範圍，以及一個小段的地籍</span></td>
+        <td><span class="en">WFS requests to <code>zonegeo.udd.gov.taipei</code>, for one section at a time</span><span class="zh">向 <code>zonegeo.udd.gov.taipei</code> 發出 WFS 請求，一次一個小段</span></td>
+        <td><span class="en">Only an ingest with <code>--recover-truncated</code>, and only for a cut row (§3.2)</span><span class="zh">只有加 <code>--recover-truncated</code> 的匯入，且只為被截斷的列（§3.2）</span></td>
+        <td><span class="en">Nothing of its own: the row keeps where its value came from (<code>recovery</code>)</span><span class="zh">不另存檔；該列以 <code>recovery</code> 記載其值的來源</span></td></tr>
+      <tr><td><span class="en"><strong>Announcements</strong><br>核定案公告</span><span class="zh"><strong>公告清單</strong><br>核定案公告</span></td>
+        <td><span class="en">Why a family left the gazette</span><span class="zh">某家族為何自公報消失</span></td>
+        <td><span class="en">About 20 pages of <code>uro.gov.taipei</code>, two seconds apart</span><span class="zh"><code>uro.gov.taipei</code> 約 20 頁，間隔兩秒</span></td>
+        <td><span class="en"><code>build_departure_causes.py</code>, by hand</span><span class="zh"><code>build_departure_causes.py</code>，手動</span></td>
+        <td><span class="en"><code>data/departure_causes.json</code>, tracked; entries are only added</span><span class="zh"><code>data/departure_causes.json</code>，納入 git，只增不改</span></td></tr>
+      <tr><td><span class="en"><strong>Decisions of a person</strong></span><span class="zh"><strong>人工決定</strong></span></td>
+        <td><span class="en">Corrections of the gazette, and which records are one unit for good</span><span class="zh">對公報的更正，以及哪些紀錄永久屬於同一單元</span></td>
+        <td><span class="en">Two append-only ledgers in the archive root</span><span class="zh">封存根目錄中兩份只增不改的帳本</span></td>
+        <td><span class="en">A person appends; no job does</span><span class="zh">由人追加，任何工作都不會追加</span></td>
+        <td><span class="en"><code>corrections.jsonl</code> and <code>identities.jsonl</code></span><span class="zh"><code>corrections.jsonl</code> 與 <code>identities.jsonl</code></span></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3><span class="en">2.2 The questions of the case platform</span><span class="zh">2.2 審議平台的查詢</span></h3>
+  <p><span class="en">All of them are POST requests to <code>gis.uro.taipei/ashx/</code> and need no login. A request that fails in the network is tried again three times, after 1, 2 and 4 seconds;
+    the pending lane does not repeat a question and asks the next day. An empty body of the parcel search is an answer: the city has no case there. A block page is none.</span><span class="zh">全部是對 <code>gis.uro.taipei/ashx/</code> 的 POST 請求，不需登入。因網路失敗的請求在 1、2、4 秒後再試，最多三次；
+    pending 工作則不重複查詢，隔日再問。地號查詢的空白回應是有效的答覆，表示市府在該處沒有案件；阻擋頁面則不是答覆。</span></p>
+  <div style="overflow-x:auto">
+  <table class="src">
+    <thead><tr><th><span class="en">Endpoint</span><span class="zh">端點</span></th><th><span class="en">Asked with</span><span class="zh">查詢鍵</span></th><th><span class="en">Gives</span><span class="zh">回覆</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>Get_updcase_list</code></td>
+        <td><span class="en">section and parcel</span><span class="zh">段小段與地號</span></td>
+        <td><span class="en">the cases on that parcel, with a status</span><span class="zh">該地號上的案件，含狀態</span></td></tr>
+      <tr><td><code>get_project168_top</code></td>
+        <td><span class="en">case number</span><span class="zh">案號</span></td>
+        <td><span class="en">the header: name, place, applicant, 目前辦理情形, the application and approval dates</span><span class="zh">案件基本資料：案名、位置、實施者、目前辦理情形、申請與核定日期</span></td></tr>
+      <tr><td><code>Get_project168_second</code></td>
+        <td><span class="en">case number</span><span class="zh">案號</span></td>
+        <td><span class="en">the dates of the process, 階段辦理過程: 34 fields from the first hearing to the building licence</span><span class="zh">階段辦理過程的日期：自公聽會至建照核發，共 34 個欄位</span></td></tr>
+      <tr><td><code>Get_project168_third</code></td>
+        <td><span class="en">case number</span><span class="zh">案號</span></td>
+        <td><span class="en">執行階段: site area, households, parking, construction start, use permit</span><span class="zh">執行階段：基地面積、戶數、停車位、開工、使照</span></td></tr>
+      <tr><td><code>Get_project168_fourth</code></td>
+        <td><span class="en">case number</span><span class="zh">案號</span></td>
+        <td><span class="en">獎勵資料: the floor area rewards</span><span class="zh">獎勵資料：容積獎勵各項</span></td></tr>
+      <tr><td><code>Get_project168</code></td>
+        <td><span class="en">nothing</span><span class="zh">無</span></td>
+        <td><span class="en">the 168 list</span><span class="zh">168 清單</span></td></tr>
     </tbody>
   </table>
   </div>
@@ -655,14 +774,18 @@
             <code>complete_truncated_cell</code></td>
         <td><span class="en">default, on every ingest</span><span class="zh">預設，每次匯入</span></td>
         <td><span class="en">same 段/小段 · truncated text is a literal prefix of the candidate's ·
-          candidate's parcel count equals the count the 案名 declares</span><span class="zh">同 段/小段 · 截斷文字是候選文字的逐字前綴 ·
-          候選的地號數等於案名宣告的筆數</span></td></tr>
+          candidate's parcel count equals the count the 案名 declares. The candidates are the rows of every other archived gazette
+        (<code>urtpe/corpus.py</code>). The scan is kept in <code>.corpus_cache/</code>, and a new gazette in the archive makes it run again</span><span class="zh">同 段/小段 · 截斷文字是候選文字的逐字前綴 ·
+          候選的地號數等於案名宣告的筆數。候選來自封存中其他各期公報的列（<code>urtpe/corpus.py</code>）。
+        掃描結果存在 <code>.corpus_cache/</code>，封存有新公報時會重新掃描</span></td></tr>
       <tr><td><strong><span class="en">API recovery</span><span class="zh">API 復原</span></strong><br>
             <code>--recover-truncated</code></td>
         <td><span class="en">opt-in flag only; without it output is byte-identical</span><span class="zh">僅限明確加旗標；不加時輸出逐位元組相同</span></td>
         <td><span class="en">same unit · surviving 案名 contained · declared count present ·
-          date closes (±1 day flagged). Residuals rejoin the exclusion path.</span><span class="zh">同單元 · 存留案名包含 · 宣告筆數存在 ·
-          日期閉合（±1 天給旗標）。殘餘回到排除路徑。</span></td></tr>
+          date closes (±1 day flagged). The platform confirms which case the row is, and the boundary map gives the cut parcels.
+        An empty date cell comes back from the header of the case. Residuals rejoin the exclusion path.</span><span class="zh">同單元 · 存留案名包含 · 宣告筆數存在 ·
+          日期閉合（±1 天給旗標）。審議平台確認該列是哪一案，範圍圖資提供被截斷的地號。
+        空白的日期格由該案的基本資料補回。殘餘回到排除路徑。</span></td></tr>
     </tbody>
   </table>
   </div>
@@ -670,6 +793,34 @@
     accepted per cell, normalized to ISO-8601. <code>published_date</code> comes from the
     document's own 統計至 line.</span><span class="zh">日曆：民國曆到 2026-08-27 公報，西元曆自 2026-09-24 起；
    逐格接受，正規化為 ISO-8601。<code>published_date</code> 來自文件自身的 統計至 列。</span></p>
+
+  <h3><span class="en">3.3 How the other sources are read</span><span class="zh">3.3 其他來源如何擷取</span></h3>
+  <p><span class="en">The same rule holds for each source: an answer of another form is no answer. It is refused as a whole, and what is held stays.</span><span class="zh">每個來源都適用同一規則：形式不符的答覆不算答覆。整份拒絕，現有的資料保留不動。</span></p>
+  <div style="overflow-x:auto">
+  <table class="src">
+    <thead><tr><th><span class="en">Source</span><span class="zh">來源</span></th><th><span class="en">What the reader takes</span><span class="zh">讀取器取用的內容</span></th><th><span class="en">What it refuses</span><span class="zh">拒絕的情形</span></th></tr></thead>
+    <tbody>
+      <tr><td><span class="en">District pages</span><span class="zh">行政區頁面</span></td>
+        <td><span class="en">Each table row with six cells and a case number of seven or eight digits. A number of seven digits gets its lost zero back. The district is the one of the page that prints the row</span><span class="zh">每一個有六格、案號為七或八位數的表格列。七位數的案號補回遺失的零。行政區以刊載該列的頁面為準</span></td>
+        <td><span class="en">The whole reading, when a page is missing or cut, or when a page lost more than 5 applications. At most 3 rows of a page whose number alone is wrong are set aside and named</span><span class="zh">缺頁、頁面被截斷，或某頁少了超過 5 件申請時，整次讀取都拒絕。每頁最多 3 列僅案號有誤者另外列出，不採用</span></td></tr>
+      <tr><td><span class="en">Case platform</span><span class="zh">審議平台</span></td>
+        <td><span class="en">The first row of each JSON answer, and only the fields that are not empty. A date with a time is cut to its day</span><span class="zh">每個 JSON 答覆的第一列，且只取非空白的欄位。含時間的日期只取日</span></td>
+        <td><span class="en">A body that is no JSON, a block page, and in the pending lane a header with another number than the asked one</span><span class="zh">不是 JSON 的內容、阻擋頁面；pending 工作另拒絕案號與所查不符的回覆</span></td></tr>
+      <tr><td><span class="en">National portal</span><span class="zh">全國門戶</span></td>
+        <td><span class="en">The title, the pairs of label and date of 推動歷程, and the case numbers of the related links</span><span class="zh">標題、推動歷程的標籤與日期，以及相關連結中的案號</span></td>
+        <td><span class="en">A page without a project title and a page date. The stored page then stays</span><span class="zh">沒有專案標題與頁面日期的頁面。此時保留先前存檔的頁面</span></td></tr>
+      <tr><td><span class="en">168 list</span><span class="zh">168 清單</span></td>
+        <td><span class="en">Every row as it is, sorted by case number before the hash</span><span class="zh">每一列照原樣，依案號排序後才取雜湊</span></td>
+        <td><span class="en">An empty or broken list. The last good snapshot stays</span><span class="zh">空白或損壞的清單。保留上一份良好的快照</span></td></tr>
+      <tr><td><span class="en">Use permits, building licences</span><span class="zh">使用執照、建造執照</span></td>
+        <td><span class="en">One record for each permit or licence. A day of the ROC calendar becomes ISO, and a lot number like <code>0233-0002</code> becomes <code>233-2</code></span><span class="zh">每件執照一筆紀錄。民國日期轉為 ISO，<code>0233-0002</code> 形式的地號轉為 <code>233-2</code></span></td>
+        <td><span class="en">A pair of files that lost a held number or a filled field of it. A value that cannot be read stays empty</span><span class="zh">一組檔案若遺失任何已有的字號或其已填的欄位，整組拒絕。無法讀取的值留白</span></td></tr>
+      <tr><td><span class="en">Boundary map</span><span class="zh">範圍圖資</span></td>
+        <td><span class="en">The parcels of the section with a corner inside the boundary</span><span class="zh">該小段中有頂點落在範圍內的地號</span></td>
+        <td><span class="en">A list whose number is not the one that the 案名 declares</span><span class="zh">筆數與案名宣告不符的清單</span></td></tr>
+    </tbody>
+  </table>
+  </div>
 </section>
 
 <!-- ============================================================= -->
@@ -697,11 +848,11 @@
       <table style="margin-top:4px">
         <tbody>
           <tr><td>松化區 → 松山區</td></tr>
-          <tr><td>計劃 → 計畫 · ㄧ → 一</td></tr>
+          <tr><td><span class="en">計劃 → 計畫 · ㄧ → 一 (in the reading of the name only: no note, and <code>name_raw</code> keeps the print)</span><span class="zh">計劃 → 計畫 · ㄧ → 一（只用於讀取案名：不加註記，<code>name_raw</code> 保留原文）</span></td></tr>
           <tr><td>事業換計畫 → 事業計畫</td></tr>
           <tr><td>土地都市更新計畫案 → 土地都市更新事業計畫案</td></tr>
-          <tr><td>地號 glued into 案名 → recovered from the tail</td></tr>
-          <tr><td>single-parcel cell vs count-1 案名 → trust the 案名</td></tr>
+          <tr><td><span class="en">地號 glued into 案名 → recovered from the tail</span><span class="zh">地號黏入案名 → 由案名尾端復原</span></td></tr>
+          <tr><td><span class="en">single-parcel cell vs count-1 案名 → trust the 案名, and flag the row</span><span class="zh">單筆地號與只有一筆的案名矛盾 → 依案名，並加旗標</span></td></tr>
         </tbody>
       </table>
     </div>
@@ -713,17 +864,27 @@
           <tr><td>地號無法解析(缺少段小段 / 缺少地號清單)</td></tr>
           <tr><td>行政區與地號行政區不一致(地號為X)</td></tr>
           <tr><td>案名與地號段小段不一致(地號為X)</td></tr>
-          <tr><td>family carries no land count → <code>project_id</code> keeps ?</td></tr>
-          <tr><td>+ link-discovery flags after merge (孤兒案件, 狀態不一致, …)</td></tr>
+          <tr><td><span class="en">family carries no land count → <code>project_id</code> keeps ?</span><span class="zh">家族沒有宣告筆數 → <code>project_id</code> 保留 ?</span></td></tr>
+          <tr><td><span class="en">+ flags of the link stage (孤兒案件…, 階段與平台案件狀態不一致, 節點未能對應平台案件, 使照兩源不一致, 片段家族合併候選)</span><span class="zh">+ 連結階段的旗標（孤兒案件…、階段與平台案件狀態不一致、節點未能對應平台案件、使照兩源不一致、片段家族合併候選）</span></td></tr>
         </tbody>
       </table>
     </div>
   </div>
 
+  <p><span class="en"><strong>What cleansing derives.</strong> From the 案名: the stage (擬訂, 變更, 變更(第N次)), the kind of plan (事業概要, 事業計畫, 權利變換, or two of them), the zone
+    (甲, A or B 區段) and a named anchor such as 原東星大樓基地. From the 地號 cell: the section, the first parcel, the list of parcels, the renumbering
+    (<code>689地號(原726地號)</code>) and the counts of today and before (<code>13筆(原11筆)</code>). When a cell names a second section, the list holds
+    only the parcels of the first one, because a number means a place only together with its section.</span><span class="zh"><strong>淨化衍生的欄位。</strong>由案名得出：階段（擬訂、變更、變更(第N次)）、計畫種類（事業概要、事業計畫、權利變換，或其中兩種）、區段
+    （甲、A 或 B 區段），以及具名錨點，例如原東星大樓基地。由地號欄得出：段小段、首宗地號、地號清單、重編的地號
+    （<code>689地號(原726地號)</code>），以及現在與先前的筆數（<code>13筆(原11筆)</code>）。欄位若寫到第二個小段，清單只收第一個小段的地號，
+    因為地號必須連同段小段才能指出一個地點。</span></p>
+
   <h3><span class="en">4.1 The similarity score — one weighted sum decides a family</span><span class="zh">4.1 相似度分數 — 一個加權總和決定家族</span></h3>
   <p class="lead"><span class="en">~<span data-doc-field="repeat-percent-en">53</span>% of records are repeat stage approvals of the same 更新單元.
-    <code>score(r1, r2)</code> in [0,1], <code>urtpe/merge.py:40</code>:</span><span class="zh">約 <span data-doc-field="repeat-percent-zh">53</span>% 的紀錄是同一更新單元的重複階段核定。
-    <code>score(r1, r2)</code> 在 [0,1]，<code>urtpe/merge.py:40</code>：</span></p>
+    <code>score(r1, r2)</code> of <code>urtpe/merge.py</code> compares only rows of the same section, or with the same named anchor.
+    The four weights add up to 0.95, so two equal rows get 0.95:</span><span class="zh">約 <span data-doc-field="repeat-percent-zh">53</span>% 的紀錄是同一更新單元的重複階段核定。
+    <code>urtpe/merge.py</code> 的 <code>score(r1, r2)</code> 只比較同一小段或同一具名錨點的列。
+    四個權重合計 0.95，所以兩列完全相同時得 0.95：</span></p>
   <div class="scorebar">
     <div class="sb-sec"><span class="en">section .35</span><span class="zh">段 .35</span></div>
     <div class="sb-fp"><span class="en">first parcel .20</span><span class="zh">首宗地號 .20</span></div>
@@ -752,12 +913,102 @@
   <p><span class="en">Anchor: newest 核定日期, tie-break to lowest recno — the family's 現況 record.
     <code>project_id</code> is the anchor's land-core slug
     (<code>{district}-{section}-{first_parcel}地號等{count}筆</code>); it churns
-    (~11% of multi-record families have moved) and is not a stable identity. The census
+    (~11% of multi-record families have moved) and is not a stable identity. The identity that stays is <code>project_uid</code> of the identity ledger (§4.4). The census
     gate then proves the partition total and disjoint.</span><span class="zh">錨點：最新的 核定日期，平手時取最小 recno — 家族的 現況 紀錄。
     <code>project_id</code> 是錨點的地號核心 slug
     （<code>{district}-{section}-{first_parcel}地號等{count}筆</code>）；它會變動
-    （約 11% 的多紀錄家族搬過）且不是穩定身分。接著由普查
+    （約 11% 的多紀錄家族搬過）且不是穩定身分。不變的身分是身分帳本的 <code>project_uid</code>（§4.4）。接著由普查
     關卡證明分割總量且互斥。</span></p>
+
+  <h3><span class="en">4.2 The keys that hold the sources together</span><span class="zh">4.2 把各來源連在一起的鍵</span></h3>
+  <p><span class="en">No number is shared by all sources, so the land is the common key: the <strong>land core</strong> <code>{district}{section}{first_parcel}地號等{count}筆</code>, which every 案名 states.
+    A case number names one case at the platform only, because the district pages print four numbers for two cases each. The 編號 of the gazette is a position in one PDF and is never a key.</span><span class="zh">沒有任何編號是所有來源共用的，所以共同的鍵是土地：每個案名都寫出的<strong>地號核心</strong> <code>{district}{section}{first_parcel}地號等{count}筆</code>。
+    案號只在審議平台上代表唯一的案件，因為行政區頁面有四個案號各印給兩件案件。公報的編號只是一份 PDF 中的位置，絕不作為鍵。</span></p>
+
+  <h3><span class="en">4.3 Cleansing of the other sources</span><span class="zh">4.3 其他來源的淨化</span></h3>
+  <div style="overflow-x:auto">
+  <table class="src">
+    <thead><tr><th><span class="en">Source</span><span class="zh">來源</span></th><th><span class="en">What is brought into one form</span><span class="zh">統一的形式</span></th><th><span class="en">What stays as it was given</span><span class="zh">保留原樣的內容</span></th></tr></thead>
+    <tbody>
+      <tr><td><span class="en">Case names of every source</span><span class="zh">各來源的案名</span></td>
+        <td><span class="en">Letters of the compatibility block become normal ones (利 in 權利變換), 計劃 becomes 計畫, blanks go</span><span class="zh">相容字元轉為一般字元（如權利變換的利）、計劃改為計畫、去除空白</span></td>
+        <td><span class="en">The printed name, beside the read one</span><span class="zh">原案名與讀取結果並存</span></td></tr>
+      <tr><td><span class="en">Sections and parcels</span><span class="zh">段小段與地號</span></td>
+        <td><span class="en">之 becomes <code>-</code>, wide digits become normal ones. A section is compared with its known other form, 吳興一小段 with 吳興段一小段. 犂 reads as 犁 for the permits</span><span class="zh">之改為 <code>-</code>，全形數字改為半形。段名與已知的另一寫法比對，例如吳興一小段與吳興段一小段。執照中的犂讀作犁</span></td>
+        <td><span class="en">A section that nobody knows is not guessed</span><span class="zh">未知的段名不猜測</span></td></tr>
+      <tr><td><span class="en">Status of a case</span><span class="zh">案件狀態</span></td>
+        <td><span class="en">The sentence of the platform becomes one of eleven words: 審查中, 已核准, 已核定, 施工中, 已完工, 完成成果備查, 自行撤回, 已駁回, 已失效, 已撤銷, 無</span><span class="zh">平台的文字歸為十一個詞之一：審查中、已核准、已核定、施工中、已完工、完成成果備查、自行撤回、已駁回、已失效、已撤銷、無</span></td>
+        <td><span class="en">The sentence itself, in <code>case_headers</code></span><span class="zh">原句保存在 <code>case_headers</code></span></td></tr>
+      <tr><td><span class="en">Dates of the portals</span><span class="zh">網站的日期</span></td>
+        <td><span class="en">Compared as ISO: <code>2023/12/20</code>, <code>112.12.20</code> and <code>112/12/20</code> are one day</span><span class="zh">比較時轉為 ISO：<code>2023/12/20</code>、<code>112.12.20</code> 與 <code>112/12/20</code> 是同一天</span></td>
+        <td><span class="en">The text of the portal, in the payload</span><span class="zh">payload 中保留網站的原文</span></td></tr>
+      <tr><td><span class="en">District pages</span><span class="zh">行政區頁面</span></td>
+        <td><span class="en">A row that is a council meeting and no case is left out of the count, and so is a row that is printed twice. A number that stands for two cases is flagged on both</span><span class="zh">審議會會議名稱的列不是案件，不計入；重複印出的列也不計入。代表兩件案件的案號，兩邊都加旗標</span></td>
+        <td><span class="en">The words of the city. A conflict is never repaired here</span><span class="zh">市府的文字。本站從不自行修復衝突</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3><span class="en">4.4 How each source joins a unit</span><span class="zh">4.4 各來源如何併入單元</span></h3>
+  <p><span class="en">The gazette makes the units (§4.1). Every other source is joined to a unit that exists, and each has its own rule. A doubt goes to a person and never into the data.</span><span class="zh">單元由公報產生（§4.1）。其他來源都併入已存在的單元，且各有自己的規則。有疑義時交由人判斷，絕不寫入資料。</span></p>
+  <div style="overflow-x:auto">
+  <table class="src">
+    <thead><tr><th><span class="en">Source</span><span class="zh">來源</span></th><th><span class="en">Rule</span><span class="zh">規則</span></th><th><span class="en">When it does not fit</span><span class="zh">不符合時</span></th></tr></thead>
+    <tbody>
+      <tr><td><span class="en">Case platform → project</span><span class="zh">審議平台 → 專案</span></td>
+        <td><span class="en">The search asks for the first parcel and at most two others. A found case stays when its own name states the section and the land of the unit: the land core, or a parcel of the unit with a count that the unit declared</span><span class="zh">以首宗地號及最多兩筆其他地號查詢。找到的案件，其案名須寫出該單元的段小段與土地才保留：地號核心相符，或為單元的地號且筆數曾由單元宣告</span></td>
+        <td><span class="en">The case is refused. A case of a neighbour leaves with a record of its owner (<code>foreign_cases</code>)</span><span class="zh">拒絕該案件。鄰近單元的案件移出時，記錄其所屬單元（<code>foreign_cases</code>）</span></td></tr>
+      <tr><td><span class="en">Case → approval of the gazette</span><span class="zh">案件 → 公報的核定</span></td>
+        <td><span class="en">The one case whose 核定日期, 權變核定日期 or 概要核准日期 is the day of the approval, then a day of ±1, then the 案名</span><span class="zh">核定日期、權變核定日期或概要核准日期與核定日相同的唯一案件；其次容許 ±1 天；再其次依案名</span></td>
+        <td><span class="en">The approval keeps the flag 節點未能對應平台案件. A case without an approval is drawn as a dashed circle</span><span class="zh">該核定保留旗標「節點未能對應平台案件」。沒有核定的案件畫成虛線圓</span></td></tr>
+      <tr><td><span class="en">National page → project</span><span class="zh">全國門戶頁面 → 專案</span></td>
+        <td><span class="en">Section, first parcel and count must all be equal</span><span class="zh">段小段、首宗地號與筆數必須全部相同</span></td>
+        <td><span class="en">The search is noted and repeated later. A person can enter a checked page in <code>data/twur_overrides.json</code></span><span class="zh">記下該次查詢，日後再查。人可將查證過的頁面登入 <code>data/twur_overrides.json</code></span></td></tr>
+      <tr><td><span class="en">Use permit → project</span><span class="zh">使用執照 → 專案</span></td>
+        <td><span class="en">The permit of a new building that shares the most parcels and is later than the approval. Of several, the one with the construction start of the city</span><span class="zh">與專案共有最多地號、且晚於核定的新建使照。有多件時，取開工日期與市府相同者</span></td>
+        <td><span class="en">A permit that another project holds with more parcels, and with a later licence, goes to that one</span><span class="zh">若另一專案持有該使照更多的地號，且其建照年份較晚，則歸該專案</span></td></tr>
+      <tr><td><span class="en">Building licence → project</span><span class="zh">建造執照 → 專案</span></td>
+        <td><span class="en">The licence that a use permit of the project names. Or a licence for a new building, not before the first approval, with at least half of its parcels in the project</span><span class="zh">專案的使照所載的建照；或新建類建照，不早於首次核定，且至少一半的地號在專案內</span></td>
+        <td><span class="en">A licence that a later one replaced on the same parcels stands only in <code>replaces</code></span><span class="zh">在相同地號上被後來的建照取代者，只列在 <code>replaces</code></span></td></tr>
+      <tr><td><span class="en">Application → unit</span><span class="zh">申請 → 單元</span></td>
+        <td><span class="en">The identity ledger decides first. Then the land, with the same rule as for the platform. Applications that fit no project form a unit under review by their land core</span><span class="zh">先由身分帳本決定；其次依土地，規則與審議平台相同。不屬於任何專案的申請，依地號核心組成審議中單元</span></td>
+        <td><span class="en">Two fitting units, or a number of two cases: 待人工確認</span><span class="zh">符合兩個單元，或案號代表兩件案件時：待人工確認</span></td></tr>
+      <tr><td><span class="en">Unit → permanent <code>project_uid</code></span><span class="zh">單元 → 永久編號 <code>project_uid</code></span></td>
+        <td><span class="en">The land core and the date of each approval, in the append-only ledger</span><span class="zh">以每筆核定的地號核心與日期，記在只增不改的帳本</span></td>
+        <td><span class="en">One uid on two projects, or two in one, is shown on the status page and never repaired by a job</span><span class="zh">一個編號落在兩個專案，或一個專案有兩個編號時，列在狀態頁，任何工作都不自行修復</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3><span class="en">4.5 When two sources disagree</span><span class="zh">4.5 來源不一致時</span></h3>
+  <div style="overflow-x:auto">
+  <table class="src">
+    <thead><tr><th><span class="en">Value</span><span class="zh">數值</span></th><th><span class="en">Which one the site shows</span><span class="zh">本站採用哪一個</span></th><th><span class="en">What happens to the other</span><span class="zh">另一個如何處理</span></th></tr></thead>
+    <tbody>
+      <tr><td><span class="en">A row of the gazette</span><span class="zh">公報的列</span></td>
+        <td><span class="en">The print, after the named fixes and the ledger of corrections</span><span class="zh">印出的內容，經具名修正與更正帳本之後</span></td>
+        <td><span class="en"><code>patched_values</code> keeps the old value, and the page marks it 修正</span><span class="zh"><code>patched_values</code> 保留原值，頁面標示「修正」</span></td></tr>
+      <tr><td><span class="en">A date of the process, on two cases of one unit</span><span class="zh">同一單元兩案的階段日期</span></td>
+        <td><span class="en">The latest date, for the whole project. A section shows the dates of its own case</span><span class="zh">整個專案取最晚的日期。各區塊顯示自己案件的日期</span></td>
+        <td><span class="en"><code>milestones_source</code> names the case of each date</span><span class="zh"><code>milestones_source</code> 記載每個日期來自哪一案</span></td></tr>
+      <tr><td><span class="en">Construction start and use permit</span><span class="zh">開工與使照日期</span></td>
+        <td><span class="en">Those of the 擬訂 plan case</span><span class="zh">擬訂計畫案的日期</span></td>
+        <td><span class="en">When no plan case has one, the record with the most data gives it, with a flag</span><span class="zh">計畫案沒有時，由資料最多的紀錄提供，並加旗標</span></td></tr>
+      <tr><td><span class="en">Day of the use permit: city, national portal, building authority</span><span class="zh">使照日期：市府、全國門戶、建管處</span></td>
+        <td><span class="en">Both portal dates stay, and the permit stands beside them as the witness</span><span class="zh">兩個網站的日期都保留，並列出使照作為佐證</span></td>
+        <td><span class="en">The flag 使照兩源不一致 names the date that the permit confirms</span><span class="zh">旗標「使照兩源不一致」指出使照所證實的日期</span></td></tr>
+      <tr><td><span class="en">Figures of a unit whose zones are cases of their own</span><span class="zh">各分區自成案件的單元數據</span></td>
+        <td><span class="en">The record whose site area is the sum of the zones; the zones stand in columns</span><span class="zh">基地面積等於各分區總和的紀錄；各分區分欄列出</span></td>
+        <td><span class="en">No sum is made that no record of the city confirms</span><span class="zh">沒有市府紀錄證實的總和，本站不自行加總</span></td></tr>
+      <tr><td><span class="en">Name, applicant, approval date and present step: district page or platform</span><span class="zh">案名、實施者、核定日期與目前辦理情形：行政區頁面或審議平台</span></td>
+        <td><span class="en">Both, with 「(審議)」 or 「(進度)」 beside the value</span><span class="zh">兩者並列，並在數值旁標示「(審議)」或「(進度)」</span></td>
+        <td><span class="en">Blanks, commas and 臺/台 are no difference</span><span class="zh">空白、標點與臺/台不視為差異</span></td></tr>
+      <tr><td><span class="en">One case read by two jobs</span><span class="zh">同一案件由兩個工作讀取</span></td>
+        <td><span class="en">The newer reading, part by part</span><span class="zh">逐部分採用較新的一次</span></td>
+        <td><span class="en">Each part keeps its time</span><span class="zh">每一部分保留自己的時間</span></td></tr>
+    </tbody>
+  </table>
+  </div>
 </section>
 
 <!-- ============================================================= -->
@@ -765,8 +1016,10 @@
   <h2><span class="n">5</span><span class="en">Links — the durable cache, not the network, is the state</span><span class="zh">Links — 持久快取才是狀態，不是網路</span></h2>
   <p class="lead"><span class="en"><code>urtpe/links.py</code> (<span data-doc-field="links-lines-en">6,424</span> lines, both portal adapters) runs
     cache-first: a <code>result.json</code> hit means zero HTTP calls for that project.
+    So an ingest does not renew the answers about a known project; the refresh jobs do (§1).
     <code>--links</code> is recommended and advisory by design (D5).</span><span class="zh"><code>urtpe/links.py</code>（<span data-doc-field="links-lines-zh">6,424</span> 行，兩個門戶介接器）以
     快取優先執行：<code>result.json</code> 命中即表示該專案零 HTTP 呼叫。
+    所以匯入不會更新已知專案的答覆，那是刷新工作的事（§1）。
     <code>--links</code> 是建議且設計上僅供參考（D5）。</span></p>
   <div style="overflow-x:auto">
   <table>
@@ -779,9 +1032,9 @@
         <td><span class="en"><code>Get_updcase_list.ashx</code> by section + first parcel, then
           <code>Get_project168_second.ashx</code> per case_id</span><span class="zh">以 段 + 首宗地號 查 <code>Get_updcase_list.ashx</code>，再
           逐 case_id 查 <code>Get_project168_second.ashx</code></span></td>
-        <td><span class="en">case ids, the 34-field milestone map, implementation, rewards</span><span class="zh">案號、34 欄里程碑映射、實作資料、獎勵</span></td></tr>
+        <td><span class="en">case ids, the 34-field milestone map, implementation, rewards. After the first parcel at most two others are asked (§2.2, §4.4)</span><span class="zh">案號、34 欄里程碑映射、實作資料、獎勵。首宗地號之後最多再查兩筆（§2.2、§4.4）</span></td></tr>
       <tr><td class="nowrap"><span class="en">3 · National portal</span><span class="zh">3 · 全國門戶</span></td>
-        <td><span class="en"><code>portal_index.json</code> (newest ~110, WAF-capped) → <code>view/N</code> page</span><span class="zh"><code>portal_index.json</code>（僅最新約 110 筆，WAF 限流）→ <code>view/N</code> 頁面</span></td>
+        <td><span class="en"><code>portal_index.json</code> (newest ~110, WAF-capped), or the title search of the weekly sweep → <code>view/N</code> page</span><span class="zh"><code>portal_index.json</code>（僅最新約 110 筆，WAF 限流），或每週掃描的標題查詢 → <code>view/N</code> 頁面</span></td>
         <td><span class="en">推動歷程 milestones, <code>twur_url</code>; strict matcher on
           section+parcel+count</span><span class="zh">推動歷程 里程碑、<code>twur_url</code>；以
           段+地號+筆數 嚴格比對</span></td></tr>
@@ -790,6 +1043,12 @@
         <td><span class="en"><code>resolved</code> / <code>resolved_no_city</code> / <code>unresolved</code> /
           <code>error</code> → <code>crawl_log.tsv</code></span><span class="zh"><code>resolved</code> / <code>resolved_no_city</code> / <code>unresolved</code> /
           <code>error</code> → <code>crawl_log.tsv</code></span></td></tr>
+      <tr><td class="nowrap"><span class="en">5 · Use permits</span><span class="zh">5 · 使用執照</span></td>
+        <td><span class="en">the two files in <code>permits/</code> (<code>urtpe/permit_sources.py</code>); no request</span><span class="zh"><code>permits/</code> 的兩個檔案（<code>urtpe/permit_sources.py</code>）；不發出請求</span></td>
+        <td><span class="en"><code>links.permit</code>, the witness of the use permit date. After the links of all projects, because the choice compares projects</span><span class="zh"><code>links.permit</code>，使照日期的佐證。在所有專案的連結之後才做，因為選擇時要比較各專案</span></td></tr>
+      <tr><td class="nowrap"><span class="en">6 · Building licences</span><span class="zh">6 · 建造執照</span></td>
+        <td><span class="en">the two files in <code>licences/</code> (<code>urtpe/building_licences.py</code>); no request</span><span class="zh"><code>licences/</code> 的兩個檔案（<code>urtpe/building_licences.py</code>）；不發出請求</span></td>
+        <td><span class="en"><code>links.licences</code>, number and day for each building</span><span class="zh"><code>links.licences</code>，每棟建物的字號與日期</span></td></tr>
     </tbody>
   </table>
   </div>
@@ -808,8 +1067,8 @@
 <section>
   <h2><span class="n">6</span><span class="en">Gates — ordered, before any artifact is written</span><span class="zh">關卡 — 有序，在任何產出寫入之前</span></h2>
   <p class="lead"><span class="en">A check that runs after the damage is not a check. Every gate evaluates
-    before the first write, so a refused ingestion leaves every artifact exactly as it was.</span><span class="zh">在損害之後才跑的檢查不是檢查。每一道關卡都在
-    第一次寫入之前評估，所以被拒絕的匯入讓每一份產出保持原樣。</span></p>
+    before the first emitted file is written, so a refused ingestion leaves the dataset and the viewer exactly as they were. Only exit 2 has written before: the change set in the archive.</span><span class="zh">在損害之後才跑的檢查不是檢查。每一道關卡都在
+    第一份輸出檔寫入之前評估，所以被拒絕的匯入讓資料集與檢視器保持原樣。只有 exit 2 之前已有寫入：封存中的變更集。</span></p>
   <div style="overflow-x:auto">
   <table class="gates">
     <thead><tr><th><span class="en">Order</span><span class="zh">順序</span></th><th><span class="en">Gate</span><span class="zh">關卡</span></th><th><span class="en">Module</span><span class="zh">模組</span></th><th><span class="en">Outcome</span><span class="zh">結果</span></th></tr></thead>
@@ -820,6 +1079,9 @@
       <tr class="block"><td class="gorder"><span class="en">pre-read</span><span class="zh">讀取前</span></td>
         <td><span class="en">correction ledger — every line can be read</span><span class="zh">人工修正帳本 — 每一行都能讀取</span></td>
         <td><code>urtpe/ledger.py</code></td><td class="gex">exit 8</td></tr>
+      <tr class="block"><td class="gorder"><span class="en">pre-read, rebuild only</span><span class="zh">讀取前，僅重建</span></td>
+        <td><span class="en">partition of the payload — a payload that lost a record is refused before it is loaded</span><span class="zh">payload 的分割 — 遺失紀錄的 payload 在載入前即拒絕</span></td>
+        <td><code>urtpe/tripwire.py</code><br><code>check_emitted_partition</code></td><td class="gex">exit 4</td></tr>
       <tr class="block"><td class="gorder"><span class="en">after read</span><span class="zh">讀取後</span></td>
         <td><span class="en">structural faults — merged cell, ragged grid, page with no table</span><span class="zh">結構故障 — 合併儲存格、不齊的格線、無表格的頁面</span></td>
         <td><code>urtpe/extract.py</code></td><td class="gex">exit 3</td></tr>
@@ -827,15 +1089,18 @@
         <td><span class="en">completeness tripwire — 編號 contiguity (minus explained exclusions), unparsed
           dates, pages yielding no table</span><span class="zh">完整性絆線 — 編號 連續性（扣除已解釋的排除）、無法解析的
           日期、讀不到表格的頁面</span></td>
-        <td><code>urtpe/tripwire.py:38</code></td><td class="gex">exit 4</td></tr>
+        <td><code>urtpe/tripwire.py</code><br><code>check</code></td><td class="gex">exit 4</td></tr>
       <tr class="block"><td class="gorder"><span class="en">after merge</span><span class="zh">合併後</span></td>
         <td><span class="en">census partition — total, disjoint, members sum to the record count</span><span class="zh">普查分割 — 總量、互斥、成員總和等於紀錄數</span></td>
-        <td><code>urtpe/tripwire.py:202</code></td><td class="gex">exit 4</td></tr>
+        <td><code>urtpe/tripwire.py</code><br><code>check_partition</code></td><td class="gex">exit 4</td></tr>
       <tr class="block"><td class="gorder"><span class="en">after merge</span><span class="zh">合併後</span></td>
         <td><span class="en">reconciliation vs. the archived predecessor — three authoritative signals only;
           blocking on shrink, withdrawn newest cohort, total re-key</span><span class="zh">與封存前任對帳 — 僅三個權威訊號；
           縮減、最新一批撤回、全體重新配鍵時阻斷</span></td>
         <td><code>urtpe/reconcile.py</code></td><td class="gex">exit 2</td></tr>
+      <tr class="block"><td class="gorder"><span class="en">after links</span><span class="zh">連結之後</span></td>
+        <td><span class="en">coverage guard — no project loses its city cases or its national link in the cache, and not every identity changes</span><span class="zh">覆蓋度防護 — 快取中沒有專案失去市府案件或全國連結，且身分沒有全部改變</span></td>
+        <td><code>urtpe/coverage.py</code></td><td class="gex">exit 1</td></tr>
       <tr class="warnrow"><td class="gorder"><span class="en">on emission</span><span class="zh">輸出時</span></td>
         <td><span class="en">emission-fault check — link/implementation data wholly absent; badge/flag
           disagreement</span><span class="zh">輸出故障檢查 — 連結/實作資料完全缺席；徽章/旗標
@@ -851,7 +1116,7 @@
     <tbody>
       <tr><td>0</td><td><span class="en">success</span><span class="zh">成功</span></td><td><span class="en">written</span><span class="zh">已寫入</span></td></tr>
       <tr><td>2</td><td><span class="en">unexplained reconcile changes (<code>--allow-reconcile-block</code> not given)</span><span class="zh">未解釋的對帳變更（未給 <code>--allow-reconcile-block</code>）</span></td>
-        <td><span class="en">archive/index written, emission not written</span><span class="zh">封存/索引已寫入，輸出未寫入</span></td></tr>
+        <td><span class="en">change set in the archive written, emission not written</span><span class="zh">封存中的變更集已寫入，輸出未寫入</span></td></tr>
       <tr><td>3</td><td><span class="en"><code>TableStructureError</code> — reader refused the document</span><span class="zh"><code>TableStructureError</code> — 讀取器拒絕該文件</span></td>
         <td><span class="en">nothing written</span><span class="zh">未寫入任何東西</span></td></tr>
       <tr><td>4</td><td><span class="en"><code>TripwireFailure</code> (incl. the census gate)</span><span class="zh"><code>TripwireFailure</code>（含普查關卡）</span></td><td><span class="en">nothing written</span><span class="zh">未寫入任何東西</span></td></tr>
@@ -860,6 +1125,9 @@
       <tr><td>1</td><td><span class="en">anything else</span><span class="zh">其他一切</span></td><td><span class="en">not a contract — diagnose before retrying</span><span class="zh">不是合約 — 重試前先診斷</span></td></tr>
     </tbody>
   </table>
+  <p><span class="en">These are the codes of <code>urtpe.cli</code>. The jobs around it use the same numbers and add two: <strong>6</strong>, an emitted file or code has an uncommitted change,
+    and <strong>7</strong>, the city host gives no answer. Both write nothing, and the next run tries again. The publishers use 2 for a refusal and 1 for a push that did not land.</span><span class="zh">以上是 <code>urtpe.cli</code> 的結束碼。外圍的工作沿用同樣的數字，並增加兩個：<strong>6</strong>，輸出檔或程式碼有未提交的變更；
+    <strong>7</strong>，市府主機沒有回應。兩者都不寫入任何東西，下一次執行會再試。發布腳本以 2 表示拒絕，以 1 表示推送未完成。</span></p>
   <div class="callout gate">
     <div class="h"><span class="en">A non-zero exit is a refusal, not a flake</span><span class="zh">非零結束碼是拒絕，不是偶發</span></div>
     <span class="en">Do not retry past it and do not pass a flag to get around it.
@@ -877,140 +1145,175 @@
     schema v2: nodes carry every cleansed field, edges are deduplicated
     <code>{from, to, kind}</code> chains converging on the anchor. Flags are
     deduplicated and stably ordered at emission — the 2026-10-06 dataset once carried
-    1,162 copies of one flag.</span><span class="zh"><code>build_graph_document</code> 掛上探索到的連結並輸出
+    1,162 copies of one flag. The example has one approval and so no edge. With more, an edge reads
+    <code>{ "from": 1, "to": 2, "kind": "revision" }</code>, with the 編號 of the two rows, which are other ones in the next gazette. A unit whose zones are cases of their own also has
+    <code>implementation_by_area</code> and <code>base_area</code>.</span><span class="zh"><code>build_graph_document</code> 掛上探索到的連結並輸出
     schema v2：節點帶每一個淨化後的欄位，邊是去重的
     <code>{from, to, kind}</code> 鏈，收斂到錨點。旗標在輸出時去重並穩定排序 —
-    2026-10-06 的資料集曾經帶著同一旗標的 1,162 份副本。</span></p>
+    2026-10-06 的資料集曾經帶著同一旗標的 1,162 份副本。此例只有一筆核定，所以沒有邊；有多筆時，邊寫成
+    <code>{ "from": 1, "to": 2, "kind": "revision" }</code>，數字是兩列的編號，而編號在下一期公報會改變。各分區自成案件的單元另有
+    <code>implementation_by_area</code> 與 <code>base_area</code>。</span></p>
   <pre><code>{
   "schema_version": 2,
   "generated_at": "…", "source": "…", "published_date": "<span data-doc-field="schema-date">2026-12-23</span>",
   "counts": { "projects": <span data-doc-field="schema-projects">681</span>, "records": <span data-doc-field="schema-records">1459</span> },
   "projects": [
     { "project_id": "中山區-中山段一小段-246地號等2筆",
-      "anchor_recno": 785,
-      "nodes":  [ { "recno": 785, "date": "2019-07-24", "stage": "擬訂",
+      "anchor_recno": …,
+      "nodes":  [ { "recno": …, "date": "2019-07-24", "stage": "擬訂",
                     "track": "事業計畫", "is_current": true, … } ],
-      "edges":  [ { "from": 1, "to": 2, "kind": "revision" }, … ],
+      "edges":  [],
       "links":  { "twur": "…", "taipei": ["10701311"],
-                  "milestones_national": {…}, "milestones_taipei": {…} } } ] }</code></pre>
+                  "milestones_national": {…}, "milestones_taipei": {…},
+                  "case_milestones": {…}, "case_schedules": { "10701311": "已完工" },
+                  "permit":   { "permit_no": "112使字第0186號", "date": "2023-12-20", … },
+                  "licences": [ { "no": "109建字第0013號", "date": "2020-01-10", "by": "permit" } ] },
+      "implementation": {…}, "rewards": {…} } ] }</code></pre>
 
   <div class="art">
-    <div class="h"><span class="en">Artifacts written across a full run (tracked; a run produces a ~24 MB diff)</span><span class="zh">一次完整執行寫出的產出檔（已追蹤；一次執行產生約 24 MB 的差異）</span></div>
+    <div class="h"><span class="en">Files that a full ingest writes. The tracked ones give a diff of more than 25 MB. A rebuild does not write the ones marked with *</span><span class="zh">一次完整匯入寫出的檔案。納入 git 的檔案會產生超過 25 MB 的差異。標示 * 者，重建時不寫入</span></div>
     <div class="artgrid">
-      <div class="file"><span><code>data/raw.tsv</code> — every row verbatim + parse_error</span><span class="sz">550 KB</span></div>
-      <div class="file"><span><code>data/clean.tsv</code> — 24 columns, all derived fields</span><span class="sz">959 KB</span></div>
-      <div class="file"><span><code>data/merged.tsv</code> — clean + project_id + is_current</span><span class="sz">1.0 MB</span></div>
-      <div class="file"><span><code>data/projects.json</code> — the full graph document</span><span class="sz">13 MB</span></div>
-      <div class="file"><span><code>data/patched_values.json</code> — <span class="en">the original of each patched value; not tracked, written by a PDF ingest only, kept by a <code>--from-js</code> rebuild</span><span class="zh">每個被變更值的原始值；不納入 git，僅由 PDF 匯入寫出，<code>--from-js</code> 重建時保留不動</span></span><span class="sz">14 KB</span></div>
-      <div class="file"><span><code>data/ledger_outcome.json</code> — <span class="en">what the correction ledger did, and each entry that was not applied; not tracked, written by a PDF ingest only, kept by a <code>--from-js</code> rebuild</span><span class="zh">人工更正帳本的套用結果與每一筆未生效的條目；不納入 git，僅由 PDF 匯入寫出，<code>--from-js</code> 重建時保留不動</span></span><span class="sz">small</span></div>
-      <div class="file"><span><code>data/review_report.txt</code> — tripwire, reconcile, ledger, flags</span><span class="sz">small</span></div>
-      <div class="file"><span><code>data/crawl_log.tsv</code> — per-project discovery status</span><span class="sz">714 KB</span></div>
-      <div class="file"><span><code>viewer/projects.data.js</code> — <code>window.PROJECTS</code></span><span class="sz">9.3 MB</span></div>
-      <div class="file"><span><code>viewer/patched_values.data.js</code> — <span class="en">the old and the new value of each patched field, without our notes; written by a PDF ingest only; the page draws its 修正 marks from it</span><span class="zh">每個被變更欄位的原值與新值，不含內部備註；僅由 PDF 匯入寫出；頁面據此顯示「修正」標記</span></span><span class="sz">small</span></div>
-      <div class="file"><span><code>viewer/index.html</code> — <code>?v=</code> rewritten from the dataset and the scripts</span><span class="sz">small</span></div>
+      <div class="file"><span><code>data/raw.tsv</code> * — <span class="en">every row verbatim + parse_error</span><span class="zh">每一列照原文，加 parse_error</span></span><span class="sz"><span class="en">tracked</span><span class="zh">納入 git</span></span></div>
+      <div class="file"><span><code>data/clean.tsv</code> * — <span class="en">24 columns, all derived fields</span><span class="zh">24 欄，含所有衍生欄位</span></span><span class="sz"><span class="en">tracked</span><span class="zh">納入 git</span></span></div>
+      <div class="file"><span><code>data/merged.tsv</code> * — clean + project_id + is_current</span><span class="sz"><span class="en">tracked</span><span class="zh">納入 git</span></span></div>
+      <div class="file"><span><code>data/projects.json</code> — <span class="en">the full graph document</span><span class="zh">完整的圖文件</span></span><span class="sz"><span class="en">tracked</span><span class="zh">納入 git</span></span></div>
+      <div class="file"><span><code>data/review_report.txt</code> — <span class="en">tripwire, reconcile, ledger, flags</span><span class="zh">絆線、對帳、帳本、旗標</span></span><span class="sz"><span class="en">tracked</span><span class="zh">納入 git</span></span></div>
+      <div class="file"><span><code>data/crawl_log.tsv</code> — <span class="en">the result of the link stage for each project</span><span class="zh">每個專案在連結階段的結果</span></span><span class="sz"><span class="en">not tracked</span><span class="zh">不納入 git</span></span></div>
+      <div class="file"><span><code>data/patched_values.json</code> * — <span class="en">the original of each patched value</span><span class="zh">每個被變更值的原始值</span></span><span class="sz"><span class="en">not tracked</span><span class="zh">不納入 git</span></span></div>
+      <div class="file"><span><code>data/ledger_outcome.json</code> * — <span class="en">what the correction ledger did, and each entry that was not applied</span><span class="zh">人工更正帳本的套用結果與每一筆未生效的條目</span></span><span class="sz"><span class="en">not tracked</span><span class="zh">不納入 git</span></span></div>
+      <div class="file"><span><code>viewer/projects.data.js</code> — <code>window.PROJECTS</code></span><span class="sz"><span class="en">tracked</span><span class="zh">納入 git</span></span></div>
+      <div class="file"><span><code>viewer/patched_values.data.js</code> * — <span class="en">the old and the new value of each patched field, without our notes; the page draws its 修正 marks from it</span><span class="zh">每個被變更欄位的原值與新值，不含內部備註；頁面據此顯示「修正」標記</span></span><span class="sz"><span class="en">tracked</span><span class="zh">納入 git</span></span></div>
+      <div class="file"><span><code>viewer/index.html</code>, <code>viewer/dashboard.html</code> — <span class="en"><code>?v=</code> rewritten from the dataset and the scripts</span><span class="zh">依資料集與程式檔重寫 <code>?v=</code></span></span><span class="sz"><span class="en">tracked</span><span class="zh">納入 git</span></span></div>
     </div>
   </div>
+  <p><span class="en">The applications do not pass through this stage. <code>publish_applications.py</code> writes <code>viewer/applications.data.js</code> and <code>viewer/applications.stamp.js</code>
+    once a day, in a commit of their own, and no ingest and no rebuild touches them.</span><span class="zh">申請資料不經過本階段。<code>publish_applications.py</code> 每日寫出 <code>viewer/applications.data.js</code> 與 <code>viewer/applications.stamp.js</code>，
+    自成一次提交；匯入與重建都不會動到它們。</span></p>
 </section>
 
 <!-- ============================================================= -->
 <section>
-  <h2><span class="n">8</span><span class="en">The viewer — one static page over one payload</span><span class="zh">檢視器 — 一份靜態頁面對一份 payload</span></h2>
-  <p class="lead"><span class="en">A <code>file://</code> site: no server, no fetch — six files, and the
-    data arrives as a script tag. Layout sketch (not a screenshot): the left list, the
-    right detail with the SVG timeline, and the milestone cards.</span><span class="zh">一個 <code>file://</code> 站：無伺服器、無 fetch — 六個檔案，
-    資料以 script 標籤送達。版面示意（非截圖）：左側清單、
-    右側帶 SVG 時間軸的詳情，與里程碑卡片。</span></p>
+  <h2><span class="n">8</span><span class="en">The viewer — one static page over two sets of data</span><span class="zh">檢視器 — 一份靜態頁面，兩組資料</span></h2>
+  <p class="lead"><span class="en">A <code>file://</code> site: no server and no fetch, because each data file arrives as a script tag. <code>index.html</code> loads one style file, three scripts
+    (<code>ui.js</code>, <code>applications.js</code>, <code>app.js</code>) and four data files: the payload of the approvals, the patched values, and the daily applications with the stamp that names them.
+    Without the two files of the applications the page shows the approvals only. The sketch below is no screenshot. It shows the page as it is on 2026-12-31, with examples of that day.</span><span class="zh">一個 <code>file://</code> 站：無伺服器、無 fetch，因為每個資料檔都以 script 標籤送達。<code>index.html</code> 載入一個樣式檔、三個程式檔
+    （<code>ui.js</code>、<code>applications.js</code>、<code>app.js</code>）與四個資料檔：核定案件的 payload、被修正的數值，以及每日的申請資料與指名它的時間戳檔。
+    沒有申請資料的兩個檔案時，頁面只顯示核定資料。下圖是示意，並非截圖，呈現 2026-12-31 當時的頁面，並以當日的例子說明。</span></p>
 
   <div class="viewer">
     <div class="vhead">
-      <span class="vtitle">臺北市都市更新核定案件 · 專案歷史圖</span>
-      <a href="dashboard.html" style="color:var(--acq);font-size:11.5px">政策儀表板</a>
-      <a href="about.html" style="color:var(--acq);font-size:11.5px">關於</a>
-      <span class="vmeta" data-doc-field="viewer-badge">681 個專案 / 1459 筆記錄 · 統計至 2026-12-23</span>
-      <span class="vsearch">搜尋專案（地號、行政區、實施者…）</span>
+      <span class="vtitle">臺北市都市更新核定(審議)案件 · 專案歷史圖</span>
+      <a href="../viewer/dashboard.html" style="color:var(--acq);font-size:11.5px">政策儀表板</a>
+      <span class="vmeta"><span data-doc-field="viewer-badge">事業計畫核定一覽表：681 個單元、1459 筆核定，統計至 2026-12-23</span><br>更新審議辦理情形：… 案件，審議中 … 件。… 確認 <u>怎麼算的？</u></span>
+      <span class="vsearch">搜尋單元（地號、行政區、實施者…）</span>
+      <a href="../viewer/about.html" style="color:var(--acq);font-size:11.5px">關於</a>
     </div>
     <div class="vfilters">
-      <span style="color:var(--muted)">篩選:</span>
-      <span class="vchip">地區 ▾</span><span class="vchip">年度 ▾</span>
-      <span class="vchip">事業種類 ▾</span><span class="vchip">計畫與執行 ▾</span>
-      <span class="vchip" style="border-style:dashed">建照 · 開工 · 使照 · 已失效 · 撤回 · 駁回</span>
+      <span style="color:var(--muted)">顯示</span>
+      <span class="vchip" style="border-color:var(--acq);background:var(--acq-bg)">核定單元</span><span class="vchip" style="border:1px dashed var(--ext);background:var(--ext-bg)">審議中單元</span><span class="vchip" style="border-style:dashed">其他單元</span>
+      <span style="color:var(--muted)">共用</span> <span class="vchip">地區 ▾</span><span class="vchip">事業種類 ▾</span>
+      <span style="color:var(--muted)">核定</span> <span class="vchip">核定年度 ▾</span><span class="vchip">計畫與執行 ▾</span>
+      <span style="color:var(--muted)">申請</span> <span class="vchip">目前辦理情形 ▾</span><span class="vchip">審議進度 ▾</span><span class="vchip">標記 ▾</span>
+      <span style="color:var(--muted)">排序</span> <span class="vchip">最新日期 ▾</span>
     </div>
     <div class="vbody">
       <div class="vlist">
+        <div class="vitem" style="border:1px dashed var(--ext);background:var(--ext-bg)">
+          <div class="pid"><span class="dot" style="border:1.5px dashed #22c55e;border-radius:50%"></span>
+            大安區懷生段四小段112地號等12筆 <span class="chip" style="background:var(--ext)">審議中</span></div>
+          <div class="cnt">申請 1 件 · 禾碩開發股份有限公司<br>申請計畫日期 2026-12-18</div>
+        </div>
         <div class="vitem">
-          <div class="pid"><span class="dot" style="background:#0d9488"></span>
-            內湖區-潭美段四小段-579-2地號等21筆 <span class="chip c">使</span></div>
-          <div class="cnt">7 筆 · 福一建設股份有限公司 · 基地面積 1553.0</div>
+          <div class="pid"><span class="dot" style="background:#14b8a6;border-radius:50%"></span>
+            萬華區-萬華段二小段-268-2地號等35筆 <span class="chip" style="background:var(--gate)">開工</span> <span class="chip" style="background:var(--muted)">仍列審議中</span></div>
+          <div class="cnt">核定 3 筆 · 三雋建設股份有限公司 · 基地面積 1840.0<br>最近核定 2026-12-17</div>
         </div>
         <div class="vitem sel">
-          <div class="pid"><span class="dot" style="background:#2563eb"></span>
-            中山區-中山段一小段-246地號等2筆 <span class="chip b">使</span></div>
-          <div class="cnt">1 筆 · 忠泰建設股份有限公司 · 基地面積 895.0</div>
-        </div>
-        <div class="vitem">
-          <div class="pid"><span class="dot" style="background:#b45309"></span>
-            中山區-中山段一小段-254地號等13筆 <span class="chip b">使</span></div>
-          <div class="cnt">3 筆(+1) · 聖得福建設開發股份有限公司 · 基地面積 1604.0</div>
+          <div class="pid"><span class="dot" style="background:#8b5cf6;border-radius:50%"></span>
+            中山區-中山段一小段-246地號等2筆 <span class="chip" style="background:var(--vw)">使照</span></div>
+          <div class="cnt">核定 1 筆 · 忠泰建設股份有限公司 · 基地面積 895.0<br>最近核定 2019-07-24</div>
         </div>
       </div>
       <div class="vdetail">
         <div class="vbadges">
           <span style="font-weight:650;font-size:12.5px">中山區-中山段一小段-246地號等2筆</span>
-          <span class="badge cur">現況</span>
-          <span class="badge taipei">北</span>
-          <span class="badge national">國</span>
+          <span style="color:var(--muted);font-size:11px;text-decoration:underline">u-97caedc8fc</span>
         </div>
         <div class="vtimeline">
-          <div class="vrow"><span class="yr">2018-01-31</span><span class="nd"></span>
-            <span class="tx">計畫公聽會 <span class="st">北 · milestone</span></span></div>
           <div class="vrow"><span class="yr">2019-07-24</span><span class="nd"></span>
-            <span class="tx"><strong>擬訂</strong> 事業計畫核定（recno 785） <span class="badge cur" style="padding:1px 7px">現況</span></span></div>
+            <span class="tx"><strong>擬訂</strong> [已完工] 事業計畫 <span class="badge taipei">北</span> <span class="badge national">國</span> <span class="badge cur">現況</span></span></div>
           <div class="vrow event"><span class="yr">2020-01-10</span><span class="nd"></span>
-            <span class="tx">建照核發 <span class="st">execution-event row · 32 px</span></span></div>
+            <span class="tx">建照核發日期 <span class="st">案10701311</span></span></div>
+          <div class="vrow event"><span class="yr">2020-10-06</span><span class="nd"></span>
+            <span class="tx">開工日期 <span class="st">案10701311</span></span></div>
           <div class="vrow event"><span class="yr">2023-12-20</span><span class="nd"></span>
-            <span class="tx">使用核發 <span class="st">使照 date has three witnesses; the permit record decides</span></span></div>
-          <div class="vrow virtual"><span class="yr">(未核定)</span><span class="nd"></span>
-            <span class="tx">virtual orphan <span class="st">platform case no gazette record cites — e.g. 中山254 (+1)</span></span></div>
+            <span class="tx">使照核發日期 <span class="st">執照112使字第0186號</span></span></div>
         </div>
+        <div style="overflow-x:auto">
+        <table style="font-size:11px;white-space:nowrap">
+          <thead><tr><th>核定表編號</th><th>案件編號</th><th>現況</th><th>階段</th><th>事業種類</th><th>案名</th><th>申請日期</th><th>核定日期</th><th>目前辦理情形</th></tr></thead>
+          <tbody><tr><td>…</td><td>10701311</td><td>現況</td><td>擬訂</td><td>事計</td><td>擬訂臺北市中山區…</td><td>2018-02-08</td><td>2019-07-24</td><td>執行階段_更新案已完工</td></tr></tbody>
+        </table>
+        </div>
+        <div style="margin-top:10px;font-size:12px"><strong>核定案件　10701311</strong> <span class="badge cur">核定 2019-07-24，見核定表</span></div>
         <div class="vcards">
-          <div class="vcard">
-            <div class="h">推動歷程 (國土署) <span class="badge national">國</span></div>
-            <div class="r"><span>事業計畫申請日期</span><span>107.02.08</span></div>
-            <div class="r"><span>事業計畫核定日期</span><span>108.07.25</span></div>
-            <div class="r"><span>使用核發日期</span><span>112.12.20</span></div>
-          </div>
-          <div class="vcard">
-            <div class="h">階段辦理過程 (台北市) <span class="badge taipei">北</span></div>
-            <div class="r"><span>計畫公聽會日期</span><span>2018/01/31</span></div>
-            <div class="r"><span>公告公展日期</span><span>2018/04/25</span></div>
-            <div class="r"><span>核定日期</span><span>2019/07/24</span></div>
-          </div>
-          <div class="vcard">
-            <div class="h">執行階段 <span class="badge taipei">北</span></div>
-            <div class="r"><span>Base_Area</span><span>895.0</span></div>
-            <div class="r"><span>Eng_Start_Date</span><span>2020/10/06</span></div>
-            <div class="r"><span>Ulic_Date</span><span>2023/12/20</span></div>
-          </div>
-          <div class="vcard">
-            <div class="h">Detail table</div>
-            <div class="r"><span>review_flags · auto_fixes · recovery</span><span>essential cols</span></div>
-            <div class="r"><span>parcels · aliases · counts · anchor</span><span>full cols</span></div>
-          </div>
+            <div class="vcard">
+              <div class="h">階段辦理過程 <span class="badge taipei">北</span></div>
+              <div class="r"><span>計畫公聽會日期</span><span>2018-01-31</span></div>
+              <div class="r"><span>申請計畫日期</span><span>2018-02-08</span></div>
+              <div class="r"><span>核定日期</span><span>2019-07-24</span></div>
+            </div>
+            <div class="vcard">
+              <div class="h">推動歷程（國土署） <span class="badge national">國</span></div>
+              <div class="r"><span>事業計畫申請日期</span><span>2018-02-08</span></div>
+              <div class="r"><span>事業計畫核定日期</span><span>2019-07-25</span></div>
+              <div class="r"><span>使用核發日期</span><span>2023-12-20</span></div>
+            </div>
+            <div class="vcard">
+              <div class="h">執行階段 <span class="badge taipei">北</span></div>
+              <div class="r"><span>開工日期</span><span>2020-10-06</span></div>
+              <div class="r"><span>基地面積</span><span>895.0</span></div>
+              <div class="r"><span>實施方式</span><span>協議合建</span></div>
+            </div>
+            <div class="vcard">
+              <div class="h">獎勵資料 <span class="badge taipei">北</span></div>
+              <div class="r"><span>…</span><span>…</span></div>
+            </div>
         </div>
       </div>
     </div>
   </div>
 
-  <div class="vlegend">
-    <span class="k"><span class="badge cur">現況</span> <span class="en">anchor — newest approval, tie-break lowest recno</span><span class="zh">錨點 — 最新核定，平手取最小 recno</span></span>
-    <span class="k"><span class="badge taipei">北</span> <span class="en">node's anchored Taipei case → <code>r_progress_detail.aspx</code></span><span class="zh">節點錨定的北市案 → <code>r_progress_detail.aspx</code></span></span>
-    <span class="k"><span class="badge national">國</span> <span class="en">national portal, bound per-label by stage+track+date</span><span class="zh">全國門戶，以 階段+軌道+日期 逐標籤綁定</span></span>
-  </div>
-  <div class="vlegend">
-    <span class="k"><span class="sw" style="background:var(--grf)"></span> <span class="en">approval node · 64 px row</span><span class="zh">核定節點 · 64 px 列</span></span>
-    <span class="k"><span class="sw" style="background:var(--muted)"></span> <span class="en">execution event (建照→開工→使照) · 32 px row</span><span class="zh">執行事件（建照→開工→使照）· 32 px 列</span></span>
-    <span class="k"><span class="sw" style="background:var(--muted)"></span> <span class="en">virtual orphan — platform case no gazette record cites; undated ones tag (未核定)</span><span class="zh">虛擬孤兒 — 沒有任何公報紀錄引用的平台案；無日期者標 (未核定)</span></span>
-    <span class="k"><span class="en">left list: district chip · stage chip (建/開/使) · dead-end chip (已失效/撤回/駁回)</span><span class="zh">左側清單：行政區 chip · 階段 chip (建/開/使) · 死端 chip (已失效/撤回/駁回)</span></span>
+  <div style="overflow-x:auto">
+  <table class="src">
+    <thead><tr><th><span class="en">Part of the page</span><span class="zh">頁面的部分</span></th><th><span class="en">What it says</span><span class="zh">說明</span></th><th><span class="en">Where the data comes from</span><span class="zh">資料來源</span></th></tr></thead>
+    <tbody>
+      <tr><td><span class="en">Three kinds of rows</span><span class="zh">三類列</span></td>
+        <td><span class="en"><strong>核定單元</strong>: a unit of the gazette. <strong>審議中單元</strong>: a unit without an approval that has an open application. <strong>其他單元</strong>: its applications ended, or the city calls one approved and the gazette does not have it. The last kind is hidden at the start</span><span class="zh"><strong>核定單元</strong>：公報中的單元。<strong>審議中單元</strong>：沒有核定、但有審議中申請的單元。<strong>其他單元</strong>：申請已結束，或辦理情形記載核定而公報尚未列出。最後一類預設不顯示</span></td>
+        <td><span class="en">payload; applications</span><span class="zh">payload；申請資料</span></td></tr>
+      <tr><td><span class="en">Filters</span><span class="zh">篩選</span></td>
+        <td><span class="en">One group for all rows, one for approvals, one for applications, and the order of the list. One application must pass all filters of its group</span><span class="zh">一組適用於所有列，一組為核定，一組為申請，另有清單排序。同一件申請必須通過該組的所有篩選</span></td>
+        <td><span class="en">both</span><span class="zh">兩者</span></td></tr>
+      <tr><td><span class="en">怎麼算的？</span><span class="zh">怎麼算的？</span></td>
+        <td><span class="en">The way from the rows that the city printed to the numbers of the page. When the sum does not close, the block gives both numbers and draws no chain</span><span class="zh">從市府印出的列，到頁面上數字的算式。算式不相符時，只列出兩個數字，不畫算式</span></td>
+        <td><span class="en">applications</span><span class="zh">申請資料</span></td></tr>
+      <tr><td><span class="en">The graph</span><span class="zh">圖</span></td>
+        <td><span class="en">A solid circle is a row of the gazette, and nothing else is solid. A dashed circle is a case that no row names. Small points are 建照, 開工 and 使照. A yellow box names what changed between two approvals. 北 and 國 link to the page of the case at the city and at the national portal</span><span class="zh">實心圓是公報的一列，其他都不是實心。虛線圓是沒有任何列提到的案件。小點是建照、開工與使照。黃色方框列出兩次核定之間的異動。北與國連到該案在市府與全國門戶的頁面</span></td>
+        <td><span class="en">payload; applications</span><span class="zh">payload；申請資料</span></td></tr>
+      <tr><td><span class="en">The table</span><span class="zh">表格</span></td>
+        <td><span class="en">One line for each approval and each application. The zones of one plan are one line. A value that differs between two pages of the city stands beside the other</span><span class="zh">每筆核定與每件申請各一列。同一計畫的各分區合為一列。市府兩個頁面不同的數值並列</span></td>
+        <td><span class="en">payload; applications</span><span class="zh">payload；申請資料</span></td></tr>
+      <tr><td><span class="en">修正</span><span class="zh">修正</span></td>
+        <td><span class="en">The gazette gave another value here. A click shows the old one and who changed it: a fix, a person, another gazette or the city's site</span><span class="zh">公報在此處的值不同。點選後顯示原值，以及由何者變更：自動修正、人工修正、另一期核定表，或市府網站</span></td>
+        <td><span class="en"><code>patched_values.data.js</code></span><span class="zh"><code>patched_values.data.js</code></span></td></tr>
+      <tr><td><span class="en">Sections for the cases</span><span class="zh">案件區塊</span></td>
+        <td><span class="en">First the newest open application, when it is newer than the approvals, then the approval of today. Each figure belongs to the case in the title</span><span class="zh">先列出晚於核定的最新審議中申請，再列出現況核定。每個數字都屬於標題所列的案件</span></td>
+        <td><span class="en">payload; applications</span><span class="zh">payload；申請資料</span></td></tr>
+      <tr><td><span class="en"><code>u-…</code> and the address</span><span class="zh"><code>u-…</code> 與網址</span></td>
+        <td><span class="en">The permanent number of the unit. A link <code>#uid=…</code> opens the unit also after its name changed</span><span class="zh">單元的永久編號。單元名稱改變後，<code>#uid=…</code> 連結仍能開啟該單元</span></td>
+        <td><span class="en">identity ledger, through the applications file</span><span class="zh">身分帳本，經由申請資料檔</span></td></tr>
+    </tbody>
+  </table>
   </div>
 
   <div class="callout note">
@@ -1044,7 +1347,7 @@
     <div class="h"><span class="en">Cache-bust and publishing</span><span class="zh">快取破除與發布</span></div>
     <span class="en"><code>write_projects_js</code> rewrites the <code>?v=</code> in <code>index.html</code> and
     <code>dashboard.html</code>. The payload has its own version (publication date + 4-hex digest of
-    date-and-counts). The scripts and styles share one (publication date + 8-hex digest of their content),
+    date-and-counts), and so has the file of the patched values (a digest of its content). The daily applications need no change of the page: it loads the stamp anew each hour, and the stamp names the data file by its digest. The scripts and styles share one (publication date + 8-hex digest of their content),
     so a changed script gets a new version. Identical input yields identical versions. A commit that changes a
     script or style also carries the new version: run <code>python -m urtpe.viewer</code> first. The site publishes to
     <code>https://happypig.github.io/urTPE</code> from <code>main</code> — a commit touching
@@ -1057,7 +1360,7 @@
     without the daily file the page shows the approvals only) and <code>app.js</code>. It accepts the header of both forms. It also checks that each change box has a line to its record and that the style sheet gives
     the line a stroke. Sizes and fit are checked on a frozen fixture (<code>tests/test_change_boxes.py</code>), so new data
     cannot stop a gazette for a layout question.</span><span class="zh"><code>write_projects_js</code> 重寫 <code>index.html</code> 與 <code>dashboard.html</code> 的 <code>?v=</code>。
-    payload 有自己的版本（發布日期 + 日期與計數的 4 位十六進位摘要）；程式檔與樣式檔共用一個版本
+    payload 有自己的版本（發布日期 + 日期與計數的 4 位十六進位摘要），被修正數值的檔案也有（其內容的摘要）。每日的申請資料不需改動頁面：頁面每小時重新載入時間戳檔，再由它以摘要指名資料檔。程式檔與樣式檔共用一個版本
     （發布日期 + 檔案內容的 8 位十六進位摘要），所以程式檔一改，版本就改。相同輸入得到相同版本。
     修改程式檔或樣式檔的 commit 必須同時帶上新版本：先執行 <code>python -m urtpe.viewer</code>。
     本站從 <code>main</code> 發布到
@@ -1076,17 +1379,17 @@
 <!-- ============================================================= -->
 <section>
   <h2><span class="n">9</span><span class="en">Operating the pipeline</span><span class="zh">操作管線</span></h2>
-  <p class="lead"><span class="en">Manual PDF-to-publication runbook. The scheduled <code>urtpe-cycle</code> task runs steps 1 to 5 by itself for a new gazette, stops at the first refusal (the two exceptions: a failed 168 poll, and a failed renewal of the permit files or of the licence files), and records each run in <code>cycle_log.jsonl</code> (read the status page <code>cycle_status.html</code> in the archive root). After a finished ingest it commits and pushes the emission, then publishes the four generated pages. Step 6 is the cycle&rsquo;s own; a person diagnoses a stop and resumes it. A second task, <code>urtpe-nightly-sweep</code>, can rewrite the viewer payload, and a third, <code>urtpe-pending</code>, writes only under <code>pending/</code> (see the table in §1). The pollers themselves never ingest.</span><span class="zh">手動 PDF 至發布 runbook。排程 <code>urtpe-cycle</code> 工作會為新公報自己執行第 1 至 5 步，遇到第一個拒絕就停止（只有兩個例外：168 輪詢失敗，以及使照檔案或建照檔案更新失敗），並把每次執行記在 <code>cycle_log.jsonl</code>（看封存根目錄的狀態頁 <code>cycle_status.html</code>）。匯入完成後，它提交並推送輸出，接著發布四份產生的頁面。第 6 步由 cycle 自己執行；人負責診斷停止並接續執行。第二個工作 <code>urtpe-nightly-sweep</code> 可能重寫檢視器 payload；第三個工作 <code>urtpe-pending</code> 只寫入 <code>pending/</code>（見 §1 的表）。輪詢器本身絕不匯入。</span></p>
+  <p class="lead"><span class="en">Manual PDF-to-publication runbook. The scheduled <code>urtpe-cycle</code> task runs steps 1 to 5 by itself for a new gazette, stops at the first refusal (the two exceptions: a failed 168 poll, and a failed renewal of the permit files or of the licence files), and records each run in <code>cycle_log.jsonl</code> (read the status page <code>cycle_status.html</code> in the archive root). After a finished ingest it commits and pushes the emission, then publishes the four generated pages. So steps 6 and 7 are for a run by hand, except <code>check_deploy.py</code>, which no job runs. A person diagnoses a stop and resumes it (step 8). Two more tasks can rewrite and publish the viewer payload: <code>urtpe-refresh</code> and <code>urtpe-nightly-sweep</code>. The task <code>urtpe-pending</code> writes under <code>pending/</code> and publishes the two files of the applications (see the table in §1). The pollers themselves never ingest.</span><span class="zh">手動 PDF 至發布 runbook。排程 <code>urtpe-cycle</code> 工作會為新公報自己執行第 1 至 5 步，遇到第一個拒絕就停止（只有兩個例外：168 輪詢失敗，以及使照檔案或建照檔案更新失敗），並把每次執行記在 <code>cycle_log.jsonl</code>（看封存根目錄的狀態頁 <code>cycle_status.html</code>）。匯入完成後，它提交並推送輸出，接著發布四份產生的頁面。所以第 6、7 步只用於手動執行；但 <code>check_deploy.py</code> 沒有任何工作會執行。人負責診斷停止並接續執行（第 8 步）。另有兩個工作可能重寫並發布檢視器 payload：<code>urtpe-refresh</code> 與 <code>urtpe-nightly-sweep</code>。工作 <code>urtpe-pending</code> 寫入 <code>pending/</code>，並發布申請資料的兩個檔案（見 §1 的表）。輪詢器本身絕不匯入。</span></p>
   <table>
     <tbody>
       <tr><td class="num">1.</td><td><span class="en">Check <code>git status --short</code> and confirm no other writer owns the output tree. Run <code>python scripts/poll_gazette.py</code> and <code>python scripts/poll_p168.py</code>. Only <code>new_gazette</code> archives a new PDF, and a later poll then reports the page unchanged. So read the archive, not only the status word: the newest gazette there must be newer than the dataset.</span><span class="zh">檢查 <code>git status --short</code>，確認沒有其他寫入者占用輸出樹。執行 <code>python scripts/poll_gazette.py</code> 與 <code>python scripts/poll_p168.py</code>。只有 <code>new_gazette</code> 會封存新的 PDF，之後再輪詢就會回報頁面未變。所以要看封存，而不只是狀態字：那裡最新的公報必須比資料集新。</span></td></tr>
       <tr><td class="num">2.</td><td><span class="en">Ingest the dated archived PDF, not the repointed live link: <code>python -m urtpe.cli "D:\project\urtpe-gazettes\核定案件-YYYY-MM-DD.pdf" -o data --viewer viewer --links --recover-truncated</code>. Without recovery, publisher-truncated rows remain excluded.</span><span class="zh">匯入有日期的封存 PDF，不使用重新指向的即時連結：<code>python -m urtpe.cli "D:\project\urtpe-gazettes\核定案件-YYYY-MM-DD.pdf" -o data --viewer viewer --links --recover-truncated</code>。不復原時，發布者截斷的紀錄仍會被排除。</span></td></tr>
-      <tr><td class="num">3.</td><td><span class="en">Read the tripwire, reconcile, ledger, recovery and exclusion output. Exit 0 means the CLI wrote output, not that git committed it. Exit 2/3/4/5/8 is a refusal: diagnose it and never use a bypass flag.</span><span class="zh">閱讀絆線、對帳、帳本、復原與排除輸出。exit 0 表示 CLI 已寫入輸出，不表示 git 已 commit。exit 2/3/4/5/8 是拒絕：診斷原因，絕不用繞過旗標。</span></td></tr>
+      <tr><td class="num">3.</td><td><span class="en">Read the tripwire, reconcile, ledger, recovery and exclusion output. Exit 0 means the CLI wrote output, not that git committed it. Exit 2/3/4/5/8 is a refusal: diagnose it and never use a bypass flag. Then do what the cycle does before its checks, in this order: <code>python scripts/refresh_awaiting_caches.py</code>, <code>python scripts/find_new_cases.py --apply</code>, <code>python scripts/renew_permit_files.py --apply</code>, the same with <code>--files licences</code>, and the rebuild <code>python -m urtpe.cli --from-js viewer/projects.data.js -o data --viewer viewer --links</code>. Without the rebuild the viewer does not show the new answers.</span><span class="zh">閱讀絆線、對帳、帳本、復原與排除輸出。exit 0 表示 CLI 已寫入輸出，不表示 git 已 commit。exit 2/3/4/5/8 是拒絕：診斷原因，絕不用繞過旗標。接著依序執行 cycle 在檢查之前所做的事：<code>python scripts/refresh_awaiting_caches.py</code>、<code>python scripts/find_new_cases.py --apply</code>、<code>python scripts/renew_permit_files.py --apply</code>、同一命令加 <code>--files licences</code>，以及重建 <code>python -m urtpe.cli --from-js viewer/projects.data.js -o data --viewer viewer --links</code>。沒有重建，檢視器就不會顯示新的答覆。</span></td></tr>
       <tr><td class="num">4.</td><td><span class="en">Run <code>python scripts/post_ingest_check.py</code>. It compares recnos across all five layers, runs standing checks, permits only the named bounded recovery or rebuild, and rechecks. Only then does it refresh both documentation pages, both dependent reports and the configured dataset count.</span><span class="zh">執行 <code>python scripts/post_ingest_check.py</code>。它比較五層 recno、執行既定檢查，只允許指名的有界復原或重建，然後重新檢查。全部通過後才更新兩份文件、兩份附屬報告與設定的資料集計數。</span></td></tr>
       <tr><td class="num">5.</td><td><span class="en">Use <code>python scripts/post_ingest_check.py --check-only</code> for later read-only verification. Run <code>python -m pytest</code> when code or tests changed; the post-ingest command runs focused tests, not the full suite.</span><span class="zh">後續唯讀驗證使用 <code>python scripts/post_ingest_check.py --check-only</code>。程式或測試改變時執行 <code>python -m pytest</code>；post-ingest 命令執行指定測試，不是完整測試套件。</span></td></tr>
-      <tr><td class="num">6.</td><td><span class="en">Review the generated pages and the large dataset diff. Commit only this run's owned paths with a path-limited commit. <code>publish_release_diff.py</code> is not a substitute: it publishes only the four generated pages (<code>docs/release-diff.html</code>, <code>docs/coverage-report.html</code>, <code>docs/domain-model.html</code>, <code>docs/etl_process.html</code>).</span><span class="zh">複核產生的頁面與大型資料集差異。以路徑限定 commit 只提交本次執行擁有的路徑。<code>publish_release_diff.py</code> 不能替代此步驟：它只發布四份產生的頁面（<code>docs/release-diff.html</code>、<code>docs/coverage-report.html</code>、<code>docs/domain-model.html</code>、<code>docs/etl_process.html</code>）。</span></td></tr>
+      <tr><td class="num">6.</td><td><span class="en">Review the generated pages and the large dataset diff. Commit only this run's owned paths with a path-limited commit. <code>publish_emission.py</code> does this for the ten emission paths (look first with <code>--dry-run</code>). <code>publish_release_diff.py</code> is not a substitute: it publishes only the four generated pages (<code>docs/release-diff.html</code>, <code>docs/coverage-report.html</code>, <code>docs/domain-model.html</code>, <code>docs/etl_process.html</code>).</span><span class="zh">複核產生的頁面與大型資料集差異。以路徑限定 commit 只提交本次執行擁有的路徑。<code>publish_emission.py</code> 會為十個輸出路徑執行此步驟（先加 <code>--dry-run</code> 查看）。<code>publish_release_diff.py</code> 不能替代此步驟：它只發布四份產生的頁面（<code>docs/release-diff.html</code>、<code>docs/coverage-report.html</code>、<code>docs/domain-model.html</code>、<code>docs/etl_process.html</code>）。</span></td></tr>
       <tr><td class="num">7.</td><td><span class="en">Run <code>git push origin main</code> and confirm the remote holds the commit. After the Pages build, run <code>python scripts/check_deploy.py</code>. Require every listed artifact to be fresh; recheck propagation delay after a confirmed push.</span><span class="zh">執行 <code>git push origin main</code>，確認遠端持有該 commit。Pages 建置後執行 <code>python scripts/check_deploy.py</code>。每個列出的 artifact 都必須是 fresh；確認推送後若遇傳播延遲，重新檢查。</span></td></tr>
-      <tr><td class="num">8.</td><td><span class="en">If the cycle stopped, read the failed stage in <code>cycle_log.jsonl</code> and diagnose it; a stopped hash waits for a person, and later runs only record that it awaits diagnosis. After the repair, run <code>python scripts/run_cycle.py --resume &lt;sha256&gt;</code>. If only the publication failed, the ingest stays finished: run <code>python scripts/publish_release_diff.py</code> by hand. It also pushes a commit that is already ahead of the remote.</span><span class="zh">若 cycle 停止，讀 <code>cycle_log.jsonl</code> 中的失敗階段並診斷；已停止的雜湊要等人處理，後續執行只會記錄它在等待診斷。修復後，執行 <code>python scripts/run_cycle.py --resume &lt;sha256&gt;</code>。若只有發布失敗，匯入仍算完成：手動執行 <code>python scripts/publish_release_diff.py</code>。它也會推送已領先遠端的 commit。</span></td></tr>
+      <tr><td class="num">8.</td><td><span class="en">If the cycle stopped, read the failed stage in <code>cycle_log.jsonl</code> and diagnose it; a stopped hash waits for a person, and later runs only record that it awaits diagnosis. After the repair, run <code>python scripts/run_cycle.py --resume &lt;sha256&gt;</code>. If only the publication failed, the ingest stays finished: run <code>python scripts/publish_emission.py</code> by hand when that step failed, and then <code>python scripts/publish_release_diff.py</code>. Each also pushes a commit that is already ahead of the remote. A run that ended with <code>city_unavailable</code>, <code>locked</code> or <code>dirty_tree</code> needs no resume: the next run tries again.</span><span class="zh">若 cycle 停止，讀 <code>cycle_log.jsonl</code> 中的失敗階段並診斷；已停止的雜湊要等人處理，後續執行只會記錄它在等待診斷。修復後，執行 <code>python scripts/run_cycle.py --resume &lt;sha256&gt;</code>。若只有發布失敗，匯入仍算完成：若失敗的是輸出發布，先手動執行 <code>python scripts/publish_emission.py</code>，再執行 <code>python scripts/publish_release_diff.py</code>。兩者也會推送已領先遠端的 commit。以 <code>city_unavailable</code>、<code>locked</code> 或 <code>dirty_tree</code> 結束的執行不需續跑：下一次執行會再試。</span></td></tr>
     </tbody>
   </table>
   <div class="callout note">
@@ -1097,14 +1400,14 @@
     <div class="h"><span class="en">Rules that outlast any single run</span><span class="zh">比任何單次執行都長久的規則</span></div>
     <span class="en">One run per output tree (the lock is stale after 6 h or a dead PID — check the PID
     before deleting it) · never key anything durable on 編號 · manual corrections go in
-    the ledger, not a dated script · <code>data/.link_cache/</code> is durable state —
-    five backup dirs from past incidents exist because it was once lost ·
-    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">4,862</span> collected; one deliberate skip at
+    the ledger, not a dated script · <code>data/.link_cache/</code> is durable state, and so is
+    <code>pending/platform_answers.jsonl</code>: do not clear them ·
+    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">4,863</span> collected; one deliberate skip at
     <code>tests/test_idempotent_flags.py:117</code>).</span><span class="zh">每個輸出樹一次執行（鎖在 6 小時後或 PID 已死即過期 — 刪除前先確認 PID）·
     絕不以 編號 作為任何持久鍵 · 人工更正進帳本，不寫日期版的一次性腳本 ·
-    <code>data/.link_cache/</code> 是持久狀態 —
-    過去事故留下的五個備份目錄就是因為它曾經被清掉 ·
-    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">4,862</span> 項；一項刻意 skip 於
+    <code>data/.link_cache/</code> 是持久狀態，
+    <code>pending/platform_answers.jsonl</code> 也是：不可清除 ·
+    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">4,863</span> 項；一項刻意 skip 於
     <code>tests/test_idempotent_flags.py:117</code>）。</span>
   </div>
 </section>
@@ -1116,7 +1419,7 @@
   <code>urtpe/ledger.py</code>, <code>urtpe/merge.py</code>, <code>urtpe/links.py</code>,
   <code>urtpe/graph.py</code>, <code>urtpe/viewer.py</code>, <code>urtpe/tripwire.py</code>,
   <code>urtpe/reconcile.py</code>, <code>urtpe/emission.py</code>, <code>urtpe/coverage.py</code>,
-  <code>scripts/poll_gazette.py</code>, <code>viewer/app.js</code>, <code>viewer/index.html</code>.
+  <code>scripts/poll_gazette.py</code>, <code>scripts/run_cycle.py</code>, <code>urtpe/cycle.py</code>, <code>scripts/refresh_nightly.py</code>, <code>scripts/pending_applications.py</code>, <code>urtpe/pending.py</code>, <code>urtpe/permit_sources.py</code>, <code>urtpe/building_licences.py</code>, <code>urtpe/recovery_pass.py</code>, <code>viewer/applications.js</code>, <code>viewer/app.js</code>, <code>viewer/index.html</code>.
   Companion to <code>docs/pipeline/etl_process.md</code>, which remains the prose source of truth;
   companion pages <a href="domain-model.html">domain-model.html</a> and
   <a href="release-diff.html">release-diff.html</a>.
@@ -1125,7 +1428,7 @@
   <code>urtpe/ledger.py</code>、<code>urtpe/merge.py</code>、<code>urtpe/links.py</code>、
   <code>urtpe/graph.py</code>、<code>urtpe/viewer.py</code>、<code>urtpe/tripwire.py</code>、
   <code>urtpe/reconcile.py</code>、<code>urtpe/emission.py</code>、<code>urtpe/coverage.py</code>、
-  <code>scripts/poll_gazette.py</code>、<code>viewer/app.js</code>、<code>viewer/index.html</code>。
+  <code>scripts/poll_gazette.py</code>、<code>scripts/run_cycle.py</code>、<code>urtpe/cycle.py</code>、<code>scripts/refresh_nightly.py</code>、<code>scripts/pending_applications.py</code>、<code>urtpe/pending.py</code>、<code>urtpe/permit_sources.py</code>、<code>urtpe/building_licences.py</code>、<code>urtpe/recovery_pass.py</code>、<code>viewer/applications.js</code>、<code>viewer/app.js</code>、<code>viewer/index.html</code>。
   本檔為 <code>docs/pipeline/etl_process.md</code> 的附頁，後者仍為文字上的 source of truth；
   附頁 <a href="domain-model.html">domain-model.html</a> 與
   <a href="release-diff.html">release-diff.html</a>。

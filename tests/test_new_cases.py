@@ -252,6 +252,27 @@ def test_the_wrong_holder_loses_the_case_in_the_same_run(w):
     assert rec["foreign_removed"] == ["11512099"]
 
 
+@pytest.mark.parametrize("night", ["a stall", "no time left", "nothing to ask"])
+def test_leftovers_of_a_rejected_case_go_whatever_the_city_answers(w, night):
+    """rejected-case-leaves-every-layer D8. The step ends with 0 on such a night, and the rebuild follows. A project that
+    came with this gazette counts too: the payload that the ingest wrote names it."""
+    w.projects["新案"] = {"key": None, "latest": "2026-12-01"}
+    for pid, held in ((DL265, "11512099"), ("新案", "11512098")):
+        f = w.cache / pid / "result.json"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        disc = L.DiscoveryResult(project_id=pid, land_core="x", city_case_ids=[held], view_rejected={"09511211": {"shape": "A"}},
+                                 implementation={held: {"a": "1"}, "09511211": {"a": "2"}})
+        f.write_text(json.dumps(L.asdict(disc), ensure_ascii=False), encoding="utf-8")
+    if night == "a stall":
+        w.city.search_fails = {key["key"][1] for key in w.projects.values() if key["key"]}
+    if night == "nothing to ask":
+        w.projects = {pid: {**p, "key": None} for pid, p in w.projects.items()}
+    rec = w.run(**({"max_seconds": 0} if night == "no time left" else {}))
+    assert rec["leftovers_removed"] == ["09511211", "09511211"]
+    assert w.saved(DL265).implementation == {"11512099": {"a": "1"}}
+    assert w.saved("新案").implementation == {"11512098": {"a": "1"}}
+
+
 def test_a_case_recorded_as_foreign_or_refused_by_the_page_gate(w):
     """A record whose name fits now is lifted, as every other join does. A refusal of the project's
     own national page stays a person's question."""

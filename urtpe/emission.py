@@ -45,6 +45,31 @@ def _has_record_link_data(project: dict[str, Any]) -> bool:
     return False
 
 
+def foreign_values(projects: Sequence[dict[str, Any]]) -> list[tuple[str, str, str]]:
+    """[(project id, field, case id)]: the values whose case is not in the case list of their project. Pure.
+
+    rejected-case-leaves-every-layer D8: 大安557 showed the site and the start of construction of 吉林603 for eight weeks,
+    and no check looked. This is a finding for a person and no fault of the run: the page published before shows the same
+    value, so a stop would only keep the gazette from its readers. Without link data there is nothing to compare."""
+    found = []
+    for p in projects:
+        links = _links(p)
+        if "taipei" not in links:
+            continue
+        held = set(links["taipei"] or ())
+        named = [("links." + k, c) for k in ("case_milestones", "case_schedules") for c in links.get(k) or {}]
+        named += [("links.milestones_source", c) for c in (links.get("milestones_source") or {}).values()]
+        named += [(k, (p.get(k) or {}).get("case_id")) for k in ("implementation", "rewards")]
+        named += [("implementation_by_area", a.get("case_id")) for a in p.get("implementation_by_area") or ()]
+        for n in p.get("nodes") or ():
+            at = "node %s " % n.get("recno")
+            named += [(at + "links", c) for c in _links(n).get("taipei") or ()]
+            named += [(at + "implementation", (n.get("implementation") or {}).get("case_id"))]
+            named += [(at + k, c) for k in ("implementation_by_case", "rewards_by_case") for c in n.get(k) or {}]
+        found += [(str(p.get("project_id", "")), field, str(c)) for field, c in dict.fromkeys(named) if c and c not in held]
+    return found
+
+
 def emission_faults(projects: Sequence[dict[str, Any]]) -> list[str]:
     """Report link- and implementation-derived data wholly absent from an emission.
 

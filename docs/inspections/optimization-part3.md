@@ -1178,6 +1178,18 @@ Eight projects are 已核定未領建照 on the dashboard although `links.licenc
 
 With 8y the four stages change from 142 / 20 / 168 / 351 to about 136 / 27 / 169 / 349. The badge and the filter 計畫與執行 of the graph change too, so the plan must agree with step 33 (suggestion a).
 
+**開工日期 before 建照核發日期** *(added 2026-12-31, on the user's word; payload of that day)*. Of 681 projects 518 have both dates, and in five the merged start is the earlier one. A time from 建照 to 開工 that uses the merged dates is negative there.
+
+| Project | Merged 開工 | Merged 建照 | Why |
+|---|---|---|---|
+| 木柵段三小段623 | 2022-08-26 | 2024-11-08 | two areas: 2022-02-17 → 2022-08-26 and 2024-11-08 → 2025-08-10 |
+| 吉林段四小段508 | 2025-03-19 | 2025-10-15 | two areas: 2024-06-21 → 2025-03-19 and 2025-10-15 → 2026-08-19 |
+| 萬慶段二小段6 | 2017-08-23 | 2017-09-25 | two areas: 2017-06-14 → 2017-08-23 and 2017-09-25 → 2017-11-01 |
+| 仁愛段二小段687 | 2022-01-11 | 2022-05-17 | one case, `10411031`: the city's own dates |
+| 敦化段二小段1 | 2006-09-22 | 2006-12-18 | one case, `09308061`: the city's own dates |
+
+In the first three each case is in order, and the merge takes the start of one area and the licence of another. The plan must take both dates from one area. In the last two the licence files confirm the 建照 date (`111建字第0163號`, `095建字第0612號`), and nothing says why the start is earlier. Keep and mark such dates; never correct them.
+
 ### O26 — the dashboard says what its figures count
 
 *Added 2026-12-31 (step 36), from O24. Decided: O-D27, O-D29 to O-D32. Nothing is built.*

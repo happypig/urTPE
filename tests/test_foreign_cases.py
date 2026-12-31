@@ -241,6 +241,12 @@ def test_a_fresh_discovery_keeps_the_record(cache, monkeypatch):
     disc = L.discover_project_links(project, cache_dir=cache, fresh=True, delay=0)
     assert set(disc.city_case_ids) == FIVE and set(disc.foreign_cases) == SIX
 
+    # a case that the ownership check rejected does not come back by a new discovery either (step 8y)
+    data = _saved(cache, SPLIT) | {"foreign_cases": {}, "view_rejected": {c: {"shape": "A"} for c in SIX}}
+    (cache / SPLIT / "result.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    disc = L.discover_project_links(project, cache_dir=cache, fresh=True, delay=0)
+    assert set(disc.city_case_ids) == FIVE and set(disc.view_rejected) == SIX and not SIX & set(disc.case_milestones)
+
 
 # ── the refresh command ──────────────────────────────────────────────────────
 

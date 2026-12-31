@@ -269,9 +269,11 @@ def run(cache_dir: Path, projects: dict, *, apply: bool, now: str, backup_dir: P
         review += [{**c, "reason": f"more than {max_joins} joins in one run"} for c in joins]
         joins = []
     failed: list[str] = []
-    foreign = {"removed": [], "selected": [], "over_limit": False}
+    foreign = {"removed": [], "selected": [], "over_limit": False, "leftovers_removed": []}
     if apply:
         joins, failed = _join(r, joins, Path(backup_dir))
+        # Offline and after the questions, so it also runs on a night when the city gave no answer. The rebuild follows,
+        # and no leftover of a rejected case reaches it (rejected-case-leaves-every-layer D8).
         foreign = links.remove_foreign_cases(cache_dir, projects, limit=MAX_FOREIGN, today=now[:10],
                                              search_keys={pid: p["key"] for pid, p in projects.items()},
                                              backup_dir=Path(backup_dir) / "foreign")
@@ -288,7 +290,8 @@ def run(cache_dir: Path, projects: dict, *, apply: bool, now: str, backup_dir: P
         "closed": sorted(c["case_id"] for c in r.of("closed")),
         "stale": sorted(c["case_id"] for c in r.of("stale")),
         "foreign_removed": [f["case_id"] for f in foreign["removed"]],
-        "foreign_over_limit": len(foreign["selected"]) if foreign["over_limit"] else 0}
+        "foreign_over_limit": len(foreign["selected"]) if foreign["over_limit"] else 0,
+        "leftovers_removed": [f["case_id"] for f in foreign["leftovers_removed"]]}
     if apply:
         for pid in answered:
             answers.note(links.resolve_cache_dir(cache_dir, pid), ["search"], now)
@@ -313,6 +316,8 @@ def _print(rec: dict) -> None:
         print(f"  ? {c['project_id']}: {c['case_id']} {c['reason']}")
     print(f"{len(rec['joined'])} joined, {len(rec['review'])} to review, {len(rec['closed'])} closed, "
           f"{len(rec['stale'])} out-of-date number(s), {len(rec['foreign_removed'])} foreign removed")
+    if rec["leftovers_removed"]:
+        print(f"leftover data of {len(rec['leftovers_removed'])} rejected case(s) removed: {', '.join(rec['leftovers_removed'])}")
     if rec["joins_over_limit"]:
         print(f"{rec['joins_over_limit']} cases would join, more than the limit: none joined")
     if rec["foreign_over_limit"]:

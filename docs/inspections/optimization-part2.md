@@ -709,7 +709,7 @@ stem form and a later search does not add the nine again.*
 
 ### Step 8y — data of a rejected case stays in the cache
 
-*Added 2026-12-31, from finding 2 of the dashboard review (step 34). Proposed: the user wants the row now and the repair later. Nothing is built.*
+*Added 2026-12-31, from finding 2 of the dashboard review (step 34). Built on the branch `rejected-case-leaves-every-layer` on the user's word of that evening; the merge and the repair of the live data wait for a word of their own.*
 
 **The fault.** A page of the national portal can name a case number of another project. The ownership check
 (`reject-foreign-view-cases`, `ba2700b`, 2026-11-03) rejects such a case and takes it from `city_case_ids`. It does not
@@ -734,13 +734,16 @@ from that list. The refresh of 犁和89 on 2026-12-30 left the data too.
 of every case in `links.case_milestones` (`viewer/dashboard.js:232`) and does not ask whether the project holds the case.
 One stage, calculated in the pipeline for both pages, belongs to the plan of the dashboard and not to this step.
 
-**Not proved.** The backups show the figures in the caches only after 2026-11-06, and for 大安557, 龍泉169 and 中山254
-that is later than the rejection. Which command wrote them is not known. It must be found first, because it could write them again.
+**Proved 2026-12-31.** `scripts/refresh_rederive_pass.py` of 2026-11-06 wrote the figures of all six through `refresh_project()` (`2d9cccf`); `data/refresh_rederive_pass.log` names each case.
+There are two ways. The refresh asked about a rejected case that had kept its dates (大安557, 龍泉169, 中山254). Or it read the figures first and its own check rejected the case later in the same run (the other three).
+
+**The rehearsal** *(copies, payload of 2026-12-31 07:10)*. The new code alone changes no payload. After the repair exactly the six projects differ, and the four stages go from 142 / 20 / 168 / 351 to 144 / 19 / 167 / 351.
+The nightly job would refuse the repair of three of them ("the case … is gone"), so a person does it. The steps and the way back stand in the tasks of the change.
 
 **The step.**
 
 1. Prove which command wrote the figures.
 2. The check takes a rejected case out of every layer (`_drop_case()` does this for a foreign case), and keeps the name that a later check needs to lift a rejection.
 3. `remove_foreign_cases()` finds data of a case that the project does not hold.
-4. A check names each value of the payload whose case is not one of the project.
+4. A check names each value of the payload whose case is not one of the project. It warns, on the status page too, and never stops a gazette.
 5. Repair the six caches, first on a copy, then rebuild and publish in one sitting.

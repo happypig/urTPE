@@ -62,11 +62,15 @@ def main(argv: list[str] | None = None) -> int:
             lock.release()
     for f in report["selected"]:
         print(f"  {f['holder']}: {f['case_id']} {foreign_reason(f['owner'])}: {f['name']}")
+    for f in report["leftovers"]:
+        print(f"  {f['holder']}: {f['case_id']} left the project before, and its data is still there: {', '.join(f['layers'])}")
     if not args.apply:
+        print(f"{len(report['leftovers'])} rejected case(s) with leftover data")
         print(f"dry run: {len(report['selected'])} foreign case(s); nothing written")
         return 0
     print(f"{len(report['removed'])} foreign case(s) removed")
-    if report["removed"]:
+    print(f"{len(report['leftovers_removed'])} rejected case(s) with leftover data cleaned")
+    if report["removed"] or report["leftovers_removed"]:
         print(f"backup: {backup_dir}")
     return 0
 

@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from scripts import post_ingest_check as pic
+from urtpe.emission import foreign_values
 
 
 def _doc():
@@ -59,6 +60,47 @@ def test_viewer_mismatch_and_malformed_files_are_named(tmp_path):
     assert any("projects.json" in fault for fault in pic.emission_faults(tmp_path))
     (tmp_path / "data" / "projects.json").unlink()
     assert any("projects.json" in fault for fault in pic.emission_faults(tmp_path))
+
+
+def _with_cases(**change):
+    """A project whose values all name its own case, but the ones of `change`."""
+    links = {"taipei": ["1"], "case_milestones": {"1": {}}, "case_schedules": {"1": "x"}, "milestones_source": {"d": "1"}}
+    node = {"recno": 1, "links": {"taipei": ["1"]}, "implementation": {"case_id": "1"},
+            "implementation_by_case": {"1": {}}, "rewards_by_case": {"1": {}}}
+    project = {"project_id": "a", "links": links, "implementation": {"case_id": "1"}, "rewards": {"case_id": "1"},
+               "implementation_by_area": [{"case_id": "1"}], "nodes": [node]}
+    for place, value in change.items():
+        where, _, field = place.rpartition("__")
+        {"": project, "links": links, "node": node}[where][field] = value
+    return [project]
+
+
+def test_a_payload_whose_values_name_its_own_cases_is_clean():
+    assert foreign_values(_with_cases()) == []
+    assert foreign_values([{"project_id": "a", "nodes": [{"recno": 1}]}]) == [], "no link data gives no finding"
+
+
+@pytest.mark.parametrize("place,value", [
+    ("links__case_milestones", {"1": {}, "9": {}}), ("links__case_schedules", {"9": "x"}), ("links__milestones_source", {"d": "9"}),
+    ("implementation", {"case_id": "9"}), ("rewards", {"case_id": "9"}), ("implementation_by_area", [{"case_id": "9"}]),
+    ("node__links", {"taipei": ["9"]}), ("node__implementation", {"case_id": "9"}),
+    ("node__implementation_by_case", {"9": {}}), ("node__rewards_by_case", {"9": {}})])
+def test_a_value_of_a_case_that_the_project_does_not_hold_is_named(place, value):
+    """大安557 showed the site and the start of construction of 吉林603 (board step 8y)."""
+    [(project, field, case)] = foreign_values(_with_cases(**{place: value}))
+    assert project == "a" and case == "9" and place.rpartition("__")[2] in field
+
+
+def test_a_foreign_value_is_a_warning_and_stops_nothing(tmp_path, capsys):
+    """The page published before shows the same value, so a stop would only keep the gazette from its readers."""
+    doc = _emission(tmp_path)
+    doc["projects"][0] |= {"links": {"taipei": ["09901161"]}, "implementation": {"case_id": "09511211"}}
+    (tmp_path / "data" / "projects.json").write_text(json.dumps(doc), encoding="utf-8")
+    (tmp_path / "viewer" / "projects.data.js").write_text("window.PROJECTS = " + json.dumps(doc) + ";", encoding="utf-8")
+    assert pic.emission_faults(tmp_path) == []
+    assert pic.run(["--root", str(tmp_path), "--check-only"], validator=lambda root: [], command_runner=_ok) == 0
+    line = next(x for x in capsys.readouterr().out.splitlines() if x.startswith("[WARN]"))
+    assert "09511211" in line and "implementation" in line and line.startswith("[WARN] a: ")
 
 
 def test_named_truncation_is_distinct_from_an_unexplained_gap(tmp_path):

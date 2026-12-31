@@ -21,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.doc_measurements import DocSyncError, load_payload
+from urtpe.emission import foreign_values
 
 
 class CheckFailure(RuntimeError):
@@ -88,6 +89,18 @@ def emission_faults(root: Path | str) -> list[str]:
     for recno in truncation_exclusions(root):
         faults.append(f"truncated: {recno}")
     return faults
+
+
+def warn_foreign_values(root: Path) -> None:
+    """Name each value of a case that its project does not hold. Never a fault and never a stop
+    (rejected-case-leaves-every-layer D8); the status page shows the same findings."""
+    try:
+        found = foreign_values(load_payload(root / "data" / "projects.json")["projects"])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, DocSyncError) as exc:
+        print(f"[WARN] the cases of the values were not checked: {type(exc).__name__}: {exc}")
+        return
+    for project, field, case in found:
+        print(f"[WARN] {project}: {field} shows data of {case}, a case that the project does not hold")
 
 
 def truncation_exclusions(root: Path | str) -> list[int]:
@@ -228,6 +241,7 @@ def run(argv=None, *, validator=None, command_runner=run_command) -> int:
             return validator(path, generated_facts=generated_facts)
         return validator(path)
 
+    warn_foreign_values(root)
     try:
         # Before generation the generated-fact tests are left out (see GENERATED_FACT_TESTS);
         # `--check-only` generates nothing, so it runs every test.

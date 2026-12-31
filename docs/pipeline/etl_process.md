@@ -92,7 +92,7 @@ its two pollers and its publisher every day. When a new gazette is archived, the
 cycle also runs the ingest, the refresh, the rebuild and the checks, so a person
 starts the routine rows below only to repair or to resume. Every other step
 starts by hand. The tables have six groups: the `urtpe-cycle` task, the
-`urtpe-nightly-sweep` task, the `urtpe-pending` task, the `urtpe-refresh` job, the
+`urtpe-nightly-sweep` task, the `urtpe-pending` task, the `urtpe-refresh` task, the
 routine steps a person starts, and the one-off passes. Each row is one script,
 with the stage it touches, the source it reads, whether it takes the
 single-writer lock, and what it writes. The state is the one read on 2026-11-23.
@@ -102,7 +102,7 @@ What is planned next is on the optimization board
 The task `urtpe-pending` (`pending-daily-run`, §11.6) was registered on 2026-12-24. It is a lane of its own: it does not start,
 stop or change the other two.
 
-A fourth job, `urtpe-refresh` (`nightly-city-refresh`, §11.7), is written and tested. **Its task is not registered.** A person registers it.
+The task `urtpe-refresh` (`nightly-city-refresh`, §11.7) was registered on 2026-12-31. Its first night is 2027-01-01.
 
 The jobs run one after the other. Each starts after the limit of the job before it, so runs that start on time do not overlap
 (`weekly-sweep-paged-status`, decided 2026-12-24). The cycle is first, because the other two read the payload that it writes.
@@ -111,7 +111,7 @@ The jobs run one after the other. Each starts after the limit of the job before 
 | --- | --- | --- | --- |
 | `urtpe-cycle` | daily 00:30 | 2 h (02:30) | 1. writes the payload |
 | `urtpe-pending` | daily 03:00 | 10 min; the city part stops itself after 7 | 2. places the pending cases on the payload |
-| `urtpe-refresh` (not registered) | 03:30, every day but Wednesday | at most 90 min of waiting and 25 min of questions, never past 00:15; Windows ends it after 2 h 30 | 3. asks the city about 29 projects and publishes what changed |
+| `urtpe-refresh` | 03:30, every day but Wednesday | at most 90 min of waiting and 25 min of questions, never past 00:15; Windows ends it after 2 h 30 | 3. asks the city about 29 projects and publishes what changed |
 | `urtpe-nightly-sweep` | Wednesday 03:30 | at most 90 min of waiting and 2 h of crawling, never past 00:15; Windows ends it after 4 h (07:30) | 3. looks for the national links that the payload lacks |
 
 The name `urtpe-nightly-sweep` stayed when the task became weekly, because logs and tests name it.
@@ -153,7 +153,7 @@ keeps a late start away from the cycle of 00:30. The pending lane does not wait.
 | `pending_applications.py daily` | apart from 1–8 | District case pages and the case platform; the payload, the link cache and the identity ledger (read only) | Read the 12 pages, compare them with the last kept reading, build the pending dataset when an input changed, ask the case platform about the open cases that are due, record the run. | its own, `pending/.pipeline.lock` | `pending/` only: `readings/`, `changes.jsonl`, `projects.pending.json`, `platform_answers.jsonl`, `runs.jsonl` |
 | `cycle_status.py` | — | The run records | Write the status page again, so that it knows the run of the day. | — | The archive root: `cycle_status.html` |
 
-**Written, not registered: `urtpe-refresh`, 03:30 on every day but Wednesday (§11.7).**
+**The task `urtpe-refresh`, 03:30 on every day but Wednesday (§11.7).**
 
 | Script | Stage | Source | Purpose | Lock | Writes |
 | --- | --- | --- | --- | --- | --- |
@@ -1350,7 +1350,7 @@ goes away when the city corrects the cell. Nobody repairs the number here. `set_
 `python scripts/refresh_nightly.py` asks the city (`gis.uro.taipei`) about some projects: the review dates, the header and the permit data of each case that the
 project holds. It searches no new case and asks no national site. Before this job, only the night of a new gazette asked the city, and only about some projects.
 
-**It is not scheduled yet.** Run it by hand only when you mean to: it asks the city, and with `--publish` it commits and pushes `main`.
+**The task `urtpe-refresh` runs it** at 03:30 on every day but Wednesday, since 2027-01-01. Run it by hand only when you mean to: it asks the city, and with `--publish` it commits and pushes `main`.
 
 **Whom it asks.** Each project at least once in 28 days, about 29 in a night. After a lost night the number rises by itself. The projects that changed on a district page since their last
 answer (`pending/changes.jsonl`) come first, at most 30. A project that gave no complete answer on three nights stands behind all others, and the status page names it.
@@ -1408,13 +1408,13 @@ the asked project that holds a case of the named one, and correct its link or re
 
 **A change of the code that changes a rebuild** must be merged, rebuilt and published in one sitting, and not between 03:00 and 06:00. Between the merge and the publication the job ends as `foreign_change`.
 
-**To register the task** (on the user's word only, and never before a run by hand with `--dry-run`, one with `--max-projects 3`, and one with `--max-projects 3 --publish`):
+**To register the task again** (done on 2026-12-31; on the user's word only, and never before a run by hand with `--dry-run`, one with `--max-projects 3`, and one with `--max-projects 3 --publish`):
 
 ```powershell
 $python = 'C:\Python314\python.exe'; $repo = 'D:\project\urTPE'
 $run  = New-ScheduledTaskAction -Execute $python -Argument "$repo\scripts\refresh_nightly.py --wait-minutes 90 --max-minutes 25 --deadline 00:15 --publish" -WorkingDirectory $repo
 $page = New-ScheduledTaskAction -Execute $python -Argument "$repo\scripts\cycle_status.py" -WorkingDirectory $repo
-$at   = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday,Monday,Tuesday,Thursday,Friday,Saturday -At '03:30'
+$at   = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday,Monday,Tuesday,Thursday,Friday,Saturday -At ([datetime]'2027-01-01T03:30:00')   # a time that is still to come: with -StartWhenAvailable a past one could start at once
 $set  = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 2 -Minutes 30)
 Register-ScheduledTask -TaskName 'urtpe-refresh' -Action $run,$page -Trigger $at -Settings $set -Description 'Nightly city refresh: asks the city about the projects that were asked longest ago, and publishes what changed. docs/pipeline/etl_process.md 11.7'
 ```

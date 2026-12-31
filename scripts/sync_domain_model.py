@@ -72,6 +72,10 @@ def fields_for(doc: dict, viewer: dict | None = None,
     v = measure_viewer() if viewer is None else viewer
     missing = v["source_case_missing"]
     no_record = f'{missing} {"marker names" if missing == 1 else "markers name"} a source case on no record'
+    shared = m["cases_multiple_records"]
+    bound = (f'{shared:,} bound {"case sits" if shared == 1 else "cases sit"} on more than one record' if shared
+             else "every bound case sits on one record")
+    bound_zh = f"{shared:,} 個已綁定的案掛在不只一筆紀錄上" if shared else "每個已綁定的案只掛在一筆紀錄上"
     date = measurement_date or dt.date.today().isoformat()
     published = m["published_date"]
     return {
@@ -81,10 +85,10 @@ def fields_for(doc: dict, viewer: dict | None = None,
             f'<span class="zh">該筆自身的案，經 links.taipei；'
             f'{m["records_multiple_cases"]} 筆紀錄掛在不只一個案上</span>'),
         "case-binding": (
-            f'<span class="en">every bound case sits on one record ({m["bindings"]:,} bindings, '
+            f'<span class="en">{bound} ({m["bindings"]:,} bindings, '
             f'{m["distinct_real_cases"]:,} cases; measured {date} — 344 cases covered more than one '
             f'on the 2026-10-15 payload)</span>'
-            f'<span class="zh">每個已綁定的案只掛在一筆紀錄上（{m["bindings"]:,} 個綁定、'
+            f'<span class="zh">{bound_zh}（{m["bindings"]:,} 個綁定、'
             f'{m["distinct_real_cases"]:,} 個案；{date} 量測 — 在 2026-10-15 payload 上曾有 344 個案涵蓋不只一筆）</span>'),
         "asymmetry-current": (
             f'<span class="en">Drawing a virtual case is reading one object; drawing a real case is joining four. '

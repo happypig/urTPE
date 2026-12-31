@@ -419,16 +419,16 @@
         <td><span class="en"><code>pending/</code> only:</span><span class="zh">僅 <code>pending/</code>：</span> <code>readings/</code>, <code>changes.jsonl</code>, <code>projects.pending.json</code>, <code>platform_answers.jsonl</code>, <code>runs.jsonl</code></td></tr>
       <tr><td><code>cycle_status.py</code></td><td class="nowrap">—</td>
         <td><span class="en">The run records</span><span class="zh">各工作的執行紀錄</span></td>
-        <td><span class="en">Write the status page again, so that it shows the run of the day. The refresh and the sweep do the same after their runs, and the cycle writes the page itself. The page also compares the payload with the identity ledger, and names a known unit that an ingest split.</span><span class="zh">重寫狀態頁，使其顯示當日的執行。刷新與掃描工作在執行後也會這樣做，cycle 則自己寫入該頁。本頁也會比對 payload 與身分帳本，並指出被匯入拆開的已知更新單元。</span></td>
+        <td><span class="en">Write the status page again, so that it shows the run of the day. The tasks of the refresh and of the sweep do the same after their runs, but a run by hand does not. The cycle writes the page itself. The page also compares the payload with the identity ledger, and names a known unit that an ingest split.</span><span class="zh">重寫狀態頁，使其顯示當日的執行。刷新與掃描的排程工作在執行後也會這樣做，手動執行則不會。cycle 自己寫入該頁。本頁也會比對 payload 與身分帳本，並指出被匯入拆開的已知更新單元。</span></td>
         <td>—</td>
         <td><span class="en">The archive root:</span><span class="zh">封存根目錄：</span> <code>cycle_status.html</code></td></tr>
 
-      <tr class="grp"><th colspan="6"><span class="en">The task <code>urtpe-refresh</code>, 03:30 on every day but Wednesday. It waits up to 90 minutes for its turn, and the questions end 25 minutes after it got its turn, never past 00:15.</span><span class="zh"><code>urtpe-refresh</code> 工作，週三以外每日 03:30。最多等待 90 分鐘輪到自己，輪到之後 25 分鐘停止查詢，且不超過 00:15。</span></th></tr>
+      <tr class="grp"><th colspan="6"><span class="en">The task <code>urtpe-refresh</code>, 03:30 on every day but Wednesday. It waits up to 90 minutes for its turn, and the questions end 25 minutes after it got its turn, never past 00:15. Windows ends it after 2 hours 30 minutes.</span><span class="zh"><code>urtpe-refresh</code> 工作，週三以外每日 03:30。最多等待 90 分鐘輪到自己，輪到之後 25 分鐘停止查詢，且不超過 00:15。Windows 在 2 小時 30 分後結束它。</span></th></tr>
       <tr><td><code>refresh_nightly.py</code><sup>16</sup></td><td class="nowrap"><span class="en">6, then 7–8</span><span class="zh">6，再到 7–8</span></td>
         <td><span class="en">Taipei platform</span><span class="zh">北市平台</span></td>
-        <td><span class="en">Ask the city about the projects that were asked longest ago, each one at least once in 28 days, and first about those that changed on a district page. Then rebuild. With <code>--publish</code>, which the task carries, call <code>publish_emission.py --asked</code> once.</span><span class="zh">向市府查詢最久未查詢的專案，每個專案至少 28 天一次；行政區頁面上有變動者優先。之後重建。加 <code>--publish</code> 時（排程工作有加）呼叫一次 <code>publish_emission.py --asked</code>。</span></td>
+        <td><span class="en">Ask the city about the projects that were asked longest ago, each one at least once in 28 days, and first about those that changed on a district page. When something changed, rebuild, and with <code>--publish</code>, which the task carries, call <code>publish_emission.py --asked</code> once.</span><span class="zh">向市府查詢最久未查詢的專案，每個專案至少 28 天一次；行政區頁面上有變動者優先。有變動時才重建，並在加 <code>--publish</code> 時（排程工作有加）呼叫一次 <code>publish_emission.py --asked</code>。</span></td>
         <td><span class="en">the lock of <code>data/</code> for the questions; <code>data/.portal-job.lock</code> for the whole run</span><span class="zh">查詢時取 <code>data/</code> 的鎖；整個執行期間持有 <code>data/.portal-job.lock</code></span></td>
-        <td><code>data/.link_cache/</code>, <code>nightly_runs.jsonl</code>, <code>asked_projects.json</code></td></tr>
+        <td><code>data/.link_cache/</code>, <code>nightly_runs.jsonl</code>, <code>asked_projects.json</code>; <span class="en">for the time of a run</span><span class="zh">執行期間另有</span> <code>data/.nightly_copy/</code>, <code>data/.nightly_backup/</code></td></tr>
 
       <tr class="grp"><th colspan="6"><span class="en">Scheduled: <code>urtpe-nightly-sweep</code>, Wednesday 03:30. It waits up to 90 minutes for its turn, and the crawl stops two hours after it got the lock, never past 00:15. Windows ends it after 4 hours. The name stayed when the task became weekly.</span><span class="zh">排程：<code>urtpe-nightly-sweep</code>，每週三 03:30。最多等待 90 分鐘輪到自己，爬取在取得鎖之後兩小時停止，且不超過 00:15。Windows 在 4 小時後結束它。改為每週一次後，名稱沒有改變。</span></th></tr>
       <tr><td><code>fetch_remaining_national_portal.py</code><sup>2</sup></td><td class="nowrap"><span class="en">6, then 7–8</span><span class="zh">6，再到 7–8</span></td>
@@ -654,7 +654,7 @@
       <tr><td><span class="en"><strong>Case platform</strong><br>更新案件進度查詢</span><span class="zh"><strong>審議平台</strong><br>更新案件進度查詢</span></td>
         <td><span class="en">Each case by its number: present step, all dates of the process, plan figures, rewards</span><span class="zh">以案號查詢每一案：目前辦理情形、各階段日期、計畫數據、獎勵</span></td>
         <td><span class="en">JSON of <code>gis.uro.taipei</code>, by parcel or by case number (§2.2)</span><span class="zh"><code>gis.uro.taipei</code> 的 JSON，以地號或案號查詢（§2.2）</span></td>
-        <td><span class="en">After a gazette: the cases that wait for an approval. Six nights a week: the projects that were asked longest ago. Daily: the newest open cases of the pending lane</span><span class="zh">新公報之後：待核定的案件。每週六夜：最久未查詢的專案。每日：pending 工作中最新的審議中案件</span></td>
+        <td><span class="en">After a gazette: the cases that wait for an approval. Six nights a week: first the projects that changed on a district page, then the ones that were asked longest ago. Daily: the newest open cases of the pending lane</span><span class="zh">新公報之後：待核定的案件。每週六夜：先查行政區頁面上有變動的專案，再查最久未查詢者。每日：pending 工作中最新的審議中案件</span></td>
         <td><span class="en"><code>data/.link_cache/&lt;project_id&gt;/result.json</code>; the answers of the pending lane in <code>pending/platform_answers.jsonl</code></span><span class="zh"><code>data/.link_cache/&lt;project_id&gt;/result.json</code>；pending 工作的答覆在 <code>pending/platform_answers.jsonl</code></span></td></tr>
       <tr><td><span class="en"><strong>District pages</strong><br>更新審議辦理情形</span><span class="zh"><strong>行政區頁面</strong><br>更新審議辦理情形</span></td>
         <td><span class="en">Every application, also the ones under review, withdrawn or rejected: district, number, name, place, applicant, present step. No date and no parcel list</span><span class="zh">每一件申請，包括審議中、撤回與駁回：行政區、編號、案名、區位、實施者、目前辦理情形。沒有日期，也沒有地號清單</span></td>
@@ -1017,11 +1017,10 @@
   <h2><span class="n">5</span><span class="en">Links — the durable cache, not the network, is the state</span><span class="zh">Links — 持久快取才是狀態，不是網路</span></h2>
   <p class="lead"><span class="en"><code>urtpe/links.py</code> (<span data-doc-field="links-lines-en">6,424</span> lines, both portal adapters) runs
     cache-first: a <code>result.json</code> hit means zero HTTP calls for that project.
-    So an ingest does not renew the answers about a known project; the refresh jobs do (§1).
     <code>--links</code> is recommended and advisory by design (D5).</span><span class="zh"><code>urtpe/links.py</code>（<span data-doc-field="links-lines-zh">6,424</span> 行，兩個門戶介接器）以
     快取優先執行：<code>result.json</code> 命中即表示該專案零 HTTP 呼叫。
-    所以匯入不會更新已知專案的答覆，那是刷新工作的事（§1）。
     <code>--links</code> 是建議且設計上僅供參考（D5）。</span></p>
+  <p><span class="en">So an ingest does not renew the answers about a known project; the refresh jobs do (§1).</span><span class="zh">所以匯入不會更新已知專案的答覆，那是刷新工作的事（§1）。</span></p>
   <div style="overflow-x:auto">
   <table>
     <thead><tr><th><span class="en">Step</span><span class="zh">步驟</span></th><th><span class="en">Source</span><span class="zh">來源</span></th><th><span class="en">Yields</span><span class="zh">產出</span></th></tr></thead>
@@ -1127,8 +1126,8 @@
     </tbody>
   </table>
   <p><span class="en">These are the codes of <code>urtpe.cli</code>. The jobs around it use the same numbers and add two: <strong>6</strong>, an emitted file or code has an uncommitted change,
-    and <strong>7</strong>, the city host gives no answer. Both come before any change of the dataset; the cycle has polled by then and writes its log. After 7 the next run tries again. After 6 each run stops at the same place until a person commits or reverts the change. The publishers use 2 for a refusal and 1 for a push that did not land.</span><span class="zh">以上是 <code>urtpe.cli</code> 的結束碼。外圍的工作沿用同樣的數字，並增加兩個：<strong>6</strong>，輸出檔或程式碼有未提交的變更；
-    <strong>7</strong>，市府主機沒有回應。兩者都發生在資料集變動之前；此時 cycle 已完成輪詢，並寫入自己的紀錄。7 之後，下一次執行會再試；6 之後，每次執行都停在同一處，直到有人提交或還原該變更。發布腳本以 2 表示拒絕，以 1 表示推送未完成。</span></p>
+    and <strong>7</strong>, the city host gives no answer. Neither changes the emitted files. Each job still writes its run record. After 7 the next run tries again. After 6 each run stops at the same place until a person commits or reverts the change; only the refresh finishes the rest of its own broken night. The publishers use 2 for a refusal and 1 for a push that did not land.</span><span class="zh">以上是 <code>urtpe.cli</code> 的結束碼。外圍的工作沿用同樣的數字，並增加兩個：<strong>6</strong>，輸出檔或程式碼有未提交的變更；
+    <strong>7</strong>，市府主機沒有回應。兩者都不改變輸出檔，但各工作仍會寫入自己的執行紀錄。7 之後，下一次執行會再試；6 之後，每次執行都停在同一處，直到有人提交或還原該變更；只有每夜刷新會自行收拾自己中斷的一夜。發布腳本以 2 表示拒絕，以 1 表示推送未完成。</span></p>
   <div class="callout gate">
     <div class="h"><span class="en">A non-zero exit is a refusal, not a flake</span><span class="zh">非零結束碼是拒絕，不是偶發</span></div>
     <span class="en">Do not retry past it and do not pass a flag to get around it.

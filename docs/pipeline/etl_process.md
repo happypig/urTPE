@@ -161,7 +161,7 @@ keeps a late start away from the cycle of 00:30. The pending lane does not wait.
 
 | Script | Stage | Source | Purpose | Lock | Writes |
 | --- | --- | --- | --- | --- | --- |
-| `refresh_nightly.py` | 6, then 7–8 | Taipei platform | Ask the city about the projects that were asked longest ago, at least each one in 28 days, and first about those that changed on a district page. Rebuild, and with `--publish`, which the task carries, call `publish_emission.py --asked` once. | the lock of `data/` for the questions; `data/.portal-job.lock` for the whole run | `data/.link_cache/`, `nightly_runs.jsonl`, `asked_projects.json`; for the time of a run `data/.nightly_copy/` and `data/.nightly_backup/` (the job commits nothing itself) |
+| `refresh_nightly.py` | 6, then 7–8 | Taipei platform | Ask the city about the projects that were asked longest ago, at least each one in 28 days, and first about those that changed on a district page. When something changed, rebuild, and with `--publish`, which the task carries, call `publish_emission.py --asked` once. | the lock of `data/` for the questions; `data/.portal-job.lock` for the whole run | `data/.link_cache/`, `nightly_runs.jsonl`, `asked_projects.json`; for the time of a run `data/.nightly_copy/` and `data/.nightly_backup/` (the job commits nothing itself) |
 
 **By hand: routine steps.**
 

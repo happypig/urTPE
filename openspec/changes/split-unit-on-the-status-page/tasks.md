@@ -7,14 +7,14 @@
 
 ## 2. Adapter (`scripts/cycle_status.py`; the rule itself, `identity.compare`, exists and does not change)
 
-- [ ] 2.1 Take `main` with step 8 in, because it changes the same file
-- [ ] 2.2 Read and compare
-- [ ] 2.3 Show it
+- [x] 2.1 Take `main` with step 8 in, because it changes the same file
+- [x] 2.2 Read and compare
+- [x] 2.3 Show it
 
 ## 3. Proof and documents
 
-- [ ] 3.1 On copies: the payload of the gazette of 2026-12-09 names 萬隆519 and 萬隆623, and the newest one names nothing; the time of the page
-- [ ] 3.2 `docs/pipeline/etl_process.md`, `docs/etl_process.html` (both languages), `AGENTS.md`
+- [x] 3.1 On copies: the payload of the gazette of 2026-12-09 names 萬隆519 and 萬隆623, and the newest one names nothing; the time of the page *(2026-12-31: the split pair and no other name; the payloads of 2026-12-27 and 2026-12-31 name nothing; the check takes 0.5 s, the first time 2.7 s with the import)*
+- [x] 3.2 `docs/pipeline/etl_process.md`, `docs/etl_process.html` (both languages), `AGENTS.md`
 - [ ] 3.3 Full suite; both `sync_*.py --check`; `openspec validate --all --strict`; rehearse the archive on a copy
 
 ## 4. Observation

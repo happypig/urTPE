@@ -706,3 +706,41 @@ Effect on the board: M12 adds no decision and opens no change. It updates the ro
 the status register, and F8-C is a step of its own since the review of 2026-12-23 (step 5j).
 *Corrected 2026-12-23 (step 5j): applied. The removal is recorded on the project, so the search guard keeps its
 stem form and a later search does not add the nine again.*
+
+### Step 8y — data of a rejected case stays in the cache
+
+*Added 2026-12-31, from finding 2 of the dashboard review (step 34). Proposed: the user wants the row now and the repair later. Nothing is built.*
+
+**The fault.** A page of the national portal can name a case number of another project. The ownership check
+(`reject-foreign-view-cases`, `ba2700b`, 2026-11-03) rejects such a case and takes it from `city_case_ids`. It does not
+take `implementation`, `rewards`, `case_schedules`, `case_headers` and `case_case_names`. The dates go only since
+`7028bc2` (2026-11-04), so the three cases that were rejected before it kept them.
+
+Measured on the 681 caches of 2026-12-31, read only:
+
+| Project | Rejected case | Its owner | Dates stay | What a reader sees |
+|---|---|---|---|---|
+| 大安段一小段557 | `09511211` | 吉林603 | yes | 開工 2024-04-16 and the figures of the other project (1,689.69 ㎡, 19 households); own record `09901161`: 1,794 ㎡, 48, no start. The dashboard says 施工中 in place of 已核定未領建照 |
+| 龍泉段一小段169 | `09807161` | 康寧262 | yes | the dashboard says 已領建照未開工 in place of 已核定未領建照; the graph is right |
+| 犁和段三小段89 | `10001252` | 寶清353-2, B區 | no | the figures of the other project (535 ㎡, no households); own record `10310091`: 1,035 ㎡, 13 |
+| 中山段一小段254 | `10202065` | 辛亥163 | yes | stage and main figures are right |
+| 河堤段四小段263-19 | `10106081` | 圓環103-2 | no | stage and main figures are right |
+| 雙連段二小段208 | `09905162` | 通化121 | no | main figures are right |
+
+**Why it does not go away.** `remove_foreign_cases()` starts from `city_case_ids`, and the check already took the case
+from that list. The refresh of 犁和89 on 2026-12-30 left the data too.
+
+**Why the two pages differ.** The graph shows the merged dates of the project's own cases. The dashboard reads the dates
+of every case in `links.case_milestones` (`viewer/dashboard.js:232`) and does not ask whether the project holds the case.
+One stage, calculated in the pipeline for both pages, belongs to the plan of the dashboard and not to this step.
+
+**Not proved.** The backups show the figures in the caches only after 2026-11-06, and for 大安557, 龍泉169 and 中山254
+that is later than the rejection. Which command wrote them is not known. It must be found first, because it could write them again.
+
+**The step.**
+
+1. Prove which command wrote the figures.
+2. The check takes a rejected case out of every layer (`_drop_case()` does this for a foreign case), and keeps the name that a later check needs to lift a rejection.
+3. `remove_foreign_cases()` finds data of a case that the project does not hold.
+4. A check names each value of the payload whose case is not one of the project.
+5. Repair the six caches, first on a copy, then rebuild and publish in one sitting.

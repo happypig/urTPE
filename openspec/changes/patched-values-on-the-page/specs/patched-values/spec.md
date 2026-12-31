@@ -60,13 +60,23 @@ same file as the ingestion. It SHALL refuse, and write nothing, when `patched_va
 ### Requirement: Mark a patched value on the page
 
 The page SHALL mark a value that a patch changed, and the mark SHALL open with a mouse, with the keyboard and with a tap. It SHALL state the kind of the change, the original value and the new value, and no more. It SHALL say that the original is not recorded when the
-entry says so. The page SHALL draw a mark only when the file and the payload have the same generation time, exactly one approval has the 案名 and the date of the entry, and the value on the page is the last new value of the field. Without the file, or with
+entry says so. The page SHALL draw a mark only when the file and the payload have the same generation time, exactly one approval has the 案名 and the date of the entry, and the value on the page is the last new value of the field. An entry that names no field SHALL be marked at the automatic corrections of its approval, without a value. Several changes of one field SHALL be one mark, with the first original and the last value. For a value that the gazette does not print but that was read from it, the page SHALL say so. Without the file, or with
 a damaged one, the page SHALL be the same as before. The page SHALL NOT state or suggest that a value without a mark is as printed.
 
 #### Scenario: A date that a person corrected
 
 - **WHEN** a reader opens the mark at the date of 德惠813-1
 - **THEN** the page says that it is a correction by hand, that the gazette prints 2017-05-10, and that the site uses 2018-05-10
+
+#### Scenario: A parcel list that the cleanser corrected
+
+- **WHEN** a reader opens the mark at a parcel list
+- **THEN** the page says that the original was read from the gazette, and not that the gazette prints it
+
+#### Scenario: The value on the page is another one
+
+- **WHEN** the value of the field in the payload is not the last new value of the entry
+- **THEN** the page draws no mark for this field
 
 #### Scenario: The file belongs to another payload
 

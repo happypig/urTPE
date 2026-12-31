@@ -95,6 +95,22 @@
     margin: 12px 0 0;
     font-weight: 600;
   }
+  .tablebox { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 0; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); }
+  thead th { color: var(--muted); font-size: 12.5px; font-weight: 400; white-space: nowrap; }
+  tbody th { font-weight: 650; white-space: nowrap; }
+  h3 { font-size: 14.5px; margin: 20px 0 0; }
+  .org { display: inline-block; border-radius: 999px; padding: 0 8px; font-size: 11.5px; line-height: 18px; font-weight: 600; white-space: nowrap; color: #fff; }
+  .o-uro { background: #ad4d2a; } .o-nlma { background: #7e22ce; } .o-bld { background: #7a5000; } .o-udd { background: #0369a1; } .o-own { background: #5d5857; }
+  /* the marks as the viewer draws them (viewer/app.css) */
+  .dot { display: inline-block; width: 13px; height: 13px; border: 2px solid #94a3b8; border-radius: 50%; background: #fff; vertical-align: -2px; }
+  .dot.now { border-color: #b91c1c; }
+  .dot.app { border: 2px dashed #8250df; }
+  .mk { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+  .mk.taipei { background: #fef3c7; color: #b45309; }
+  .mk.national { background: #dbeafe; color: #1d4ed8; }
+  .mk.patch { border: 1px solid #0f766e; border-radius: 4px; color: #0f766e; }
   @media (max-width: 700px) {
     main { padding: 0 16px; }
     header { padding-left: 16px; padding-right: 16px; }
@@ -127,6 +143,52 @@
   <p>處理流程：從公報 PDF 的表格逐格讀出原始欄位，清洗已知錯字與日期格式；同一更新單元多次核定的紀錄，以文字相似度合併為一個專案；再向兩個入口網站補齊審議里程碑。讀不出來或出版端截斷的紀錄一律<b>排除並具名列出</b>，不以推測補值，因此短少的公報不會被誤讀為完整的一期。</p>
   <p><b>資料範圍：</b>專案與統計只收<b>已核定</b>的案件。申請中的案件取自更新處的各區案件頁，每日更新，另以虛線標示，不計入核定。依官方統計：臺北市自 87 年都市更新條例公布以來共報核 <a class="ext" rel="noopener" target="_blank" href="https://uro.gov.taipei/News_Content.aspx?n=B649EEAA7A7E35DB&sms=3DCF9FD28E559058&s=F0E9E31078AF60FE">1,480 件事業計畫，其中 630 件經核定實施</a>（臺北市都市更新處推動成果）；國土署統計表列臺北市 <a class="ext" rel="noopener" target="_blank" href="https://twur.nlma.gov.tw/zh/urban/statistics/view/7">433 件報核中</a>（統計至 2026/09/30）。專案與核定的即時件數以各頁面上方的資料列為準，隨每期公報更新。</p>
   <p>產出是每個專案一張歷史圖（核定、變更、開工、使用執照等節點依時間排列），專案歷史圖與政策儀表板兩個頁面都由這份資料即時運算。完整流程見 <a href="../docs/etl_process.html">ETL 流程說明</a>。</p>
+</section>
+
+<section id="glossary">
+  <h2>用詞對照與圖示</h2>
+  <p>專案歷史圖與 <a href="../docs/etl_process.html">ETL 流程說明</a>使用下列名稱與圖示。</p>
+  <h3>來源與主管機關</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th scope="col">標示</th><th scope="col">主管機關</th><th scope="col">來源</th></tr></thead>
+    <tbody>
+      <tr><td><span class="org o-uro">都更處</span></td><td>臺北市都市更新處</td><td><a href="../docs/etl_process.html#lane-gazette">核定表 PDF</a>、<a href="../docs/etl_process.html#lane-platform">更新案件進度查詢</a>、<a href="../docs/etl_process.html#lane-district">更新審議辦理情形</a>、<a href="../docs/etl_process.html#lane-p168">168 清單</a>、<a href="../docs/etl_process.html#lane-announce">公告清單</a></td></tr>
+      <tr><td><span class="org o-nlma">國土署</span></td><td>內政部國土管理署</td><td><a href="../docs/etl_process.html#lane-national">國土署入口網</a></td></tr>
+      <tr><td><span class="org o-bld">建管處</span></td><td>臺北市建築管理工程處</td><td><a href="../docs/etl_process.html#lane-permits">使用執照與建造執照</a></td></tr>
+      <tr><td><span class="org o-udd">都發局</span></td><td>臺北市政府都市發展局</td><td><a href="../docs/etl_process.html#boundary-map">範圍圖資</a></td></tr>
+      <tr><td><span class="org o-own">本站</span></td><td>不屬於任何機關，由本專案的人決定</td><td><a href="../docs/etl_process.html#lane-ledgers">人工帳本</a></td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">建管處的檔案經由 <code>data.taipei</code>（臺北市資料大平臺）取得，該平臺只負責提供下載。</p>
+  <h3>用詞</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th scope="col">用詞</th><th scope="col">說明</th><th scope="col">ETL 流程說明的英文</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">核定表</th><td>事業計畫核定一覽表，即核定案件的 PDF</td><td lang="en">Gazette</td></tr>
+      <tr><th scope="row">更新審議辦理情形</th><td>市府每一件申請的清單，每個行政區一頁</td><td lang="en">District pages</td></tr>
+      <tr><th scope="row">更新案件進度查詢</th><td>都市更新處的案件平台，每件案件一頁</td><td lang="en">Case platform</td></tr>
+      <tr><th scope="row">國土署入口網</th><td>推動歷程，每個專案一頁</td><td lang="en">National portal</td></tr>
+      <tr><th scope="row">核定單元</th><td>有核定的單元；檔案中的 <code>project_id</code></td><td lang="en">Project, approved unit</td></tr>
+      <tr><th scope="row">審議中單元</th><td>沒有核定，而有審議中的申請</td><td lang="en">Unit under review</td></tr>
+      <tr><th scope="row">核定</th><td>核定表的一筆紀錄；「現況」是目前的一筆</td><td lang="en">Approval</td></tr>
+      <tr><th scope="row">審議案件</th><td>一件申請；檔案中的 <code>case_id</code> 即案件編號</td><td lang="en">Application</td></tr>
+      <tr><th scope="row">永久編號</th><td>標題後的 <code>u-…</code>，不隨核定表改變</td><td lang="en">uid</td></tr>
+    </tbody>
+  </table></div>
+  <h3>專案歷史圖的圖示</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th scope="col">圖示</th><th scope="col">意思</th></tr></thead>
+    <tbody>
+      <tr><td><span class="dot"></span></td><td>核定</td></tr>
+      <tr><td><span class="dot now"></span></td><td>現況：目前的一筆核定</td></tr>
+      <tr><td><span class="dot app"></span></td><td>審議案件：未列入核定表的申請</td></tr>
+      <tr><td><span class="mk taipei">北</span></td><td>資料取自更新案件進度查詢</td></tr>
+      <tr><td><span class="mk national">國</span></td><td>資料取自國土署入口網（推動歷程）</td></tr>
+      <tr><td>（審議）</td><td>兩個網站的內容不同時，此值取自更新審議辦理情形</td></tr>
+      <tr><td>（進度）</td><td>兩個網站的內容不同時，此值取自更新案件進度查詢</td></tr>
+      <tr><td><span class="mk patch">修正</span></td><td>此值經修正或補全，點選可看核定表原本的內容</td></tr>
+    </tbody>
+  </table></div>
 </section>
 
 <section id="trust">

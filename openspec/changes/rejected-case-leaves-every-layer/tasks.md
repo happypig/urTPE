@@ -34,8 +34,8 @@
 
 ## 5. Release
 
-- [ ] 5.1 The operator: merge
-- [ ] 5.2 The operator: the data step, rebuild and publication in one sitting, in `D:\project\urTPE`, one session, finished before 23:30 and not between 00:15 and 06:00
+- [x] 5.1 The operator: merge *(2026-12-31, `2b9de4f`)*
+- [x] 5.2 *(2026-12-31, `af8aefb`; the full suite of 4.2 was good, its archive rehearsal is open)* The operator: the data step, rebuild and publication in one sitting, in `D:\project\urTPE`, one session, finished before 23:30 and not between 00:15 and 06:00
   1. `git status --short` shows no owned path, `main` is pushed, and no job runs. Measure the difference of 4.1 again, because the night can change the payload and the caches: a new folder, new copies of the caches, the payload, `permits/` and `licences/`, and the **merged** code. The merged code alone must again give 0 differences. The scripts `run.sh` and `compare.py` stand in the git-ignored `docs/temp.8y-rehearsal/` of the worktree `D:\project\urTPE-8f`
   2. `python scripts/remove_foreign_cases.py` must name the six cases and no other one, and 0 foreign cases. Otherwise stop
   3. `python scripts/remove_foreign_cases.py --apply`. It takes the lock and prints its backup folder `data/.link_cache_backup_<time>_foreigncases`. Note the folder

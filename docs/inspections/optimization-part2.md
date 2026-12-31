@@ -709,7 +709,7 @@ stem form and a later search does not add the nine again.*
 
 ### Step 8y — data of a rejected case stays in the cache
 
-*Added 2026-12-31, from finding 2 of the dashboard review (step 34). Built on the branch `rejected-case-leaves-every-layer` on the user's word of that evening; the merge and the repair of the live data wait for a word of their own.*
+*Added 2026-12-31, from finding 2 of the dashboard review (step 34). Built, merged (`2b9de4f`) and repaired (`af8aefb`) on the user's word of that evening. The table shows the state before the repair.*
 
 **The fault.** A page of the national portal can name a case number of another project. The ownership check
 (`reject-foreign-view-cases`, `ba2700b`, 2026-11-03) rejects such a case and takes it from `city_case_ids`. It does not

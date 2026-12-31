@@ -208,7 +208,7 @@ Violating any of these corrupts output silently rather than raising.
   **Schedule since 2026-12-24** (`docs/pipeline/etl_process.md` §1): `urtpe-cycle` daily 00:30 (2 h), `urtpe-pending` daily 03:00 (10 min), `urtpe-nightly-sweep` **Wednesday** 03:30 (up to 90 min of waiting, then 2 h of crawling; Windows limit 4 h). Each starts after the limit of the one before it; do not move one start alone. After a late computer start Windows runs them together, and the
   cycle goes first (`sweep-waits-for-its-turn`): with `--wait-minutes` the sweep waits for the lock of `data/` **and** for the lock that the cycle holds over the archive root, because the cycle leaves `data/` free between
   two steps. It only looks at the second one (`SingleWriterLock.holder()`); never take it from another job. `--max-minutes` limits the crawl from the moment it holds the lock: a `--deadline` that is already past means tomorrow.
-  **The nightly city refresh** (`scripts/refresh_nightly.py`, next to the sweep in the layout below) has no task yet; its place is 03:30 on the six other nights.
+  **The nightly city refresh** (`scripts/refresh_nightly.py`, next to the sweep in the layout below) has the task `urtpe-refresh` since 2026-12-31: 03:30 on the six other nights, first night 2027-01-01.
   Between the refresh and the rebuild the cycle looks for cases that no project holds
   (`scripts/find_new_cases.py --apply`, rules in `urtpe/new_cases.py`, `find-new-cases`): it joins a
   case only when its own header fits exactly one project and the city shows it as live, lists the
@@ -405,7 +405,7 @@ Violating any of these corrupts output silently rather than raising.
   widens `SWEEP_LINK_KEYS` or `SWEEP_NODE_KEYS`. A refusal does not clear itself: a cache change that
   another writer made (a hand refresh) lands in every later night's diff, so a person must commit or
   revert it. The default mode never runs the guard.
-- `scripts/refresh_nightly.py`, `urtpe/nightly.py` — the nightly city refresh (`nightly-city-refresh`, board step 8). **Its Windows task `urtpe-refresh` is not registered: a person registers it, and a live run needs the user's word.** It asks the
+- `scripts/refresh_nightly.py`, `urtpe/nightly.py` — the nightly city refresh (`nightly-city-refresh`, board step 8). **Its Windows task `urtpe-refresh` runs it since 2027-01-01 with `--publish`; a live run by hand needs the user's word.** It asks the
   city about each project at least once in 28 days (dates, headers, permits; no parcel search, no 168 list, no national site), and first about the projects whose case changed in `pending/changes.jsonl`. The age of an answer is the
   oldest of its sources (`nightly.last_asked`), and the status page counts with the same function. Runbook, results and exit codes: `docs/pipeline/etl_process.md` §11.7.
   - **The rule of the publication is one function, `nightly.explain()`**, for the job and for `publish_emission.py --asked FILE`. Only asked projects may differ, only in the fields of `CITY_PROJECT`, `CITY_LINKS` and `ASKED_NODE`; no case, no `twur` link and no node

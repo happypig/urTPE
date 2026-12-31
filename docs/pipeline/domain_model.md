@@ -145,7 +145,7 @@ classDiagram
         list view_verified_case_ids
         list orphan_nodes "virtual cases, made at emission"
         dict permit "the use permit, see below"
-        list licences "the building licences, see below"
+        list licences "only when one is found, see below"
         dict search_rejected
         dict superseded_by
         dict view_rejected
@@ -302,7 +302,7 @@ classDiagram
 - **National** (內政部國土管理署都市更新入口網) is post-approval breadth: one `view/<id>` per project (revision rollup), `national_milestones` (推動歷程 incl. 使用核發).
 - **Three sources state when a building was finished**: 使照核發日期 of the city, 使用核發日期 of the national page, and the use permit of the building authority. The third one is a witness and repairs nothing, see below.
 - **Node anchoring** has two steps. `_match_case_by_date` takes the one case whose 核定日期, 權變核定日期 or 概要核准日期 is the node's date, first on the exact day, then ±1 day. When no case or more than one fits, `resolve_node_cases` looks for the case by its 案名, by the dates of its header, by the numbers beside a known case, and by a search of all parcels. The last two ask the city, so only a job that may ask it uses them; an emission never does. No step takes a case by its position in the list. A node that still has no case keeps a review flag.
-- **Per-record `implementation` snapshots** ride onto nodes. A node with two or more cases has `implementation_by_case` too. The node of the current approval has `rewards_by_case`: the rewards of each of its own cases, and of the newest case of each area when the areas are cases of their own. `rewards` of the project is one set over all cases, and it can come from a case that nobody approved.
+- **Per-record `implementation` snapshots** ride onto nodes. A node with two or more cases has `implementation_by_case` too. The node of the current approval can have `rewards_by_case`, when the city gave rewards for one of these cases: the rewards of each of its own cases, and of the newest case of each area when the areas are cases of their own. `rewards` of the project is one set over all cases, and it can come from a case that nobody approved.
 - **A unit whose areas are cases of their own** (`split-unit-figures`, 2026-12-25): `implementation` is the record whose 基地面積 is the sum of two or more areas, where the city has one; `implementation_by_area` holds the newest record of each area, and `base_area` the figure of the project list with what it belongs to. Both are optional: only a project with two or more areas has them.
 - **What the state of a case explains**: `case_schedules` holds the word of the city for each case. A project whose cases were all rejected or withdrawn has no national page. A finished case reads 已完工 or 完成成果備查.
 - **A case that the project's own national page names** (`view_verified_case_ids`) is verified by the portal and passes the similarity gate, unless the city's own name for it refuses it (`view_rejected`).
@@ -972,8 +972,9 @@ classDiagram
 
 - The same authority publishes two files of 建造執照摘要. They stand in
   `urtpe-gazettes/licences/`, and only `scripts/renew_permit_files.py --files licences`
-  replaces them. `links.licences` names each building licence of the project, in the order of
-  their days. It says which licence was issued, and not that the building stands.
+  replaces them. `links.licences` names the building licences that the two ways below find in
+  the files, in the order of their days. It is absent when they find none. It says which
+  licence was issued, and not that the building stands.
 - A project gets a licence in one of two ways. `permit`: a use permit of the project names it.
   `parcels`: it is a licence for a new building (新建), it is not older than the first
   approval, and the project holds at least half of its parcels.
@@ -981,6 +982,8 @@ classDiagram
   never disagree with it.
 - A licence with the same parcels and a later day replaces an older one that no use permit
   names. The older one stands in `replaces` of the later one and not in the list.
+- The files have no field for a cancelled licence. So a licence that lapsed without a
+  successor still stands in the list.
 - Without one of the files, or without the use permits, a rebuild keeps the licences that the
   payload holds. A run that reads a PDF then has none.
 
@@ -1012,7 +1015,7 @@ of the model. "Lost" says what is gone when the file is gone.
 | `urtpe-gazettes/corrections.jsonl` | a person | the correction ledger | every manual correction |
 | `urtpe/ledger_land_cores.json` (tracked) | nobody any more | the land cores of the 15 oldest corrections | these corrections find no approval |
 | `urtpe-gazettes/permits/` | `renew_permit_files.py` | the two files of use permits | they can be loaded again, but perhaps with fewer permits: the current file starts again with a new year |
-| `urtpe-gazettes/licences/` | `renew_permit_files.py --files licences` | the two files of building licences | they can be loaded again; until then a PDF ingest emits no licence, and a rebuild keeps the emitted ones |
+| `urtpe-gazettes/licences/` | `renew_permit_files.py --files licences` | the two files of building licences | they can be loaded again, but perhaps with fewer licences: the current file starts again with a new year, and the file of the past years follows weeks later. Until then a PDF ingest emits no licence, and a rebuild keeps the emitted ones |
 | `data/.link_cache/<project>/result.json` | the link step and the refreshes | `DiscoveryResult` | cases that no search finds again |
 | `data/.link_cache/<project>/last_answered.json` | each job that asks a portal for a project | when each source last answered | the proof of the last answer |
 | `data/.link_cache/<project>/parcel_search.json` | the parcel search | which parcels the city answered | searches, never a case |

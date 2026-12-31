@@ -3844,6 +3844,18 @@ def area_of_case(name: str) -> str:
     return m.group(1).replace("區域", "", 1) if m else ""
 
 
+def name_without_area(name: str) -> str:
+    """The case name without the area that it states: '…案-A區' reads '…案'. Pure.
+
+    The viewer's `withoutPart` (one-form-for-every-row D8). A note in brackets stays, because it is no area: the 圖冊,
+    or the land of before, '(原9地號等9筆土地)'."""
+    name = str(name or "")
+    head, found, tail = name.rpartition("案")
+    if not found or not area_of_case(name):
+        return name
+    return head + found + "".join(g for g in re.findall(r"[(（][^()（）]*[)）]", tail) if g[1] == "原" or "圖冊" in g)
+
+
 def _square_metres(payload: dict, *fields: str) -> float:
     total = 0.0
     for f in fields:
@@ -5995,6 +6007,17 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
                 member.implementation = next(iter(by_case.values()), {})
             if answered or len(by_case) >= 2:
                 member.implementation_by_case = by_case if len(by_case) >= 2 else {}
+
+            # one-form-for-every-row (O19): `project.rewards` is one set over all cases, and in 11 projects it came
+            # from a case that nobody had approved. The page shows the current approval only, so that node carries the
+            # rewards of its own cases. Assigned on every answered run, on the other approvals as empty: an approval
+            # that is not the current one any more must not keep them. The newest case of an area can stand on an older
+            # row (逸仙151 and three more units), and the page shows the same columns in all cards.
+            paid = getattr(disc, "rewards", None) or {}
+            if answered or not member.rewards_by_case:
+                shown = dict.fromkeys([*node_links["taipei"], *(a["case_id"] for a in project.implementation_by_area or ())])
+                member.rewards_by_case = {cid: {**paid[cid], "case_id": cid} for cid in shown if paid.get(cid)} \
+                    if member.recno == project.anchor_recno else {}
 
         anchored_case_ids = set()
         for member in project.members:

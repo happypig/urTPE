@@ -136,9 +136,9 @@ def test_the_uid_decides_when_the_two_differ(page):
 def test_nothing_is_found_and_no_other_project_opens(page):
     both, alone = opened(page, link(GONE, "u-cccccccccc")), opened(page, link(uid="u-cccccccccc"))
     for said in (both, alone):
-        assert "找不到連結指定的專案" in said and "u-cccccccccc" in said and "請改用搜尋" in said
-    assert "專案代碼會隨新的公報改變" not in alone                                          # this link holds no 專案代碼
-    assert "專案代碼會隨新的公報改變" in opened(page, link(GONE))
+        assert "找不到連結指定的單元" in said and "u-cccccccccc" in said and "請改用搜尋" in said
+    assert "專案代碼會隨新的核定表改變" not in alone                                          # this link holds no 專案代碼
+    assert "專案代碼會隨新的核定表改變" in opened(page, link(GONE))
 
 
 def test_an_old_link_opens_as_before(page):

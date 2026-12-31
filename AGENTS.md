@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 4264 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 4395 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **4264 collected**;
-  the full run reports **4261 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **4395 collected**;
+  the full run reports **4392 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -260,9 +260,17 @@ Violating any of these corrupts output silently rather than raising.
   network, so it is a command and not a pytest case.
 - `viewer/applications.js` — applications beside approvals (`applications-in-the-viewer`, board item O8). **One gate, `hasApplications()`:** without `applications_observed_at` in the payload and without
   `window.APPLICATIONS`, the page is the same as before, pixel by pixel. The data comes from the daily file: `index.html` loads `applications.stamp.js?t=<hour>`, then `applications.data.js?v=<digest that the stamp names>`, with two inline scripts before `ui.js` (`tests/test_applications_switch.py`). A missing or damaged file leaves the page of the approvals. A new style for an old part goes behind `.with-applications`. A solid circle is a gazette row and nothing else;
-  a word of approval from the city's page stands in 列表記載「…」. **Match an application by case number and 行政區**, never by the number or the name alone. `ui.js`, `applications.js` and `app.js` share one scope, so no name stands twice.
+  a word of approval from the city's page stands in 辦理情形記載「…」. The page uses the names of the city's pages: 事業計畫核定一覽表 (核定表) for the gazette, 更新審議辦理情形 for the district pages, 更新案件進度查詢 for the case platform. **Match an application by case number and 行政區**, never by the number or the name alone. `ui.js`, `applications.js` and `app.js` share one scope, so no name stands twice.
   **The uid of a project** (`project-uid-on-the-page`, board step 28) comes from the daily file: the detail shows it behind the title, a selection writes `#project=<project_id>&uid=<uid>`, and `#uid=<uid>` alone opens too. The uid decides, and the `project_id` is the fallback.
   The list can be older than the payload, so a uid counts only for a project of the payload. The search reads it only for a text that starts with `u-`: ten random digits hold a part of many case numbers.
+  **One form for every row** (`one-form-for-every-row`, board step 29, with step 27): below the table stands one section for each case, and **each figure of a section belongs to the case that its title names**. The section of an approval reads the 現況
+  case only: its dates from `case_milestones`, its plan from the current node, its rewards from `rewards_by_case` of that node, and never from `rewards` or `milestones_taipei` of the project, which hold data of cases under review. An application counts
+  for a section only when it is open (one of the two city pages says under review) and newer than the approvals: the first seven digits of its number are the same or higher, or its application date is later. The newest of them has the section, which names the others by number. The last digit is no order. The one exception is a
+  split unit (逸仙151 and three more), where each column names its case and the date of its approval, also of an older row. The payload carries `rewards_by_case` only after a rebuild, so this code and a rebuilt payload reach `main` in one sitting.
+  **The zones of one plan stand as one** (O-D22): one circle, one row, one section, and one column for each zone in every card. The rule is `planKey()`: same stage, kind of plan, openness and name without the zone, and each case has a zone of its own. `withoutPart()` and `links.name_without_area()` are one rule in two languages; a test
+  compares them. **A zone that nobody asked about says 未讀取**; it is never counted as equal and never as 「沒有資料」. The lane still asks about the newest zone only (step 32), so `platform_answers.with_their_zones()` decides what a record shows and `leads()` what is asked.
+  **A difference between the pages of the city is marked in the table and in the section** (O-D20): the base is 更新案件進度查詢 for a case under review and 核定表 for an approval, and another value stands beside it with 「(審議)」 or 「(進度)」. Spaces, commas, full stops, brackets, 臺/台, 等, 案, 與, 及 and a zone that only one page writes are no
+  difference; the hyphen is one. 國土管理署 is not compared. 目前辦理情形 gives both words in full, first (審議), then (進度), and one word when they agree. The site holds no 實施者 of the platform for an approval, so it says nothing about it. Never publish `app_name` of the platform: it is often a private person.
 - **The use permit of a project** (`urtpe/permit_sources.py`, `links._attach_permit_witnesses`) is chosen by the parcels, and only after the links of **all** projects exist, because the last test compares projects
   (`permit-of-another-project`, board step 8m). A permit goes to the neighbour when another project holds more of its parcels **and** its building licence is of a later year than both construction dates of the city (福和165 showed the permit of
   福和10-1). Never use the parcels alone: a gazette can split one unit into two projects (萬隆519 with 萬隆623, 2026-12-16), and one half would lose its own permit. What another project holds is counted from the gazette alone, so a refresh

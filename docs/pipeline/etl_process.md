@@ -718,6 +718,9 @@ Per project (`build_project_graph`, `urtpe/graph.py:56`):
   - `track`: per-track chains (事業計畫, 權利變換, …)
   - `section`: A/B 區段 branches within one stage/track
 - project-level `links`, `implementation`, `rewards`, `published_date`.
+- `rewards_by_case` on the current node only (`one-form-for-every-row`): the rewards of each case of the
+  current approval, and of each case that `implementation_by_area` names (four split units have the newest case of an area on an older row).
+  `rewards` of the project is one set over all its cases, and a case that nobody approved can supply it.
 
 Flag hygiene at emission: duplicates collapse (the 2026-10-06 dataset carried
 1,162 copies of one flag — one per `--links` run) and order is a stable key
@@ -830,8 +833,9 @@ verifies the file on disk carries this run's `published_date` and `counts`.
 - `#list` — project list, sorted by the 現況 record's recno; each item shows
   district color chip, project_id, construction-stage chip, dead-end chip,
   record count (+ virtual orphans), implementer, base area.
-- `#detail` — the selected project: timeline graph, detail table, milestone
-  cards, implementation/rewards cards.
+- `#detail` — the selected project: timeline graph, detail table, and then one
+  section for each case with its cards (dates, implementation, rewards). Without
+  the application file: the cards of the project, as before.
 
 ### Timeline graph (SVG)
 
@@ -861,6 +865,19 @@ Badges per node:
 from `links.milestones_taipei` — or a placeholder with a portal link when the
 city data is absent but `twur` exists. 執行階段 (implementation) and 獎勵資料
 (rewards) cards render from the third/fourth ashx payload.
+
+With the application file the page has one form for every row (`renderSections`,
+`viewer/applications.js`, `one-form-for-every-row`). The newest application that is open and
+newer than the approvals has a section, which names the others by number; then comes the
+section of the current approval. Each card holds the data of
+the case that the title names. The cards of the whole project above are not drawn.
+
+The city gives a case number to each zone of a plan. The page shows the zones as one circle, one row and one section, with
+one column for each zone in every card (`planKey`, `joinZones`, `columnCard`). A zone that nobody asked about reads 未讀取.
+A value that differs between the pages of the city stands beside the base with its source, in the table and in the section
+(`compared`). The base is 更新案件進度查詢 for a case under review and 核定表 for an approval. For this the daily file names
+`platform_applicant` and `platform_place` when they differ from the district page, and it carries `detail` for each open zone that
+somebody has read. The questions of the lane stay the same.
 
 ### Detail table
 
@@ -1198,7 +1215,7 @@ The run compares the input files and not the code. **After a change of the code 
 | `platform_answers.jsonl` | one line for each answer of the case platform: the number, the question, the time, and the row as the city gave it. `more` holds further rows of that answer, each once and only when it differs (since 2026-12-28; six lines of 2026-12-27 hold up to 588 repeats and stay so). Do not delete it: it is not a cache |
 | `runs.jsonl` | one line for each run: result, exit code, cause, counts, the age of the data, what the run asked the case platform (`platform`), and with `--publish` what became of the publication (`publish`, `publish_reason`) |
 
-**The case platform** (審議平台, `gis.uro.taipei`; `applications-publication` part A). The district pages give no application date, and they are often behind the platform. So after the
+**The case platform** (審議平台, on the page 更新案件進度查詢, `gis.uro.taipei`; `applications-publication` part A). The district pages give no application date, and they are often behind the platform. So after the
 build the run asks the platform about the newest open case of each pending unit and of each project. Since `platform-answers-of-projects` (board step 26) it asks about the case of a project also when the link cache holds it, because no refresh reads that case between two gazettes.
 
 - The first question of a case gives its row, its dates and its present step. The run asks the other three (dates of the process, plan, rewards) only when they were never read or when the first answer changed after them.

@@ -162,9 +162,9 @@ setTimeout(() => {
   console.log("  applications: " + (stampFile !== "yes" ? `${stampFile} stamp file` : dataFile !== "yes" ? `${dataFile} data file` : "both files loaded"));
   const withApplications = !!(doc.applications_observed_at || context.window.APPLICATIONS);
   check("header shows the dataset counts",
-    withApplications ? (metaEl.textContent || "").includes(`${doc.counts.projects} 個專案、${doc.counts.records} 筆核定`)
+    withApplications ? (metaEl.innerHTML || "").includes(`${doc.counts.projects} 個單元、${doc.counts.records} 筆核定`)
       : /\d+ 個專案 \/ \d+ 筆記錄/.test(metaEl.textContent || ""),
-    JSON.stringify(metaEl.textContent));
+    JSON.stringify(withApplications ? metaEl.innerHTML.replace(/<[^>]*>/g, "") : metaEl.textContent));
 
   check("left pane rendered items", (listEl.children || []).length > 0,
     `${(listEl.children || []).length} children`);
@@ -205,7 +205,7 @@ setTimeout(() => {
   const html = detailEl.innerHTML || "";
   check("detail pane was filled", html.length > 200, `${html.length} chars`);
   check("detail pane no longer shows the placeholder",
-    !/從左側選擇一個專案/.test(html));
+    !/從左側選擇一個(專案|單元)/.test(html));
 
   // the clicked entry's own project id must appear in what was rendered
   const clickedId = (String(items[0].innerHTML).match(/>([^<>]*地號等\d+筆)</) || [])[1];
@@ -261,7 +261,7 @@ check("the deep link read path is registered",
       items[i]._onclick(fakeEvent);
       const h = detailEl.innerHTML || "";
       if (h.length < shortest) shortest = h.length;
-      if (/從左側選擇一個專案/.test(h) || h.length < 200) badProjects++;
+      if (/從左側選擇一個(專案|單元)/.test(h) || h.length < 200) badProjects++;
       clicked++;
     } catch (e) {
       badProjects++;
@@ -414,9 +414,12 @@ check("the deep link read path is registered",
     // E12 (inspection-batchE, 2026-11-12): 無 joins too — the 11 無 orphans
     // render undotted like the dead ones.
     const DEAD = new Set(["已失效", "自行撤回", "已駁回", "已撤銷", "無"]);
+    // The zones of one plan are one circle with the numbers of all (one-form-for-every-row D8): the line starts at the circle that has the number.
+    const groups = !withApplications ? [] : [...drawnHtml.matchAll(/<g class="node virtual[^"]*" transform="translate\(([-\d.]+),([-\d.]+)\)">([^]*?)(?=<g class="(?:node|event)|<\/svg>)/g)]
+      .map(([, x, y, body]) => ({ line: `class="edge orphan" x1="${x}" y1="${y}"`, cases: new Set([...body.matchAll(/case_id=(\d+)/g)].map(m => m[1])) })).filter(c => c.cases.size > 1);
     for (const g of orphans) {
       if (!g.case_name) continue; // nameless anchors render no row (§4 decision 4)
-      const hasEdge = orphanEdges.some(d => d.id.includes(`orphan-edge:v${g.case_id}->`));
+      const hasEdge = orphanEdges.some(d => d.id.includes(`orphan-edge:v${g.case_id}->`)) || groups.some(c => c.cases.has(g.case_id) && drawnHtml.includes(c.line));
       if (!hasEdge) {
         if (DEAD.has(g.schedule || (pp.links.case_schedules || {})[g.case_id] || "")) continue;
         missingOrphanEdges++;

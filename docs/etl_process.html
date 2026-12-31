@@ -408,7 +408,7 @@
 
       <tr class="grp"><th colspan="6"><span class="en">Scheduled: <code>urtpe-pending</code>, daily 03:00, ten minutes at most. A lane of its own: it never starts, stops or changes the other two tasks. It carries <code>--publish</code> since 2026-12-27: after a good day it also publishes the applications, in one commit of two files and one push.</span><span class="zh">排程：<code>urtpe-pending</code>，每日 03:00，最多十分鐘。這是獨立的一條線：從不啟動、停止或改變另外兩個工作。自 2026-12-27 起排程工作加上 <code>--publish</code>：成功的一日之後也會發布申請資料，一次提交兩個檔案並推送一次。</span></th></tr>
       <tr><td><code>pending_applications.py daily</code><sup>11</sup></td><td class="nowrap"><span class="en">apart from 1–8</span><span class="zh">不屬於 1–8</span></td>
-        <td><span class="en">District case pages and the case platform; the payload, the link cache and the identity ledger (read only)</span><span class="zh">行政區案件頁與審議平台；payload、連結快取與身分帳本（唯讀）</span></td>
+        <td><span class="en">District case pages and the case platform; the payload, the link cache and the identity ledger (read only)</span><span class="zh">行政區案件頁（更新審議辦理情形）與審議平台（更新案件進度查詢）；payload、連結快取與身分帳本（唯讀）</span></td>
         <td><span class="en">Read the 12 pages, compare them with the last kept reading, build the dataset of pending applications when an input changed, ask the case platform about the open cases that are due, and record the run.</span><span class="zh">讀取 12 個頁面，與上一份保留的讀取比對，在輸入改變時建立審議中案件資料集，向審議平台查詢當日輪到的審議中案件，並記錄該次執行。</span></td>
         <td><span class="en">its own, over <code>pending/</code></span><span class="zh">自己的鎖，範圍為 <code>pending/</code></span></td>
         <td><span class="en"><code>pending/</code> only:</span><span class="zh">僅 <code>pending/</code>：</span> <code>readings/</code>, <code>changes.jsonl</code>, <code>projects.pending.json</code>, <code>platform_answers.jsonl</code>, <code>runs.jsonl</code></td></tr>
@@ -755,9 +755,9 @@
 <!-- ============================================================= -->
 <section>
   <h2><span class="n">5</span><span class="en">Links — the durable cache, not the network, is the state</span><span class="zh">Links — 持久快取才是狀態，不是網路</span></h2>
-  <p class="lead"><span class="en"><code>urtpe/links.py</code> (<span data-doc-field="links-lines-en">6,374</span> lines, both portal adapters) runs
+  <p class="lead"><span class="en"><code>urtpe/links.py</code> (<span data-doc-field="links-lines-en">6,397</span> lines, both portal adapters) runs
     cache-first: a <code>result.json</code> hit means zero HTTP calls for that project.
-    <code>--links</code> is recommended and advisory by design (D5).</span><span class="zh"><code>urtpe/links.py</code>（<span data-doc-field="links-lines-zh">6,374</span> 行，兩個門戶介接器）以
+    <code>--links</code> is recommended and advisory by design (D5).</span><span class="zh"><code>urtpe/links.py</code>（<span data-doc-field="links-lines-zh">6,397</span> 行，兩個門戶介接器）以
     快取優先執行：<code>result.json</code> 命中即表示該專案零 HTTP 呼叫。
     <code>--links</code> 是建議且設計上僅供參考（D5）。</span></p>
   <div style="overflow-x:auto">
@@ -1044,8 +1044,9 @@
     (<code>python scripts/check_deploy.py</code> reports fresh / stale / missing).
     Render-path regression check: <code>node scripts/viewer_smoke.js</code> (not in pytest; run it by hand, and the cycle
     runs it after the tests). It runs the scripts that <code>index.html</code> names: <code>ui.js</code> (the shared parts),
-    <code>applications.js</code> (the applications of the district pages; without their data, which step 14b will publish, it
-    shows nothing) and <code>app.js</code>. It accepts the header of both forms. It also checks that each change box has a line to its record and that the style sheet gives
+    <code>applications.js</code> (the applications of the district pages, and one section for each case below the table; the zones of one plan
+    stand as one, with a column for each, and a value that differs between the pages of the city stands beside the other with its source;
+    without the daily file the page shows the approvals only) and <code>app.js</code>. It accepts the header of both forms. It also checks that each change box has a line to its record and that the style sheet gives
     the line a stroke. Sizes and fit are checked on a frozen fixture (<code>tests/test_change_boxes.py</code>), so new data
     cannot stop a gazette for a layout question.</span><span class="zh"><code>write_projects_js</code> 重寫 <code>index.html</code> 與 <code>dashboard.html</code> 的 <code>?v=</code>。
     payload 有自己的版本（發布日期 + 日期與計數的 4 位十六進位摘要）；程式檔與樣式檔共用一個版本
@@ -1056,8 +1057,9 @@
     <code>viewer/</code> 的 commit 在推送前會讓線上站停留在舊版
     （<code>python scripts/check_deploy.py</code> 分別回報 fresh / stale / missing）。
     渲染路徑的迴歸檢查：<code>node scripts/viewer_smoke.js</code>（不進 pytest；可手動執行，週期也會在測試之後執行）。
-    它執行 <code>index.html</code> 所列的程式檔：<code>ui.js</code>（共用元件）、<code>applications.js</code>（更新處列表的申請案；
-    資料由步驟 14b 發布，在那之前不顯示任何內容）與 <code>app.js</code>。兩種頁首都接受。
+    它執行 <code>index.html</code> 所列的程式檔：<code>ui.js</code>（共用元件）、<code>applications.js</code>（更新審議辦理情形的案件，以及表格下方每個案件一個區塊；
+    同一計畫的各分區合為一列，每區一欄；市府各頁面的內容不同時，另一個值並列並註明來源；
+    沒有每日檔案時，頁面只顯示核定資料）與 <code>app.js</code>。兩種頁首都接受。
     它也檢查每個異動摘要框都有連到其紀錄的線，且樣式檔給了這條線筆劃。尺寸與是否放得下則以固定的測試資料檢查
     （<code>tests/test_change_boxes.py</code>），因此新資料不會因為版面問題而擋下公報。</span>
   </div>

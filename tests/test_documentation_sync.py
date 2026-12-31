@@ -117,8 +117,8 @@ def test_the_rendered_facts_follow_the_payload_they_are_rendered_from():
     other = json.loads(json.dumps(doc))
     other["published_date"] = "2026-11-12"
     etl, _ = sync_etl_process.render_current(other, root=dm.ROOT, test_count=1484)
-    assert "量測自 2026-11-12 公報" in etl
-    assert "量測自 %s 公報" % doc["published_date"] not in etl
+    assert "量測自 2026-11-12 核定表" in etl
+    assert "量測自 %s 核定表" % doc["published_date"] not in etl
 
 
 def test_the_sketch_of_the_viewer_has_the_line_of_the_viewer():

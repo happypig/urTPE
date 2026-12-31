@@ -57,8 +57,8 @@ def fields_for(doc: dict, root: Path, test_count: int | None = None,
         "dataset-summary-en": (f"Measured on the {m['published_date']} gazette: "
             f"<strong>{m['records']:,} records → {m['projects']} projects</strong>,\n"
             f"      {m['date_first']} → {m['date_last']}."),
-        "dataset-summary-zh": (f"量測自 {m['published_date']} 公報："
-            f"<strong>{m['records']:,} 筆紀錄 → {m['projects']} 個專案</strong>，\n"
+        "dataset-summary-zh": (f"量測自 {m['published_date']} 核定表："
+            f"<strong>{m['records']:,} 筆紀錄 → {m['projects']} 個核定單元</strong>，\n"
             f"      {m['date_first']} → {m['date_last']}。"),
         "schema-date": m["published_date"],
         "schema-projects": str(m["projects"]), "schema-records": str(m["records"]),

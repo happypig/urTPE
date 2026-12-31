@@ -121,6 +121,20 @@ def test_the_rendered_facts_follow_the_payload_they_are_rendered_from():
     assert "量測自 %s 公報" % doc["published_date"] not in etl
 
 
+def test_the_sketch_of_the_viewer_has_the_line_of_the_viewer():
+    """§8 of the ETL page draws the header of the viewer. The page with the applications says 單元 and 筆核定 and names
+    the city's list (viewer/applications.js, headerLines), and the sketch kept the old 「個專案 / 筆記錄」 for a week.
+    Both are read here, so a change of the words in one place fails."""
+    from scripts import sync_etl_process
+
+    doc = dm.load_payload(dm.ROOT / "viewer" / "projects.data.js")
+    badge = sync_etl_process.fields_for(doc, dm.ROOT, test_count=1)["viewer-badge"]
+    n = doc["counts"]
+    assert badge == (f"事業計畫核定一覽表：{n['projects']} 個單元、{n['records']} 筆核定，統計至 {doc['published_date']}")
+    line = (dm.ROOT / "viewer" / "applications.js").read_text(encoding="utf-8")
+    assert '"事業計畫核定一覽表"' in line and " 個單元、${" in line and " 筆核定，統計至 ${" in line
+
+
 def test_operating_runbook_keeps_acquisition_repair_and_publication_distinct():
     """The runbook must not turn acquisition or a successful CLI into publication."""
     source = (dm.ROOT / "docs" / "pipeline" / "etl_process.md").read_text(encoding="utf-8")

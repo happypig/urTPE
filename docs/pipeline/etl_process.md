@@ -1,11 +1,11 @@
 # ETL Process — PDF and Portals to Viewer
 
 The pipeline turns the Taipei City Government's urban-renewal approved-cases
-gazette (臺北市都市更新核定案件一覽表) and the data of two web portals (the Taipei
-platform and the national portal) into a per-project history graph and a
-static HTML viewer. Portal data joins the project records at stage 6; the sweep and the refresh scripts
+gazette (臺北市都市更新核定案件一覽表), the data of two web portals (the Taipei
+platform and the national portal) and two open data sets of the building authority into a per-project history graph and a
+static HTML viewer. The 12 district pages of the city become a second, daily file (§11.6). §2.1 lists every source. Portal data joins the project records at stage 6; the sweep and the refresh scripts
 update that cache between ingests and run on their own (see "Scheduled and manual
-runs" in §1). One command runs the PDF path:
+runs" in §1). One command runs the PDF path, stages 2 to 8; stage 1 is a job of its own:
 
 ```powershell
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -51,6 +51,7 @@ gazette PDF (uro.gov.taipei, ~2 MB, weekly-to-monthly)        168 list (gis.uro.
   ▼
 [6] Links        urtpe/links.py — portal discovery onto the merged families (--links)   [PDF + portals]
   │                also written outside the CLI: the sweep (urtpe-nightly-sweep, Wednesday 03:30)
+  │                the nightly refresh (urtpe-refresh, 03:30 on the other days), two steps of the cycle,
   │                and refresh_*.py, harvest_case_names.py, ... (by hand)
   ▼
 [7] Graph        urtpe/graph.py — per-project node/edge history   [PDF + portals]
@@ -58,10 +59,11 @@ gazette PDF (uro.gov.taipei, ~2 MB, weekly-to-monthly)        168 list (gis.uro.
   ▼
 [8] Viewer       urtpe/viewer.py — window.PROJECTS payload for the static page   [PDF + portals]
                    → viewer/projects.data.js  (open viewer/index.html from file://)
-                   rebuild (--from-js) runs stages 6-8: by hand, and after a sweep run that updated a project
+                   rebuild (--from-js) runs stages 6-8: in the cycle after its refresh, after a sweep or a
+                   nightly refresh that changed a project, and by hand
 ```
 
-Stages 2-5 read only the PDF and the ledger. The 168 snapshot taken at stage 1 is
+Stages 2-5 read the PDF, the archived gazettes and the ledger; only `--recover-truncated` asks the city there, for a cut row (§3.3). The 168 snapshot taken at stage 1 is
 not read by them: `post_ingest_check.py` copies it to `data/p168_all.json` for the
 coverage report, after stage 8.
 
@@ -73,20 +75,21 @@ Two regimes run the stages:
 
 | Regime | Command | Stages run |
 | --- | --- | --- |
-| Full ingest | `python -m urtpe.cli <pdf> -o data --viewer viewer --links --recover-truncated` | all of them, from the PDF |
+| Full ingest | `python -m urtpe.cli <pdf> -o data --viewer viewer --links --recover-truncated` | 2–8, from the archived PDF |
 | Rebuild | `python -m urtpe.cli --from-js viewer/projects.data.js -o data --viewer viewer --links` | reload payload → links → graph → viewer |
 
-A full rebuild takes ~45 s and is the only way a reader change reaches
-historical records uniformly (`urtpe/cli.py:249`, `_ingest_pdf` docstring).
+A full ingest is the only way a reader change reaches historical records uniformly (`urtpe/cli.py`, `_ingest_pdf` docstring).
+It takes less than a minute when `.corpus_cache/` holds the scan of the older gazettes. A new gazette in the archive makes that scan
+run again, which takes some minutes (measured 2026-12-31 on copies, without `--links`: 26 seconds with the scan, 7 min 46 s without it).
 A rebuild skips stages 2–5: the payload's nodes are loaded back as
-CleanRecords verbatim (`urtpe/cli.py:118`, `_load_projects_from_js`).
+CleanRecords verbatim (`urtpe/cli.py`, `_load_projects_from_js`).
 With `--links` it then takes from the cache what an ingest takes from it: the links, the
 figures of each approval, the two cards and the merge-candidate flag. A project
 whose search failed keeps what the payload holds (`rebuild-renews-cached-values`).
 
 ### What runs, and who starts it
 
-Three Windows tasks run on a schedule: `urtpe-cycle`, `urtpe-pending` and `urtpe-nightly-sweep`.
+Four Windows tasks run on a schedule: `urtpe-cycle`, `urtpe-pending`, `urtpe-refresh` and `urtpe-nightly-sweep`.
 The weekly `urtpe-poll` task is disabled (not deleted), because the cycle now runs
 its two pollers and its publisher every day. When a new gazette is archived, the
 cycle also runs the ingest, the refresh, the rebuild and the checks, so a person
@@ -95,17 +98,17 @@ starts by hand. The tables have six groups: the `urtpe-cycle` task, the
 `urtpe-nightly-sweep` task, the `urtpe-pending` task, the `urtpe-refresh` task, the
 routine steps a person starts, and the one-off passes. Each row is one script,
 with the stage it touches, the source it reads, whether it takes the
-single-writer lock, and what it writes. The state is the one read on 2026-11-23.
+single-writer lock, and what it writes. The state is the one of 2026-12-31.
 What is planned next is on the optimization board
 (`docs/inspections/optimization.md`).
 
 The task `urtpe-pending` (`pending-daily-run`, §11.6) was registered on 2026-12-24. It is a lane of its own: it does not start,
-stop or change the other two.
+stop or change the other three.
 
 The task `urtpe-refresh` (`nightly-city-refresh`, §11.7) was registered on 2026-12-31. Its first night is 2027-01-01.
 
 The jobs run one after the other. Each starts after the limit of the job before it, so runs that start on time do not overlap
-(`weekly-sweep-paged-status`, decided 2026-12-24). The cycle is first, because the other two read the payload that it writes.
+(`weekly-sweep-paged-status`, decided 2026-12-24). The cycle is first, because the others read the payload that it writes.
 
 | Task | Start | Limit | Order |
 | --- | --- | --- | --- |
@@ -138,13 +141,14 @@ keeps a late start away from the cycle of 00:30. The pending lane does not wait.
 | `run_cycle.py` | 1–8, then after 8 | Archive | Poll both sources. Ingest an archived gazette that is newer than the dataset and verifies. Refresh, look for new cases, renew the permit files and the licence files, rebuild, check, test, then publish. Never passes a bypass flag. `--dry-run` reads only; `--resume <sha256>` restarts a stopped hash at its failed stage. | its own, over the archive root; each command takes the lock of `data/` itself | The archive root: `cycle_log.jsonl`, `cycle_state.json`, `cycle_status.html` (the status page, local only) |
 | `poll_gazette.py` [1] | 1 | PDF | Check whether a new gazette exists, and report what was seen. | — | The archive: the PDF, `index.jsonl`, `poll_state.json`, `poll_log.jsonl` |
 | `poll_p168.py` [1] | 1 | 168 list | Poll the city's 168 fast-track case list and detect a change by hash. | — | The archive: `p168_snapshots/`, `p168_state.json`, `p168_log.jsonl` |
+| `publish_emission.py` | after 8 | Payload | Only after a finished ingest, and before the next row: commit the ten emission paths and push `main`. | — | One commit; it writes no file |
 | `publish_release_diff.py` | after 8 | Report | Only after a finished ingest: publish the four generated pages as one set when the report or the payload counts changed. It reads the counts and never writes the payload. | — | `docs/release-diff.html`, `docs/coverage-report.html`, `docs/domain-model.html`, `docs/etl_process.html` (commit and push) |
 
 **Scheduled: `urtpe-nightly-sweep`, Wednesday 03:30. The crawl stops two hours after it got the lock, about 05:30 when nothing is in the way. The second action writes the status page.**
 
 | Script | Stage | Source | Purpose | Lock | Writes |
 | --- | --- | --- | --- | --- | --- |
-| `fetch_remaining_national_portal.py` [2] | 6, then 7–8 | National portal | Backfill national-portal links for projects still missing them, then rebuild. With `--publish` (default off), then call `publish_emission.py --sweep-triggered` once. | crawl only | `data/.link_cache/`, `no_match_ledger.json`, `sweep_runs.jsonl`, `publish_log.txt` (the sweep commits nothing itself) |
+| `fetch_remaining_national_portal.py` [2] | 6, then 7–8 | National portal | Backfill national-portal links for projects still missing them, then rebuild. With `--publish`, which the task carries, call `publish_emission.py --sweep-triggered` once. | the lock of `data/` for the crawl; `data/.portal-job.lock` for the whole run | `data/.link_cache/`, `no_match_ledger.json`, `sweep_runs.jsonl`, `publish_log.txt` (the sweep commits nothing itself) |
 
 **Scheduled: `urtpe-pending`, daily 03:00, after the limit of the cycle, ten minutes at most (§11.6).**
 
@@ -157,18 +161,18 @@ keeps a late start away from the cycle of 00:30. The pending lane does not wait.
 
 | Script | Stage | Source | Purpose | Lock | Writes |
 | --- | --- | --- | --- | --- | --- |
-| `refresh_nightly.py` | 6, then 7–8 | Taipei platform | Ask the city about the projects that were asked longest ago, at least each one in 28 days, and first about those that changed on a district page. Rebuild, and with `--publish` (default off) call `publish_emission.py --asked` once. | the lock of `data/` for the questions; `data/.portal-job.lock` for the whole run | `data/.link_cache/`, `nightly_runs.jsonl`, `asked_projects.json`; for the time of a run `data/.nightly_copy/` and `data/.nightly_backup/` (the job commits nothing itself) |
+| `refresh_nightly.py` | 6, then 7–8 | Taipei platform | Ask the city about the projects that were asked longest ago, at least each one in 28 days, and first about those that changed on a district page. When something changed, rebuild, and with `--publish`, which the task carries, call `publish_emission.py --asked` once. | the lock of `data/` for the questions; `data/.portal-job.lock` for the whole run | `data/.link_cache/`, `nightly_runs.jsonl`, `asked_projects.json`; for the time of a run `data/.nightly_copy/` and `data/.nightly_backup/` (the job commits nothing itself) |
 
 **By hand: routine steps.**
 
 | Script | Stage | Source | Purpose | Lock | Writes |
 | --- | --- | --- | --- | --- | --- |
-| `python -m urtpe.cli <pdf> … --links --recover-truncated` | 1–8 | PDF | Full ingest: run all eight stages from an archived PDF (§11). | yes | `data/*`, `viewer/projects.data.js`, the archive index |
+| `python -m urtpe.cli <pdf> … --links --recover-truncated` | 2–8 | PDF | Full ingest: run stages 2 to 8 from an archived PDF (§11). | yes | `data/*`, `viewer/projects.data.js`, the archive index |
 | `refresh_awaiting_caches.py` [3] | 6 | Taipei platform | Refresh the caches whose cases were awaiting approval when last written. | yes | `data/.link_cache/` |
 | `find_new_cases.py` [10] | 6 | District case pages, Taipei platform | Look for cases that no project holds. Join the clear ones, list the others. The cycle runs it after the refresh of a new gazette. | yes, with `--apply` | `data/.link_cache/` (also `new_cases.json`), a dated backup |
 | `renew_permit_files.py` [13] | 6 | data.taipei (building authority) | Ask for newer files of the use permits, or of the building licences with `--files licences`. Replace the held ones only when no held permit or licence is lost. The cycle runs it twice, once for each pair, directly before its rebuild. | yes, with `--apply`, for the replacement only | The archive: `permits/` or `licences/` (two XML files each) |
 | `refresh_whole_corpus.py` [3] | 6 | Taipei platform, with `--national` also the national portal | Whole-corpus refresh, in resumable slices. | per slice | `data/.link_cache/`, a checkpoint |
-| `python -m urtpe.cli --from-js viewer/projects.data.js … --links` | 6–8 | Payload | Rebuild: reload the payload and re-emit links, graph and viewer. | yes | `data/*`, `viewer/projects.data.js` |
+| `python -m urtpe.cli --from-js viewer/projects.data.js … --links` | 6–8 | Payload | Rebuild: reload the payload and re-emit links, graph and viewer. | yes | `data/projects.json`, `data/review_report.txt`, `data/crawl_log.tsv`, `viewer/projects.data.js` and the versions in the two pages; never the TSV files |
 | `post_ingest_check.py` [4] | after 8 | Checks | Verify an emission, apply bounded existing repairs, then update the reports. | — | The documentation pages and reports |
 | `publish_applications.py` | apart from 1–8 | The pending dataset, the committed payload, the link cache, the answers of the case platform and the identity ledger (read only) | Publish the applications: one commit of two files and one push (§11.6). `daily --publish` starts it too. `--dry-run` makes every check and writes nothing. | looks at the locks of the cycle, `data/` and `pending/`, and takes none | `viewer/applications.data.js`, `viewer/applications.stamp.js` (commit and push) |
 | `check_deploy.py` | after 8 | Served site | Compare the published site against the build this repository holds. | — | nothing |
@@ -236,7 +240,7 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
    first.
 6. `twur_sweep.py` is a stub of 34 lines. `run_sweep_until.py HH MM` calls the sweep's
    `main()` with that `--deadline`, so the lock applies.
-7. The cache is durable state, and five backup directories exist from past
+7. The cache is durable state, and dated backup directories exist from past
    incidents. Use these tools only after an incident.
 8. The city lists some cases under one parcel of a unit only. First discovery and
    `refresh_whole_corpus.py` ask for the unit's first parcel and at most 2 others,
@@ -331,8 +335,9 @@ full list), never ingests, and writes nothing under `data/`.
   publisher re-uploads unchanged documents under a later 資料更新 stamp;
   measured 2026-10-05, the page advertised 115-09-29 while the newest gazette
   held was 2026-09-24 and the PDF was byte-identical.
-- Steady-state cost is one ~86 KB page GET. The ~2 MB PDF downloads only when
-  the page's bytes change.
+- A check costs one ~86 KB page GET, and mostly the ~2 MB PDF too. The PDF is not loaded when the page is the same as at the
+  last check without its view counter, but other parts of the page change as well: from November to 2026-12-31 one check read
+  `unchanged` and 37 read `reuploaded`, which means that the PDF was loaded and is the held one.
 - Every check appends a dated record to `poll_log.jsonl` with status
   `new_gazette` / `reuploaded` / `unchanged` / `failed`. A check that found
   nothing must not look like a check that never ran.
@@ -354,6 +359,32 @@ The publisher serves one PDF link at a time and repoints it on every
 publication. The live link names "whatever is newest". A version-specific URL
 (`…/relfile/18558/10496/<uuid>.pdf`) names one document and stays durable;
 the archive index records it per entry.
+
+### 2.1 Every source: acquire, extract, cleanse, join
+
+The page `docs/etl_process.html` says the same at greater length (§2.1, §2.2, §3.3 and §4.2 to §4.5). A change of a source changes both.
+
+| Source | Acquire | Extract | Cleanse and check | Join |
+| --- | --- | --- | --- | --- |
+| Gazette PDF (`uro.gov.taipei`) | `poll_gazette.py`, daily in the cycle; each PDF is archived by its hash | `urtpe/extract.py`: the ruled table, cell by cell (§3) | `urtpe/cleanse.py`, then the correction ledger (§4, §5) | `urtpe/merge.py` makes the units (§6) |
+| Older archived gazettes | the archive; the scan is kept in `.corpus_cache/` | `urtpe/corpus.py`: the 地號 cell of each row | same section, literal prefix, and the count that the 案名 declares | complete a cut cell (§3.3) |
+| 168 list (`Get_project168.ashx`) | `poll_p168.py`, daily in the cycle; a snapshot for each new hash | the rows as they are, sorted by case number | an empty or broken list is refused, and the last good snapshot stays | none in stages 2–5: a second source of case numbers for a refresh, and the coverage report |
+| Case platform (`gis.uro.taipei/ashx`) | an ingest for a project without a cache; the cycle for cases that await approval; `refresh_nightly.py`; by hand | search by section and parcel; then header, 34 dates, 執行階段 and 獎勵資料 by case number | an empty body of the search means no case; a block page is a failed read; the header sentence becomes a status word (`schedule_from_top`) | the name of a case must state the land of the unit (`membership_verdict`); a case joins an approval by its day, then ±1 day, then by name |
+| District pages (`uro.gov.taipei`, 12 pages) | `pending_applications.py daily`, 03:00; also `find_new_cases.py` in the cycle | each row of six cells with a case number of 7 or 8 digits; the district is the one of the page | a reading is used whole or not at all; more than 5 applications gone from a page is a refusal; at most 3 rows of a page with a wrong number are set aside | key: case number and 行政區; the identity ledger first, then the land, more strictly than at the platform (232-4 is not 232); no project fits: a unit under review (`urtpe/pending.py`, §11.6) |
+| National portal (`twur.nlma.gov.tw`) | the weekly sweep, for projects without a link, 60–180 s apart | title, 推動歷程 and the related case numbers of `view/N` | a page without a title and a page date is refused (`is_view_page`) | section, first parcel and count must all be equal; `data/twur_overrides.json` for a page that a person checked |
+| Use permits (`data.taipei`, two XML files) | `renew_permit_files.py --apply`, in the cycle before its rebuild | `urtpe/permit_sources.py` | a new pair must hold every held permit; days become ISO, lots become `233-2`, 犂 reads as 犁 | the permit with the most shared parcels, later than the approval; it is a witness and changes no date |
+| Building licences (`data.taipei`, two XML files) | the same command with `--files licences` | `urtpe/building_licences.py` | the same rule; `？和段` in 信義區 is 犁和段 | the licence that a use permit names, or 新建 with at least half of its parcels in the project |
+| Boundary map (`zonegeo.udd.gov.taipei`) | only `--recover-truncated`, only for a cut row | the parcels of the section inside the boundary | the number of parcels must be the one of the 案名 | the row goes on with its `recovery` note, or it stays excluded and named |
+| Announcements (`uro.gov.taipei`) | `build_departure_causes.py`, by hand | the status table and the 核定案 list | entries are only added | the release-diff report |
+| Ledgers of a person | `corrections.jsonl`, `identities.jsonl` in the archive root | one JSON line for each entry | a line that cannot be read stops the reader | land core of the 案名 and the approval date |
+
+When two sources disagree, the site keeps both and names them:
+
+- The day of the use permit: the dates of the city and of the national portal both stay, and the permit of the building authority stands beside
+  them. The flag 使照兩源不一致 names the date that it confirms.
+- One date of the process on two cases of one unit: the latest one for the project (`merge_stage_milestones`), and `milestones_source` names its case.
+- A value on a district page and at the case platform: both, marked 「(審議)」 and 「(進度)」.
+- One case read by two jobs: the newer reading, part by part (`urtpe/application_records.py`).
 
 ---
 
@@ -382,14 +413,14 @@ A structure the reader cannot read exactly raises `TableStructureError`
 ### 3.2 Page furniture and wrapping
 
 - A cell wrapped across lines inside its boundary is re-joined by removing
-  only the newlines (`urtpe/extract.py:53`).
+  only the newlines (`urtpe/extract.py`).
 - The city prints the page number inside the last row's 地號 cell on some
   pages. `strip_page_footer` removes it only when the trailing digits equal
-  that page (`urtpe/extract.py:372`).
+  that page (`urtpe/extract.py`).
 - The header band is not located by position. From 1151006 the city stopped
   drawing it after page 1, so grid row 0 became a real record; the test is
   content-based — a row whose 編號 fails `RECNO_RE` is a band, otherwise data
-  (`urtpe/extract.py:617`).
+  (`urtpe/extract.py`).
 - A defective export repeats one data row in the page header of every later
   page; `_dedupe_by_recno` keeps the first occurrence.
 
@@ -416,7 +447,7 @@ Two bounded repairs exist, both with audit entries:
   archive completes the cell, only when three checks all hold: same 段/小段,
   the truncated text is a literal prefix of the candidate's, and the
   candidate's parcel count equals the count the 案名 declares
-  (`complete_truncated_cell`, `urtpe/extract.py:281`). The candidate corpus
+  (`complete_truncated_cell`, `urtpe/extract.py`). The candidate corpus
   is built once per archive state and cached
   (`urtpe/corpus.py`, `.corpus_cache/` outside the output tree).
 - **API recovery (opt-in).** `--recover-truncated` keeps the truncated row,
@@ -429,7 +460,7 @@ Two bounded repairs exist, both with audit entries:
 
 An empty 核定日期 cell is the mirror defect (publisher printed no date). The
 recovery pass recovers it from the 案名 when exactly one approval date closes
-(D9f-1, `urtpe/recovery_pass.py:87`).
+(D9f-1, `urtpe/recovery_pass.py`).
 
 The exclusion count is reported in the run output, the tripwire report and
 `review_report.txt`. A short gazette never reads as a faithful copy.
@@ -438,7 +469,7 @@ The exclusion count is reported in the run output, the tripwire report and
 
 ROC (`115/8/27`) through the 2026-08-27 gazette; Gregorian from the
 2026-09-24 gazette onward. Both accepted per cell — one publication may mix —
-and normalized to ISO-8601 (`to_iso`, `urtpe/extract.py:391`). A year under
+and normalized to ISO-8601 (`to_iso`, `urtpe/extract.py`). A year under
 1911 is unambiguously ROC. `published_date` comes from the document's own
 統計至 line.
 
@@ -473,7 +504,7 @@ From the 案名 and 地號 cells: `section`, `first_parcel`, `parcels`,
 `area_section` (甲/A/B 區段), `stage` (擬訂 = 0 / 變更 = 1 / 變更(第N次) = N)
 and `track` (事業概要 / 事業計畫 / 權利變換). Combined-track 案名 carry two
 stage ordinals, emitted additively as `stage_事業計畫` / `stage_權利變換`
-(`urtpe/cleanse.py:381`).
+(`urtpe/cleanse.py`).
 
 The district read uses the corpus's own 行政區 column as its enum
 (D14(b), `collect_districts`) — the city prints 臺北大安區 / 臺北士林區
@@ -560,19 +591,19 @@ line by its number, writes nothing and exits 8. The release-diff report refuses 
 rebuild with `--from-js` reads no ledger and goes on.
 
 The ledger runs **before** the tripwire report and the census gate, because
-both must speak about the partition that is actually emitted (`urtpe/cli.py:388`).
+both must speak about the partition that is actually emitted (`urtpe/cli.py`).
 
 ---
 
 ## 6. Merge (stage 5) — `urtpe/merge.py`
 
-~70% of records are repeat stage approvals of the same 更新單元. Identity is
+About half of the records are repeat stage approvals of the same 更新單元 (the page `docs/etl_process.html` holds the measured share). Identity is
 found by weighted similarity, never equality — parcel coverage changes and
 renumbering break exact keys.
 
 - Candidates: records sharing (district, section), plus shared named anchors.
-- Score `score(r1, r2)` in [0,1]: section .35, first parcel .2, parcel-set
-  Jaccard .3, count bridge .1 (`urtpe/merge.py:40`). Named anchors score 1.0.
+- Score `score(r1, r2)`, a weighted sum whose weights add up to 0.95: section .35, first parcel .2, parcel-set
+  Jaccard .3, count bridge .1 (`urtpe/merge.py`). Named anchors score 1.0.
   Alias bridges (renumbering) score 0.95; a count bridge (`原N筆`) scores 0.8.
 - Site-shrink rule (S13): when district+section+first-parcel match exactly and
   one record's `orig_count` equals the other's `land_count` — the gazette's
@@ -598,7 +629,7 @@ approval's land core and churns (~11% of multi-record families have moved).
 Within one gazette use recno; across sources use the land core
 `{district}{section}{first_parcel}地號等{count}筆`.
 
-The census gate (`Tripwire.check_partition`, `urtpe/tripwire.py:202`) then
+The census gate (`Tripwire.check_partition`, `urtpe/tripwire.py`) then
 verifies the partition is total and disjoint: every cleansed record belongs
 to exactly one family, members sum to the record count, and the counts agree.
 A violation exits 4 and nothing is written.
@@ -607,7 +638,7 @@ A violation exits 4 and nothing is written.
 
 ## 7. Link discovery (stage 6, `--links`) — `urtpe/links.py`
 
-The largest module (4,450 lines, both portal adapters). `--links` is
+The largest module (both portal adapters). `--links` is
 recommended and advisory by design (D5); the default path runs without it and
 the emission-fault check then names the absence. Discovery runs against the
 merged families, before the graph document is built.
@@ -625,7 +656,7 @@ Per project, keyed on the anchor's land core:
 2. **Taipei platform JSON API** — `Get_updcase_list.ashx` by section +
    first parcel (both the 案名's section and the 地號 cell's own form), then
    `Get_project168_second.ashx` per case_id for the 34-field milestone map
-   (`STAGE_FIELD_MAP`, `urtpe/links.py:895`), plus third.ashx (implementation)
+   (`STAGE_FIELD_MAP`, `urtpe/links.py`), plus third.ashx (implementation)
    and fourth.ashx (rewards).
 3. **National portal supplement** — the bulk index resolves the project's
    `view/N` page; the page supplies 推動歷程 milestones and the `twur_url`.
@@ -636,7 +667,7 @@ Per project, keyed on the anchor's land core:
 4. **Status** — `resolved` (city case ids + milestones) / `resolved_no_city`
    / `unresolved` / `error`. Results land in `crawl_log.tsv`.
 
-Attachment (`attach_links_to_projects`, `urtpe/links.py:3919`) writes
+Attachment (`attach_links_to_projects`, `urtpe/links.py`) writes
 project-level `links` onto each Project: `twur`, `taipei` (sorted case ids),
 `milestones_national`, `milestones_taipei`, plus per-case dicts
 (`case_milestones`, `milestones_source`, `case_schedules`, `superseded_by`,
@@ -669,18 +700,21 @@ The task `urtpe-nightly-sweep` has carried `--publish` since 2026-11-29; the nig
 
 ## 8. Gates — ordered, before any artifact is written
 
-Every gate evaluates before the first write, so a refused ingestion leaves
+Every gate evaluates before the first emitted file is written, so a refused ingestion leaves
 raw.tsv, clean.tsv, merged.tsv, projects.json and the viewer payload exactly
-as they were. A check that runs after the damage is not a check.
+as they were. Two refusals come after a write: at exit 2 the change set stands in the archive, and at the coverage
+guard (exit 1) the link cache has already changed. A check that runs after the damage is not a check.
 
 | Order | Gate | Module | Refusal |
 | --- | --- | --- | --- |
 | pre-read | single-writer lock | `urtpe/lock.py` | exit 5 |
 | pre-read | every line of the correction ledger can be read | `urtpe/ledger.py` | exit 8 |
+| pre-read, rebuild only | the payload document is a whole partition (`check_emitted_partition`) | `urtpe/tripwire.py` | exit 4 |
 | after read | structural faults | `urtpe/extract.py` | exit 3 |
-| after read | completeness tripwire: 編號 contiguity (minus explained exclusions), unparsed dates, pages with no table | `urtpe/tripwire.py:38` | exit 4 |
-| after merge | census partition: total, disjoint, counts agree | `urtpe/tripwire.py:202` | exit 4 |
+| after read | completeness tripwire: 編號 contiguity (minus explained exclusions), unparsed dates, pages with no table | `urtpe/tripwire.py` | exit 4 |
+| after merge | census partition: total, disjoint, counts agree | `urtpe/tripwire.py` | exit 4 |
 | after merge | reconciliation vs. the archived predecessor | `urtpe/reconcile.py` | exit 2 |
+| after links | coverage guard: no project loses its city cases or its national link in the cache, and not every identity changes | `urtpe/coverage.py` | exit 1 |
 | on emission | emission-fault check: link/implementation data wholly absent; badge/flag disagreement | `urtpe/emission.py` | warning only |
 
 Exit codes are a contract (`AGENTS.md`):
@@ -688,7 +722,7 @@ Exit codes are a contract (`AGENTS.md`):
 | Code | Meaning | State on disk |
 | --- | --- | --- |
 | 0 | success | written |
-| 2 | unexplained reconcile changes, `--allow-reconcile-block` not given | archive/index written, emission not written |
+| 2 | unexplained reconcile changes, `--allow-reconcile-block` not given | change set in the archive written, emission not written |
 | 3 | `TableStructureError` | nothing written |
 | 4 | `TripwireFailure` (incl. census) | nothing written |
 | 5 | `LockHeld` | nothing written |
@@ -707,13 +741,13 @@ a total re-key. Each comparison is persisted per publication to
 
 On the `--from-js` path the partition gate runs on the payload document as it
 is on disk, before the loader rebuilds families from nodes
-(`urtpe/cli.py:577`), with clean.tsv's recnos as the independent reference.
+(`urtpe/cli.py`), with clean.tsv's recnos as the independent reference.
 
 ---
 
 ## 9. Graph emission (stage 7) — `urtpe/graph.py`
 
-`build_graph_document` (`urtpe/graph.py:170`) attaches the discovered links
+`build_graph_document` (`urtpe/graph.py`) attaches the discovered links
 and emits schema v2:
 
 ```json
@@ -725,7 +759,7 @@ and emits schema v2:
 }
 ```
 
-Per project (`build_project_graph`, `urtpe/graph.py:56`):
+Per project (`build_project_graph`, `urtpe/graph.py`):
 
 - **nodes** — one per record, sorted by (ymd, recno): `recno`, `date` (ISO),
   `stage`, `stage_index`, `track`, `area`, `is_current` (the anchor),
@@ -746,7 +780,7 @@ Per project (`build_project_graph`, `urtpe/graph.py:56`):
 Flag hygiene at emission: duplicates collapse (the 2026-10-06 dataset carried
 1,162 copies of one flag — one per `--links` run) and order is a stable key
 (case id, then text), so a merge that reorders a family cannot reorder its
-flags (`urtpe/graph.py:15`, `:36`).
+flags (`urtpe/graph.py`).
 
 Artifacts written across a full run:
 
@@ -760,12 +794,12 @@ Artifacts written across a full run:
 | `data/ledger_outcome.json` | `ledger.outcome_document` | what the correction ledger did, and each entry that was not applied; git-ignored; PDF ingest only |
 | `data/review_report.txt` | `report.review_report` | tripwire, reconcile, ledger, fixes, flags, families, borderline pairs |
 | `data/crawl_log.tsv` | `links.write_crawl_log` | per-project discovery status |
-| `viewer/projects.data.js` | `viewer.write_projects_js` | `window.PROJECTS = {…};` — the viewer's only data input |
+| `viewer/projects.data.js` | `viewer.write_projects_js` | `window.PROJECTS = {…};` — the approvals of the viewer |
 | `viewer/patched_values.data.js` | `viewer.write_patched_values_js` | `window.PATCHED_VALUES = {…};` — the published part of `patched_values.json`; PDF ingest only; the page draws its 修正 marks from it |
 
 A run against the repo's own tree refreshes `viewer/` even without `--viewer`
-(`urtpe/cli.py:706`). Note the ~24 MB diff: `projects.json` (12.8 MB),
-`projects.data.js` (9.3 MB) and the three TSVs are tracked; stage deliberately.
+(`urtpe/cli.py`). Note the diff of more than 25 MB: `projects.json`,
+`projects.data.js` and the three TSVs are tracked; stage deliberately. A rebuild does not write the TSVs.
 
 **`data/patched_values.json`** (`urtpe/patched_values.py`, since 2026-12-24) has
 one entry for each field that a patch changed: field, original, new value,
@@ -825,13 +859,14 @@ one scope, so no name may stand in both (since 2026-12-25, board item O4).
 
 `viewer/applications.js` shows the applications of the district pages beside the approvals (since
 2026-12-25, `applications-in-the-viewer`, board item O8). It does so only when the payload has
-`applications_observed_at` or when an application file is loaded. Neither exists before step 14b,
-so until then the page is the same as before. The text below describes the page without them;
+`applications_observed_at` or when an application file is loaded. Both exist since 2026-12-27, so the public page shows them.
+The parts "Page structure" and "Milestone cards" below also say what the page is without them, because a missing file leaves that page;
 `docs/viewer/applications-page-design.md` describes the page with them. An application is known by
 its case number and its 行政區, and a circle without a gazette row is always dashed.
 
-A static `file://` site. No dev server, no fetch — the page loads exactly
-six files and `<script src="projects.data.js?v=…">` bypasses file:// CORS.
+A static `file://` site. No dev server, no fetch — the page loads one
+style file, three scripts (`ui.js`, `applications.js`, `app.js`) and four data files (`projects.data.js`, `patched_values.data.js`,
+`applications.stamp.js` and the `applications.data.js` that the stamp names), and a script tag bypasses file:// CORS.
 
 `write_projects_js` also rewrites the `?v=` cache-bust in `index.html` and
 `dashboard.html` (`urtpe/viewer.py`). There are two versions since 2026-12-25:
@@ -849,6 +884,11 @@ verifies the file on disk carries this run's `published_date` and `counts`.
 
 ### Page structure
 
+With the applications (`viewer/applications.js`): the header has one line for each page of the city and the block 「怎麼算的？」. The list
+holds three kinds of rows, 核定單元, 審議中單元 and 其他單元 (hidden at the start). The filters stand in three groups: 共用 (地區, 事業種類),
+核定 (核定年度, 計畫與執行) and 申請 (目前辦理情形, 審議進度, 標記). The list has an order: 最新日期, 最新案件編號 or 核定表編號.
+The title of a unit shows its uid. Without them:
+
 - `<header>` — title, links to the dashboard and the 關於 page, meta line
   (`675 個專案 / 1444 筆記錄 · 統計至 2026-10-28`), search box (`#filter`).
 - `#filters` — four dropdown dimensions: 地區 (district), 年度 (year),
@@ -865,7 +905,7 @@ verifies the file on disk carries this run's `published_date` and `counts`.
 
 Columns are tracks (事業概要 → 事業計畫 → 事業計畫、權利變換 → 權利變換),
 section branches per column. Rows are content-addressed: approval rows 64 px,
-execution-event rows 32 px (`viewer/app.js:3`, viewer-graph-layout spec).
+execution-event rows 32 px (`viewer/app.js`, viewer-graph-layout spec).
 Three sources interleave by date: real approval nodes, **virtual orphan
 nodes** (platform cases no gazette record cites — `links.orphan_nodes`,
 rendered with a `(未核定)` tag when undated), and execution events 建照 →
@@ -878,13 +918,13 @@ Badges per node:
 - **北** — the node's anchored Taipei case, linking to its
   `r_progress_detail.aspx` page
 - **國** — the national portal: bound per-label by stage+track+date
-  (`bindNationalLabels`, `viewer/app.js:149`), or on nodes whose case the
+  (`bindNationalLabels`, `viewer/app.js`), or on nodes whose case the
   view page itself names (`view_verified_case_ids`)
 - **現況** — the anchor node
 
 ### Milestone cards
 
-`renderMilestones` (`viewer/app.js:684`) renders two `<details>` cards:
+`renderMilestones` (`viewer/app.js`) renders two `<details>` cards:
 推動歷程 (國土署) from `links.milestones_national`, and 階段辦理過程 (台北市)
 from `links.milestones_taipei` — or a placeholder with a portal link when the
 city data is absent but `twur` exists. 執行階段 (implementation) and 獎勵資料
@@ -909,7 +949,7 @@ Essential columns first (recno, date, stage, track, is_current, case_name,
 land, section, implementer, planner, **review_flags**, **auto_fixes**,
 **recovery**), full columns on expand (parcels, aliases, counts, anchor,
 area_section). Recovered rows render provenance badges: 復原, 部分清單,
-修正…, A/B併案, 日期±1, and the memo disagreement badge (`viewer/app.js:1495`).
+修正…, A/B併案, 日期±1, and the memo disagreement badge (`viewer/app.js`).
 
 ### Policy dashboard — `viewer/dashboard.html` + `viewer/dashboard.js`
 
@@ -965,7 +1005,7 @@ is checked on a frozen fixture, in `tests/test_change_boxes.py`.
 
 The scheduled `urtpe-cycle` task (daily 00:30) runs `scripts/run_cycle.py`. For
 a new archived gazette it runs sections 11.1 to 11.3 by itself, then the tests
-and the viewer smoke run, and it stops at the first refusal. The one exception is
+and the viewer smoke run, and it stops at the first refusal. The exceptions are the renewals of the permit files and of the licence files, and
 the poll of the 168 list: when it fails, the cycle goes on. Before the ingest it asks
 the city host for an answer, and without one the gazette waits for the next run
 (section 11.5). After a finished
@@ -1442,7 +1482,7 @@ Rules that outlast any single run:
   or a dead PID; check the PID before deleting it.
 - Never key anything durable on 編號; it shifts on every publication.
 - The ledger, not a dated script, is where manual corrections go.
-- `data/.link_cache/` is durable state — five backup dirs from past incidents
+- `data/.link_cache/` is durable state — the dated backup dirs from past incidents
   exist because it was once lost. Do not delete it casually.
 - Tests: `python -m pytest` (measured after the cache-refresh regression: 1,494
   passed, 1 skipped, 4 xfailed from 1,499 collected; the deliberate skip is at

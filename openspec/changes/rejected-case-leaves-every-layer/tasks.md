@@ -36,14 +36,14 @@
 
 - [ ] 5.1 The operator: merge
 - [ ] 5.2 The operator: the data step, rebuild and publication in one sitting, in `D:\project\urTPE`, one session, finished before 23:30 and not between 00:15 and 06:00
-  1. `git status --short` shows no owned path, `main` is pushed, and no job runs. Measure the difference of 4.1 again on a copy: the night can change the payload and the caches
+  1. `git status --short` shows no owned path, `main` is pushed, and no job runs. Measure the difference of 4.1 again, because the night can change the payload and the caches: a new folder, new copies of the caches, the payload, `permits/` and `licences/`, and the **merged** code. The merged code alone must again give 0 differences. The scripts `run.sh` and `compare.py` stand in the git-ignored `docs/temp.8y-rehearsal/` of the worktree `D:\project\urTPE-8f`
   2. `python scripts/remove_foreign_cases.py` must name the six cases and no other one, and 0 foreign cases. Otherwise stop
   3. `python scripts/remove_foreign_cases.py --apply`. It takes the lock and prints its backup folder `data/.link_cache_backup_<time>_foreigncases`. Note the folder
   4. `python -m urtpe.cli --from-js viewer/projects.data.js -o data --viewer viewer --links`
-  5. Compare the payload with `git show HEAD:viewer/projects.data.js`: only the six projects differ, as in step 1. Otherwise take the way back
+  5. Compare the payload with `git show HEAD:viewer/projects.data.js`: only the six projects differ, as in step 1. `compare.py` of step 1 names them. Otherwise take the way back
   6. `python scripts/post_ingest_check.py` ends with 0 and prints no `[WARN]`. `git status --short` shows only owned paths and the four generated pages
-  7. `python scripts/publish_emission.py --dry-run`, then without the option, then `python scripts/publish_release_diff.py`. A generated page that stays changed after that differs only in its stamp: look at it before you do anything with it
+  7. `python scripts/publish_emission.py --dry-run`, then without the option, then `python scripts/publish_release_diff.py`. The report publisher leaves the pages alone when the report and the counts are the same, but `post_ingest_check.py` can have changed them, and a changed page stops the next cycle (exit 6). So read `git diff` of each page that is still changed, commit it with a path-limited commit as `docs/pipeline/etl_process.md` section 11.4 says, and push. `git status --short` must then show no owned path
   8. `python scripts/cycle_status.py`: the page says that every value belongs to its project. After the build of Pages: `python scripts/check_deploy.py`
-  - *The way back before step 7:* copy the six `result.json` of the backup folder to their folders in `data/.link_cache`, and run step 4 again. The payload is then the committed one, but for its time stamp
+  - *The way back before step 7:* copy the six `result.json` of the backup folder to their folders in `data/.link_cache` with `cp -p`, because the file time says when the cases were last read. Then run step 4 again. The payload is then equal to the committed one *(rehearsed 2026-12-31; a second rebuild after the repair changes nothing either)*
   - *The way back after step 7:* the same copy, then `git revert` of the emission commit and a push. Never rewrite the history
 - [ ] 5.3 The operator: archive

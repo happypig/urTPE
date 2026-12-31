@@ -18,6 +18,6 @@
 
 ## 4. Release
 
-- [ ] 4.1 The operator: merge
+- [x] 4.1 The operator: merge *(2026-12-31, on the user's word)*
 - [ ] 4.2 The first gazette night of 2027 is observed: `refused`, the cause names the unchanged file, and the step is short
 - [ ] 4.3 The operator: archive, after `permit-files-renewed` and `building-licence-numbers`

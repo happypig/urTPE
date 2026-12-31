@@ -38,7 +38,7 @@ The files, the cycle and the page:
 
 - [x] 3.1 `urtpe/links.py`: the field, assigned after the permits of all projects are chosen
 - [x] 3.2 `scripts/renew_permit_files.py`, `scripts/run_cycle.py`, `scripts/cycle_status.py`
-- [ ] 3.3 The list of the nightly refresh: `licences` in `CITY_LINKS` of `urtpe/nightly.py`, with a test that its rule accepts it for an asked project and refuses it for another one. That file is not on `main` yet; the change that arrives second does it (its own test is red until then)
+- [x] 3.3 The list of the nightly refresh: `licences` in `CITY_LINKS` of `urtpe/nightly.py`, with a test that its rule accepts it for an asked project and refuses it for another one. That file is not on `main` yet; the change that arrives second does it (its own test is red until then) *(2026-12-31: step 8 came to `main` with `licences` in `CITY_LINKS`, and its two tests pass)*
 
 ## 4. Proof on copies, network off
 

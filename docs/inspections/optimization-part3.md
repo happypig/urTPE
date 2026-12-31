@@ -1134,3 +1134,30 @@ The search of the gazette night (`new_cases.parse_district_page`) passes over su
 **To settle in the design:** the time of the lane (each case gets up to five questions more, no question starts after 300 seconds, and the first nights of step 26 already need about 260); the size (tabs 5 and 6 are about 1.3 KB for a case, so about 0.9 MB in the payload and 0.8 MB in the daily file, before the zeros are taken out); telephone numbers and addresses must not reach the cache, the answers file or Git; an answer of an older form of the page.
 
 **All fields with their labels** are in `docs/temp.step29/tabs-and-licences-2026-12-30.md` of the worktree `urTPE-29` (git-ignored). The change must take the list into its design.
+
+### O23 — the filters of the page, and a switch 「檢查模式」
+
+*Added 2026-12-31 (step 33), from three questions of the user on the drop-downs of the page. Proposed: the user allowed a plan without code. The suggestions below are not decided.*
+
+**The same four words mean two things.** Measured on 2026-12-31 with the code of the page, on the public data of that day:
+
+| Choice | 事業種類: any approval of the project is of this kind | 計畫與執行: the one state of the project today |
+|---|---:|---:|
+| 事業計畫 | 390 | 82 |
+| 權利變換 | 234 | 10 |
+| 事業計畫、權利變換 | 371 | 37 |
+| 事業概要 | 20 | 13 |
+
+The other states of 計畫與執行 are 使照 344, 開工 172, 建照 22 and 已失效 1. 自行撤回 and 已駁回 select no project. `isDeadEnd` also knows 已撤銷 and 無, and the filter has no choice for them; no project has one of them.
+
+**目前辦理情形 and 審議進度 read the same words of the city.** The first has eight groups that we made. The second has the 11 exact steps, and all of them stand inside 審議中 (625 applications). So 撤回 with any step gives an empty list each time.
+
+**標記 asks the applications only.** The 審查標記 of an approved project stands in its table, and nobody can filter by it: 片段家族合併候選 23 projects, 使照兩源不一致 21, 案名與地號段小段不一致 14, 階段與平台案件狀態不一致 177 (for 154 the only one, mostly 變更(第二次) against 變更). Other candidates: 21 projects without a national link, 17 corrected values, 7 open cases that the platform calls closed, 69 open cases without figures.
+
+**Suggestions for the plan:** (a) 計畫與執行 becomes 「目前階段」 with three groups, and each choice of each filter shows its number; (b) one filter 「辦理情形」 with the 11 steps below 審議中; (c) 「檢查模式」 is off by default, so a normal reader sees no extra marks, and faults of the nightly jobs stay on the local status page. (a) changes a decision of the user (D4d, 2026-11-05).
+
+### O24 — a review of the policy dashboard
+
+*Added 2026-12-31 (step 34), from the user's question. Proposed: a report, read only.*
+
+The report answers: is each figure right; does the dashboard agree with the filter and the badge of the viewer; which data came after its design and is not used (`rewards_by_case`, `implementation_by_area`, `links.licences`, corrected dates); is each term clear in both languages; and shall it show the applications under review. A repair becomes a row of its own after the user's answers.

@@ -1241,6 +1241,9 @@ application. Three things go to a person and are never decided by the run:
 
 The run compares the input files and not the code. **After a change of the code of this lane, run `python scripts/pending_applications.py build` once by hand.**
 
+The dataset also counts what the city printed (`pending-count-chain`, board step 19b): `rows_printed`, `rows_set_aside`, `meeting_labels_left_out` and `rows_repeated`. The first one minus the other three is the number of applications,
+unless a row was lost. Each is counted where it happens, and none is the remainder of the others. The daily file carries them, and the block 「怎麼算的？」 in the header of the viewer shows them. The block draws no chain that does not add up.
+
 | File in `pending/` | What it holds |
 | --- | --- |
 | `readings/<time>.json` | a reading that differs from the one before it |

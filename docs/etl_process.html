@@ -409,7 +409,7 @@
       <tr class="grp"><th colspan="6"><span class="en">Scheduled: <code>urtpe-pending</code>, daily 03:00, ten minutes at most. A lane of its own: it never starts, stops or changes the other two tasks. It carries <code>--publish</code> since 2026-12-27: after a good day it also publishes the applications, in one commit of two files and one push.</span><span class="zh">排程：<code>urtpe-pending</code>，每日 03:00，最多十分鐘。這是獨立的一條線：從不啟動、停止或改變另外兩個工作。自 2026-12-27 起排程工作加上 <code>--publish</code>：成功的一日之後也會發布申請資料，一次提交兩個檔案並推送一次。</span></th></tr>
       <tr><td><code>pending_applications.py daily</code><sup>11</sup></td><td class="nowrap"><span class="en">apart from 1–8</span><span class="zh">不屬於 1–8</span></td>
         <td><span class="en">District case pages and the case platform; the payload, the link cache and the identity ledger (read only)</span><span class="zh">行政區案件頁（更新審議辦理情形）與審議平台（更新案件進度查詢）；payload、連結快取與身分帳本（唯讀）</span></td>
-        <td><span class="en">Read the 12 pages, compare them with the last kept reading, build the dataset of pending applications when an input changed, ask the case platform about the open cases that are due, and record the run.</span><span class="zh">讀取 12 個頁面，與上一份保留的讀取比對，在輸入改變時建立審議中案件資料集，向審議平台查詢當日輪到的審議中案件，並記錄該次執行。</span></td>
+        <td><span class="en">Read the 12 pages, compare them with the last kept reading, build the dataset of pending applications when an input changed (it also counts the printed rows, for the block 「怎麼算的？」 of the viewer), ask the case platform about the open cases that are due, and record the run.</span><span class="zh">讀取 12 個頁面，與上一份保留的讀取比對，在輸入改變時建立審議中案件資料集（同時計算印出的列數，供 viewer 的「怎麼算的？」使用），向審議平台查詢當日輪到的審議中案件，並記錄該次執行。</span></td>
         <td><span class="en">its own, over <code>pending/</code></span><span class="zh">自己的鎖，範圍為 <code>pending/</code></span></td>
         <td><span class="en"><code>pending/</code> only:</span><span class="zh">僅 <code>pending/</code>：</span> <code>readings/</code>, <code>changes.jsonl</code>, <code>projects.pending.json</code>, <code>platform_answers.jsonl</code>, <code>runs.jsonl</code></td></tr>
       <tr><td><code>cycle_status.py</code></td><td class="nowrap">—</td>
@@ -1099,12 +1099,12 @@
     before deleting it) · never key anything durable on 編號 · manual corrections go in
     the ledger, not a dated script · <code>data/.link_cache/</code> is durable state —
     five backup dirs from past incidents exist because it was once lost ·
-    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">4,837</span> collected; one deliberate skip at
+    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">4,862</span> collected; one deliberate skip at
     <code>tests/test_idempotent_flags.py:117</code>).</span><span class="zh">每個輸出樹一次執行（鎖在 6 小時後或 PID 已死即過期 — 刪除前先確認 PID）·
     絕不以 編號 作為任何持久鍵 · 人工更正進帳本，不寫日期版的一次性腳本 ·
     <code>data/.link_cache/</code> 是持久狀態 —
     過去事故留下的五個備份目錄就是因為它曾經被清掉 ·
-    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">4,837</span> 項；一項刻意 skip 於
+    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">4,862</span> 項；一項刻意 skip 於
     <code>tests/test_idempotent_flags.py:117</code>）。</span>
   </div>
 </section>

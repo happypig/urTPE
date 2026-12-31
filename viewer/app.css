@@ -538,19 +538,27 @@ table.recs tr.app td:first-child { border-left: 3px dashed #8250df; }
 .with-applications .legend { flex-wrap: wrap; row-gap: 4px; }
 .with-applications .legend span { white-space: nowrap; }
 .with-applications .meta a { color: var(--accent); }
-/* 「怎麼算的？」 (pending-count-chain): the panel hangs from the header, so it takes no height and stays inside a narrow window */
-.with-applications header { position: relative; }
+/* 「怎麼算的？」 (pending-count-chain): the panel hangs from the two lines of the header, so it takes no height and stays inside a narrow window */
+.with-applications .meta { position: relative; }
 .count-block { display: inline; }
 .count-block summary { display: inline; cursor: pointer; list-style: none; color: var(--accent); text-decoration: underline dotted; text-underline-offset: 2px; }
 .count-block summary::-webkit-details-marker { display: none; }
 .count-block summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.count-block > div { position: absolute; top: calc(100% - 6px); right: 20px; z-index: 12; width: max-content; max-width: calc(100% - 40px); max-height: 75vh; overflow-y: auto; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); color: var(--ink); font-size: 12.5px; line-height: 1.6; white-space: normal; }
+.count-block > div { position: absolute; top: calc(100% + 6px); right: 0; z-index: 12; width: max-content; max-width: 100%; max-height: 75vh; overflow-y: auto; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); color: var(--ink); font-size: 12.5px; line-height: 1.6; white-space: normal; }
 .count-block table { border-collapse: collapse; }
 .count-block th { padding: 1px 24px 1px 0; font-weight: 400; text-align: left; }
 .count-block td { text-align: right; font-variant-numeric: tabular-nums; }
 .count-block .part th { padding-left: 1.5em; color: var(--muted); }
 .count-block .sum th, .count-block .sum td { padding-top: 4px; border-top: 1px solid var(--line); font-weight: 700; }
 .count-block p { margin: 6px 0 0; color: var(--muted); }
+@media (min-width: 1200px) {          /* here the lines do not wrap, so the panel can hang from its own button */
+  .count-block { display: inline-block; position: relative; }
+  .count-block > div { max-width: none; }
+}
+@media (min-width: 1200px) and (max-width: 1365px) {          /* room for 「怎麼算的？」, or the search box falls to a second row at 1280 pixels */
+  .with-applications header { gap: 10px; }
+  .with-applications #filter { min-width: 100px; flex-basis: 100px; }
+}
 .with-applications table.recs td a.node-milestone-badge.national { color: #1d4ed8; text-decoration: none; }
 @media (max-width: 767px) {
   body.with-applications { height: auto; min-height: 100vh; }

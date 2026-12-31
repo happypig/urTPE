@@ -51,7 +51,7 @@ If one fails, the block gives the two numbers and one sentence, and no table. If
 
 ### D4 The form
 
-A closed `<details>` in the header, after the line of the applications. Its panel opens over the page and closes again, so the header keeps its height, and a phone shows it in the full width.
+A closed `<details>` in the header, after the line of the applications. Its panel opens over the page and closes again, so the header keeps its height (measured from 340 to 1,488 pixels). At 1,280 pixels the search box gives the room and is 110 pixels wide. A click beside the panel and Escape close it.
 
 | 步驟 | 案件 |
 |---|---:|

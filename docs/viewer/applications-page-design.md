@@ -295,7 +295,7 @@ window.APPLICATIONS        = {schema_version, observed_at, payload, counts, step
 window.APPLICATIONS_STAMP  = {schema_version, confirmed_at, observed_at, data_sha256}
 ```
 
-**The pending chain (O10).** The first form of this chain counted `case_id`, which is no key. This chain adds up (reading of 2026-12-24 07:33):
+**The pending chain (O10).** The first form of this chain counted `case_id`, which is no key. The page shows its chain itself since `pending-count-chain` (「怎麼算的？」 in the header), so read the numbers of today there. This chain adds up (reading of 2026-12-24 07:33):
 
 ```text
 3,670 rows of the 12 pages  −  3 meeting labels  =  3,667 applications

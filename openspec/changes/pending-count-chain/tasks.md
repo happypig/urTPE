@@ -3,7 +3,7 @@ The operator answered the open questions on 2026-12-31 (`design.md`). "The opera
 ## 1. Measurement (read-only)
 
 - [x] 1.1 The chain on the page and the data of 2026-12-31 (`design.md`)
-- [ ] 1.2 Measure again on `main` before the code, after steps 31 and 32 part A when they are there
+- [x] 1.2 Measure again on `main` before the code, after steps 31 and 32 part A when they are there (2026-12-31: the same numbers; those steps are not on `main` yet, so measure again if they go first)
 
 ## 2. Tests first (offline; red before 3)
 
@@ -16,14 +16,14 @@ The operator answered the open questions on 2026-12-31 (`design.md`). "The opera
 
 ## 3. Implementation
 
-- [ ] 3.1 Domain: `urtpe/pending_dataset.py`, the three counts
-- [ ] 3.2 Page: one function in `viewer/applications.js`, its call, its styles behind `.with-applications`; `python -m urtpe.viewer`
-- [ ] 3.3 The link from the release-diff report, in the generator only
-- [ ] 3.4 `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html` (both languages), `docs/viewer/applications-page-design.md` (its chain is of 2026-12-24)
+- [x] 3.1 Domain: `urtpe/pending_dataset.py`, the three counts
+- [x] 3.2 Page: one function in `viewer/applications.js`, its call, its styles behind `.with-applications`; `python -m urtpe.viewer`
+- [x] 3.3 The link from the release-diff report, in the generator only
+- [x] 3.4 `AGENTS.md`, `docs/pipeline/etl_process.md`, `docs/etl_process.html` (both languages), `docs/viewer/applications-page-design.md` (its chain is of 2026-12-24)
 
 ## 4. Proof
 
-- [ ] 4.1 On a copy of the live state: `build` gives the same dataset as before, except the three counts
+- [x] 4.1 On a copy of the live state: `build` gives the same dataset as before, except the three counts
 - [ ] 4.2 Full suite, smoke check, `openspec validate --all --strict`; look at the page in a browser, wide and narrow; a copy of the page for the operator
 
 ## 5. After the merge

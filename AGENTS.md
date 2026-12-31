@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 4837 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 4862 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **4837 collected**;
-  the full run reports **4834 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **4862 collected**;
+  the full run reports **4859 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -264,6 +264,8 @@ Violating any of these corrupts output silently rather than raising.
 - `viewer/applications.js` — applications beside approvals (`applications-in-the-viewer`, board item O8). **One gate, `hasApplications()`:** without `applications_observed_at` in the payload and without
   `window.APPLICATIONS`, the page is the same as before, pixel by pixel. The data comes from the daily file: `index.html` loads `applications.stamp.js?t=<hour>`, then `applications.data.js?v=<digest that the stamp names>`, with two inline scripts before `ui.js` (`tests/test_applications_switch.py`). A missing or damaged file leaves the page of the approvals. A new style for an old part goes behind `.with-applications`. A solid circle is a gazette row and nothing else;
   a word of approval from the city's page stands in 辦理情形記載「…」. The page uses the names of the city's pages: 事業計畫核定一覽表 (核定表) for the gazette, 更新審議辦理情形 for the district pages, 更新案件進度查詢 for the case platform. **Match an application by case number and 行政區**, never by the number or the name alone. `ui.js`, `applications.js` and `app.js` share one scope, so no name stands twice.
+  **The block 「怎麼算的？」** (`pending-count-chain`, board step 19b; `countBlock()`) shows the way from the printed rows of the city to the numbers of the header. The lines above 申請案件 come from `counts` of the daily file, and every line below is counted from the rows that the list
+  draws. `rows_printed` comes from the reading and `rows_repeated` is counted row by row: never compute one as the remainder of the others, because a lost row would then not show. A chain that does not add up is not drawn. A file without these counts is normal until the next `build`.
   **The uid of a project** (`project-uid-on-the-page`, board step 28) comes from the daily file: the detail shows it behind the title, a selection writes `#project=<project_id>&uid=<uid>`, and `#uid=<uid>` alone opens too. The uid decides, and the `project_id` is the fallback.
   The list can be older than the payload, so a uid counts only for a project of the payload. The search reads it only for a text that starts with `u-`: ten random digits hold a part of many case numbers.
   **One form for every row** (`one-form-for-every-row`, board step 29, with step 27): below the table stands one section for each case, and **each figure of a section belongs to the case that its title names**. The section of an approval reads the 現況

@@ -134,14 +134,14 @@
   .flow .ph{display:none;color:var(--muted);font-size:11px;font-weight:600}
   .flow .no{display:inline-block;min-width:17px;padding:0 5px;border-radius:999px;background:var(--c);color:#fff;
             font-size:10.5px;font-weight:700;text-align:center;margin-right:4px}
-  .flow .join{grid-row:8;border:1px solid var(--c);border-radius:8px;background:var(--cb);padding:4px 12px 9px;margin-top:8px}
+  .flow .joined{display:contents}
+  .flow .joined .name,.flow .joined .cell{background:var(--cb);border-left-color:var(--c);border-right-color:var(--c)}
+  .flow .joined .name{grid-row:8;border-top:1px solid var(--c);margin-top:8px;padding-top:3px}
+  .flow .joined .name::before{content:"↓";display:block;text-align:center;color:var(--c);line-height:1.2}
+  .flow .j0{grid-row:9} .flow .j1{grid-row:10}
+  .flow .j2{grid-row:11;border-bottom:1px solid var(--c);border-radius:0 0 8px 8px}
+  .flow .join{grid-row:12;border:1px solid var(--c);border-radius:8px;background:var(--cb);padding:4px 12px 9px;margin-top:8px}
   .flow .join::before{text-align:center}
-  .flow .join.last{grid-row:9}
-  .flow .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 22px;margin-top:6px}
-  .flow .steps .cell{grid-column:auto;background:none;border:0;padding:0;position:relative}
-  .flow .steps .cell::before{content:none}
-  .flow .steps.down{grid-template-columns:minmax(0,1fr)}
-  .flow .steps:not(.down) .cell+.cell::before{content:"→";position:absolute;left:-17px;top:0}
   .more{margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:6px 12px}
   .more summary{cursor:pointer;color:var(--accent);font-size:12.5px;width:max-content;max-width:100%}
   .more .pipe{margin-top:10px} .more .loopback{margin-top:0} .more p{margin:8px 0}
@@ -150,8 +150,7 @@
     .flow .phase,.flow .fgroup{display:none}
     .flow .lane{display:block;margin-top:8px}
     .flow .ph{display:block}
-    .flow .steps{grid-template-columns:minmax(0,1fr)}
-    .flow .steps:not(.down) .cell+.cell::before{content:none}
+    .flow .joined{display:block;margin-top:8px}
   }
 
   /* ---- regime cards ---- */
@@ -320,7 +319,7 @@
 
   <h3><span class="en">The lanes: one for each source</span><span class="zh">各車道：每個來源一條</span></h3>
   <p><span class="en">Every source goes through the same phases, but each one in a lane of its own, with its own job and its own time. A lane that fails does not
-    change the data of the others. Read each lane from the top down; a bar below the lanes shows which of them join. The numbers 1 to 8 are the stages of the main path, from the PDF to the page; the command above runs 2 to 8. The applications do not pass through that command, so their last steps have the letters a to c. Open a line &ldquo;in detail&rdquo; to read more. §2.1 holds each source in full, and §3.3 and §4.3 to §4.5 hold the rules.</span><span class="zh">每個來源都經過相同的階段，但各走自己的車道，有自己的工作與時間。一條車道失敗，不會改變其他車道的資料。每條車道由上往下讀；車道下方的橫條表示哪些車道在此匯流。數字 1 至 8 是主要路徑（從 PDF 到頁面）的階段，上方的命令執行第 2 至 8 階段。申請案件不經過該命令，所以最後幾步以 a 至 c 標示。展開「詳述」可閱讀細節。各來源的完整說明見 §2.1，規則見 §3.3 與 §4.3 至 §4.5。</span></p>
+    change the data of the others. Read each lane from the top down; a bar below the lanes shows which of them join. The numbers 1 to 8 are the stages of the main path, from the PDF to the page; the command above runs 2 to 8. The applications do not pass through that command, so their last steps have the letters a to c, each beside the stage that does the same work. Open a line &ldquo;in detail&rdquo; to read more. §2.1 holds each source in full, and §3.3 and §4.3 to §4.5 hold the rules.</span><span class="zh">每個來源都經過相同的階段，但各走自己的車道，有自己的工作與時間。一條車道失敗，不會改變其他車道的資料。每條車道由上往下讀；車道下方的橫條表示哪些車道在此匯流。數字 1 至 8 是主要路徑（從 PDF 到頁面）的階段，上方的命令執行第 2 至 8 階段。申請案件不經過該命令，所以最後幾步以 a 至 c 標示，各與作用相同的階段並列。展開「詳述」可閱讀細節。各來源的完整說明見 §2.1，規則見 §3.3 與 §4.3 至 §4.5。</span></p>
   <div class="lanes">
   <div class="flow main">
     <div class="fgroup" style="grid-column:2/6"><span class="en">A · The approvals</span><span class="zh">A · 核定案件</span></div>
@@ -330,6 +329,9 @@
     <div class="phase" style="grid-row:5"><span class="en">Cleanse, check</span><span class="zh">淨化與檢查</span></div>
     <div class="phase" style="grid-row:6"><span class="en">Merge or join</span><span class="zh">合併或併入</span></div>
     <div class="phase" style="grid-row:7"><span class="en">Result</span><span class="zh">結果</span></div>
+    <div class="phase" style="grid-row:9"><span class="en">Links</span><span class="zh">連結</span></div>
+    <div class="phase" style="grid-row:10"><span class="en">Graph</span><span class="zh">圖</span></div>
+    <div class="phase" style="grid-row:11"><span class="en">File</span><span class="zh">檔案</span></div>
     <div class="lane" style="--c:var(--acq);--k:2">
       <div class="name"><span class="en">Gazette PDF</span><span class="zh">公報 PDF</span><small><span class="en">daily 00:30</span><span class="zh">每日 00:30</span></small></div>
       <div class="cell r3"><span class="ph"><span class="en">Acquire</span><span class="zh">取得</span></span><span class="no">1</span><span class="en"><code>poll_<wbr>gazette.py</code>: a new hash means a new gazette; it is archived</span><span class="zh"><code>poll_<wbr>gazette.py</code>：新的雜湊即新公報，存入封存</span></div>
@@ -362,12 +364,11 @@
       <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="en">By shared parcels, and by the licence that a use permit names</span><span class="zh">依共有的地號，以及使照所載的建照</span></div>
       <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="no">6</span><span class="en">The witness of the use permit date, and the licence of each building</span><span class="zh">使照日期的佐證，以及每棟建物的建照</span></div>
     </div>
-    <div class="join" style="grid-column:2/6;--c:var(--vw);--cb:var(--vw-bg)"><span class="en"><strong>The payload.</strong> The four lanes become one document for each unit.</span><span class="zh"><strong>payload。</strong>四條車道組成每個單元的一份文件。</span>
-      <div class="steps">
-        <div class="cell"><span class="no">6</span><span class="en"><strong>Links</strong>: what the other three lanes hold goes onto the units</span><span class="zh"><strong>連結</strong>：把其他三條車道的資料掛到單元上</span></div>
-        <div class="cell"><span class="no">7</span><span class="en"><strong>Graph</strong>: the history of each unit → <code>data/projects.json</code></span><span class="zh"><strong>圖</strong>：每個單元的歷史 → <code>data/projects.json</code></span></div>
-        <div class="cell"><span class="no">8</span><span class="en"><strong>Viewer</strong>: the file for the page → <code>viewer/projects.data.js</code></span><span class="zh"><strong>檢視器</strong>：供頁面使用的檔案 → <code>viewer/projects.data.js</code></span></div>
-      </div>
+    <div class="joined" style="--k:2/6;--c:var(--vw);--cb:var(--vw-bg)">
+      <div class="name"><span class="en">The payload <small>the four lanes become one document for each unit; an ingest or a rebuild</small></span><span class="zh">payload <small>四條車道組成每個單元的一份文件；匯入或重建時</small></span></div>
+      <div class="cell j0"><span class="ph"><span class="en">Links</span><span class="zh">連結</span></span><span class="no">6</span><span class="en">What the other three lanes hold goes onto the units of the gazette lane</span><span class="zh">把其他三條車道的資料掛到公報車道的單元上</span></div>
+      <div class="cell j1"><span class="ph"><span class="en">Graph</span><span class="zh">圖</span></span><span class="no">7</span><span class="en">The history of each unit: its approvals, and the lines between them → <code>data/<wbr>projects.json</code></span><span class="zh">每個單元的歷史：各筆核定及其間的連線 → <code>data/<wbr>projects.json</code></span></div>
+      <div class="cell j2"><span class="ph"><span class="en">File</span><span class="zh">檔案</span></span><span class="no">8</span><span class="en">The same document as a script that the page can load → <code>viewer/<wbr>projects.data.js</code></span><span class="zh">把同一份文件寫成頁面可載入的程式檔 → <code>viewer/<wbr>projects.data.js</code></span></div>
     </div>
     <div class="lane" style="--c:var(--ext);--k:6">
       <div class="name"><span class="en">District pages</span><span class="zh">行政區頁面</span><small><span class="en">daily 03:00</span><span class="zh">每日 03:00</span></small></div>
@@ -385,12 +386,11 @@
       <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="en">Part by part, the newer reading of this lane and the link cache</span><span class="zh">逐部分取本車道與連結快取中較新的一次</span></div>
       <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="en"><code>pending/<wbr>platform_<wbr>answers.jsonl</code></span><span class="zh"><code>pending/<wbr>platform_<wbr>answers.jsonl</code></span></div>
     </div>
-    <div class="join" style="grid-column:6/8;--c:var(--ext);--cb:var(--ext-bg)"><span class="en"><strong>The applications file.</strong> The same kind of steps, in the daily run of the lane.</span><span class="zh"><strong>申請資料檔。</strong>同類的步驟，在每日的執行中完成。</span>
-      <div class="steps down">
-        <div class="cell"><span class="no">a</span><span class="en"><strong>Records</strong> (as 6): the answers and the link cache go onto each application, with the uid of its project</span><span class="zh"><strong>紀錄</strong>（相當於 6）：把平台答覆與連結快取掛到每件申請，並加上專案的永久編號</span></div>
-        <div class="cell"><span class="no">b</span><span class="en"><strong>Graph</strong> (as 7): no file. The page draws the circles itself</span><span class="zh"><strong>圖</strong>（相當於 7）：不產生檔案，由頁面自行畫圓</span></div>
-        <div class="cell"><span class="no">c</span><span class="en"><strong>File</strong> (as 8): <code>publish_<wbr>applications.py</code> → <code>viewer/<wbr>applications.data.js</code></span><span class="zh"><strong>檔案</strong>（相當於 8）：<code>publish_<wbr>applications.py</code> → <code>viewer/<wbr>applications.data.js</code></span></div>
-      </div>
+    <div class="joined" style="--k:6/8;--c:var(--ext);--cb:var(--ext-bg)">
+      <div class="name"><span class="en">The applications file <small>the daily run of the lane</small></span><span class="zh">申請資料檔 <small>每日的執行</small></span></div>
+      <div class="cell j0"><span class="ph"><span class="en">Links</span><span class="zh">連結</span></span><span class="no">a</span><span class="en">The answers and the link cache go onto each application, with the uid of its project</span><span class="zh">把平台答覆與連結快取掛到每件申請，並加上專案的永久編號</span></div>
+      <div class="cell j1"><span class="ph"><span class="en">Graph</span><span class="zh">圖</span></span><span class="no">b</span><span class="en">No file: the page draws the circles itself</span><span class="zh">不產生檔案：由頁面自行畫圓</span></div>
+      <div class="cell j2"><span class="ph"><span class="en">File</span><span class="zh">檔案</span></span><span class="no">c</span><span class="en"><code>publish_<wbr>applications.py</code> → <code>viewer/<wbr>applications.data.js</code></span><span class="zh"><code>publish_<wbr>applications.py</code> → <code>viewer/<wbr>applications.data.js</code></span></div>
     </div>
     <div class="join last" style="grid-column:2/8;--c:var(--acq);--cb:var(--acq-bg)"><span class="en"><strong>The page.</strong> The browser loads both files and draws one list of units: a solid circle is a row of the gazette, a dashed circle is an application (§8).</span><span class="zh"><strong>頁面。</strong>瀏覽器載入兩個檔案，畫出同一份單元清單：實心圓是公報的一列，虛線圓是申請案（§8）。</span></div>
   </div>

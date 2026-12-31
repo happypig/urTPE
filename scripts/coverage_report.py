@@ -304,10 +304,10 @@ def render(f: dict) -> str:
     # hop further through it.
     w("<div>")
     w("<h1>資料覆蓋度報告 — 三個問題的證明</h1>")
-    w('<p class="sub">三個問題：有哪些專案不在名單裡、有哪些編號不屬於任何專案、'
-      '每個編號是否都掛著北向平台案件。每一個數字都在 %s 由 '
+    w('<p class="sub">三個問題：有哪些核定單元不在名單裡、有哪些編號不屬於任何核定單元、'
+      '每個編號是否都對應到更新案件進度查詢的案件。每一個數字都在 %s 由 '
       '<code>scripts/coverage_report.py</code> 重新產出，'
-      '資料集統計至 %s，%d 筆核定案件、%d 個專案。</p>'
+      '資料集統計至 %s，%d 筆核定案件、%d 個核定單元。</p>'
       % (e(f["generated_at"]), e(f["published_date"]),
          counts.get("records", 0), counts.get("projects", 0)))
     w("</div>")
@@ -323,30 +323,30 @@ def render(f: dict) -> str:
     w('<p class="lead">每一列的證明方式寫在下方各節。'
       '沒有一列是從產出流程的回報抄來的——全部從產出的檔案重新推導。</p>')
     w('<div class="tiles">')
-    w('<div class="tile warn"><div class="k">不在任何名單的專案</div>'
-      '<div class="v">%d</div><div class="n">完全沒有平台案件編號</div></div>'
+    w('<div class="tile warn"><div class="k">不在任何名單的核定單元</div>'
+      '<div class="v">%d</div><div class="n">在更新案件進度查詢完全沒有案件編號</div></div>'
       % len(q1["no_id"]))
-    w('<div class="tile ok"><div class="k">不屬於任何專案的編號</div>'
+    w('<div class="tile ok"><div class="k">不屬於任何核定單元的編號</div>'
       '<div class="v">%d</div><div class="n">分割完全且互斥</div></div>'
       % len(q2["lost"]))
     w('<div class="tile warn"><div class="k">沒有北向徽章的節點</div>'
       '<div class="v">%d</div><div class="n">全部都有旗標具名</div></div>'
       % q3["without_id"])
     w('<div class="tile ok"><div class="k">節點總數</div>'
-      '<div class="v">%d</div><div class="n">每個編號都歸屬一個專案</div></div>'
+      '<div class="v">%d</div><div class="n">每個編號都歸屬一個核定單元</div></div>'
       % q2["nodes"])
     w("</div>")
     w("</section>")
 
     # ---- §2 Q1 -----------------------------------------------------------
     w('<section id="q1">')
-    w('<h2><span class="n">2</span>問題一：有哪些專案不在名單裡</h2>')
-    w('<p class="lead">一個專案算「在名單裡」，當它帶著的某個案件編號出現在那份名單上。'
-      '兩份名單是台北市的 168 專案清單（<code>Get_project168.ashx</code>）'
-      '與國土署入口網的專案清單（<code>twur.nlma.gov.tw</code>）。</p>')
+    w('<h2><span class="n">2</span>問題一：有哪些核定單元不在名單裡</h2>')
+    w('<p class="lead">一個核定單元算「在名單裡」，當它帶著的某個案件編號出現在那份名單上。'
+      '兩份名單是臺北市的 168 專案清單（<code>Get_project168.ashx</code>）'
+      '與都市更新入口網的清單（<code>twur.nlma.gov.tw</code>）。</p>')
     w('<div class="wrap"><table><thead><tr><th>族群</th><th class="num">數量</th>'
       '<th>說明</th></tr></thead><tbody>')
-    w("<tr><td>資料集裡的專案</td><td class='num'>%d</td><td>—</td></tr>"
+    w("<tr><td>資料集裡的核定單元</td><td class='num'>%d</td><td>—</td></tr>"
       % f["projects_total"])
     w("<tr><td>在 168 清單上</td><td class='num'>%d</td>"
       "<td>至少一個案件編號在名單上</td></tr>" % q1["on_168"])
@@ -358,7 +358,7 @@ def render(f: dict) -> str:
 
     w('<div class="card warn">')
     w('<div class="ttl">168 清單是子集，不是全體案件的名冊'
-      '<small>它收的是 168 專案；不在該專案裡而審查中的案件不會出現在上面</small></div>')
+      '<small>它收的是 168 專案；不在該清單裡而審查中的案件不會出現在上面</small></div>')
     w('<p style="margin:0;font-size:13.5px">清單有 %d 件，資料集命名了 %d 個案件編號，'
       '其中 %d 個在清單上。清單上資料集沒有的 %d 件，'
       '其中 %d 件在現存標頭掃描中查過：%d 件未核定，%d 件經本府撤銷核准，%d 件已有核定日期。'
@@ -374,9 +374,9 @@ def render(f: dict) -> str:
     w("</div>")
 
     if q1["no_id"]:
-        w("<h3>那 %d 個專案</h3>" % len(q1["no_id"]))
-        w('<div class="wrap"><table><thead><tr><th>專案</th><th>行政區</th>'
-          '<th>為什麼平台沒有案件編號</th></tr></thead><tbody>')
+        w("<h3>那 %d 個核定單元</h3>" % len(q1["no_id"]))
+        w('<div class="wrap"><table><thead><tr><th>核定單元</th><th>行政區</th>'
+          '<th>為什麼更新案件進度查詢沒有案件編號</th></tr></thead><tbody>')
         for p in q1["no_id"]:
             flags = [f for nd in p.get("nodes") or ()
                      for f in (nd.get("review_flags") or [])
@@ -385,17 +385,17 @@ def render(f: dict) -> str:
             twur = (p.get("links") or {}).get("twur") or ""
             if flags:
                 why = ("地號欄與案名的小段不一致（%s），"
-                       "平台的土地搜尋因此查無" % flags[0].split("(")[-1].rstrip("）)"))
+                       "以地號在更新案件進度查詢上因此查無" % flags[0].split("(")[-1].rstrip("）)"))
             elif rejected:
-                why = ("平台的土地搜尋找到 %d 件，但每一件都被 §6.7 的"
-                       "名稱守衛擋下（案例名稱的單位與公報不同）"
+                why = ("以地號在更新案件進度查詢上找到 %d 件，但每一件都被 §6.7 的"
+                       "名稱守衛擋下（案例名稱的單位與核定表不同）"
                        % len(rejected))
             elif p["project_id"].startswith("中正區-臨沂"):
-                why = ("對應的平台案件 <code>11410026</code> 從未核定；"
-                       "這個專案在國土署有頁面（%s），"
-                       "但平台沒有對應的核定案件" % e(twur.rsplit("/", 1)[-1]))
+                why = ("對應的案件 <code>11410026</code> 從未核定；"
+                       "這個核定單元在都市更新入口網有頁面（%s），"
+                       "但更新案件進度查詢沒有對應的核定案件" % e(twur.rsplit("/", 1)[-1]))
             else:
-                why = "平台的土地搜尋查無這個單位"
+                why = "以地號在更新案件進度查詢上查無這個單位"
             w("<tr><td class='mono'>%s</td><td>%s</td><td>%s</td></tr>"
               % (e(p["project_id"]), e(p.get("district", "")), why))
         w("</tbody></table></div>")
@@ -405,7 +405,7 @@ def render(f: dict) -> str:
       '<small>而且它的爬取被 WAF 限制</small></div>')
     w('<p style="margin:0;font-size:13.5px">快取索引只有 %d 筆，'
       '而資料集命名了 %d 個 view id，其中 %d 個在索引內。'
-      '爬取不完整不等於專案遺漏；要證明那份清單完整，需要重新實地爬取一次，'
+      '爬取不完整不等於核定單元遺漏；要證明那份清單完整，需要重新實地爬取一次，'
       '而不是讀這個快取檔。</p>'
       % (q1["portal_crawl"], q1["payload_views"], q1["views_in_crawl"]))
     w("</div>")
@@ -413,9 +413,9 @@ def render(f: dict) -> str:
 
     # ---- §3 Q2 -----------------------------------------------------------
     w('<section id="q2">')
-    w('<h2><span class="n">3</span>問題二：有哪些編號不屬於任何專案</h2>')
-    w('<p class="lead">檢查的是一個分割：每一筆洗淨後的紀錄恰好屬於一個專案，'
-      '而且沒有專案持有洗淨階段沒有的紀錄。</p>')
+    w('<h2><span class="n">3</span>問題二：有哪些編號不屬於任何核定單元</h2>')
+    w('<p class="lead">檢查的是一個分割：每一筆洗淨後的紀錄恰好屬於一個核定單元，'
+      '而且沒有核定單元持有洗淨階段沒有的紀錄。</p>')
     w('<div class="wrap"><table><thead><tr><th>檢查</th><th class="num">數量</th>'
       '<th>結果</th></tr></thead><tbody>')
     w("<tr><td>clean.tsv 的紀錄</td><td class='num'>%d</td><td>—</td></tr>"
@@ -428,7 +428,7 @@ def render(f: dict) -> str:
       "<td class='%s'>%s</td></tr>"
       % (len(q2["duplicates"]), "ok" if not q2["duplicates"] else "bad",
          "沒有重複" if not q2["duplicates"] else "重複"))
-    w("<tr><td>不屬於任何專案的洗淨紀錄</td><td class='num'>%s</td>"
+    w("<tr><td>不屬於任何核定單元的洗淨紀錄</td><td class='num'>%s</td>"
       "<td class='%s'>%s</td></tr>"
       % (len(q2["lost"]), "ok" if not q2["lost"] else "bad",
          "沒有遺失" if not q2["lost"] else "遺失"))
@@ -442,8 +442,8 @@ def render(f: dict) -> str:
     w("</tbody></table></div>")
     w('<div class="card ok">')
     w('<div class="ttl">結論：分割完全且互斥'
-      '<small>沒有任何編號游離在專案之外</small></div>')
-    w('<p style="margin:0;font-size:13.5px">%d 筆紀錄、%d 個專案，'
+      '<small>沒有任何編號游離在核定單元之外</small></div>')
+    w('<p style="margin:0;font-size:13.5px">%d 筆紀錄、%d 個核定單元，'
       '每筆恰好一次，沒有任何一筆落在外面。</p>'
       % (q2["clean"], q2["merged_projects"]))
     w("</div>")
@@ -508,7 +508,7 @@ def render(f: dict) -> str:
     </div>
     <div class="card">
       <div class="ttl">「沒有徽章」不等於「遺失」<small>兩者的差別在於有沒有被具名</small></div>
-      <p style="margin:0;font-size:13.5px">平台沒有覆蓋每個專案，
+      <p style="margin:0;font-size:13.5px">更新案件進度查詢沒有覆蓋每個核定單元，
       所以 %d 個節點沒有案件編號是預期的狀態。
       重要的是這些節點不是無聲的：每一個都帶著旗標說明原因，
       而這兩者的一致性現在由管線檢查。</p>

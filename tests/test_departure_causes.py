@@ -432,7 +432,7 @@ def test_the_snapshot_never_changes_a_count_in_the_report():
     idx = dc.load_snapshot(dc.dumps([dc.build_entry(
         latest(N_SUMMARY_450, "2022-03-22"), LEFT, [], [], OBSERVED)]))
     for html in (rdr._render_transition(d, [], idx), rdr._render_transition(d, [], None)):
-        assert "專案數 2 → 1" in html and "消失 1" in html
+        assert "核定單元數 2 → 1" in html and "消失 1" in html
 
 
 # --- the wiring ---------------------------------------------------------------

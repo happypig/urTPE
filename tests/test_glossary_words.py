@@ -71,7 +71,13 @@ def test_a_page_uses_the_words_of_the_glossary(path):
     assert not found, "old words on %s: %s" % (path, found[:8])
 
 
+def test_the_short_and_the_full_name_of_the_agency_never_stand_as_one():
+    """國土署 is the label and 國土管理署 the full name (the user, 2026-12-31)."""
+    for path in PAGES:
+        assert not re.search(r"國土署\s*[（(]\s*國土管理署|國土管理署\s*[（(]\s*國土署", PAGES[path](path)), path
+
+
 def test_the_glossary_names_the_national_source_and_its_agency():
     glossary = re.search(r'<section id="glossary">.*?</section>', (ROOT / "viewer/about.html").read_text(encoding="utf-8"), re.S).group(0)
-    assert "國土署（國土管理署）" in glossary, "the agency has no full name"
+    assert re.search(r'<span class="org o-nlma">國土署</span></td><td>國土管理署</td>', glossary), "the label and the full name are not in cells of their own"
     assert ">都市更新入口網<" in glossary, "the source has another name"

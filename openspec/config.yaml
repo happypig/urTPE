@@ -58,7 +58,7 @@ context: |
     distinguish a deletion from an edit or a re-dating, because in the published data
     they are the same observation; historical movement is therefore reported, not
     treated as removal.
-    - ~70% of records are repeat approvals of the same unit; ~430 are singletons.
+    - About half of the records (53% on 2026-12-31) are repeat approvals of the same unit; 244 units have one approval only.
     - Known data errors to normalize: 松化區→松山區, 計劃→計畫, ㄧ→一,
     權利變換案 == 權利變換計畫案; ambiguous cases go to a review/flag column.
     - Untreated source typos (present in every gazette, city-side):
@@ -78,7 +78,7 @@ rules:
   proposal:
     - "Why must name the actors/roles involved and the concrete problem or event
       that motivates the change (e.g. parse artifacts from line-wrapped cells,
-      the 松化區 district typo, or ~70% of records being stage repeats of the
+      the 松化區 district typo, or half of the records being stage repeats of the
       same unit), not just an abstract problem statement."
     - "Scope decisions are provisional: the PDF-parsing and similarity-threshold
       POC may invalidate assumptions, so state which parts are gated on POC

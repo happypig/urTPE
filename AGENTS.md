@@ -6,7 +6,7 @@ merged, per-project history graph plus a static viewer. Python, pymupdf, no web 
 ## Commands (verified on this machine)
 
 ```powershell
-python -m pytest                      # 4862 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
+python -m pytest                      # 4863 collected, ~8-20min (the cycle's step `tests` has 30), fully offline
 python -m pytest tests/test_merge.py  # one file
 python -m pytest tests/test_merge.py::test_name -q
 python -m urtpe.cli source.pdf -o data --viewer viewer --links --recover-truncated
@@ -20,8 +20,8 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 - Use the **system** interpreter (`C:\Python314\python.exe`, pytest 9.0.1, pymupdf 1.28.2).
   `.venv/` exists but contains only pip — activating it leaves you unable to run tests.
 - The count in that first line goes stale whenever tests change. Refresh it with
-  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **4862 collected**;
-  the full run reports **4859 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
+  `python -m pytest --collect-only -q | Select-Object -Last 1`. It reports **4863 collected**;
+  the full run reports **4860 passed, 1 skipped, 2 xfailed** — the skip is deliberate, at
   `tests/test_idempotent_flags.py:117`, because the node payload builder is not exposed and
   the graph test below it covers the behaviour. The 2 xfails are strict and named: the
   offer step refuses the anchor-parcel drifted cases of 華中247 and 吳興163-2
@@ -44,7 +44,7 @@ python scripts/check_board.py --check # the optimization board: Order table agai
 | Code | Meaning | State on disk |
 | --- | --- | --- |
 | 0 | success | written |
-| 2 | reconcile-block: unexplained changes found, `--allow-reconcile-block` not given | archive/index written, **emission not written** |
+| 2 | reconcile-block: unexplained changes found, `--allow-reconcile-block` not given | the change set written in `change_sets/`; the archive index and the **emission not written** |
 | 3 | `TableStructureError` — reader refused the document | **nothing written** |
 | 4 | `TripwireFailure` (incl. the census gate) — not provably complete | **nothing written** |
 | 5 | `LockHeld` — another run owns this output tree | **nothing written** |
@@ -168,7 +168,7 @@ Violating any of these corrupts output silently rather than raising.
   09-24 document was quarantined on release and missing from the archive; it was
   restored by `restore-2026-09-24-gazette` on 2026-10-31.) Both accepted per cell,
   normalised to ISO. `published_date` comes from the document's 統計至 line.
-- **~70% of records are repeat stage approvals of the same unit.** Identity is found by
+- **About half of the records (53% on 2026-12-31) are repeat stage approvals of the same unit.** Identity is found by
   similarity (`LINK_THRESHOLD = 0.7`, flag band 0.5–0.7), never by equality — parcel
   coverage changes (`13筆(原11筆)`) and renumbering (`689地號(原726地號)`) break exact keys.
 - **Manual corrections go in the append-only ledger**, keyed on land core + approval date

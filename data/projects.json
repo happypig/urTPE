@@ -127543,13 +127543,13 @@
             "Settle_Old_Doors": "55.0",
             "Settle_Doors": "0.0",
             "New_Parkings2": "72.0",
-            "New_Parkings": "71.0",
+            "New_Parkings": "72.0",
             "Welfare_Area": "0.0",
             "Road_Cost": "867000.0",
             "Road_Area": "0.0",
             "Road_Eng_Fee": "14040.0",
-            "Sidewalk_Area": "133.28",
-            "Urban_Renew_Fee": "882762055.0",
+            "Sidewalk_Area": "133.38",
+            "Urban_Renew_Fee": "880466319.0",
             "pc_afterUpdTotalValue": "2529365476.0",
             "Private_Area": "725.0",
             "State_Area": "0.0",
@@ -127558,7 +127558,9 @@
             "Land_Owners_Pub": "0.0",
             "Bui_Owners_Legal": "58.0",
             "Landkind1": "第一種商業區",
-            "Landkind1_Area": "725.0",
+            "Landkind2": "道路用地",
+            "Landkind1_Area": "722.0",
+            "Landkind2_Area": "3.0",
             "case_id": "10304127"
           },
           "rewards_by_case": {
@@ -127731,7 +127733,9 @@
           "10304127": "已核定"
         },
         "twur_name": "擬訂臺北市北投區振興段一小段128地號等1筆土地都市更新事業計畫案",
-        "view_verified_case_ids": [],
+        "view_verified_case_ids": [
+          "10304126"
+        ],
         "orphan_nodes": [
           {
             "case_id": "10304124",
@@ -127782,21 +127786,23 @@
         "case_id": "10304126",
         "review_flags": [
           "payload New_Parkings2 conflicts across cases: 10304126=69.0 vs 10304127=72.0",
-          "payload New_Parkings conflicts across cases: 10304126=69.0 vs 10304127=71.0",
+          "payload New_Parkings conflicts across cases: 10304126=69.0 vs 10304127=72.0",
           "payload Road_Cost conflicts across cases: 10304126=0.0 vs 10304127=867000.0",
           "payload Road_Eng_Fee conflicts across cases: 10304126=0.0 vs 10304127=14040.0",
-          "payload Urban_Renew_Fee conflicts across cases: 10304126=636179254.0 vs 10304127=882762055.0",
+          "payload Urban_Renew_Fee conflicts across cases: 10304126=636179254.0 vs 10304127=880466319.0",
           "payload pc_afterUpdTotalValue conflicts across cases: 10304126=1813330500.0 vs 10304127=2529365476.0",
           "payload Land_Owners_Pir conflicts across cases: 10304126=58.0 vs 10304124=56.0",
           "payload Bui_Owners_Legal conflicts across cases: 10304126=58.0 vs 10304124=56.0",
+          "payload Landkind1_Area conflicts across cases: 10304126=725.0 vs 10304127=722.0",
           "payload New_Parkings2 conflicts across cases: 10304126=69.0 vs 10304127=72.0",
-          "payload New_Parkings conflicts across cases: 10304126=69.0 vs 10304127=71.0",
+          "payload New_Parkings conflicts across cases: 10304126=69.0 vs 10304127=72.0",
           "payload Road_Cost conflicts across cases: 10304126=0.0 vs 10304127=867000.0",
           "payload Road_Eng_Fee conflicts across cases: 10304126=0.0 vs 10304127=14040.0",
-          "payload Urban_Renew_Fee conflicts across cases: 10304126=636179254.0 vs 10304127=882762055.0",
+          "payload Urban_Renew_Fee conflicts across cases: 10304126=636179254.0 vs 10304127=880466319.0",
           "payload pc_afterUpdTotalValue conflicts across cases: 10304126=1813330500.0 vs 10304127=2529365476.0",
           "payload Land_Owners_Pir conflicts across cases: 10304126=58.0 vs 10304124=56.0",
-          "payload Bui_Owners_Legal conflicts across cases: 10304126=58.0 vs 10304124=56.0"
+          "payload Bui_Owners_Legal conflicts across cases: 10304126=58.0 vs 10304124=56.0",
+          "payload Landkind1_Area conflicts across cases: 10304126=725.0 vs 10304127=722.0"
         ]
       },
       "rewards": {
@@ -177169,11 +177175,25 @@
             }
           },
           "implementation": {
-            "Exe_Way": "事業計畫及權利變換計畫",
+            "Exe_Way": "權利變換",
             "Base_Area": "1908.0",
+            "Old_Doors": "10.0",
             "Settle_Old_Doors": "10.0",
             "Settle_Doors": "0.0",
+            "New_Parkings2": "99.0",
+            "New_Parkings": "105.0",
+            "Road_Cost": "11388000.0",
             "Road_Area": "26.0",
+            "Urban_Renew_Fee": "2236396851.0",
+            "pc_afterUpdTotalValue": "5511465700.0",
+            "Private_Area": "1908.0",
+            "State_Area": "0.0",
+            "Muni_Area": "0.0",
+            "Land_Owners_Pir": "6.0",
+            "Land_Owners_Pub": "0.0",
+            "Bui_Owners_Legal": "6.0",
+            "Landkind1": "第三種住宅區",
+            "Landkind1_Area": "1908.0",
             "case_id": "11501002"
           },
           "rewards_by_case": {
@@ -177292,11 +177312,25 @@
       },
       "published_date": "2026-12-23",
       "implementation": {
-        "Exe_Way": "事業計畫及權利變換計畫",
+        "Exe_Way": "權利變換",
         "Base_Area": "1908.0",
+        "Old_Doors": "10.0",
         "Settle_Old_Doors": "10.0",
         "Settle_Doors": "0.0",
+        "New_Parkings2": "99.0",
+        "New_Parkings": "105.0",
+        "Road_Cost": "11388000.0",
         "Road_Area": "26.0",
+        "Urban_Renew_Fee": "2236396851.0",
+        "pc_afterUpdTotalValue": "5511465700.0",
+        "Private_Area": "1908.0",
+        "State_Area": "0.0",
+        "Muni_Area": "0.0",
+        "Land_Owners_Pir": "6.0",
+        "Land_Owners_Pub": "0.0",
+        "Bui_Owners_Legal": "6.0",
+        "Landkind1": "第三種住宅區",
+        "Landkind1_Area": "1908.0",
         "case_id": "11501002"
       },
       "rewards": {

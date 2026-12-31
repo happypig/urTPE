@@ -281,7 +281,12 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
    two cases of 振興段四小段176 for 文林段四小段176. Since 2026-12-25 the search guard
    refuses such a case at the search. `refresh_awaiting_caches.py` and
    `find_new_cases.py --apply` apply the same rule at their end, to at most ten
-   cases; above ten they remove none and print the count. `admit_unit_cases.py --project <id> --case <case_id>` adds a case that no
+   cases; above ten they remove none and print the count. The same command also removes
+   the data that a rejected case left behind (`rejected-case-leaves-every-layer`): the
+   check of the national page rejects a case of another project (`view_rejected`), and
+   until 2026-12 its figures, status and header stayed in the cache. Nothing is decided
+   there again, so the limit of ten does not count them. No refresh asks about a case
+   that left, and no search brings it back. `admit_unit_cases.py --project <id> --case <case_id>` adds a case that no
    search returns; the case's own header must name the unit. Rebuild and commit in
    the same sitting after either one.
 10. `find_new_cases.py` reads the 12 district case pages, then searches the first
@@ -1133,6 +1138,10 @@ between the ingest (11.2) and the checks (11.3), in this order: `python scripts/
    and `docs/coverage-report.html`. It also updates the current-dataset sentence
    in `openspec/config.yaml` and refreshes `data/p168_all.json` from the verified
    archived snapshot. A final validation checks the generated state.
+   A line `[WARN] <project>: <field> shows data of <case>` names a value whose case is not one
+   of the project. It changes neither the exit code nor the repairs, and the status page shows
+   the same finding. Look with `python scripts/remove_foreign_cases.py`, then run it with
+   `--apply`, rebuild and publish in one sitting.
 4. Run `python scripts/post_ingest_check.py --check-only` for a later read-only
    verification. It writes nothing and generates no reports. It checks the two
    documentation pages for stale fields; it does not compare release or coverage
@@ -1198,6 +1207,9 @@ the identity ledger. It warns when one uid stands on two or more projects, or wh
 Decide first if it is one unit. If it is, append a `confirm_merge` to the correction ledger (two projects) or a `merge` to the identity ledger
 (two uids), and ingest the gazette again after a `confirm_merge`. If the city really parted the unit, append a `split` to the identity ledger.
 The check stops no job and changes nothing. It cannot see a new approval that stands alone by mistake, because that approval has no uid.
+
+**The page names a value of a case that its project does not hold** (`rejected-case-leaves-every-layer`). It reads the payload and names project,
+field and case. `post_ingest_check.py` prints the same findings (section 11.3), and what to do stands there. This check stops no job either.
 
 A failed poll of the gazette page still stops the cycle, but the poll asks up to three times first
 (section 2). The reason in the record and on the page is then, for example, `poll_gazette: failed after 3

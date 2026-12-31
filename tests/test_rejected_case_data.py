@@ -72,7 +72,9 @@ def _files(root):
 @pytest.fixture
 def refresh(monkeypatch):
     """A refresh whose adapters record who was asked. The national page names both cases."""
-    page = "".join(f'<a href="https://gis.uro.taipei/r_progress_detail.aspx?case_id={c}">{OWN_NAME}</a>' for c in NAMES)
+    page = "<html><body><div class='data_table_box'><table class='type1_table'><tr><td>%s</td></tr></table></div></body></html>" % "".join(
+        f'<a href="https://gis.uro.taipei/r_progress_detail.aspx?case_id={c}" title="t">{OWN_NAME}</a>' for c in NAMES)
+    assert set(L.extract_case_ids_from_view(page)) == set(NAMES)
     monkeypatch.setattr(L, "fetch_view_page", lambda *a, **k: page)
     asked = []
 

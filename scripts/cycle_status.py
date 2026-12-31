@@ -405,6 +405,39 @@ def _render_units(units: dict | None) -> str:
     return '<div id="units" class="%s">%s</div>\n' % ("warn show" if warns else "newest", text)
 
 
+def check_values(payload: Path | str) -> dict:
+    """Does each value of the payload belong to a case of its project? READ ONLY (rejected-case-leaves-every-layer).
+
+    `{"projects", "generated_at", "found": [(project, field, case)]}`, or `{"not_checked": why}`. Never raises."""
+    try:
+        from urtpe.emission import foreign_values
+        doc = _read_payload(Path(payload))
+        if doc is None:
+            return {"not_checked": "無法讀取資料集"}
+        return {"projects": len(doc["projects"]), "generated_at": str(doc.get("generated_at", "")), "found": foreign_values(doc["projects"])}
+    except Exception as exc:                               # best effort: the page must still render
+        return {"not_checked": "%s: %s" % (type(exc).__name__, exc)}
+
+
+def _render_values(values: dict | None) -> str:
+    """The values that belong to a case of another project. A good result has a line of its own."""
+    esc = _html.escape
+    values = values or {"not_checked": "沒有讀取"}
+    warns = False
+    if "not_checked" in values:
+        text = "各專案的資料與案件：沒有核對（%s）。" % esc(cycle.one_line(values["not_checked"]))
+    elif not values["found"]:
+        text = "各專案的資料與案件：已核對 %d 個專案（資料集 %s），沒有顯示他案的資料。" % (values["projects"], esc(values["generated_at"]))
+    else:
+        warns, by_project = True, {}
+        for project, field, case in values["found"]:
+            by_project.setdefault(project, []).append("<code>%s</code>（<code>%s</code>）" % (esc(case), esc(field)))
+        text = ("%d 個專案顯示不屬於該專案的案件資料（資料集 %s）：<ul>%s</ul>請先執行 <code>python scripts/remove_foreign_cases.py</code> 檢視，"
+                "確認後加上 <code>--apply</code>，再重建並發布。" % (len(by_project), esc(values["generated_at"]), "".join(
+                    "<li><code>%s</code>：%s</li>" % (esc(p), "、".join(vs)) for p, vs in sorted(by_project.items()))))
+    return '<div id="values" class="%s">%s</div>\n' % ("warn show" if warns else "newest", text)
+
+
 def _parse_time(text: str) -> datetime:
     """An ISO time as an aware datetime. A time with no offset is the machine's LOCAL time: the
     sweep writes `datetime.now().isoformat()`, and reading it as UTC would shift it by the offset."""
@@ -896,7 +929,8 @@ def _render_freshness(freshness: dict | None) -> str:
 def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None = None,
            freshness: dict | None = None, new_cases: dict | None = None, pending: list[dict] | None = None,
            p168_state: dict | None = None, ledger_record: dict | None = None,
-           ledger_faults=(), nightly: list[dict] | None = None, units: dict | None = None) -> str:
+           ledger_faults=(), nightly: list[dict] | None = None, units: dict | None = None,
+           values: dict | None = None) -> str:
     """The page as one HTML string. Pure: records, the sweep's records, the cache ages and a clock
     in, text out. Without `sweep_records` the sweep table is empty and its warning is on. Without
     `freshness` the cache section says no reading is available."""
@@ -936,7 +970,7 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
 <p class="newest">最新紀錄：<span id="newest" data-newest="%(newest)s">%(newest_text)s</span></p>
 %(p168)s
 %(old_files)s%(ledger_faults)s%(ledger)s
-%(units)s<div class="wrap">
+%(units)s%(values)s<div class="wrap">
 <table class="run-table paged">
 <thead><tr><th>時間</th><th>結果</th><th>最後階段</th><th>失敗階段</th><th>結束碼</th><th>公報</th><th>說明</th></tr></thead>
 <tbody>
@@ -951,7 +985,7 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
 """ % {"css": _CSS, "show": " show" if stale_now else "", "hours": STALE_HOURS,
        "newest": esc(newest), "newest_text": newest_text, "rows": body_rows, "script": _script(pending or []),
        "p168": _render_p168(records, p168_state), "old_files": _render_old_files(records), "ledger": _render_ledger(ledger_record),
-       "ledger_faults": _render_ledger_faults(ledger_faults), "units": _render_units(units),
+       "ledger_faults": _render_ledger_faults(ledger_faults), "units": _render_units(units), "values": _render_values(values),
        "sweep": _render_sweep(sweep_records or [], now_iso), "fresh": _render_freshness(freshness),
        "new": _render_new_cases(new_cases), "pending": _render_pending(pending or [], now_iso),
        "nightly": _render_nightly(nightly or [], now_iso, (freshness or {}).get("city"))}
@@ -978,7 +1012,8 @@ def write_page(archive_root: Path | str, now_iso: str | None = None,
                   read_ledger_record(ledger_record or LEDGER_RECORD),
                   read_ledger_faults(ledger_path or LEDGER),
                   _read_pending_records(nightly_log or NIGHTLY_LOG),
-                  units=compare_units(payload or PAYLOAD, identities))
+                  units=compare_units(payload or PAYLOAD, identities),
+                  values=check_values(payload or PAYLOAD))
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name(target.name + ".tmp")
     tmp.write_text(page, encoding="utf-8")

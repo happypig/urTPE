@@ -91,7 +91,9 @@ help text for a reason.
   `links.listening(...)`; `tests/test_last_answered.py` names every asker. Never read a file time as that proof. `foreign_cases` in `result.json` names the cases that left a
   project because another project owns them (`remove-foreign-cases`), or because their name stands in another
   section (`guard-compares-section`; `owner` is then empty); without it the parcel search
-  of 大龍265-7 adds six neighbour cases again. A parcel number names a place only together with its section: the
+  of 大龍265-7 adds six neighbour cases again. `view_rejected` names the cases that the ownership check refused. **A case that left keeps no data** (`rejected-case-leaves-every-layer`, step 8y): 大安557
+  showed the site of 吉林603, because a refresh had read the figures of a rejected case. No refresh asks about such a case (`links.cases_that_left()`), a new source of case ids must skip it too, and
+  `remove_foreign_cases()` removes old leftovers. Only the name stays, in `case_case_names`, for a later lift. A value of a foreign case in the payload is a warning (`emission.foreign_values()`) and never a stop. A parcel number names a place only together with its section: the
   city's answer for 文林段四小段176 holds 振興段四小段176 too. The search guard and the removal compare with the same list,
   `links.section_forms()`, and a new caller of `remove_foreign_cases` must give `search_keys`. `case_schedules` holds the word of the city's header
   (`links.schedule_from_top`): a finished case reads 已完工 or 完成成果備查, no refresh reads its permit data again, and the graph writes `[已完工]` for both (`finished-case-status`; `scripts/correct_finished_statuses.py`

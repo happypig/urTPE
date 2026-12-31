@@ -246,6 +246,8 @@ def _remove_foreign(cache_dir: Path, keys: dict) -> None:
     (remove-foreign-cases D4), and so does a case of another section (guard-compares-section).
     A finding for a person is never a failure of the step."""
     rep = remove_foreign_cases(cache_dir, keys, search_keys=keys, limit=MAX_FOREIGN)
+    for f in rep["leftovers_removed"]:      # decided by an earlier run, so no limit applies
+        print(f"  {f['holder']}: {f['case_id']} was rejected before; leftover data removed ({', '.join(f['layers'])})")
     if rep["over_limit"]:
         print(f"{len(rep['selected'])} foreign case(s) selected, more than {MAX_FOREIGN}: none removed; "
               "look with python scripts/remove_foreign_cases.py")

@@ -94,7 +94,7 @@ def test_a_value_of_a_case_that_the_project_does_not_hold_is_named(place, value)
 def test_a_foreign_value_is_a_warning_and_stops_nothing(tmp_path, capsys):
     """The page published before shows the same value, so a stop would only keep the gazette from its readers."""
     doc = _emission(tmp_path)
-    doc["projects"][0]["implementation"] = {"case_id": "09511211"}
+    doc["projects"][0] |= {"links": {"taipei": ["09901161"]}, "implementation": {"case_id": "09511211"}}
     (tmp_path / "data" / "projects.json").write_text(json.dumps(doc), encoding="utf-8")
     (tmp_path / "viewer" / "projects.data.js").write_text("window.PROJECTS = " + json.dumps(doc) + ";", encoding="utf-8")
     assert pic.emission_faults(tmp_path) == []

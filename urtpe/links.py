@@ -833,6 +833,9 @@ def discover_project_links(
                 ignore=set(dropped_by_guard), delay=delay)
             city_entries = [*city_entries, *more_parcels[0]["found"]]
     city_entries, _ = _without_foreign(result, city_entries)
+    if prior is not None:           # a rejected case does not come back by a new discovery either
+        left = cases_that_left(prior)
+        city_entries = [e for e in city_entries if e.get("case_id") not in left or e.get("case_id") not in prior.view_rejected]
     result.search_rejected = dropped_by_guard
     result.candidate_names = {
         e["case_id"]: e.get("case_name", "")
@@ -2684,14 +2687,15 @@ def _merge_former_cache(cache_dir: Path, project_id: str, project_cache: Path,
     for cid, rec in (other.foreign_cases or {}).items():
         if cid not in result.city_case_ids:
             result.foreign_cases.setdefault(cid, dict(rec))
-    known = set(result.city_case_ids) | set(result.foreign_cases)
+    left = cases_that_left(result)
+    known = set(result.city_case_ids) | left
     for cid in other.city_case_ids:
         if cid not in known:
             result.city_case_ids.append(cid)
             known.add(cid)
             added.append(cid)
     for cid, ms in (other.case_milestones or {}).items():
-        if cid not in result.case_milestones and cid not in result.foreign_cases:
+        if cid not in result.case_milestones and cid not in left:
             result.case_milestones[cid] = dict(ms or {})
             if cid not in added:
                 added.append(cid)
@@ -3082,7 +3086,9 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
         recorded = set(cached.foreign_cases)
         entries, report["foreign_skipped"] = _without_foreign(cached, entries)
         changed = changed or set(cached.foreign_cases) != recorded
-        known = set(cached.city_case_ids) | set(cached.case_milestones)
+        # A rejected case waits for a person or for the re-decision below, also when the search returns it
+        # with a name that fits now (rejected-case-leaves-every-layer D5).
+        known = set(cached.city_case_ids) | set(cached.case_milestones) | cases_that_left(cached)
         for e in entries:
             cid = str(e.get("case_id") or "")
             if not cid or cid in known:
@@ -3121,7 +3127,7 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
         except Exception as exc:  # a failed list is a failure, not "nothing"
             report["error"] = f"168 list: {type(exc).__name__}: {exc}"
             return report
-        known = set(cached.city_case_ids) | set(cached.case_milestones) | set(cached.foreign_cases)
+        known = set(cached.city_case_ids) | set(cached.case_milestones) | cases_that_left(cached)
         for row in list_rows:
             cid = str((row or {}).get("case_id") or "").strip()
             if not cid or cid in known:
@@ -3175,7 +3181,11 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
         for kind in ("added", "updated", "status_changes", "removed", "conflicts"):
             report[kind] = [x for x in report[kind] if x["case_id"] != cid]
 
-    for cid in list(cached.case_milestones.keys()):
+    # rejected-case-leaves-every-layer D4: a case that left is not asked again. The pass of 2026-11-06 asked about three
+    # rejected cases that had kept their dates, and wrote the figures of 吉林603 into 大安557. What such a case left behind
+    # stays for `remove_foreign_cases`: a night that removed it here would be held back (`nightly.explain`).
+    left = cases_that_left(cached)
+    for cid in [c for c in cached.case_milestones if c not in left]:
         before = cached.case_milestones.get(cid) or {}
         misses = heard["dates"].missed + heard["headers"].missed
         try:
@@ -3307,7 +3317,7 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
     # last-asked-record: a held entry is read again while the case can still change. On
     # 2026-12-24, 334 cases were under construction with no 使照, and no job asked again.
     permit_budget = permit_budget or RereadBudget()
-    for cid in list(cached.case_milestones.keys()):
+    for cid in [c for c in cached.case_milestones if c not in left]:
         status, ms = cached.case_schedules.get(cid, ""), cached.case_milestones.get(cid)
         if not answers.approved_and_live(status, ms):
             continue
@@ -3356,8 +3366,8 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
 
     # ── the twin pass: which case did the city re-file a 無 case as? ─────────
     for cid in sorted(no_state):
-        succ, why, differs = find_superseding_case(cid, cached.case_milestones,
-                                                   header_names)
+        succ, why, differs = find_superseding_case(
+            cid, {c: ms for c, ms in cached.case_milestones.items() if c not in left}, header_names)
         if succ:
             if cached.superseded_by.get(cid) != succ:
                 cached.superseded_by[cid] = succ
@@ -3370,7 +3380,7 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
             report["no_successor"].append(cid)
 
     # ── classification ──────────────────────────────────────────────────────
-    for cid in cached.case_milestones:
+    for cid in [c for c in cached.case_milestones if c not in left]:
         new = cached.case_milestones[cid]
         new_ok = next((new.get(f) for f in _APPROVAL_FIELDS if new.get(f)), "")
         if new_ok or not any(new.get(f) for f in _APPLICATION_FIELDS):
@@ -3499,16 +3509,14 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
             cached.view_verified_case_ids = list(decision.kept)
             for cid, rec in decision.rejected.items():
                 cached.view_rejected[cid] = rec
-                # a rejected id must not keep anchoring milestones to this
-                # project's timeline: drop it from city_case_ids too (the
-                # offer step re-adds it on the owning project's cache), and
-                # drop its milestones — S3a: they were fetched by an earlier
-                # absorb, no node/orphan/edge/badge reads them, and keeping
-                # them made every 相關連結 fallback re-derive a dead label.
-                if cid in cached.city_case_ids:
-                    cached.city_case_ids.remove(cid)
-                if cid in cached.case_milestones:
-                    del cached.case_milestones[cid]
+                # A rejected id must not keep anything in this project: not its
+                # place in the case list (the offer step re-adds it on the owning
+                # project's cache), not its dates (S3a), and not the figures that
+                # this same run read above, before the city's name decided
+                # (rejected-case-leaves-every-layer: 犁和89 showed the site of
+                # 寶清353-2 for eight weeks). Only the name stays, for the
+                # re-decision and for the offer.
+                _drop_case(cached, cid, keep_name=True)
                 changed = True
             report["view_rejected_ids"] = sorted(decision.rejected)
         if decision.label_errors:
@@ -3548,7 +3556,7 @@ def refresh_project(cache_dir: Path, project_id: str, fetch=None,
             report["error"] = f"portal title search: {type(exc).__name__}: {exc}"
             return report
         if portal_rows:
-            known = set(cached.city_case_ids) | set(cached.case_milestones) | set(cached.foreign_cases)
+            known = set(cached.city_case_ids) | set(cached.case_milestones) | cases_that_left(cached)
             portal_ids: list[str] = []
             for row in portal_rows:
                 view_id = str((row or {}).get("view_id") or "").strip()
@@ -4053,8 +4061,8 @@ def merged_case_dates(case_ids, case_milestones: dict,
                       credit: Optional[dict] = None) -> tuple[dict[str, str], dict[str, str]]:
     """({label: date}, {label: case id}): the project's merged dates, from its own cases only.
 
-    ``case_ids`` is the project's case list. A case outside it (a rejected one keeps its
-    dates in the cache) does not count, and a stored merge is not an input: the city
+    ``case_ids`` is the project's case list. A case outside it (a rejected one kept its
+    dates in the cache until rejected-case-leaves-every-layer) does not count, and a stored merge is not an input: the city
     withdraws and re-dates (光華282), and a comparison with the old value would keep it.
 
     ``credit`` is the recorded source map of an emitted payload. A payload sorts its case
@@ -4946,13 +4954,35 @@ def _withdraw_found_case(disc, cid: str, section: str, more_parcels: tuple,
     _drop_case(disc, cid)
 
 
-def _drop_case(disc: DiscoveryResult, cid: str) -> None:
-    """Take one case out of the case list and out of every per-case layer."""
+#: The per-case layers of a cache. The city's own name of a case is the last one, because a rejection keeps it.
+CASE_LAYERS = ("case_milestones", "candidate_names", "case_schedules", "case_headers", "implementation", "rewards", "case_case_names")
+
+
+def _drop_case(disc: DiscoveryResult, cid: str, keep_name: bool = False) -> None:
+    """Take one case out of the case list and out of every per-case layer. ``keep_name`` leaves the city's own name,
+    which the re-decision of a rejection and the offer to the owner read."""
     if cid in disc.city_case_ids:
         disc.city_case_ids.remove(cid)
-    for layer in (disc.case_milestones, disc.candidate_names, disc.case_schedules,
-                  disc.case_headers, disc.case_case_names, disc.implementation, disc.rewards):
-        layer.pop(cid, None)
+    for layer in CASE_LAYERS[:-1] if keep_name else CASE_LAYERS:
+        getattr(disc, layer).pop(cid, None)
+
+
+def cases_that_left(disc) -> set[str]:
+    """The cases with a record of leaving that the project does not hold (rejected-case-leaves-every-layer D1). A record
+    alone is not enough: 犁和102 held `09608220` and its rejection until a refresh lifted the record."""
+    return (set(disc.view_rejected) | set(disc.foreign_cases)) - set(disc.city_case_ids)
+
+
+def leftover_data(disc) -> dict[str, list[str]]:
+    """{case id: layers}: the data that a case which left still has in the cache. Pure.
+
+    A case outside the list WITHOUT a record is not named: an empty case list would then empty a cache."""
+    found = {}
+    for cid in sorted(cases_that_left(disc)):
+        layers = [n for n in CASE_LAYERS if cid in getattr(disc, n) and not (n == "case_case_names" and cid in disc.view_rejected)]
+        if layers:
+            found[cid] = sorted(layers)
+    return found
 
 
 # ── remove-foreign-cases (board step 5j, F8 option C) ───────────────────────
@@ -5038,7 +5068,11 @@ def remove_foreign_cases(cache_dir, project_ids, *, search_keys: Optional[dict] 
     neither a holder nor an owner. More than ``limit`` selected cases are a fault of the rule
     or of the parcel lists and not a finding: nothing is removed and ``over_limit`` is set.
     The caller holds the lock. A written file keeps its last-write time, which means "when
-    the cases were last read" (design D6). Returns ``{selected, removed, over_limit}``."""
+    the cases were last read" (design D6). Returns ``{selected, removed, over_limit, leftovers, leftovers_removed}``.
+
+    ``leftovers`` ({case_id, holder, layers}) is data of a case that already left and has its record
+    (rejected-case-leaves-every-layer D6). The limit protects against a wrong decision, and here nothing is decided, so
+    it does not count them. They get no ``foreign_cases`` entry, which would stop a later lift."""
     files, discs = {}, {}
     for pid in project_ids:
         rf = resolve_cache_dir(Path(cache_dir), pid) / "result.json"
@@ -5048,14 +5082,20 @@ def remove_foreign_cases(cache_dir, project_ids, *, search_keys: Optional[dict] 
             continue
         files[pid] = rf
     selected = foreign_holdings(discs, search_keys)
-    report = {"selected": selected, "removed": [],
+    leftovers = [{"case_id": cid, "holder": pid, "layers": layers}
+                 for pid, disc in discs.items() for cid, layers in leftover_data(disc).items()]
+    report = {"selected": selected, "removed": [], "leftovers": leftovers, "leftovers_removed": [],
               "over_limit": limit is not None and len(selected) > limit}
-    if not apply or report["over_limit"]:
+    if not apply:
         return report
     today = today or time.strftime("%Y-%m-%d")
-    for pid in dict.fromkeys(f["holder"] for f in selected):
+    foreign = [] if report["over_limit"] else selected
+    for pid in dict.fromkeys(f["holder"] for f in (*foreign, *leftovers)):
         disc, rf = discs[pid], files[pid]
-        for f in (f for f in selected if f["holder"] == pid):
+        for f in (f for f in leftovers if f["holder"] == pid):
+            _drop_case(disc, f["case_id"], keep_name=f["case_id"] in disc.view_rejected)
+            report["leftovers_removed"].append(f)
+        for f in (f for f in foreign if f["holder"] == pid):
             _drop_case(disc, f["case_id"])
             disc.foreign_cases[f["case_id"]] = {"name": f["name"], "owner": f["owner"], "removed": today}
             report["removed"].append(f)

@@ -39,5 +39,5 @@ The graph would show 建照 while the badge and the filter still say 事業計�
 
 ## Risks
 
-- **A number of the wrong building.** 208 numbers come from the parcels alone. The rules and their proof are in `building-licence-numbers`; this change shows its result and adds no rule.
-- **Conflicts with steps 31 and 32 part A.** They change `app.js` in another place (the texts of a card).
+- **A number of the wrong building.** 232 of the 569 numbers come from the parcels alone, and for 202 of the 537 projects every number does. The rules and their proof are in `building-licence-numbers`; this change shows its result and adds no rule.
+- **Conflicts with steps 31 and 32 part A.** They do not change `app.js`. Expect the `?v=` lines, the test counts and the documents.

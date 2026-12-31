@@ -1,3 +1,45 @@
+## MODIFIED Requirements
+
+### Requirement: The page without application data
+
+The viewer holds application data when the payload states `applications_observed_at`, or when the page has loaded an
+application file. Without both, the viewer SHALL show exactly what it showed before this capability: no application
+column, filter, mark, note, legend entry or warning, the list in the order of the 編號 of the current approval, the
+count `N(+M) 筆`, the title of the page, the cards of the project and the names of the sources.
+
+With application data, this capability holds in place of an older rule at these points only:
+
+- `virtual-milestone-nodes`: the label of an application (the tag 未核定), and the chain between two parts of one unit
+- `viewer-graph-layout`: the place of a row without any date
+- `history-graph`: the marks and the count of a list row, the link of a unit, the solid circle of an approved 事業概要, and the line and the tooltip of
+  建照核發日期
+- `viewer-filtering`: the filters, the order and the total of the list; the rows and the columns of the record table, their
+  order, and the names 核定表編號 for its column 編號 and 國土管理署 for its column 里程碑
+- `viewer-milestone-timeline` and `taipei-implementation-data`: the cards 階段辦理過程, 推動歷程, 執行階段 and 獎勵資料, which
+  stand in the section of a case
+- `viewer-related-links`: the source of a status in the list of links
+
+Every other rule stays.
+
+#### Scenario: The payload of today
+
+- **WHEN** the payload has no `applications_observed_at` and no application file is loaded
+- **THEN** header, filters, list and detail are equal to those of the viewer before this capability
+- **AND** no text says that the city's page does not print a case
+
+#### Scenario: Only the payload has applications
+
+- **WHEN** the payload states `applications_observed_at` and the application file is missing
+- **THEN** the applications of the approved projects show, a line says that the units without an approval are missing, and
+  the header does not call the number a total of the city
+
+#### Scenario: Only the application file has applications
+
+- **WHEN** the application file holds every application, each one of a project with its `project_id`, and the payload holds
+  none, as directly after the first publication
+- **THEN** every application stands at the same place as when the payload holds a part of them, the header gives the total
+  of the city, and a drawn case that the list does not print says so
+
 ## ADDED Requirements
 
 ### Requirement: The building licence stands below its date in the graph

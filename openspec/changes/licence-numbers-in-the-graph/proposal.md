@@ -21,7 +21,7 @@ city does not state yet, and the source 建造執照摘要 as a card.
 
 ### Modified Capabilities
 
-- `viewer-applications`: one new requirement.
+- `viewer-applications`: one new requirement, and one more point in "The page without application data" (the text of `one-form-for-every-row`, so that change is archived first).
 
 ## Impact
 

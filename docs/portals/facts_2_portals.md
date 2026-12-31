@@ -362,6 +362,7 @@ request each, no key: `https://data.taipei/api/frontstage/tpeod/dataset/resource
 | building licences, past years (歷年建造執照摘要) | `2d9396af-863b-496a-9893-0d2f2a8d8b71` | 91 MB | 2001 to 2025 | once a year; last on 2026-02-23 |
 | building licences, current year (115年度建造執照摘要) | `43624c8e-c768-4b3c-93c4-595f5af7a9cb` | 2.6 MB | from 2026-01-06 | each month, up to the end of the month before |
 
+- The header of an answer *(measured 2026-12-31, one request for each file)*: no Last-Modified and no ETag, and `Range` is ignored (status 200, the whole file). `Content-Length` is there. `Content-Disposition` names the file in percent-encoded UTF-8: `Taipei02_90年至114年.xml` and `Taipei01_90年至114年.xml` for the past years, `Taipei02.xml` and `Taipei01.xml` for the current year.
 - One `<Data>` for each permit or licence: `執照號碼`, `發照日期` (ROC `YYYMMDD`), `地段地號/地段號` (one for each lot), and for a use permit `原核發執照` (the licence that it closes) and `開工日期`.
 - A licence file has no 開工日期 and **no field for a cancelled licence**. Cancelled licences stay in the files: 251 licences since 2001 are called void by a later one, and all 251 are there.
 - The section names differ from the gazette: 犂和段 for 犁和段, and in 20 licences the letter is lost (`？和段`); 青年段 for 崇仁新村青年段.

@@ -30,8 +30,8 @@ def _names(js: str) -> list[str]:
 
 def test_the_page_loads_the_shared_parts_before_the_viewer_with_one_version():
     scripts = re.findall(r'<script src="([\w.-]+)\?v=(\w+)"></script>', _read("index.html"))
-    assert [n for n, _ in scripts] == ["projects.data.js", "ui.js", "applications.js", "app.js"]
-    assert len({version for _, version in scripts[1:]}) == 1
+    assert [n for n, _ in scripts] == ["projects.data.js", "patched_values.data.js", "ui.js", "applications.js", "app.js"]
+    assert len({version for _, version in scripts[2:]}) == 1
 
 
 def test_each_part_is_declared_once():

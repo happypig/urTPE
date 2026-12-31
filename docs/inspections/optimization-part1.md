@@ -817,7 +817,7 @@ The raw PDFs do not show this fault: read alone, all 16 archived PDFs keep the c
 
 ### Step 8t — the ingest keeps a known unit together by its UID
 
-*Added 2026-12-30, from the same question of the user. Proposed; nothing is open or built.*
+*Added 2026-12-30, from the same question of the user. Decided on 2026-12-31: part 1 is built as a small change, and part 2 waits for a second case.*
 
 **Part 1, only to see it.** `identity.compare().spread` (one UID on two projects) says that a known unit was split, and since step 28 `uid_note` writes it into the reason of a publication. The status page can show it after each ingest. Since step 28 it shows the note already after a good run of 03:00, because `publish_reason` stands there. So part 1 gives the news one to two hours earlier, and also when the applications lane fails. The function is on `main`, so the code does not need step 22; 8s first, because it removes the known cause of a split.
 
@@ -831,6 +831,19 @@ The raw PDFs do not show this fault: read alone, all 16 archived PDFs keep the c
 6. The loop: a wrong merge gives a wrong draft of a UID, and the ingest then enforces it.
 
 **Limits.** It protects only approvals that have a UID. A new approval has none at 00:30, so a new split still needs a person and another ingest. The eight active `confirm_merge` lines have one UID on both sides. This shows that the identity ledger can hold these joins, and not that it can find them, because the UIDs were drafted from a payload that was joined already. These lines stay until part 2 is proven, and the six corrections of a value stay in the correction ledger in any case.
+
+**Measured on 2026-12-31, on copies.** The 90 payloads in Git since 2026-10-05 hold 21 different groupings. One ingest split a unit that was together before: 萬隆519 / 萬隆623, from the gazette of 2026-12-09, ingested on 2026-12-16 and repaired on 2026-12-27. The 16 archived PDFs, read with the reader of today, have no split, with or without the correction ledger. The ledger of today names no project of the newest payload, so part 1 gives no false alarm there. Part 1 cannot see a new approval that stands alone by mistake, because it has no UID.
+
+**The six answers for part 2, as advice.** The strongest reason to wait is number 6: the ledger would change from a label to an input, and all 681 units would become a rule at once.
+
+| # | Question | Advice | Risk | The user decides |
+|---|---|---|---|---|
+| 1 | When does it run, and with which UIDs? | After the value corrections, before the merge. Only UIDs of approvals. All rows with one UID are joined, also when two rows share a key (2 keys today) | An approval without a UID gets no protection | nothing |
+| 2 | Which path? | `confirmed_pairs` of `merge()`, with the source of each pair (`ledger` or `uid`). Print and record each pair that the score alone would not join | The reconcile gate does not explain a join: it blocks only on a total change of all project ids. The record must do it | nothing |
+| 3 | The release-diff report | The same function makes the joins in `merge_rows()`. The report names their number | The report joins 懷生249 in the three gazettes of August, so old counts go down by 1 | if old counts may change |
+| 4 | The two ledgers disagree; undo | Nothing is chosen. A `confirm_merge` over two UIDs joins, and the page names the conflict. Undo = a `split` entry in the identity ledger, then a new ingest | A `split` takes away the UID join only. Rows that the score or a `confirm_merge` joins stay together | if a `confirm_merge` stays stronger than two UIDs (advice: yes) |
+| 5 | An unreadable identity ledger | It stops the ingest before the PDF is read, as exit 8 does for the correction ledger. A missing file stops it too | One bad line of a label file can stop a gazette | **the main question:** stop, or go on without the joins (advice: stop, because a silent split is worse) |
+| 6 | The loop: a wrong merge becomes a UID, and then a rule | An entry with evidence `land_core` states only that the name fits. So a draft must not include a project that is new or changed by a UID join, before a person has looked at it | Today a better merge rule repairs a wrong family by itself. With part 2 the UID would keep it wrong | if every UID joins, or only the ones that a person checked |
 
 ### Step 8u — section names in the permit files
 

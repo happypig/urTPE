@@ -33,7 +33,7 @@ function el() {
   return e;
 }
 
-function load({ projects, applications, stamp, hash }) {
+function load({ projects, applications, stamp, hash, patched }) {
   const byId = {}, ready = [], urls = [];
   const document = {
     getElementById: (id) => (byId[id] = byId[id] || el()),
@@ -48,6 +48,7 @@ function load({ projects, applications, stamp, hash }) {
   vm.createContext(window);
   for (const file of [projects, applications]) if (file) vm.runInContext(fs.readFileSync(file, "utf8"), window);
   if (stamp) window.APPLICATIONS_STAMP = stamp;
+  if (patched !== undefined) window.PATCHED_VALUES = patched;       // the published file itself is never read here (U-D12)
   const page = fs.readFileSync(path.join(VIEWER, "index.html"), "utf8");
   for (const [, name] of page.matchAll(/<script src="([\w-]+\.js)\?v=/g)) {
     vm.runInContext(fs.readFileSync(path.join(VIEWER, name), "utf8"), window, { filename: name });

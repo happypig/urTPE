@@ -390,12 +390,12 @@ function joinedText(a) {
   return `由人工併入本單元${parts.length ? `：${parts.join("；")}` : ""}。`;
 }
 
-function detailHead(p, hasOrphans, hasCallouts) {
+function detailHead(p, hasOrphans, hasCallouts, districtMark = "") {
   const facts = [p.district, p.section, p.implementer || "實施者未載明",
     p.nodes.length ? `核定 ${p.member_recnos.length} 筆` : p.apps.some(a => a.held_by) ? "歸屬待人工確認" : "未列核定表",
     p.apps.length ? `更新審議辦理情形 ${p.apps.length} 個案件編號` : ""];
   return `<h2>${districtChip(p)}${escapeHtml(titleOf(p))}${uidLink(p)}</h2>
-      <div class="district">${facts.filter(Boolean).map(escapeHtml).join(" · ")}</div>
+      <div class="district">${facts.filter(Boolean).map(escapeHtml).join(" · ")}${districtMark}</div>
       <div class="legend">
         ${p.nodes.length ? `<span class="dot">核定（見事業計畫核定一覽表）</span><span class="dot now">現況</span>` : ""}
         ${hasOrphans ? `<span class="dot app">審議案件（見更新審議辦理情形）</span>` : ""}

@@ -27,15 +27,15 @@ Part 1 goes to `main` alone. Part 2 starts after board step 29. The test-first g
 
 ## 4. Part 2, tests first (offline; only after step 29; red before 5)
 
-- [ ] 4.1 The three conditions of D5, each one broken alone; a missing file and a damaged file leave the page as it is
-- [ ] 4.2 The words for each source and for an original that is not recorded; the two sources without a live entry from test data; mouse, keyboard and tap
-- [ ] 4.3 The version of the file in `index.html` follows its content, not the line endings; a reference without a version is reported; a new gazette leaves the version of the scripts alone
-- [ ] 4.4 Confirm that 4.1 to 4.3 are red for the right reason
+- [x] 4.1 The three conditions of D5, each one broken alone; a missing file and a damaged file leave the page as it is
+- [x] 4.2 The words for each source and for an original that is not recorded; the two sources without a live entry from test data; mouse, keyboard and tap
+- [x] 4.3 The version of the file in `index.html` follows its content, not the line endings; a reference without a version is reported; a new gazette leaves the version of the scripts alone
+- [x] 4.4 Confirm that 4.1 to 4.3 are red for the right reason *(2026-12-31: 21 of 38 red; the others hold what must not change)*
 
 ## 5. Part 2, implementation
 
-- [ ] 5.1 The page and its styles; `urtpe/viewer.py` stamps the version; `python -m urtpe.viewer`
-- [ ] 5.2 Documents and board; full suite; look at the page in a browser, wide and narrow
+- [x] 5.1 The page and its styles; `urtpe/viewer.py` stamps the version; `python -m urtpe.viewer`
+- [x] 5.2 Documents and board; full suite; look at the page in a browser, wide and narrow *(2026-12-31: seen in Chrome at 1,488 and 390 pixels; 17 marks for the 17 entries, with and without the applications. Open: the full suite, the board)* *(2026-12-31, on the joined tree of 20b, 8w and 8t with `main` 718235f (`ae93d25`): 4,834 passed, 1 skipped, 2 xfailed of 4,837)*
 - [ ] 5.3 The operator: merge part 2, then `scripts/check_deploy.py`
 
 ## 6. Close

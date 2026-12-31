@@ -65,12 +65,25 @@ writer made (a hand refresh) lands in every later night's diff and is refused un
 or reverts it. The default mode
 never runs the guard (a gazette moves project ids and `recno`, which the guard would refuse).
 
-    python scripts/publish_emission.py [--dry-run] [--sweep-triggered]
+**`--asked FILE`** (openspec change nightly-city-refresh, board step 8). The nightly city refresh asks the city
+about some projects and rebuilds the payload. `FILE` is its list: project id -> what was asked of it. In this mode
+the publisher accepts only what such a question can change, and only in the projects of the list
+(`urtpe.nightly.explain`; the job itself calls the same function before it writes the payload). No case, no
+national link and no node may be lost, and no case may newly read 無. A missing or damaged list allows nothing.
+The two modes do not overlap: a sweep changes `links.twur`, which this mode refuses, and `--sweep-triggered`
+reads no list. Both together are a wrong call.
+
+This mode also refuses while `main` holds a commit of other work that is not pushed. `git push` sends everything
+that is ahead of `origin/main`, and a job that publishes six nights a week would push a merge that waits for a
+person's word. The other two modes push it, as before.
+
+    python scripts/publish_emission.py [--dry-run] [--sweep-triggered | --asked FILE]
 
 Exit codes: 0 published (or nothing to publish), 1 the push failed (a retry pushes the commit
 that is already ahead), 2 the step is not in a state to publish from (uncommitted code, a count
 that dropped, a count that cannot be read, a link change that cannot be counted in the sweep
-mode): a person decides.
+mode, a change that the list of asked projects does not explain, unpushed work of others): a
+person decides.
 
 Rollback of an emission that is already served: `git revert` its commit, push, and fix the cause.
 The cycle never rewrites history, and it does not ingest a finished hash again.
@@ -88,6 +101,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+
+from urtpe import nightly  # noqa: E402  (standard library only: no network adapter comes with it)
 
 # The paths this step owns. Nothing else is ever staged by it. The dirty-tree check of the
 # cycle (`urtpe.cycle.OWNED_PATHS`) must watch every one of them: a test asserts it does.
@@ -329,6 +344,64 @@ def sweep_commit_message(added: int) -> str:
     return "chore: nightly sweep rebuild (twur links added: %d)" % added
 
 
+def unpushed_work(git=git) -> list[str]:
+    """The commits that a push from here would send and that are no refresh of the payload: a merge, or a commit that touches
+    any path other than the two payload files. The nightly refresh asks this before its first question, with its own `git`."""
+    branch = git("symbolic-ref", "--short", "-q", "HEAD").stdout.strip()
+    if branch != "main":
+        return ["the branch is %r and not main" % (branch or "a detached HEAD")]
+    proc = git("log", "--format=%H%x09%P%x09%h %s", "origin/main..HEAD")
+    if proc.returncode != 0:
+        return ["cannot compare with origin/main: %s" % proc.stderr.strip()]
+    out = []
+    for line in proc.stdout.splitlines():
+        commit_id, parents, text = line.split("\t", 2)
+        paths = set(git("show", "--format=", "--name-only", commit_id).stdout.split("\n")) - {""}
+        if len(parents.split()) != 1 or paths - set(SWEEP_PAYLOADS):          # a merge has no paths of its own here
+            out.append(text)
+    return out
+
+
+def check_nothing_waits() -> None:
+    waiting = unpushed_work()
+    if waiting:
+        raise PublishError("work of others is not pushed, and a push would release it: %s. Nothing is committed or pushed. A person "
+                           "pushes it or takes it off main; the next run then goes on by itself." % "; ".join(waiting[:_MAX_NAMED]))
+
+
+def asked_review(listed: pathlib.Path) -> str:
+    """The check of the `--asked` mode. Returns the commit message. Raises PublishError, with nothing committed, when the
+    change is not one that the questions of the list explain."""
+    changed = changed_owned_paths()
+    outside = [p for p in changed if p not in SWEEP_PAYLOADS]
+    if outside:
+        raise PublishError("an owned path other than the two payload files changed (%s); a refresh writes only %s. Nothing is committed or "
+                           "pushed. A person looks at it." % (", ".join(outside), " and ".join(SWEEP_PAYLOADS)))
+    try:
+        asked = nightly.scopes(nightly.read_note(listed.read_text(encoding="utf-8")))
+    except (OSError, UnicodeDecodeError):
+        asked = {}                                                            # names nobody, so it allows nothing
+    ids, found = set(), []
+    for rel in SWEEP_PAYLOADS:
+        if rel not in changed:
+            continue
+        try:
+            old, new = _payload_pair(rel)
+            if old is None:
+                raise ValueError("no committed copy to compare with")
+            found += ["%s: %s%s" % (rel, "project %s: " % pid if pid else "", text) for pid, text in nightly.explain(old, new, asked)]
+            ids |= set(nightly.changed_ids(old, new))
+        except (ValueError, KeyError, TypeError, AttributeError, OSError) as exc:
+            raise PublishError("cannot compare %s with the committed one (%s: %s); nothing is committed or pushed. A person looks at the "
+                               "payload." % (rel, type(exc).__name__, exc))
+    if found:
+        more = " (and %d more)" % (len(found) - _MAX_NAMED) if len(found) > _MAX_NAMED else ""
+        raise PublishError("the change is not one that the questions of the list explain: %s%s. Nothing is committed or pushed. A person "
+                           "looks at the payload; a new, legitimate kind of change widens the fields of `urtpe/nightly.py` in a reviewed "
+                           "change." % ("; ".join(found[:_MAX_NAMED]), more))
+    return "chore: nightly city refresh (%d projects changed, %d asked)" % (len(ids), len(asked))
+
+
 def commit_message() -> str:
     text = (ROOT / PAYLOAD).read_text(encoding="utf-8")[:8192]
     date = _DATE_RE.search(text)
@@ -355,10 +428,10 @@ def unpushed_owned() -> bool:
     return proc.returncode == 0 and bool(proc.stdout.split())
 
 
-def commit(message: str) -> bool:
-    """Commit the owned paths. Returns whether a commit was made. Path-limited: see the
-    module docstring."""
-    paths = stageable_paths()
+def commit(message: str, only=None) -> bool:
+    """Commit the owned paths, or the ones of them in `only`. Returns whether a commit was made. Path-limited: see
+    the module docstring."""
+    paths = [p for p in stageable_paths() if only is None or p in only]
     if not paths:
         return False
     proc = git("add", "--", *paths)
@@ -409,42 +482,50 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true",
                     help="apply the guards and report what would be published, without "
                          "committing or pushing")
-    ap.add_argument("--sweep-triggered", action="store_true",
-                    help="called by the nightly sweep after a rebuild: skip the record-count-drop "
-                         "guard (a sweep never changes the count), keep every other refusal, and "
-                         "commit with a message that names the sweep and the links it added")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--sweep-triggered", action="store_true",
+                      help="called by the nightly sweep after a rebuild: skip the record-count-drop "
+                           "guard (a sweep never changes the count), keep every other refusal, and "
+                           "commit with a message that names the sweep and the links it added")
+    mode.add_argument("--asked", metavar="FILE", type=pathlib.Path,
+                      help="called by the nightly city refresh: accept only what a question to the city can "
+                           "change, in the projects that FILE lists, and only while no work of others waits "
+                           "for its push")
     args = ap.parse_args(argv)
 
-    sweep_message = None          # set only in the sweep mode, and only when a commit is needed
+    gazette = not (args.sweep_triggered or args.asked)
+    message = None                # set only in the other two modes, and only when a commit is needed
     try:
         check_code_clean()
-        if not args.sweep_triggered:
+        if args.asked:
+            check_nothing_waits()                    # on a quiet night too: a commit of ours can be ahead
+        if gazette:
             check_count_not_dropped()
         elif owned_paths_changed():
             # A new commit is needed, so the count and the message are needed. A payload
             # already committed, or a commit already ahead, needs neither (the order, above).
             check_count_readable()
-            sweep_message = sweep_commit_message(sweep_review())
+            message = asked_review(args.asked) if args.asked else sweep_commit_message(sweep_review())
     except PublishError as exc:
         print("[ERROR] %s" % exc, file=sys.stderr)
         return 2
 
     if args.dry_run:
-        if not args.sweep_triggered:
+        if gazette:
             print("[INFO] dry run: the guards passed; not committing, not pushing")
-        elif sweep_message:
+        elif message:
             print("[INFO] dry run: the guards passed; would commit the emission as %r; "
-                  "not committing, not pushing" % sweep_message)
+                  "not committing, not pushing" % message)
         else:
             print("[INFO] dry run: the guards passed; no owned path changed; would push only "
                   "a commit that is already ahead; not pushing")
         return 0
 
     try:
-        if not args.sweep_triggered:
+        if gazette:
             made = commit(commit_message())
         else:
-            made = commit(sweep_message) if sweep_message else False
+            made = commit(message, SWEEP_PAYLOADS if args.asked else None) if message else False
         if made:
             print("[INFO] committed the emission")
         if made or unpushed_owned():

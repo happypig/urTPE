@@ -322,7 +322,8 @@ def test_the_sources_of_a_project():
 
 
 def test_every_job_that_opens_a_connection_is_decided():
-    """A new job that asks a portal must write the record or be named here with its reason (design D3)."""
+    """A new job that asks a portal must write the record or be named here with its reason (design D3). The question about a
+    known case (`urtpe/city_host.py`), which the cycle and the nightly refresh ask first, reads nothing for a project."""
     import ast
     asks = {"fetch_url", "_post_taipei_api", "refresh_project", "discover_project_links", "LinksDiscovery", "fetch_view_page",
             "fetch_portal_title_search", "admit_named_case", "resolve_node_cases", "walk_unit_siblings", "offer_rejected_ids",
@@ -330,11 +331,10 @@ def test_every_job_that_opens_a_connection_is_decided():
         n for n in dir(L) if n.startswith(("fetch_taipei_", "search_taipei_")) or n.startswith("TAIPEI_") and n.endswith("_API")}
     through_links = {"refresh_awaiting_caches", "refresh_whole_corpus", "refresh_rederive_pass", "refresh_second_id_source",
                      "refresh_unplaced_by_cell_section", "verify_view_verified_ids", "run_links_from_js", "validate_poc",
-                     "restore_twur_override_project"}
+                     "restore_twur_override_project", "refresh_nightly"}
     writes = {"find_new_cases", "fetch_remaining_national_portal", "harvest_case_names", "repair_wiped_caches"}
     single_cases_or_lists = {"search_unit_parcels", "admit_unit_cases", "walk_unit_siblings", "resolve_fallback_nodes",
                              "curated_resolve", "poll_p168", "explore_twurless_status",
-                             "run_cycle",               # it asks the host about a known case before an ingest
                              "pending_applications"}    # single cases; each answer stands in pending/ with its own time
     found = set()
     for path in (ROOT / "scripts").glob("*.py"):

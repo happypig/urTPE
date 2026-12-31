@@ -8,7 +8,7 @@ The page loads six files — index.html, app.css, ui.js, applications.js, app.js
 and projects.data.js — and only this module writes the last one. It also loads the two
 files of the applications when they are there (scripts/publish_applications.py writes
 them); index.html builds their addresses itself, and nothing here touches those. The file of the
-patched values (`write_patched_values_js`) is written here too, and no page loads it yet. Two things then
+patched values (`write_patched_values_js`) is written here too, and has a version of its own. Two things then
 have to hold for the page to show the truth: the data file must be rewritten
 whenever the dataset changes, and index.html's asset version must name the
 publication that data carries. Both used to depend on a human remembering an
@@ -30,8 +30,8 @@ import re
 import sys
 
 # ?v=... on a <script src> or a stylesheet. Only the version is rewritten; the paths are
-# left alone. The payload has a version of its own (group 1 tells it from the rest).
-_ASSET_VERSION_RE = re.compile(r"(projects\.data\.js)?\?v=([0-9a-zA-Z]+)")
+# left alone. The payload and the patched values have versions of their own (group 1 tells them from the rest).
+_ASSET_VERSION_RE = re.compile(r"(projects\.data\.js|patched_values\.data\.js)?\?v=([0-9a-zA-Z]+)")
 # A reference to one of the page's own cacheable assets that carries NO version.
 # Stylesheets are the §41 hole (sync-specs-to-s41-fixes): app.css loaded with no
 # ?v=, the rewrite below had nothing to match, and browsers paired a re-fetched
@@ -39,7 +39,7 @@ _ASSET_VERSION_RE = re.compile(r"(projects\.data\.js)?\?v=([0-9a-zA-Z]+)")
 # cache happened to be empty. The version-rewriting regex cannot see this shape,
 # so it is matched separately and reported.
 _UNVERSIONED_ASSET_RE = re.compile(
-    r'(?:src|href)="(app\.css|ui\.js|applications\.js|app\.js|projects\.data\.js|dashboard\.css|dashboard\.js)"')
+    r'(?:src|href)="(app\.css|ui\.js|applications\.js|app\.js|projects\.data\.js|patched_values\.data\.js|dashboard\.css|dashboard\.js)"')
 # The pages that carry their own asset references. The viewer has one; the
 # policy dashboard (dashboard.html) is a second, and it loads dashboard.css
 # and dashboard.js. Both are rewritten, so both get the same cache-bust and
@@ -84,9 +84,22 @@ def _scripts_version(dirpath: str, payload_version: str) -> str:
     return (date.group() if date else "") + digest.hexdigest()[:8] if found else payload_version
 
 
+def _patched_version(dirpath: str, payload_version: str) -> str | None:
+    """The cache-bust of the patched values: the publication date, then a digest of their content. The payload's one follows the date and the counts, and a
+    new correction changes neither, so a browser could keep the old file. Without the file its version stays."""
+    try:
+        with open(f"{dirpath}/{PATCHED_VALUES_FILE}", "rb") as fh:
+            digest = hashlib.sha256(fh.read().replace(b"\r\n", b"\n")).hexdigest()[:8]
+    except FileNotFoundError:
+        return None
+    date = re.match(r"\d{8}", payload_version)
+    return (date.group() if date else "") + digest
+
+
 def _stamp_pages(dirpath: str, payload_version: str) -> bool:
-    """Write both versions into the pages. Returns whether a page changed."""
+    """Write the versions into the pages. Returns whether a page changed."""
     scripts_version, changed = _scripts_version(dirpath, payload_version), False
+    own = {"projects.data.js": payload_version, PATCHED_VALUES_FILE: _patched_version(dirpath, payload_version)}
     for name in _INDEX_PAGES:
         page = f"{dirpath}/{name}"
         if not os.path.exists(page):
@@ -103,7 +116,7 @@ def _stamp_pages(dirpath: str, payload_version: str) -> bool:
                   + " — a changed asset would serve stale to cached browsers",
                   file=sys.stderr)
         stamped = _ASSET_VERSION_RE.sub(
-            lambda m: f"{m[1]}?v={payload_version}" if m[1] else f"?v={scripts_version}", html)
+            lambda m: f"{m[1]}?v={own[m[1]] or m[2]}" if m[1] else f"?v={scripts_version}", html)
         if stamped != html:
             with open(page, "w", encoding="utf-8") as fh:
                 fh.write(stamped)
@@ -112,7 +125,7 @@ def _stamp_pages(dirpath: str, payload_version: str) -> bool:
 
 
 def stamp_assets(dirpath: str) -> bool:
-    """Write the version of the scripts and styles as they are now, and leave the payload's alone."""
+    """Write the versions of the scripts, the styles and the patched values as they are now, and leave the payload's alone."""
     with open(f"{dirpath}/index.html", encoding="utf-8") as fh:
         payload = re.search(r"projects\.data\.js\?v=([0-9a-zA-Z]+)", fh.read())
     if not payload:

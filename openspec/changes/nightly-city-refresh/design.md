@@ -70,7 +70,7 @@ It calls `refresh_project` without a search key. That path exists: the refresh t
 
 The job holds the lock of `data/` for every write to the cache, so also while it holds a project back. The copy is an output tree of its own, and its rebuild takes the lock there. The lock of `data/` is free only for the rebuild of the tree, which takes it itself.
 
-A night whose copy still equals the committed payload ends after the first rebuild that follows the questions, as `unchanged`: no commit. The payload in the tree is uncommitted for about 20 seconds only. `urtpe.cli` stays the one writer of the payload; the job copies no payload file into the tree. The rebuild of the copy reads the live archive root and writes nothing there. The copy lies in `data/.nightly_copy/` (git-ignored), on the drive of the repository, and goes at the end of the run. The viewer check is `node scripts/viewer_smoke.js` (5 s). The full test suite does not run: it takes 4 to 7 minutes and much memory, and the cycle runs it before each gazette. A failed viewer check is a refusal (D6).
+A night whose copy still equals the committed payload ends after the first rebuild that follows the questions, as `unchanged`: no commit. The payload in the tree is uncommitted for about 40 seconds only (estimated 20; measured on 2026-12-29 on a loaded computer: rebuild 22 s, check of the viewer 3 s, publisher 15 s). `urtpe.cli` stays the one writer of the payload; the job copies no payload file into the tree. The rebuild of the copy reads the live archive root and writes nothing there. The copy lies in `data/.nightly_copy/` (git-ignored), on the drive of the repository, and goes at the end of the run. The viewer check is `node scripts/viewer_smoke.js` (5 s). The full test suite does not run: it takes 4 to 7 minutes and much memory, and the cycle runs it before each gazette. A failed viewer check is a refusal (D6).
 
 *Alternative:* rebuild in the tree at once, as the sweep does. Then every refusal leaves the payload uncommitted, and the next gazette stops with exit 6 (U10). The sweep runs once a week, this job six times.
 
@@ -84,8 +84,12 @@ A night whose copy still equals the committed payload ends after the first rebui
 
 | Scope | Project | `links` | Node |
 |---|---|---|---|
-| `city` | `implementation`, `implementation_by_area`, `base_area`, `rewards` | `taipei`, `case_milestones`, `case_schedules`, `milestones_taipei`, `milestones_source`, `orphan_nodes`, `superseded_by`, `permit`, `view_verified_case_ids`, `view_rejected` | `links`, `implementation`, `implementation_by_case`, `national_badges`, `review_flags` |
+| `city` | `implementation`, `implementation_by_area`, `base_area`, `rewards` | `taipei`, `case_milestones`, `case_schedules`, `milestones_taipei`, `milestones_source`, `orphan_nodes`, `superseded_by`, `permit`, `licences`, `view_verified_case_ids`, `view_rejected`, `candidate_names` | `links`, `implementation`, `implementation_by_case`, `rewards_by_case`, `national_badges`, `review_flags` |
 | `page` adds | — | `milestones_national`, `twur_name` | — |
+
+`links.candidate_names` came in with the code (2026-12-29). It holds the 案名 of a case that no approval of the gazette names, and for a few cases that name comes from the header of the city. A header that names the case in another way would hold its project back for no reason.
+
+`rewards_by_case` (step 29) and `links.licences` (step 8v) came in with `main` of 2026-12-31. The first one holds the rewards of the city for the current approval. The second one follows `links.permit`, because a use permit names its licence, and the city's dates choose the permit. A newer licence file changes projects that nobody asked, and the rule refuses these: only the cycle renews the files.
 
 4. Its nodes are the same, in the same order. What the PDF gave (dates, names, parcels, edges) is in no scope, so it cannot differ.
 5. **It loses nothing:** each case of the old `links.taipei` and `links.case_milestones` is still there, `links.twur` is the same, and no case newly reads 無.
@@ -159,13 +163,14 @@ On time, no two jobs overlap. After a late start Windows starts the missed ones 
 - **The publication of the pending lane** (change `applications-publication`, step 14b; `daily --publish` in the task since 2026-12-27) pushes the same `main` at about 03:03, and by its own limit never later than 510 seconds after its start. So on a normal night it has ended before 03:30. Each of the two publishers refuses while an unpushed commit of the other is ahead, and each looks before its own commit. So only one of them can be ahead, and its next run sends that commit. A failed push of the lane costs this job one night (`unpushed_work`), and no person is needed.
 - **A cycle that starts during a run** of this job finds `data/` held and keeps its gazette for the next night, as with the sweep. `--deadline 00:15` keeps the questions away from 00:30.
 
-**The 30 minutes** run from the lock to the record. No new project is asked after 25 minutes; the project in hand is finished. The two rebuilds of the copy, the rebuild of the tree, the check and the push need about one minute. The copy of the cache comes before the questions and inside the 25 minutes; it can take a minute and a half. A normal night takes 7 to 9 minutes: 233 requests in 5.3 minutes (99th percentile 6.7). A night of 69 projects takes about 14. In 25 minutes the job reaches about 110 projects. The waiting time is not part of it. The Windows limit is 2 h 30: 1 + 90 + 30 minutes and a reserve.
+**The 30 minutes** run from the lock to the record. No new project is asked after 25 minutes; the project in hand is finished. The two rebuilds of the copy, the rebuild of the tree, the check and the push need about one and a half minutes (measured on 2026-12-29 on a copy, with another program at work: 86 s; a quiet night without the questions 45 s). The copy of the cache comes before the questions and inside the 25 minutes; it can take a minute and a half. A normal night takes 7 to 9 minutes: 233 requests in 5.3 minutes (99th percentile 6.7). A night of 69 projects takes about 14. In 25 minutes the job reaches about 110 projects. The waiting time is not part of it. The Windows limit is 2 h 30: 1 + 90 + 30 minutes and a reserve.
 
 ### D9. A night on which the city is slow
 
 - **No answer at the start:** the job asks the question that the cycle asks before an ingest (one known case: search, header, dates). No answer ends the run as `city_unavailable`, exit 7, before anything is copied or written.
 - **Slow answers:** the 25 minutes end the questions. At 5 s for one request, 29 projects still fit (20 minutes); at 10 s, about 18. The ones left out stay the oldest, and the rule of D2 raises the number of the next nights. No state is needed.
 - **Failures:** a project with a failed request keeps its cache and gets no time. After three projects in a row without a complete answer the job asks no more. One stalled request can take 127 s, so that is about 6 minutes at worst.
+- **Nobody answers after the known case:** the run ends as `city_unavailable` too, not as `unchanged` (added 2026-12-31). The limit is the same three projects, so one project that never answers makes no bad night. An offline night showed it: 3 asked, 0 answered, exit 0. That would count as good, and the warning of 60 hours would stay away until an answer is 28 days old.
 - **Empty answers:** the platform can answer with an empty reply for every case. Then cases read 無, D5 holds these projects back, and more than 5 refuse the night. Nothing of it reaches the payload.
 - In all these nights, what was answered completely is published.
 
@@ -209,7 +214,7 @@ So the order is: first the pages of projects whose city data changed at least 28
 - 8j gave a project the fields `implementation_by_area` and `base_area`. A rebuild derives both from the permit data of its cases, so an answer of the city can change them, and the scope `city` holds them. The first draft of this rule was older than 8j and did not: it would have held back a split unit at each permit change. So a new field costs a held-back project until a person sorts it, and never a wrong publication. Task 1.5 finds the next one before a night does.
 - The fields of 8i were in the scope already.
 
-**From then on every change of the code that changes a rebuild has one day, not one week.** The merge, the data step, the rebuild and the publication happen in one sitting, and not between 03:00 and 04:00. The runbook says so. A mistake costs a night and a line on the page, never a gazette.
+**From then on every change of the code that changes a rebuild has one day, not one week.** The merge, the data step, the rebuild and the publication happen in one sitting, and not between 03:00 and 06:00, because the job can wait for 90 minutes first. The runbook says so. A mistake costs a night and a line on the page, never a gazette.
 
 **Two later steps must know this job.** 14b may put applications into the projects (O-D10). They must reach a rebuild from the payload itself; if the rebuild read them from `pending/`, unasked projects would differ each day, and this job would stop each night. 8g needs nothing: the job never reads the 168 list.
 
@@ -221,16 +226,19 @@ So the order is: first the pages of projects whose city data changed at least 28
 |---|---:|---|
 | `published`, `unchanged` | 0 | yes |
 | `foreign_change`, `unpushed_work`, `refused`, `rebuild_failed`, `publish_failed` | 1 | no |
+| `not_published`: a run without `--publish` that found changes | 0 | no |
 | wrong usage (no record) | 2 | — |
 | `lock_held` | 5 | no |
 | `dirty_tree` | 6 | no |
 | `city_unavailable` | 7 | no |
 
+**`not_published`** came in with the code. A person starts the first live run without `--publish` (task 5.4). It rebuilds nothing in the tree, so a gazette meets a clean one. The caches keep the new data and the list stays, so the next run with `--publish` publishes them. Until then a sweep that links a project is refused, as after a broken night: do not leave this state over a Wednesday. Tried offline on 2026-12-31: the guard of the sweep refuses (exit 2) and the payload stays uncommitted. Then each later night ends as `dirty_tree` and a new gazette would stop with exit 6, until a person runs `publish_emission.py` without an option.
+
 The section stands between the pending lane and the sweep. It warns when no good run is newer than 60 hours, because Tuesday to Thursday is 48, and when an answer of the city is older than 28 days. The task has a second action, `cycle_status.py`, as the pending lane has.
 
 ## Risks / Trade-offs
 
-- [The computer goes off in the 20 seconds between the rebuild of the tree and the commit] → the payload stays uncommitted, and a gazette of the next night stops with exit 6. The list survives, the next run of this job publishes the rest (the exception of D6), and the cycle takes the gazette the night after.
+- [The computer goes off in the 40 seconds between the rebuild of the tree and the commit] → the payload stays uncommitted, and a gazette of the next night stops with exit 6. The list survives, the next run of this job publishes the rest (the exception of D6), and the cycle takes the gazette the night after.
 - [The computer goes off after the questions, on a Tuesday, and the sweep of Wednesday links a project] → its guard refuses, as today. The sweep checks nothing new here. 8d can give it the list; until then a person publishes. Two productive sweeps came in December.
 - [More commits: up to six a week] → each adds about 3 MB of loose objects, which git later packs to less than 20 KB for each file (measured on the last commits). GitHub Pages builds once for each.
 - [The generated pages lag behind the payload] → the four pages keep the numbers of the last gazette until the next one, as after a sweep today.

@@ -18,6 +18,7 @@ answers are replayed, and a test that asks for anything else fails and names the
 from __future__ import annotations
 
 import os
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -34,7 +35,23 @@ sys.path.insert(0, str(_OFFLINE))
 import offline_guard  # noqa: E402
 
 
+def _cheap_git():
+    """The gazette night runs the suite inside a limit of 30 minutes, and some hundred tests use a real repository. A Windows task
+    finds `Git/cmd/git.exe`, which only starts the real program: 0.19 s for each command and not 0.09 s (measured 2026-12-29). And
+    the automatic maintenance after each commit and push has nothing to do in a repository that lives for one test."""
+    os.environ.update(GIT_CONFIG_COUNT="2", GIT_CONFIG_KEY_0="maintenance.auto", GIT_CONFIG_VALUE_0="false",
+                      GIT_CONFIG_KEY_1="gc.auto", GIT_CONFIG_VALUE_1="0")
+    found = Path(shutil.which("git") or "")
+    if found.name.lower() == "git.exe" and found.parent.name.lower() == "cmd":
+        for folder in ("mingw64", "clangarm64", "mingw32"):
+            direct = found.parents[1] / folder / "bin"
+            if (direct / "git.exe").is_file():
+                os.environ["PATH"] = str(direct) + os.pathsep + os.environ["PATH"]
+                break
+
+
 def pytest_configure(config):
+    _cheap_git()
     os.environ["URTPE_NET_LOG"] = str(_NET_LOG)
     os.environ["PYTHONPATH"] = os.pathsep.join(
         p for p in (str(_OFFLINE), os.environ.get("PYTHONPATH", "")) if p)

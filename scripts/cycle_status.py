@@ -43,6 +43,12 @@ A fifth section shows the runs of the pending lane (openspec change pending-dail
 the lane starts this script after its run; without that, the page of the cycle would warn every evening. The task of the
 weekly sweep (Wednesday 03:30) does the same.
 
+A sixth section, between that lane and the sweep, shows the runs of the nightly city refresh (openspec change
+nightly-city-refresh). The page READS `data/.link_cache/nightly_runs.jsonl` and never writes it. It names each project that is
+held back until a person looks at it, and each one that never answers. It warns when no good run is newer than 60 hours
+(there is none on Wednesday), and when the city was not asked about a project for more than 28 days. It counts that age with
+the rule of the job (`urtpe/nightly.py`).
+
 A failed poll of the city's 168 list does not stop a cycle (openspec change poll-168-not-fatal), so nothing else would
 show it: a quiet run stays quiet. The page marks the row, and it warns with the time of the last good poll. That time comes
 from `p168_state.json` in the archive root, which every good poll writes, also one by hand. The page only reads that file.
@@ -53,7 +59,7 @@ unmatched-ledger-warning). The ingest prints it, and nobody reads the output of 
 The page also reads the ledger itself, and names a line that cannot be read: such a line stops the next ingest, and a person can
 repair it before a gazette has to wait (openspec change stop-on-unreadable-ledger-line).
 
-The sections follow the order of the schedule: cycle, pending lane, sweep (openspec change weekly-sweep-paged-status). The
+The sections follow the order of the schedule: cycle, pending lane, nightly refresh, sweep (openspec change weekly-sweep-paged-status). The
 file holds every row, and the script shows PAGE_SIZE of them at a time, so a page without a script hides nothing.
 
     python scripts/cycle_status.py [--archive-root PATH] [--out PATH]
@@ -73,7 +79,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from urtpe import answers, cycle, ledger  # noqa: E402
+from urtpe import answers, cycle, ledger, nightly as refresh_rules  # noqa: E402
 
 PAGE_NAME = "cycle_status.html"
 LOG_NAME = "cycle_log.jsonl"
@@ -105,6 +111,14 @@ PUBLISH_STYLE = {"published": ("", "已發布"), "skipped": ("waiting", "略過"
 #: (openspec change a12-cache-age-on-status-page). `CACHE_DIR` is the sweep's `ROOT` and the payload
 #: is the sweep's `viewer/projects.data.js`; `tests/test_cycle_status.py` pins both.
 CACHE_DIR = ROOT / "data" / ".link_cache"
+#: The record of `scripts/refresh_nightly.py`; a test pins the path and the words.
+NIGHTLY_LOG = CACHE_DIR / "nightly_runs.jsonl"
+NIGHTLY_STALE_HOURS = 60        # Tuesday 03:30 to Thursday 03:30 is 48: the sweep has the night between them
+NIGHTLY_STYLE = {"published": ("finished", "已發布"), "unchanged": ("quiet", "沒有變動"), "not_published": ("waiting", "有變動，未發布"),
+                 "lock_held": ("waiting", "鎖被占用"), "city_unavailable": ("waiting", "市府沒有回應"),
+                 "foreign_change": ("stopped", "有未發布的其他變更"), "unpushed_work": ("stopped", "有未推送的其他提交"),
+                 "dirty_tree": ("stopped", "有未提交的變更"), "refused": ("stopped", "未發布（被拒絕）"),
+                 "rebuild_failed": ("stopped", "重建失敗"), "publish_failed": ("stopped", "推送失敗")}
 PAYLOAD = ROOT / "viewer" / "projects.data.js"
 CACHE_STALE_DAYS = 30
 _DAY_NS = 86400 * 10 ** 9
@@ -177,8 +191,8 @@ def _read_sweep_records(path: Path | str) -> list[dict]:
 
 
 def _read_pending_records(path: Path | str) -> list[dict]:
-    """The run lines of the pending lane. READ ONLY. A file that cannot be opened is no record: that lane must never
-    keep the page of the gazette cycle from its reader (O-D4)."""
+    """The run lines of the pending lane, or of the nightly refresh. READ ONLY. A file that cannot be opened is no
+    record: neither job may keep the page of the gazette cycle from its reader (O-D4)."""
     try:
         return _read_sweep_records(path)
     except OSError:
@@ -343,6 +357,54 @@ def _render_ledger(record: dict | None) -> str:
     return '<div id="ledger" class="%s">%s%s</div>' % ("warn show" if warns else "newest", text, more)
 
 
+def compare_units(payload: Path | str, identities: Path | str | None = None) -> dict:
+    """Does the payload keep the units of the identity ledger together? READ ONLY (split-unit-on-the-status-page).
+
+    `{"projects", "generated_at", "split": {uid: projects}, "joined": {project: uids}}`, or `{"ledger_fault": why}`, or
+    `{"not_compared": why}`. A uid on no project is a unit under review and no split. Never raises: this check must cost the
+    page one line at most. The import stands here, because `urtpe.identity` loads the network adapters."""
+    try:
+        from urtpe import identity, identity_store
+        store = identity_store.IdentityLedger(identities)
+        try:
+            state = store.state()
+        except (identity.IdentityError, OSError, UnicodeError) as exc:
+            return {"ledger_fault": "%s: %s" % (type(exc).__name__, exc)}
+        if not state.units:
+            return {"not_compared": "沒有身分帳本"}
+        doc = _read_payload(Path(payload))
+        if doc is None:
+            return {"not_compared": "無法讀取資料集"}
+        report = identity.compare(doc["projects"], state)
+        return {"projects": len(doc["projects"]), "generated_at": str(doc.get("generated_at", "")),
+                "split": report.spread, "joined": report.conflicts}
+    except Exception as exc:                               # best effort: the page must still render
+        return {"not_compared": "%s: %s" % (type(exc).__name__, exc)}
+
+
+def _render_units(units: dict | None) -> str:
+    """The units that the payload splits or joins. A good result has a line of its own, so that no warning and no check differ."""
+    esc = _html.escape
+    units = units or {"not_compared": "沒有讀取"}
+    if "ledger_fault" in units:
+        warns, text = True, "身分帳本無法讀取：<code>%s</code>。因此沒有核對更新單元。" % esc(cycle.one_line(units["ledger_fault"]))
+    elif "not_compared" in units:
+        warns, text = False, "更新單元與身分帳本：沒有核對（%s）。" % esc(cycle.one_line(units["not_compared"]))
+    else:
+        split, joined = units["split"], units["joined"]
+        warns, made = bool(split or joined), "資料集 %s" % esc(units["generated_at"])
+        names = lambda found: "<ul>%s</ul>" % "".join("<li><code>%s</code>：%s</li>" % (     # noqa: E731
+            esc(k), "、".join("<code>%s</code>" % esc(v) for v in vs)) for k, vs in sorted(found.items()))
+        text = "" if warns else "更新單元與身分帳本：已核對 %d 個專案（%s），沒有更新單元被拆開。" % (units["projects"], made)
+        if split:
+            text += ("%d 個更新單元被拆成兩個以上的專案（%s）：%s若仍是同一單元，請在人工修正帳本追加確認合併，再重新匯入公報；"
+                     "若確實已分成兩個單元，請在身分帳本追加 <code>split</code>。" % (len(split), made, names(split)))
+        if joined:
+            text += ("%d 個專案含有不同更新單元的核定（%s）：%s若是同一單元，請在身分帳本追加 <code>merge</code>；否則請檢查合併的原因。"
+                     % (len(joined), made, names(joined)))
+    return '<div id="units" class="%s">%s</div>\n' % ("warn show" if warns else "newest", text)
+
+
 def _parse_time(text: str) -> datetime:
     """An ISO time as an aware datetime. A time with no offset is the machine's LOCAL time: the
     sweep writes `datetime.now().isoformat()`, and reading it as UTC would shift it by the offset."""
@@ -402,13 +464,20 @@ def _slug(project_id: str) -> str:
     return re.sub(r"[^\w\-]", "_", project_id)
 
 
-def _read_payload_ids(payload: Path) -> list[str] | None:
-    """The project ids of the emitted payload (`window.X = {...};`), or None when it cannot be read."""
+def _read_payload(payload: Path) -> dict | None:
+    """The emitted payload (`window.X = {...};`), or None when it cannot be read."""
     try:
         text = Path(payload).read_text(encoding="utf-8").strip()
-        doc = json.loads(text[text.index("{"):].rstrip().rstrip(";"))
-        return [str(p["project_id"]) for p in doc["projects"]]
-    except (OSError, ValueError, KeyError, TypeError):
+        return json.loads(text[text.index("{"):].rstrip().rstrip(";"))
+    except (OSError, ValueError):
+        return None
+
+
+def _read_payload_ids(payload: Path) -> list[str] | None:
+    """The project ids of the emitted payload, or None when it cannot be read."""
+    try:
+        return [str(p["project_id"]) for p in _read_payload(payload)["projects"]]
+    except (KeyError, TypeError):
         return None
 
 
@@ -430,6 +499,9 @@ def cache_freshness(cache_dir: Path | str, payload: Path | str, now_iso: str) ->
     project is not in the payload is counted as stranded and kept out of the figures, because nobody sees those
     projects. A cache kept under an alias directory name would read as stranded, not as live.
 
+    `city` is the age that the nightly refresh works with: the projects that the city was not asked about for more than
+    28 days, or never, and the oldest answer in days.
+
     Never raises: a missing directory, an unreadable payload or a damaged file gives
     `{"available": False}` or a skipped project, so the page always renders."""
     try:
@@ -441,7 +513,7 @@ def cache_freshness(cache_dir: Path | str, payload: Path | str, now_iso: str) ->
         live = {_slug(i) for i in ids}
         projects = dict.fromkeys(answers.SOURCES, 0)
         ages: dict[str, list[int]] = {s: [] for s in answers.SOURCES}
-        stranded = 0
+        stranded, city, never = 0, [], 0
         for d in cache.iterdir():
             rf = d / "result.json"
             if not (d.is_dir() and rf.is_file()):
@@ -449,16 +521,23 @@ def cache_freshness(cache_dir: Path | str, payload: Path | str, now_iso: str) ->
             if d.name not in live:
                 stranded += 1
                 continue
+            record = answers.read(d)
             try:
-                sources = answers.applies(json.loads(rf.read_text(encoding="utf-8")))
+                result = json.loads(rf.read_text(encoding="utf-8"))
+                sources, asked = answers.applies(result), refresh_rules.last_asked(record, result)
             except (OSError, ValueError, AttributeError):
                 continue                                  # a damaged result is skipped, not counted
-            record = answers.read(d)
+            if asked:
+                city.append(now_ns - int(asked.timestamp()) * 10 ** 9)
+            else:
+                never += 1
             for s in sources:
                 projects[s] += 1
                 if s in record:
                     ages[s].append(now_ns - int(_parse_time(record[s]).timestamp()) * 10 ** 9)
+        late = never + sum(a > refresh_rules.ROUND_DAYS * _DAY_NS for a in city)
         return {"available": True, "projects": len(ids), "stranded": stranded,
+                "city": {"late": late, "oldest": int(max(city) / _DAY_NS) if city else None},
                 "sources": {s: {"projects": projects[s], "recorded": len(ages[s]), "missing": projects[s] - len(ages[s]),
                                 **_summary(ages[s])} for s in answers.SOURCES}}
     except Exception:                                      # best effort: the page must still render
@@ -487,12 +566,12 @@ th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);verti
 th{color:var(--muted);font-weight:600;font-size:12.5px;background:var(--tint);white-space:nowrap}
 td.nowrap{white-space:nowrap}
 td.num{text-align:right;font-variant-numeric:tabular-nums}
-tr.run.finished td.out,tr.sweep.finished td.out,tr.pending.finished td.out{color:var(--ok);font-weight:700}
-tr.run.quiet td.out,tr.sweep.quiet td.out,tr.pending.quiet td.out{color:var(--muted)}
-tr.run.stopped,tr.sweep.stopped,tr.pending.stopped{background:var(--gate-bg)}
-tr.run.stopped td.out,tr.sweep.stopped td.out,tr.pending.stopped td.out{color:var(--gate);font-weight:700}
-tr.run.waiting,tr.sweep.waiting,tr.pending.waiting{background:var(--mrg-bg)}
-tr.run.waiting td.out,tr.sweep.waiting td.out,tr.pending.waiting td.out{color:var(--mrg);font-weight:700}
+tr.run.finished td.out,tr.sweep.finished td.out,tr.pending.finished td.out,tr.nightly.finished td.out{color:var(--ok);font-weight:700}
+tr.run.quiet td.out,tr.sweep.quiet td.out,tr.pending.quiet td.out,tr.nightly.quiet td.out{color:var(--muted)}
+tr.run.stopped,tr.sweep.stopped,tr.pending.stopped,tr.nightly.stopped{background:var(--gate-bg)}
+tr.run.stopped td.out,tr.sweep.stopped td.out,tr.pending.stopped td.out,tr.nightly.stopped td.out{color:var(--gate);font-weight:700}
+tr.run.waiting,tr.sweep.waiting,tr.pending.waiting,tr.nightly.waiting{background:var(--mrg-bg)}
+tr.run.waiting td.out,tr.sweep.waiting td.out,tr.pending.waiting td.out,tr.nightly.waiting td.out{color:var(--mrg);font-weight:700}
 .p168-failed,.permits-failed,.licences-failed{display:block;color:var(--gate)}
 .permits,.licences{display:block}
 h2{font-size:17px;margin:28px 0 4px}
@@ -502,11 +581,12 @@ h2{font-size:17px;margin:28px 0 4px}
 .pager button:disabled{color:var(--muted);opacity:.55;cursor:default}
 """
 
-#: Three checks, run when the page is OPENED: the cycle's, the sweep's and the pending lane's. Then the pages of the tables. `Date.parse` reads a time
+#: Four checks, run when the page is OPENED: the cycle's, the sweep's, the pending lane's and the nightly refresh's. Then the pages of the tables. `Date.parse` reads a time
 #: with no offset as local time, which is how the sweep wrote it.
 _SCRIPT = """
 (function () {
-  [['newest', 'stale', %d], ['newest-sweep', 'stale-sweep', %d], ['newest-pending', 'stale-pending', %d]].forEach(function (p) {
+  [['newest', 'stale', %d], ['newest-sweep', 'stale-sweep', %d], ['newest-pending', 'stale-pending', %d],
+   ['newest-nightly', 'stale-nightly', %d]].forEach(function (p) {
     var n = document.getElementById(p[0]);
     var s = document.getElementById(p[1]);
     if (!n || !s) return;
@@ -540,7 +620,7 @@ _SCRIPT = """
     show();
   });
 })();
-""" % (STALE_HOURS, SWEEP_STALE_HOURS, STALE_HOURS, PAGE_SIZE)
+""" % (STALE_HOURS, SWEEP_STALE_HOURS, STALE_HOURS, NIGHTLY_STALE_HOURS, PAGE_SIZE)
 
 
 def _script(pending: list[dict]) -> str:
@@ -673,6 +753,60 @@ def _render_publication(ordered: list[dict], now_iso: str) -> str:
         " show" if age is None or age > STALE_HOURS else "", STALE_HOURS)
 
 
+def _render_nightly(records: list[dict], now_iso: str, city: dict | None) -> str:
+    """The nightly city refresh: its two warnings, the projects that wait for a person, and its newest runs. The first
+    warning counts from the newest GOOD run, as for the pending lane."""
+    esc = _html.escape
+    ordered = sorted(records, key=lambda r: str(r.get("started_at", "")), reverse=True)
+    newest = next((str(r["started_at"]) for r in ordered
+                   if r.get("result") in refresh_rules.GOOD and _hours(r.get("started_at"), now_iso) is not None), "")
+    age = _hours(newest, now_iso)
+
+    def count(value):
+        return len(value) if isinstance(value, list) else ""
+
+    rows = []
+    for r in ordered[:SHOW_RUNS]:
+        result = str(r.get("result", ""))
+        klass, label = NIGHTLY_STYLE.get(result, ("stopped", result))
+        why = [str(r.get("cause") or "")]
+        if isinstance(r.get("failed"), dict) and r["failed"]:
+            why.append("%d 個專案沒有完整回應" % len(r["failed"]))
+        numbers = "".join('<td class="num">%s</td>' % esc(str(v)) for v in (
+            r.get("asked", ""), count(r.get("changed")), count(r.get("held_back"))))
+        rows.append('<tr class="nightly %s" data-result="%s"><td class="nowrap">%s</td><td class="out">%s <code>%s</code></td>%s<td>%s</td></tr>' % (
+            klass, esc(result), esc(str(r.get("started_at", ""))), esc(label), esc(result), numbers, esc(" ".join(filter(None, why)))))
+
+    notes = ""
+    if city and city.get("oldest") is not None:
+        notes += '<p id="nightly-oldest" class="newest" data-oldest-days="%d">最久未查詢的專案：%d 天前。</p>\n' % (city["oldest"], city["oldest"])
+    if city and city.get("late"):
+        notes += '<div id="late-nightly" class="warn show">有 %d 個專案超過 %d 天沒有向市府查詢。</div>\n' % (city["late"], refresh_rules.ROUND_DAYS)
+    held = refresh_rules.held_back(records)
+    if held:
+        notes += '<div id="nightly-held" class="warn show">等待人工檢視（資料未更新）：%s</div>\n' % "；".join(
+            "%s（%s）" % (esc(p), esc(why)) for p, why in held.items())
+    silent = next((r.get("silent") for r in ordered if r.get("asked")), None)
+    if isinstance(silent, list) and silent:
+        notes += '<p id="nightly-silent" class="newest">連續 %d 個晚上沒有完整回應：%s</p>\n' % (
+            refresh_rules.SILENT_NIGHTS, "、".join(esc(str(p)) for p in silent))
+    return """<h2 id="nightly">每夜市府資料更新</h2>
+<p class="sub">每夜（週三除外）向市府查詢部分專案的執行紀錄。資料來自 <code>data/.link_cache/nightly_runs.jsonl</code>；本頁只讀取，不寫入。</p>
+<div id="stale-nightly" class="warn%(show)s">超過 %(hours)d 小時沒有成功的更新，每夜更新可能已停止或一直沒有輪到。</div>
+<p class="newest">最新成功更新：<span id="newest-nightly" data-newest="%(newest)s">%(newest_text)s</span></p>
+%(notes)s<div class="wrap">
+<table class="nightly-table paged">
+<thead><tr><th>開始</th><th>結果</th><th>已查詢</th><th>有變動</th><th>保留</th><th>說明</th></tr></thead>
+<tbody>
+%(rows)s
+</tbody>
+</table>
+</div>
+""" % {"show": " show" if age is None or age > NIGHTLY_STALE_HOURS else "", "hours": NIGHTLY_STALE_HOURS, "newest": esc(newest),
+       "newest_text": esc(newest) or "沒有成功的更新", "notes": notes,
+       "rows": "\n".join(rows) or '<tr class="nightly-empty"><td colspan="6">沒有任何執行紀錄。</td></tr>'}
+
+
 def read_new_cases(path: Path | str) -> dict | None:
     """The record of `scripts/find_new_cases.py`, or None when there is no run to show."""
     try:
@@ -762,7 +896,7 @@ def _render_freshness(freshness: dict | None) -> str:
 def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None = None,
            freshness: dict | None = None, new_cases: dict | None = None, pending: list[dict] | None = None,
            p168_state: dict | None = None, ledger_record: dict | None = None,
-           ledger_faults=()) -> str:
+           ledger_faults=(), nightly: list[dict] | None = None, units: dict | None = None) -> str:
     """The page as one HTML string. Pure: records, the sweep's records, the cache ages and a clock
     in, text out. Without `sweep_records` the sweep table is empty and its warning is on. Without
     `freshness` the cache section says no reading is available."""
@@ -802,7 +936,7 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
 <p class="newest">最新紀錄：<span id="newest" data-newest="%(newest)s">%(newest_text)s</span></p>
 %(p168)s
 %(old_files)s%(ledger_faults)s%(ledger)s
-<div class="wrap">
+%(units)s<div class="wrap">
 <table class="run-table paged">
 <thead><tr><th>時間</th><th>結果</th><th>最後階段</th><th>失敗階段</th><th>結束碼</th><th>公報</th><th>說明</th></tr></thead>
 <tbody>
@@ -810,25 +944,27 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
 </tbody>
 </table>
 </div>
-%(new)s%(pending)s%(sweep)s%(fresh)s<script>%(script)s</script>
+%(new)s%(pending)s%(nightly)s%(sweep)s%(fresh)s<script>%(script)s</script>
 </main>
 </body>
 </html>
 """ % {"css": _CSS, "show": " show" if stale_now else "", "hours": STALE_HOURS,
        "newest": esc(newest), "newest_text": newest_text, "rows": body_rows, "script": _script(pending or []),
        "p168": _render_p168(records, p168_state), "old_files": _render_old_files(records), "ledger": _render_ledger(ledger_record),
-       "ledger_faults": _render_ledger_faults(ledger_faults),
+       "ledger_faults": _render_ledger_faults(ledger_faults), "units": _render_units(units),
        "sweep": _render_sweep(sweep_records or [], now_iso), "fresh": _render_freshness(freshness),
-       "new": _render_new_cases(new_cases), "pending": _render_pending(pending or [], now_iso)}
+       "new": _render_new_cases(new_cases), "pending": _render_pending(pending or [], now_iso),
+       "nightly": _render_nightly(nightly or [], now_iso, (freshness or {}).get("city"))}
 
 
 def write_page(archive_root: Path | str, now_iso: str | None = None,
                out: Path | str | None = None, sweep_log: Path | str | None = None,
                cache_dir: Path | str | None = None, payload: Path | str | None = None,
                new_cases: Path | str | None = None, pending_log: Path | str | None = None,
-               ledger_record: Path | str | None = None, ledger_path: Path | str | None = None) -> Path:
+               ledger_record: Path | str | None = None, ledger_path: Path | str | None = None,
+               nightly_log: Path | str | None = None, identities: Path | str | None = None) -> Path:
     """Read the records, write the page. The only file written is the page itself: the cycle record, the
-    sweep record, the pending record, the ledger and its record, the link caches and the payload are read, never written."""
+    sweep record, the pending record, the nightly record, the two ledgers, the ledger's record, the link caches and the payload are read, never written."""
     root = Path(archive_root)
     target = Path(out) if out else default_output_path(root)
     assert_outside_repo(target)
@@ -840,7 +976,9 @@ def write_page(archive_root: Path | str, now_iso: str | None = None,
                   _read_pending_records(pending_log or PENDING_LOG),
                   _read_p168_state(root),
                   read_ledger_record(ledger_record or LEDGER_RECORD),
-                  read_ledger_faults(ledger_path or LEDGER))
+                  read_ledger_faults(ledger_path or LEDGER),
+                  _read_pending_records(nightly_log or NIGHTLY_LOG),
+                  units=compare_units(payload or PAYLOAD, identities))
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name(target.name + ".tmp")
     tmp.write_text(page, encoding="utf-8")

@@ -144,6 +144,15 @@ document.write = (tag) => {
   }
 };
 for (const { name, code } of SCRIPTS) {
+  // The patched values are data: a browser goes on without them, and so does this check, because the gazette cycle runs it.
+  if (name === "patched_values.data.js") {
+    try {
+      vm.runInContext(fs.readFileSync(path.join(VIEWER, name), "utf8"), context, { filename: name });
+    } catch (e) {
+      console.log("  patched values: missing or damaged, no marks");
+    }
+    continue;
+  }
   vm.runInContext(name ? fs.readFileSync(path.join(VIEWER, name), "utf8") : code, context, { filename: name || "index.html" });
 }
 

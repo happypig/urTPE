@@ -151,7 +151,7 @@ def test_the_styles_of_the_old_parts_are_behind_the_class():
     css = (VIEWER / "app.css").read_text(encoding="utf-8").replace("\r\n", "\n")
     new = css.split("/* ═══ applications", 1)
     assert len(new) == 2, "the styles of the applications stand in one block at the end"
-    own = r"\.(?:mark|unit|hollow|fgroup|kind|linkish|sort|times|stale|flag-app|case-section|lead-cards|zone|other|lead-line|dot|rest|from|app)\b"
+    own = r"\.(?:mark|unit|hollow|fgroup|kind|linkish|sort|times|stale|flag-app|case-section|lead-cards|zone|other|lead-line|dot|rest|from|app|count-block)\b"
     for selectors in re.findall(r"([^{}]+)\{", re.sub(r"/\*.*?\*/|@media[^{]*\{", "", "/*" + new[1], flags=re.S)):
         for s in selectors.split(","):
             assert ".with-applications" in s or re.search(own, s), s.strip()
@@ -208,7 +208,9 @@ def test_the_file_alone_holds_every_application(page):
     state = dict(projects=doc, applications=own, stamp={"confirmed_at": observed})
     show = "return [page.byId.meta.innerHTML, page.rows().map(r => r.text)];"
     both, alone = page(show, stamp={"confirmed_at": observed}), page(show, **state)
-    assert alone[1] == both[1] and _text(alone[0]) == re.sub("；核定單元內的申請.*", "", _text(both[0])).replace("申請單元 2", "2")
+    (head, block), (head_alone, block_alone) = (d[0].split("<details", 1) for d in (both, alone))
+    assert block == block_alone
+    assert alone[1] == both[1] and _text(head_alone) == re.sub("；核定單元內的申請.*", "", _text(head)).replace("申請單元 2", "2")
     for title in (LATE, SPLIT, FROM_FILE, W519, W623):
         assert _table(page.detail(title, **state)) == _table(page.detail(title)), title
         assert [c["title"] for c in _circles(page.detail(title, **state))] == [c["title"] for c in _circles(page.detail(title))]

@@ -788,6 +788,7 @@ def _render_chain(releases: list[Release], ledger_path: pathlib.Path | None) -> 
             out.append('<p class="lead">%s</p>' % e(
                 "%s 已封存但沒有匯入：它不在 viewer 的資料裡，但本頁把它算進去了，"
                 "所以下方各表的末列與 viewer 的數字本就不同。" % r.published_date))
+    out.append('<p class="lead">申請案件的數字（更新審議辦理情形）另有說明：<a href="../viewer/index.html">viewer</a> 標題列的「怎麼算的？」。</p>')
     out.append("</section>")
     return "\n".join(out)
 

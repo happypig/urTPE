@@ -325,7 +325,49 @@ function headerLines(payload, own, stamp, rows) {
   return `<div>${cityPage("事業計畫核定一覽表", "963B15B39CADB94E")}：${e(payload.counts.projects)} 個單元、${e(payload.counts.records)} 筆核定，統計至 ${e(payload.published_date || payload.generated_at || "")}</div>` +
     // The application file holds every application that the payload does not hold, so only with it the number is a total.
     `<div>${cityPage("更新審議辦理情形", "E06DCE2A43AF2B4F")}：${n(every.length)} 案件${own ? "" : "（只含核定單元內的案件）"}，審議中 ${n(review.length)} 件（${n(review.filter(([a, p]) => isLate(p, a)).length)} 件已有核定案件）` +
-    `${times.length ? `。${e(times.join("；"))}` : ""}</div>`;
+    `${times.length ? `。${e(times.join("；"))}` : ""}${countBlock(own, rows)}</div>`;
+}
+// 「怎麼算的？」: from the rows that the city printed to the numbers of the page (pending-count-chain). The daily file gives
+// the lines above 申請案件, because only the lane saw the rows. Every number below comes from the rows that the list draws.
+// A chain that does not add up is not drawn: the block gives both numbers.
+function countBlock(own, rows) {
+  if (!own) return "";
+  const counts = own.counts || {}, held = k => Number.isInteger(counts[k]) && counts[k] >= 0 ? counts[k] : null, n = x => x.toLocaleString("en");
+  const every = rows.flatMap(p => p.apps.map(a => [a, p])), of = test => every.filter(([a, p]) => test(a, p)).length;
+  const drawn = every.length, once = new Set(every.map(([a]) => applicationKey(a.case_id, a.district))).size, stated = held("applications");
+  const [printed, apart, labels, repeated] = ["rows_printed", "rows_set_aside", "meeting_labels_left_out", "rows_repeated"].map(held);
+  const known = [printed, apart, labels, repeated].every(x => x !== null);
+  const box = body => ` <details class="count-block"><summary>怎麼算的？</summary><div>${body}</div></details>`;
+  const refuse = why => box(`<p>${why}所以不列出算式。</p>`);
+  if (stated === null) return refuse("申請資料沒有記載件數，無法核對，");
+  if (drawn !== stated || once !== drawn) return refuse(`數字對不上：申請資料記載 ${n(stated)} 件，本頁列出 ${n(drawn)} 件${once === drawn ? "" : `，其中不重複的有 ${n(once)} 件`}，`);
+  const left = known ? printed - apart - labels - repeated : stated;
+  if (left !== stated) return refuse(`數字對不上：網頁印出的列扣除不採用的列後是 ${n(left)} 件，申請資料記載 ${n(stated)} 件，`);
+
+  const review = (a, p) => a.group === "review" && !isLate(p, a), units = test => rows.filter(p => isUnit(p) && p.apps.some(a => test(a, p))).length;
+  const line = (label, value, cls = "") => `<tr${cls && ` class="${cls}"`}><th scope="row">${label}</th><td>${value < 0 ? "−" : ""}${n(Math.abs(value))}</td></tr>`;
+  const some = (label, value, cls) => value ? line(label, value, cls) : "";
+  return box(`<table>` +
+    (known ? line("12 個行政區頁面印出的列", printed) + some("案件編號有誤，暫不採用", -apart) + some("審議會會議名稱，不是案件", -labels) + some("重複印出的案件", -repeated) : "") +
+    line("申請案件", stated, "sum") +
+    some(`在核定單元內（${n(rows.filter(p => !isUnit(p) && p.apps.length).length)} 個）`, of((a, p) => !isUnit(p))) +
+    some("核定表已有核定（實心圓）", of((a, p) => !isUnit(p) && p.drawn.get(a) === "node"), "part") +
+    some("核定表沒有核定（虛線圓）", of((a, p) => !isUnit(p) && p.drawn.get(a) !== "node"), "part") +
+    some(`在沒有核定的單元內（${n(units(() => true))} 個）`, of((a, p) => isUnit(p))) +
+    line("審議中", of(a => a.group === "review"), "sum") +
+    line("核定表已有核定", of((a, p) => isLate(p, a)), "part") +
+    line("其他，在核定單元內", of((a, p) => review(a, p) && !isUnit(p)), "part") +
+    line(`其他，在沒有核定的單元內（${n(units(review))} 個）`, of((a, p) => review(a, p) && isUnit(p)), "part") +
+    `</table>` +
+    (known ? "" : `<p>申請資料尚未提供列數，所以從申請案件算起。</p>`) +
+    (of(a => a.why) ? `<p>其中 ${n(of(a => a.why))} 件的歸屬待人工確認。</p>` : "") +
+    `<p>以上由本站計算。核定案件的算法見<a href="../docs/release-diff.html#chain">歷次公報差異</a>。</p>`);
+}
+// The panel lies over the page, so a click beside it and Escape close it, as with the drop-downs.
+function closeCountBlock(meta) {
+  const block = () => meta.querySelector(".count-block[open]");
+  document.addEventListener("click", ev => { const d = block(); if (d && !d.contains(ev.target)) d.open = false; });
+  document.addEventListener("keydown", ev => { const d = block(); if (d && ev.key === "Escape") { d.open = false; d.querySelector("summary").focus(); } });
 }
 // A failed day writes nothing, so only the clock of the reader can say that the file is old.
 function ageWarning(own, stamp, now) {

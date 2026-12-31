@@ -64,7 +64,7 @@ def test_the_chain_adds_up_and_agrees_with_the_header(block, tmp_path):
     lines, meta = _lines(markup), _text(Page(tmp_path)("return page.byId.meta.innerHTML;", projects=doc, applications=own))
     _adds_up(lines)
     assert list(lines.values())[:4] == [len(own["applications"]) + 6, -1, -3, -2]
-    assert f"{_one(lines, '申請案件')} 案件，審議中 {lines['審議中']} 件（{_one(lines, '核定表已有核定')} 件已有核定案件）" in re.sub(r"怎麼算的.*", "", meta)
+    assert f"{_one(lines, '申請案件')} 案件，審議中 {lines['審議中']} 件（{lines['核定表已有核定']} 件已有核定案件）" in re.sub(r"怎麼算的.*", "", meta)
     assert lines["審議中"] == sum(a["group"] == "review" for a in own["applications"])
     waiting = sum(bool(a.get("why")) for a in own["applications"])
     assert waiting and f"{waiting} 件的歸屬待人工確認" in _text(markup)

@@ -894,6 +894,7 @@ function init() {
   if (withApps) {
     document.title = document.getElementById("title").textContent = PAGE_TITLE;
     meta.innerHTML = headerLines(window.PROJECTS, own, stamp, projects);
+    closeCountBlock(meta);
     // index.html says 專案 in these two places, and the page of the approvals alone keeps it.
     document.getElementById("filter").placeholder = "搜尋單元（地號、行政區、實施者…）";
     document.getElementById("detail").innerHTML = `<div class="empty">← 從左側選擇一個單元</div>`;

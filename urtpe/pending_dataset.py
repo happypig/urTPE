@@ -107,6 +107,13 @@ def set_aside(reading) -> list[applications.DistrictRow]:
     return [applications.DistrictRow(*r) for rows in apart.values() for r in rows]
 
 
+def printed_rows(reading) -> dict:
+    """What the city printed, for `build` (pending-count-chain). It comes from the reading and not from the rows that `build` gets,
+    because a row that is lost on the way there must show."""
+    apart = len(set_aside(reading))
+    return {"rows_printed": sum(reading["row_counts"].values()) + apart, "rows_set_aside": apart}
+
+
 def rows_of(reading, projects) -> list[applications.DistrictRow]:
     """The rows of a kept reading, checked again: a file can be cut or edited after it was written. With no projects only
     its form is checked: an old reading needs not list the cases of a newer payload."""
@@ -201,8 +208,9 @@ def _unit(u: pending.PendingUnit) -> dict:
             else "two applicants are under review at once" if u.two_applicants else ""}
 
 
-def build(rows, projects, state: identity.State, *, observed_at: str, source: dict) -> dict:
-    """The dataset of one reading. `source` names the inputs; the caller read them."""
+def build(rows, projects, state: identity.State, *, observed_at: str, source: dict, printed: dict | None = None) -> dict:
+    """The dataset of one reading. `source` names the inputs; the caller read them. `printed` are the `printed_rows` of the
+    reading; without them the counts do not say how many rows the city printed, and nothing here guesses it."""
     apps = applications.applications(rows, projects)
     cases = [a for a in apps if not a.meeting_label]
     places, ledger, dates = pending.Places(projects), _Ledger(projects, state), _dates(projects)
@@ -230,6 +238,8 @@ def build(rows, projects, state: identity.State, *, observed_at: str, source: di
             "a durable identity only where it has a project_uid" if any(u.uid for u in units) else "no durable identity") + ", and its order follows case_id",
         "counts": {"applications": len(entries), "under_review": sum(e["under_review"] for e in entries),
                    "meeting_labels_left_out": len(apps) - len(cases),
+                   # counted row by row, also for a meeting: as the remainder it would hide a lost row
+                   **(printed or {}), "rows_repeated": sum(len(a.rows) - 1 for a in apps),
                    **{k: actions[k] for k in ("unit", "person", "pending")}, "pending_units": len(units),
                    "pending_units_under_review": sum(any(a.under_review for a in u.members) for u in units)},
         "applications": entries,

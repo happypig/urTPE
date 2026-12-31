@@ -266,7 +266,7 @@ def do_build(args) -> str:
     entries = ledger.read()
     rows = pending_dataset.rows_of(reading, payload["projects"])
     data = pending_dataset.build(
-        rows, payload["projects"], identity.replay(entries), observed_at=reading["observed_at"],
+        rows, payload["projects"], identity.replay(entries), observed_at=reading["observed_at"], printed=pending_dataset.printed_rows(reading),
         source={"reading": path.name, "reading_sha256": reading_digest, "payload_commit": commit,
                 "payload_sha256": payload_digest, "gazette": payload.get("published_date") or "",
                 "identity_entries": len(entries), "identity_sha256": ledger_digest, "built_at": _now()})

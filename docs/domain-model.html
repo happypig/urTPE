@@ -91,6 +91,7 @@
   table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
   th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
   th{color:var(--muted);font-weight:600;font-size:12.5px}
+  @media(max-width:700px){td code{overflow-wrap:anywhere}table{display:block;overflow-x:auto}}
   td.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
   .arrow{color:var(--muted);text-align:center;font-size:12.5px}
 
@@ -327,10 +328,10 @@
 </section>
 
 <section>
-  <h2><span class="n">§3</span><span class="en">What each side is for</span> <span class="zh">兩邊各自的作用</span></h2>
+  <h2><span class="n">§3</span><span class="en">What each source is for</span> <span class="zh">各來源的作用</span></h2>
   <table>
     <thead><tr>
-      <th><span class="en">Side</span><span class="zh">來源</span></th>
+      <th><span class="en">Source</span><span class="zh">來源</span></th>
       <th><span class="en">Keyed on</span><span class="zh">鍵</span></th>
       <th><span class="en">Contributes</span><span class="zh">提供</span></th></tr></thead>
     <tbody>
@@ -406,8 +407,8 @@
       <th><span class="en">Meaning</span><span class="zh">意義</span></th></tr></thead>
     <tbody>
       <tr><td><code>case_id</code></td><td>str</td>
-        <td><span class="en">案號 — names one case on the case platform. The district pages print four numbers for two cases each, so an application needs the 行政區 too (§8)</span>
-          <span class="zh">案號 — 在審議平台上一個編號代表一案。各區案件頁有四個編號各印在兩件案件上，所以申請還需要行政區（§8）</span></td></tr>
+        <td><span class="en">案號 — names one case on the case platform. The district pages print some numbers for two cases each, so an application needs the 行政區 too (§8)</span>
+          <span class="zh">案號 — 在審議平台上一個編號代表一案。各區案件頁有些編號印在兩件案件上，所以申請還需要行政區（§8）</span></td></tr>
       <tr><td><code>case_name</code></td><td>str</td>
         <td><span class="en">self-describing: 段 · 首宗地號 · 筆數 · 階段 · track</span>
           <span class="zh">自帶描述：段 · 首宗地號 · 筆數 · 階段 · track</span></td></tr>
@@ -482,18 +483,19 @@
     <tbody>
       <tr><td><span class="en"><b>Anchor resolution.</b> When several records carry a case, a
           milestone attaches to <b>the latest record approved on or before the milestone's date</b>
-          — not the last one iterated. This rule is not in the code: today each case stands on one record,
-          so nothing needs it. The first ambiguous marker is the sign to build it.</span>
+          — not the last one iterated. This rule is not in the code. It is needed only when the count
+          of ambiguous markers is above 0.</span>
         <span class="zh"><b>錨定解析。</b>當一個案掛在不只一筆紀錄上，里程碑應附到
           <b>在該里程碑日期當日或之前最近一次核定的那筆紀錄</b> — 而不是最後被迭代到的那筆。
-          這條規則尚未寫進程式：目前每個案只掛在一筆紀錄上，還用不到。出現第一個有歧義的標記時，就該實作。</span></td>
+          這條規則尚未寫進程式；只有當有歧義的標記數大於 0 時才需要。</span></td>
         <td data-doc-field="anchor-resolution"><span class="en">0 ambiguous markers on the 2026-12-23 payload (measured 2026-12-31); 342 on the 2026-10-15 payload, where 320 resolved and 22 had no prior approval. 1 marker names a source case on no record</span><span class="zh">2026-12-23 payload 上有 0 個錨定有歧義的標記（2026-12-31 量測）；2026-10-15 payload 上有 342 個，其中 320 可解、22 沒有更早的核定。另有 1 個所指的源案不在任何紀錄上</span></td></tr>
       <tr><td><span class="en"><b>Discriminator.</b> When several cases share 段 and 首宗地號,
           separate them by declared count and stage. Cases of one unit with the <b>same approval date</b>
-          (-A區 and -B區) are attached together with the flag <code>ambiguous-zone</code>. Where the
+          (-A區 and -B區) are attached together, and the node has <code>implementation_by_case</code>; the flag
+          <code>ambiguous-zone</code> belongs to a recovered row only. Where the
           evidence cannot decide, <b>attach none</b>; the node keeps a review flag.</span>
         <span class="zh"><b>判別式。</b>當數個案共享段與首宗地號，以宣告筆數與階段區分。
-          同一單元、<b>核定日期相同</b>的案（-A區與 -B區）一起掛上，並標記 <code>ambiguous-zone</code>。
+          同一單元、<b>核定日期相同</b>的案（-A區與 -B區）一起掛上，節點另有 <code>implementation_by_case</code>；<code>ambiguous-zone</code> 標記只用於復原的列。
           證據不足以判定時<b>一個都不掛</b>，節點保留待查標記。</span></td>
         <td><span class="en">the 128 genuinely-identical groups (2026-11-01 measurement)</span>
           <span class="zh">那 128 組完全相同的案（2026-11-01 量測）</span></td></tr>
@@ -694,12 +696,13 @@
 <section>
   <h2><span class="n">§7</span><span class="en">The identity that stays: project_uid</span> <span class="zh">不變的身分：project_uid</span></h2>
   <p class="lead"><span class="en">A <code>project_id</code> moves when a gazette adds an approval, 編號 is a position,
-    and a case number names a case and no unit. So each renewal unit has a <code>project_uid</code>:
-    <code>u-</code> and ten random digits. It is made once and says nothing about the unit. No field of the
+    and a case number names a case and no unit. So a renewal unit gets a <code>project_uid</code>:
+    <code>u-</code> and ten random hexadecimal digits. It is made once and says nothing about the unit. A new project or a
+    unit under review has none before an entry of the ledger gives it. No field of the
     payload holds it; the daily public file publishes it (§9).</span>
     <span class="zh">公報新增核定時，<code>project_id</code> 會改變；編號只是位置；案號指的是案件，不是單元。
-    所以每個更新單元另有一個 <code>project_uid</code>：<code>u-</code> 加上十個隨機的十六進位數字。
-    它只產生一次，本身不含任何資訊。payload 裡沒有這個欄位，由每日公開檔發布（§9）。</span></p>
+    所以更新單元另以 <code>project_uid</code> 識別：<code>u-</code> 加上十個隨機的十六進位數字。
+    它只產生一次，本身不含任何資訊。新專案或審議中的單元，要等帳本有記錄後才有。payload 裡沒有這個欄位，由每日公開檔發布（§9）。</span></p>
 
   <div class="layers">
     <div class="layer id">
@@ -769,16 +772,16 @@
   <h3><span class="en">Rules</span><span class="zh">規則</span></h3>
   <table>
     <tbody>
-      <tr><td><span class="en"><b>Only a person appends.</b> No scheduled job writes the ledger. The scripts make drafts.</span>
-        <span class="zh"><b>只有人能追加。</b>排程工作不寫入帳本，腳本只產生草稿。</span></td></tr>
+      <tr><td><span class="en"><b>An entry is appended only on a person's word,</b> never by a scheduled job. The scripts make drafts.</span>
+        <span class="zh"><b>只有經人決定才能追加。</b>排程工作不寫入帳本，腳本只產生草稿。</span></td></tr>
       <tr><td><span class="en"><b>Nothing chooses between two uids.</b> Two uids in one project, or one uid on two projects, is a finding for a person. The page then shows no uid for these projects.</span>
         <span class="zh"><b>程式不在兩個編號之間做選擇。</b>一個專案有兩個編號，或一個編號在兩個專案上，都交由人判斷；在此之前，頁面不顯示這些專案的編號。</span></td></tr>
       <tr><td><span class="en"><b>A line that cannot be read stops the reader.</b> A skipped line would make a known unit look new.</span>
         <span class="zh"><b>有一行無法讀取，讀取者就停止。</b>略過一行，會讓已知的單元看起來像新的。</span></td></tr>
-      <tr><td><span class="en"><b>A uid can stand on no project.</b> It names a unit that no gazette has approved yet. The approvals of a later gazette take the same uid.</span>
-        <span class="zh"><b>編號可以不屬於任何專案。</b>它代表尚無公報核定的單元；日後公報核定時，沿用同一個編號。</span></td></tr>
-      <tr><td><span class="en"><b>The evidence can say how sure the person was.</b> A case with another parcel count is joined with <code>parcels_most</code>, <code>parcels_part</code> or <code>parcel_named</code>, and the page says it beside the case.</span>
-        <span class="zh"><b>證據可以說明把握的程度。</b>併入筆數不同的案件時，記為 <code>parcels_most</code>、<code>parcels_part</code> 或 <code>parcel_named</code>，頁面會在案件旁註明。</span></td></tr>
+      <tr><td><span class="en"><b>A uid can stand on no project.</b> It names a unit that no gazette has approved yet, or one whose approvals the gazette dropped. When a gazette approves the unit, a draft proposes the same uid if exactly one fits; a person appends it or decides.</span>
+        <span class="zh"><b>編號可以不屬於任何專案。</b>它代表尚無公報核定的單元，或核定已從公報消失的單元。公報核定該單元時，若只有一個編號相符，草稿會提議沿用；仍須由人決定並追加。</span></td></tr>
+      <tr><td><span class="en"><b>The evidence of a joined case says how much of its land was confirmed.</b> A case with another parcel count is joined with <code>parcels_most</code>, <code>parcels_part</code> or <code>parcel_named</code>, and the page says it beside the case.</span>
+        <span class="zh"><b>證據會說明已確認多少地號。</b>併入筆數不同的案件時，記為 <code>parcels_most</code>、<code>parcels_part</code> 或 <code>parcel_named</code>，頁面會在案件旁註明。</span></td></tr>
     </tbody>
   </table>
 </section>
@@ -858,12 +861,12 @@
   <h3><span class="en">What an application is</span><span class="zh">什麼是一件申請</span></h3>
   <table>
     <tbody>
-      <tr><td><span class="en"><b>The key is the case number and the 行政區 of the page.</b> The number alone is no key: four printed numbers name two cases each. The name is no key: many names stand under two or more numbers, and the city corrects names.</span>
-        <span class="zh"><b>鍵是案件編號加上該頁的行政區。</b>只有編號不夠：有四個編號各印在兩件案件上。案名也不行：許多案名有兩個以上的編號，而且市府會更正案名。</span></td></tr>
+      <tr><td><span class="en"><b>The key is the case number and the 行政區 of the page.</b> The number alone is no key: some printed numbers name two cases each. The name is no key: many names stand under two or more numbers, and the city corrects names.</span>
+        <span class="zh"><b>鍵是案件編號加上該頁的行政區。</b>只有編號不夠：有些編號印在兩件案件上。案名也不行：許多案名有兩個以上的編號，而且市府會更正案名。</span></td></tr>
       <tr><td><span class="en"><b>A conflict is flagged on both sides and never repaired.</b> Two case names under one key are one application that waits for a person.</span>
         <span class="zh"><b>衝突兩邊都標記，不修正。</b>同一個鍵有兩個案名時，視為一件申請，等待人工判斷。</span></td></tr>
-      <tr><td><span class="en"><b>A meeting is no application.</b> A row whose whole name is <code>516次審議會</code> is counted apart.</span>
-        <span class="zh"><b>會議不是申請。</b>整個案名只是 <code>516次審議會</code> 的列另外計算。</span></td></tr>
+      <tr><td><span class="en"><b>A meeting is no application.</b> A row whose whole name is <code>516次審議會</code> is counted apart, and never placed or listed.</span>
+        <span class="zh"><b>會議不是申請。</b>整個案名只是 <code>516次審議會</code> 的列另外計算，不判斷歸屬，也不列出。</span></td></tr>
       <tr><td><span class="en"><b>Nobody guesses a number.</b> A case row whose number alone is wrong is set aside, at most three on one page.</span>
         <span class="zh"><b>編號不用猜的。</b>只有編號錯誤的案件列會先擱置，每頁最多三列。</span></td></tr>
     </tbody>
@@ -872,12 +875,12 @@
   <h3><span class="en">Where it stands</span><span class="zh">它屬於哪裡</span></h3>
   <table>
     <tbody>
-      <tr><td><span class="en"><b>The land decides:</b> the land core, or a full parcel number of the unit with a count that the unit declared. The case number and the applicant never decide. An entry of the identity ledger comes first, because a person wrote it.</span>
-        <span class="zh"><b>由地號決定：</b>地號核心相符，或案名寫出該單元的完整地號，且筆數是該單元宣告過的。案件編號與實施者都不能決定。身分帳本的記錄優先，因為那是人的決定。</span></td></tr>
-      <tr><td><span class="en"><b>It goes to a person when the rule cannot decide.</b> For example: it fits two projects, its number is printed for two cases, only the number before the hyphen fits, or its name has no land core.</span>
-        <span class="zh"><b>規則無法決定時交由人判斷。</b>例如：同時符合兩個專案、編號印在兩件案件上、只有母號相符，或案名沒有地號。</span></td></tr>
-      <tr><td><span class="en"><b>Applications without a project form pending units,</b> by the uid of the identity ledger and otherwise by land core. Without a uid such a unit has no durable identity; its position in the list is none.</span>
-        <span class="zh"><b>不屬於任何專案的申請組成申請單元，</b>先依身分帳本的永久編號，否則依地號核心。沒有永久編號的單元就沒有持久的身分；它在清單中的位置不算。</span></td></tr>
+      <tr><td><span class="en"><b>The land decides:</b> the land core, or a full parcel number of the unit with a count that the unit declared. The case number and the applicant never decide. An entry of the identity ledger comes first when its uid stands on a project; a uid on no project leaves the place to the rule.</span>
+        <span class="zh"><b>由地號決定：</b>地號核心相符，或案名寫出該單元的完整地號，且筆數是該單元宣告過的。案件編號與實施者都不能決定。身分帳本的編號已屬於某個專案時，以帳本為準；編號不屬於任何專案時，仍由規則決定。</span></td></tr>
+      <tr><td><span class="en"><b>It goes to a person when the rule cannot decide.</b> For example: it fits two projects; it fits one, but its number is printed for two cases; two case names stand under its key; only the number before the hyphen fits; a project holds it under a name that does not fit; or its name has no land core.</span>
+        <span class="zh"><b>規則無法決定時交由人判斷。</b>例如：同時符合兩個專案；符合一個專案，但編號印在兩件案件上；同一個鍵有兩個案名；只有母號相符；專案收錄了它，但案名不符；或案名沒有地號。</span></td></tr>
+      <tr><td><span class="en"><b>Applications without a project form pending units,</b> by the uid of their own entry, then by a waiting uid whose case names state the same land, and otherwise by land core. Land that fits two uids gets none, and a person decides. Without a uid such a unit has no durable identity; its position in the list is none.</span>
+        <span class="zh"><b>不屬於任何專案的申請組成申請單元，</b>先依自己在帳本中的永久編號，再依案名地號相同的待用編號，否則依地號核心。同時符合兩個編號時都不採用，由人判斷。沒有永久編號的單元就沒有持久的身分；它在清單中的位置不算。</span></td></tr>
       <tr><td><span class="en"><b>Two readings are compared by <code>application_id</code>.</b> A renamed case is one changed application. A corrected number is one gone and one new, and each names the other. More than five gone from one page is a refusal.</span>
         <span class="zh"><b>以 <code>application_id</code> 比較兩次讀取。</b>更名的案件是一件「有變動」的申請；更正編號則是一件消失、一件新增，並互相註明。同一頁消失超過五件時，拒絕採用。</span></td></tr>
     </tbody>
@@ -885,10 +888,10 @@
 
   <h3><span class="en">What the case platform adds</span><span class="zh">審議平台補充的資料</span></h3>
   <p class="note-line"><span class="en">The district pages have no application date and are often behind the platform. So the job
-    asks about the newest open case of each pending unit and of each project, each case once in seven days. Each answer is one
+    asks about the newest open case of each pending unit, about the newest open case of each project that no gazette row holds, and about each open case that waits for a person. Each case has its turn in seven days; a new or a changed one comes earlier. Each answer is one
     line of <code>pending/platform_answers.jsonl</code>: <code>id</code>, <code>what</code>, <code>at</code>, <code>row</code>, and sometimes <code>more</code>.
     The file is state and no cache. The link cache can hold the same case; the newer reading counts, part by part.</span>
-    <span class="zh">各區案件頁沒有申請日期，也常比審議平台慢。因此每晚會詢問每個申請單元與每個專案最新的審議中案件，每案七天輪一次。
+    <span class="zh">各區案件頁沒有申請日期，也常比審議平台慢。因此每晚會詢問每個申請單元最新的審議中案件、每個專案尚未列入公報的最新審議中案件，以及每件等待人工判斷的審議中案件。每案七天輪一次；新的或有變動的案件會提前。
     每個回答是 <code>pending/platform_answers.jsonl</code> 的一行：<code>id</code>、<code>what</code>、<code>at</code>、<code>row</code>，有時還有 <code>more</code>。
     這個檔案是狀態，不是快取。連結快取可能也有同一案；兩者以較新的為準，逐項比較。</span></p>
   <table>

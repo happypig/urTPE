@@ -495,12 +495,12 @@ class: `Application` (see "Applications and pending units").
 
 - *Anchor resolution.* When several records carry a case, a milestone belongs to **the
   latest record approved on or before the milestone's date**. This rule is not in the code.
-  Since the bindings were made again on 2026-11-02 each case stands on one record, so no
-  payload needs it. The page counts the ambiguous markers on each payload: the first one
-  is the sign to build the rule.
+  It is needed only when a case stands on more than one record. The page counts the
+  ambiguous markers on each payload (§5): a count above 0 is the sign to build the rule.
 - *Discriminator.* Cases that share 段 and 首宗地號 are separated by the count and the stage
   that they declare. Two cases of one unit with the **same approval date** (-A區 and -B區)
-  are attached together and get the flag `ambiguous-zone` (`truncated-row-recovery` spec).
+  are attached together, and the node has `implementation_by_case`. The flag
+  `ambiguous-zone` belongs to a recovered row only (`truncated-row-recovery` spec).
   When the evidence cannot decide, the case is not attached, and the node keeps a review
   flag: a wrong attachment is worse than an admitted gap.
 
@@ -567,12 +567,22 @@ carries the R-form id `R089213-02`, see the id-space note below):**
   `orphan_nodes` is a flat list keyed by nothing: **20** virtual cases are listed more than
   once (973 entries, 953 distinct case ids), and **9** case ids appear *both* as virtual and
   as real — so the total is 1,926 or 1,917 depending on which wins.
+- The relation: 344 cases covered more than one record (up to 4), and **0** records named more
+  than one case in `links.taipei`. Recno 1005 showed why the relation is many-to-many by
+  design: its recovery selected `09610235`/`09610236` against a `links.taipei` of `09610231`.
+- The names: 493 groups of cases shared 段 and 首宗地號; 365 differed on count or stage, and
+  128 were identical on both. 29 of 1,981 names gave no parcel at all.
+- The anchor rule: 320 of 342 ambiguous markers would resolve by it; 22 had no prior approval.
+- The copy on the node was then not always the copy of its own case, so a milestone could be
+  dated two years before the record it was drawn against.
+- 194 of 953 distinct virtual cases carried no date at all.
 
 ## The identity that stays: `project_uid`
 
-`project_id` moves, 編號 is a position, and `case_id` names a case and no unit. So each
-renewal unit has a `project_uid`: `u-` and ten random hexadecimal digits. It is made once
-and says nothing about the unit. It lives in one place, the append-only
+`project_id` moves, 編號 is a position, and `case_id` names a case and no unit. So a
+renewal unit gets a `project_uid`: `u-` and ten random hexadecimal digits. It is made once
+and says nothing about the unit. A unit has one only when an entry of the ledger gives it: a
+new project or a unit under review has none before that. It lives in one place, the append-only
 `urtpe-gazettes/identities.jsonl` (`URTPE_IDENTITY_LEDGER`). No field of the payload holds
 it; the daily public file publishes it.
 
@@ -629,8 +639,8 @@ classDiagram
     State ..> Report : compare with the projects of the payload
 ```
 
-- **Only a person appends.** `scripts/identity_ledger.py status` and `draft` read; `append`
-  writes, and no scheduled task calls the script.
+- **An entry is appended only on a person's word, never by a scheduled job.**
+  `scripts/identity_ledger.py status` and `draft` read; `append` writes.
 - **An approval is named by the land core of its 案名 and its date**, as in the correction
   ledger, and not by its 地號 cell: the city printed ten cut cells in full later, and the
   land cores did not change. Two approvals of one unit on one day share a key.
@@ -638,11 +648,15 @@ classDiagram
   is a finding for a person. Such a project is published without a uid.
 - **A line that cannot be read stops the reader.** A skipped line would make a known unit
   look new.
-- **A uid can stand on no project.** It then names a unit that no gazette has approved yet
-  (`identity.waiting`), and the approvals of a later gazette take the same uid.
-- **The evidence of an entry can say how sure a person was** when they joined a case with
-  another parcel count: `parcels_most`, `parcels_part` or `parcel_named`. The page says it
-  beside the case.
+- **A uid can stand on no project** (`identity.waiting`). It then names a unit that no gazette
+  has approved yet, or one whose approvals the gazette dropped.
+- **When a gazette approves such a unit, a draft proposes the same uid**, but only when one
+  uid fits the project, it fits no other project, a case name of it states the same land core,
+  and none of its approvals is lost. Otherwise a person decides. The approvals have the uid
+  only after the append. Until then the public file can already name it for the project.
+- **The evidence of a joined case says how much of its land was confirmed**, when the case
+  declares another parcel count: `parcels_most`, `parcels_part` or `parcel_named`. The page
+  says it beside the case.
 
 ## Applications and pending units
 
@@ -682,22 +696,26 @@ classDiagram
         str action "unit · person · pending"
         str reason
         str project_id "only for unit"
-        tuple fits
-        tuple known_as
+        tuple fits "projects"
+        tuple known_as "other numbers of this name in the project"
         str applicant "same · different · unknown; a note, never a reason"
     }
 
     class PendingUnit {
         tuple members "in the order of the case numbers"
         str uid "only when the identity ledger holds one"
-        tuple fits
+        tuple fits "uids that it can be, two or more"
         str land_core()
         tuple applicant_changes()
         bool two_applicants()
     }
 
     class Reading {
+        int schema_version
+        str source
         str observed_at
+        list columns
+        dict row_counts
         dict pages "rows of the 12 district pages"
         dict set_aside "rows with a wrong case number; optional"
     }
@@ -706,6 +724,7 @@ classDiagram
         int schema_version
         str observed_at
         dict source "digests of the reading, the payload and the identity ledger"
+        str note
         dict counts
         list applications
         list pending_units
@@ -724,14 +743,21 @@ classDiagram
     class ApplicationRecord {
         str id "application_id"
         str case_id
+        str case_name
         str district
+        str place
+        str applicant
         str applied "the date of the plan kind in the case name"
         str status
+        str step
+        str stage
+        str track
         str group "review · approved · execution · withdrawn · rejected · expired · revoked · none"
         dict header "the present step on the case platform"
         str project_id "optional"
         dict detail "dates, plan and rewards; optional"
-        dict joined "a person joined it, and how sure; optional"
+        dict joined "a person joined it, and how much land was confirmed; optional"
+        any others "printed_as, conflict, maybe, known_as, why, fits, held_by, platform_ and gazette_ fields; optional"
     }
 
     class PublicFile {
@@ -747,6 +773,7 @@ classDiagram
     }
 
     class Stamp {
+        int schema_version
         str confirmed_at "the last good day"
         str observed_at "the reading in the file"
         str data_sha256
@@ -754,7 +781,7 @@ classDiagram
 
     Reading "1" --> "*" DistrictRow : pages
     DistrictRow "1..*" --> "1" Application : same number and 行政區
-    Application "1" --> "1" Placement : place
+    Application "1" --> "0..1" Placement : place (a meeting label has none)
     Placement ..> PendingUnit : pending
     PendingUnit "1" --> "1..*" Application : members
     PendingDataset "1" --> "*" Application : applications
@@ -768,12 +795,12 @@ classDiagram
 **What an application is**
 
 - **The key is the case number and the 行政區 of the page that prints the row.** The number
-  alone is no key: the city prints four numbers for two cases each. The name is no key: many
+  alone is no key: the city prints some numbers for two cases each. The name is no key: many
   names stand under two or more numbers, and the city corrects names.
 - **A conflict is flagged on both sides and never repaired.** Two case names under one key
   are one application that waits for a person.
-- **A row whose whole name is a council meeting** (`516次審議會`) is a label. It is counted
-  apart and is no application.
+- **A row whose whole name is a council meeting** (`516次審議會`) is a label. It is read as
+  an `Application` object, but it is counted apart and never placed or listed.
 - **A case row whose number alone is wrong is set aside**, at most three on one page. Nobody
   guesses its number. Otherwise a reading is used whole or not at all.
 
@@ -782,12 +809,16 @@ classDiagram
 - **The land decides**, through the policy `application` of `membership_verdict`: the land
   core, or a full parcel number of the unit with a count that the unit declared. The case
   number and the applicant never decide. An entry of the identity ledger comes before the
-  rule, because a person wrote it.
+  rule when its uid stands on a project, because it is a person's decision. A uid on no project
+  leaves the place to the rule. When the pages print other land under the number of the entry,
+  a person decides.
 - `unit` = it stands in one project. `person` = the rule cannot decide. For example: it fits
-  two projects, its number is printed for two cases, only the number before the hyphen fits,
-  or its name has no land core. `pending` = it fits no project.
-- **Applications that fit no project form pending units**, by the uid that the identity ledger
-  holds for them, and otherwise by land core. A pending unit is
+  two projects; it fits one, but its number is printed for two cases; two case names stand
+  under its key; only the number before the hyphen fits; a project holds the case under a name
+  that does not fit; its name has no land core. `pending` = it fits no project.
+- **Applications that fit no project form pending units** in three steps: by the uid of their
+  own entry; by a waiting uid whose case names state the same land; and otherwise by land core.
+  Land that fits two uids gets none, and a person decides. A pending unit is
   not always under review: its applications can all have ended. It has a durable identity
   only when the identity ledger holds a uid for it; its position in the list is none.
 - **Two readings are compared by `application_id`.** A renamed case is one changed
@@ -797,8 +828,10 @@ classDiagram
 **What the case platform adds**
 
 - The district pages have no application date and are often behind the platform. So the job
-  asks the platform about the newest open case of each pending unit and of each project.
-  Each case has its turn in seven days.
+  asks the platform about the newest open case of each pending unit, about the newest open
+  case of each project that no gazette row holds, and about each open case that waits for a
+  person. A case is open when the list or the platform says so. Each case has its turn in
+  seven days; a new or a changed one comes earlier.
 - There are four questions for a case: its header (`top`), its dates (`second`), its plan
   (`third`) and its rewards (`fourth`).
 - **The platform knows one case for each number, so here, and only here, the number alone

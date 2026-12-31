@@ -52,7 +52,7 @@ The files, the cycle and the page:
 ## 5. Documents and checks
 
 - [x] 5.1 `docs/pipeline/etl_process.md` and `docs/etl_process.html` (English and zh_TW), `AGENTS.md`, `docs/portals/facts_2_portals.md` (the two datasets)
-- [ ] 5.2 The related tests; both `sync_*.py --check`; `openspec validate --all --strict`; rehearse the archive on a copy; then the full suite, one turn for all sessions
+- [x] 5.2 The related tests; both `sync_*.py --check`; `openspec validate --all --strict`; rehearse the archive on a copy; then the full suite, one turn for all sessions *(2026-12-31, `75cdbc4`: 4,368 passed, 1 skipped, 2 xfailed of 4,371. A rebuild with one new national link on a copy: the guard of the sweep accepts it; the same rebuild against a payload without the field gives 1,090 violations, so the sitting must publish)*
 
 ## 6. Release (the user's word)
 

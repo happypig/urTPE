@@ -927,7 +927,9 @@ nodes** (platform cases no gazette record cites — `links.orphan_nodes`,
 rendered with a `(未核定)` tag when undated), and execution events 建照 →
 開工 → 使照 (`buildConstructionChain`). The 使照 date has three witnesses
 (city, national, building-authority permit data) and the permit record
-decides disagreements.
+decides disagreements. With the application file, the line below 建照核發日期 is
+the number of the building licence (`links.licences`), with its day only when the
+city states another one; the case that gave the date stands in the tooltip.
 
 Badges per node:
 

@@ -375,6 +375,21 @@ function renderImplementation(project) {
   return renderObjectCard("執行階段", "taipei", "北", project.implementation, IMPL_LABELS);
 }
 
+// The building licence below 建照核發日期 (licence-numbers-in-the-graph, O-D23): its number in place of the case and the
+// 編號, because the 編號 changes with each gazette. A day stands beside a number only when the city states another one.
+// More than two numbers are wider than the graph, so the tooltip holds them; it also keeps the case.
+function withLicence(p, e) {
+  const all = (p.links || {}).licences || [], day = e.date;
+  if (e.label !== "建照核發日期" || !hasApplications() || !all.length) return e;
+  const full = l => `${l.no}（${fmtDateReverse(l.date)}）`, short = l => l.date === day ? l.no : full(l);
+  const lead = all.find(l => l.date === day) || all[all.length - 1];
+  return {
+    ...e,
+    prov: all.length > 2 ? `${short(lead)} 等 ${all.length} 張` : all.map(short).join("、"),
+    tip: `${e.prov ? `日期取自${e.prov}；` : ""}建造執照摘要：${all.map(full).join("、")}`,
+  };
+}
+
 // Construction-phase chain items beside the anchor record: 建照→開工→使照,
 // rendered only for events that exist. 使照 falls back to the national portal's
 // 使用核發日期; any national hit flags the node with the 國 badge. Construction
@@ -1100,7 +1115,7 @@ function init() {
     // within the family (base real node first, splits by 區段, undated last);
     // execution events interleave by date. Cluster date = real member's date,
     // else min(dated); undated-only clusters sort to the end.
-    const events = buildConstructionChain(p);
+    const events = buildConstructionChain(p).map(e => withLicence(p, e));
     const stageClusters = {};
     const clusterOfStage = stage => stageClusters[stage] ||
       (stageClusters[stage] = { stage, members: [] });
@@ -1556,7 +1571,7 @@ function init() {
         const nationalBadge = (e.national && viewUrl)
           ? `<foreignObject x="-5" y="-24" width="18" height="14"><div xmlns="http://www.w3.org/1999/xhtml"><a class="node-milestone-badge national badge-link" href="${escapeHtml(viewUrl)}" target="_blank" rel="noopener" title="${vmView ? "view/" + vmView[1] : "國土署入口網"}">國</a></div></foreignObject>`
           : "";
-        const inner = `<circle r="6"></circle>
+        const inner = `${e.tip ? `<title>${escapeHtml(e.tip)}</title>` : ""}<circle r="6"></circle>
           <text class="event-label ${colorCls}" x="11" y="3">${escapeHtml(eventText(e))}</text>
           ${e.prov ? `<text class="chain-prov" x="11" y="14">${escapeHtml(e.prov)}</text>` : ""}
           ${nationalBadge}`;

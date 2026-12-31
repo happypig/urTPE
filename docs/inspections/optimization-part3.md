@@ -1137,7 +1137,7 @@ The search of the gazette night (`new_cases.parse_district_page`) passes over su
 
 ### O23 — the filters of the page, and a switch 「檢查模式」
 
-*Added 2026-12-31 (step 33), from three questions of the user on the drop-downs of the page. Proposed: the user allowed a plan without code. The suggestions below are not decided.*
+*Added 2026-12-31 (step 33), from three questions of the user on the drop-downs of the page. Decided the same day: O-D35. The plan is on the branch `filters-and-check-mode`, no code yet.*
 
 **The same four words mean two things.** Measured on 2026-12-31 with the code of the page, on the public data of that day:
 
@@ -1154,7 +1154,7 @@ The other states of 計畫與執行 are 使照 344, 開工 172, 建照 22 and �
 
 **標記 asks the applications only.** The 審查標記 of an approved project stands in its table, and nobody can filter by it: 片段家族合併候選 23 projects, 使照兩源不一致 21, 案名與地號段小段不一致 14, 階段與平台案件狀態不一致 177 (for 154 the only one, mostly 變更(第二次) against 變更). Other candidates: 21 projects without a national link, 17 corrected values, 7 open cases that the platform calls closed, 69 open cases without figures.
 
-**Suggestions for the plan:** (a) 計畫與執行 becomes 「目前階段」 with three groups, and each choice of each filter shows its number; (b) one filter 「辦理情形」 with the 11 steps below 審議中; (c) 「檢查模式」 is off by default, so a normal reader sees no extra marks, and faults of the nightly jobs stay on the local status page. (a) changes a decision of the user (D4d, 2026-11-05).
+**The first suggestions** (O-D35 decided 執行進度 for (a), the name 目前辦理情形 for (b), and a hidden address for (c)): (a) 計畫與執行 becomes 「目前階段」 with three groups, and each choice of each filter shows its number; (b) one filter 「辦理情形」 with the 11 steps below 審議中; (c) 「檢查模式」 is off by default, so a normal reader sees no extra marks, and faults of the nightly jobs stay on the local status page. (a) changes a decision of the user (D4d, 2026-11-05).
 
 ### O24 — a review of the policy dashboard
 
@@ -1203,3 +1203,13 @@ With 8y the four stages change from 142 / 20 / 168 / 351 to about 136 / 27 / 169
 - A row shows both measures, because one large site can bring a developer to the top by area.
 - The two sources have different dates, and an error in the daily file must not reach the figures of the approvals.
 - The order shows number or size, and not quality.
+
+### O28 — the number of the building licence in the graph
+
+*Added 2026-12-31 (step 38), from a question of the user on the 建照 and the 使照. Decided: O-D23 (the form) and O-D36 (this part now). Built on the branch `licence-numbers-in-the-graph`, not on `main`.*
+
+Below 建照核發日期 the graph said 「案…·編號…」, and the 編號 changes with each gazette. It says the number of the licence now, for example 「112建字第0240號」 for 通化113, and the case stands in the tooltip.
+Of the 537 projects with this date, 503 have one licence of the same day, 14 have one of another day (the day stands in brackets), and 20 have two to four licences.
+
+**What stays for later:** the number of the 使照 stands beside its date already, and its form of O-D23 is in step 29 part 2. Eight projects have a licence and no date of the city (榮星347, 永昌446-1 and six more). The graph
+does not draw them, because the badge and the filter would then say another stage; step 35 gives one stage for all.

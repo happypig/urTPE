@@ -140,7 +140,8 @@
   .flow .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 22px;margin-top:6px}
   .flow .steps .cell{grid-column:auto;background:none;border:0;padding:0;position:relative}
   .flow .steps .cell::before{content:none}
-  .flow .steps .cell+.cell::before{content:"→";position:absolute;left:-17px;top:0}
+  .flow .steps.down{grid-template-columns:minmax(0,1fr)}
+  .flow .steps:not(.down) .cell+.cell::before{content:"→";position:absolute;left:-17px;top:0}
   .more{margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:6px 12px}
   .more summary{cursor:pointer;color:var(--accent);font-size:12.5px;width:max-content;max-width:100%}
   .more .pipe{margin-top:10px} .more .loopback{margin-top:0} .more p{margin:8px 0}
@@ -150,7 +151,7 @@
     .flow .lane{display:block;margin-top:8px}
     .flow .ph{display:block}
     .flow .steps{grid-template-columns:minmax(0,1fr)}
-    .flow .steps .cell+.cell::before{content:none}
+    .flow .steps:not(.down) .cell+.cell::before{content:none}
   }
 
   /* ---- regime cards ---- */
@@ -319,7 +320,7 @@
 
   <h3><span class="en">The lanes: one for each source</span><span class="zh">各車道：每個來源一條</span></h3>
   <p><span class="en">Every source goes through the same phases, but each one in a lane of its own, with its own job and its own time. A lane that fails does not
-    change the data of the others. Read each lane from the top down; a bar below the lanes shows which of them join. The numbers 1 to 8 are the stages of the main path, from the PDF to the page; the command above runs 2 to 8. Open a line &ldquo;in detail&rdquo; to read more. §2.1 holds each source in full, and §3.3 and §4.3 to §4.5 hold the rules.</span><span class="zh">每個來源都經過相同的階段，但各走自己的車道，有自己的工作與時間。一條車道失敗，不會改變其他車道的資料。每條車道由上往下讀；車道下方的橫條表示哪些車道在此匯流。數字 1 至 8 是主要路徑（從 PDF 到頁面）的階段，上方的命令執行第 2 至 8 階段。展開「詳述」可閱讀細節。各來源的完整說明見 §2.1，規則見 §3.3 與 §4.3 至 §4.5。</span></p>
+    change the data of the others. Read each lane from the top down; a bar below the lanes shows which of them join. The numbers 1 to 8 are the stages of the main path, from the PDF to the page; the command above runs 2 to 8. The applications do not pass through that command, so their last steps have the letters a to c. Open a line &ldquo;in detail&rdquo; to read more. §2.1 holds each source in full, and §3.3 and §4.3 to §4.5 hold the rules.</span><span class="zh">每個來源都經過相同的階段，但各走自己的車道，有自己的工作與時間。一條車道失敗，不會改變其他車道的資料。每條車道由上往下讀；車道下方的橫條表示哪些車道在此匯流。數字 1 至 8 是主要路徑（從 PDF 到頁面）的階段，上方的命令執行第 2 至 8 階段。申請案件不經過該命令，所以最後幾步以 a 至 c 標示。展開「詳述」可閱讀細節。各來源的完整說明見 §2.1，規則見 §3.3 與 §4.3 至 §4.5。</span></p>
   <div class="lanes">
   <div class="flow main">
     <div class="fgroup" style="grid-column:2/6"><span class="en">A · The approvals</span><span class="zh">A · 核定案件</span></div>
@@ -384,7 +385,13 @@
       <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="en">Part by part, the newer reading of this lane and the link cache</span><span class="zh">逐部分取本車道與連結快取中較新的一次</span></div>
       <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="en"><code>pending/<wbr>platform_<wbr>answers.jsonl</code></span><span class="zh"><code>pending/<wbr>platform_<wbr>answers.jsonl</code></span></div>
     </div>
-    <div class="join" style="grid-column:6/8;--c:var(--ext);--cb:var(--ext-bg)"><span class="en"><strong>The applications file.</strong> <code>publish_<wbr>applications.py</code> puts both lanes together and adds the uid of each project → <code>viewer/<wbr>applications.data.js</code></span><span class="zh"><strong>申請資料檔。</strong><code>publish_<wbr>applications.py</code> 合併兩條車道，並加上各專案的永久編號 → <code>viewer/<wbr>applications.data.js</code></span></div>
+    <div class="join" style="grid-column:6/8;--c:var(--ext);--cb:var(--ext-bg)"><span class="en"><strong>The applications file.</strong> The same kind of steps, in the daily run of the lane.</span><span class="zh"><strong>申請資料檔。</strong>同類的步驟，在每日的執行中完成。</span>
+      <div class="steps down">
+        <div class="cell"><span class="no">a</span><span class="en"><strong>Records</strong> (as 6): the answers and the link cache go onto each application, with the uid of its project</span><span class="zh"><strong>紀錄</strong>（相當於 6）：把平台答覆與連結快取掛到每件申請，並加上專案的永久編號</span></div>
+        <div class="cell"><span class="no">b</span><span class="en"><strong>Graph</strong> (as 7): no file. The page draws the circles itself</span><span class="zh"><strong>圖</strong>（相當於 7）：不產生檔案，由頁面自行畫圓</span></div>
+        <div class="cell"><span class="no">c</span><span class="en"><strong>File</strong> (as 8): <code>publish_<wbr>applications.py</code> → <code>viewer/<wbr>applications.data.js</code></span><span class="zh"><strong>檔案</strong>（相當於 8）：<code>publish_<wbr>applications.py</code> → <code>viewer/<wbr>applications.data.js</code></span></div>
+      </div>
+    </div>
     <div class="join last" style="grid-column:2/8;--c:var(--acq);--cb:var(--acq-bg)"><span class="en"><strong>The page.</strong> The browser loads both files and draws one list of units: a solid circle is a row of the gazette, a dashed circle is an application (§8).</span><span class="zh"><strong>頁面。</strong>瀏覽器載入兩個檔案，畫出同一份單元清單：實心圓是公報的一列，虛線圓是申請案（§8）。</span></div>
   </div>
       <details class="more"><summary><span class="en">Stages 1 to 5 in detail</span><span class="zh">第 1 至 5 階段詳述</span></summary>

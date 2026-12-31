@@ -54,7 +54,7 @@ class Publisher:
     def __init__(self, current, past=OLD_PAST):
         self.says, self.asked = {CURRENT: current, PAST: past}, []
 
-    def __call__(self, rid):
+    def __call__(self, rid, _unless=None):
         self.asked.append(rid)
         if isinstance(self.says[rid], Exception):
             raise self.says[rid]

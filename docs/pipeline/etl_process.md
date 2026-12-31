@@ -87,6 +87,22 @@ With `--links` it then takes from the cache what an ingest takes from it: the li
 figures of each approval, the two cards and the merge-candidate flag. A project
 whose search failed keeps what the payload holds (`rebuild-renews-cached-values`).
 
+### The lanes
+
+Every source goes through the same phases (acquire, extract, cleanse, join) in a lane of its own, with its own job and its own time. The
+diagram above is the main lane. §2.1 has one row for each source. The lanes run together at three points:
+
+```
+gazette PDF ................ stages 1-5 ──┐
+case platform, projects .... link cache ──┤
+national portal ............ link cache ──┼─► stages 6-8 ─► viewer/projects.data.js ─────────┐
+use permits, licences ...... held files ──┘                                                  ├─► one page (§10)
+district pages ............. pending/ ────┬─► publish_applications.py ─► applications.data.js ┘
+case platform, open cases .. pending/ ────┘
+ledgers of a person ........ corrections: stage 4; identities: the uid of each unit in applications.data.js
+168 list, announcements .... the coverage report and the release-diff report
+```
+
 ### What runs, and who starts it
 
 Four Windows tasks run on a schedule: `urtpe-cycle`, `urtpe-pending`, `urtpe-refresh` and `urtpe-nightly-sweep`.
@@ -362,7 +378,7 @@ the archive index records it per entry.
 
 ### 2.1 Every source: acquire, extract, cleanse, join
 
-The page `docs/etl_process.html` says the same at greater length (§2.1, §2.2, §3.3 and §4.2 to §4.5). A change of a source changes both.
+The page `docs/etl_process.html` says the same at greater length (§2 to §4 for the gazette, §5 for every other source). A change of a source changes both.
 
 | Source | Acquire | Extract | Cleanse and check | Join |
 | --- | --- | --- | --- | --- |

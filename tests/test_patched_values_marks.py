@@ -129,10 +129,10 @@ def test_two_changes_of_one_field_are_one_mark(page):
 @node_only
 def test_a_long_name_shows_the_part_that_differs(page):
     now = page.node["case_name"]
-    (mark,) = page.cells(page.file(page.entry("case_name", now.replace("事業計畫", "事業換計畫", 1), "auto_fix")))["案名"]
+    (mark,) = page.cells(page.file(page.entry("case_name", now.replace("計畫案", "換計畫案"), "auto_fix")))["案名"]
     assert "<b>換</b>" in mark
-    (mark,) = page.cells(page.file(page.entry("case_name", now.replace("事業計畫", "計畫", 1), "auto_fix")))["案名"]
-    assert "少「事業」" in _text(mark)
+    (mark,) = page.cells(page.file(page.entry("case_name", now.replace("權利變換計畫", "變換計畫"), "auto_fix")))["案名"]
+    assert "少「權利」" in _text(mark)
 
 
 @node_only

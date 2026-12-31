@@ -2,7 +2,7 @@
 """The patched values in a file that the page can load (openspec patched-values-on-the-page, board step 20b, part 1).
 
 An ingest writes `viewer/patched_values.data.js` from the entries of `data/patched_values.json`, without our notes, and
-the emission publisher commits it with the payload. The page does not read it yet.
+the emission publisher commits it with the payload. The page draws its marks from it (`test_patched_values_marks.py`).
 """
 from __future__ import annotations
 
@@ -219,6 +219,18 @@ def test_the_command_refuses_a_record_that_it_cannot_trust(tree, fault):
     if fault == "another ingest":
         assert "2020-01-01" in done.stderr and doc["generated_at"] in done.stderr
     assert page.read_text(encoding="utf-8") == "the old file"
+
+
+def test_the_command_writes_the_new_version_into_the_page(tree):
+    """Without that a browser keeps the old file, and nobody runs `python -m urtpe.viewer` after a data command."""
+    page = tree / "viewer" / "index.html"
+    page.write_text(page.read_text(encoding="utf-8") + f'<script src="{PAGE_FILE}?v=x"></script>', encoding="utf-8")
+    assert ingest(tree) == 0
+    after = page.read_text(encoding="utf-8")
+    assert f"{PAGE_FILE}?v=x" not in after
+    page.write_text(re.sub(re.escape(PAGE_FILE) + r"\?v=\w+", f"{PAGE_FILE}?v=old", after), encoding="utf-8")
+    assert command(tree).returncode == 0
+    assert page.read_text(encoding="utf-8") == after
 
 
 def test_the_command_waits_for_nobody_and_writes_beside_nobody(tree):

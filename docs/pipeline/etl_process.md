@@ -746,7 +746,7 @@ Artifacts written across a full run:
 | `data/review_report.txt` | `report.review_report` | tripwire, reconcile, ledger, fixes, flags, families, borderline pairs |
 | `data/crawl_log.tsv` | `links.write_crawl_log` | per-project discovery status |
 | `viewer/projects.data.js` | `viewer.write_projects_js` | `window.PROJECTS = {…};` — the viewer's only data input |
-| `viewer/patched_values.data.js` | `viewer.write_patched_values_js` | `window.PATCHED_VALUES = {…};` — the published part of `patched_values.json`; PDF ingest only; no page reads it yet |
+| `viewer/patched_values.data.js` | `viewer.write_patched_values_js` | `window.PATCHED_VALUES = {…};` — the published part of `patched_values.json`; PDF ingest only; the page draws its 修正 marks from it |
 
 A run against the repo's own tree refreshes `viewer/` even without `--viewer`
 (`urtpe/cli.py:706`). Note the ~24 MB diff: `projects.json` (12.8 MB),
@@ -777,16 +777,19 @@ and 6 corrections. The one of 2026-11-25 gives 18 completions more.
 - **`raw.tsv` holds the cell after a completion or a recovery.** For these two
   sources, only this file has the text that the PDF prints.
 
-**`viewer/patched_values.data.js`** (`patched-values-on-the-page`, board step 20b, part 1) is the part
+**`viewer/patched_values.data.js`** (`patched-values-on-the-page`, board step 20b) is the part
 of it that the site publishes. Each entry holds the 案名 and the approval date as the node shows them,
 the field, the source, the old and the new value. It holds no reason, because the notes of the ledger are
 written for us, and no `stage_index`, because no page shows that number. An ingest of a PDF writes it
 beside `projects.data.js`, and `publish_emission.py` commits both. A refused run and a `--from-js`
-rebuild leave it as it is. The page does not read it before part 2. To make it without an ingest:
+rebuild leave it as it is. The page marks each value
+of it with 修正, but only when the file has the `generated_at` of the payload, one approval alone fits the
+entry, and the value on the page is the last new one. If not, there is no mark and no error. Its `?v=` in
+`index.html` holds a digest of its content. To make it without an ingest:
 
 1. Run `python scripts/write_patched_values_js.py`. It refuses (exit 2) when `data/patched_values.json`
    is missing, cannot be read, or belongs to another ingest than the payload of the viewer.
-2. Commit `viewer/patched_values.data.js`. An uncommitted one stops the next gazette (exit 6) and the
+2. Commit `viewer/patched_values.data.js` and `viewer/index.html`. An uncommitted one stops the next gazette (exit 6) and the
    publication of the sweep.
 
 **`data/ledger_outcome.json`** (`urtpe/ledger.py`, `unmatched-ledger-warning`) says whether the

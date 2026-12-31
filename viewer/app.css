@@ -200,6 +200,15 @@ table.recs td[data-tier="full"] {
   display: none;
 }
 table.recs tr.current td { background: #fef2f2; }
+/* a patched value (patched-values-on-the-page): it opens inside its cell, because .table-wrap would cut off a box above it */
+.patched { display: inline-block; margin-left: 6px; vertical-align: top; }
+.patched summary { display: inline-block; padding: 0 6px; border: 1px solid #0f766e; border-radius: 4px; color: #0f766e; font-size: 10.5px; font-weight: 700; line-height: 1.7; cursor: pointer; list-style: none; }
+.patched summary::-webkit-details-marker { display: none; }
+.patched summary:hover, .patched[open] summary { background: #0f766e; color: #fff; }
+.patched summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.patched > div { box-sizing: border-box; width: max-content; max-width: min(24em, 70vw); margin-top: 4px; padding: 5px 8px; border-left: 2px solid #0f766e; background: #f0fdfa; color: #134e4a; font-size: 12px; line-height: 1.6; white-space: normal; overflow-wrap: anywhere; }
+.patched > div b:not(.kind-of) { text-decoration: underline; text-underline-offset: 2px; }
+@media (pointer: coarse) { .patched summary { padding: 4px 10px; } }
 .flag { color: #b45309; }
 .badge { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 10px; background: #fef2f2; color: var(--current); }
 .related-links { margin-top: 16px; padding: 12px; background: var(--tint); border-radius: 8px; border: 1px solid var(--accent); }

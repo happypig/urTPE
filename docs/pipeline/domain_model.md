@@ -949,8 +949,8 @@ classDiagram
 - The key is the land core of the 案名 and the approval date **as the payload shows them**.
   The correction ledger uses the date as the PDF prints it.
 - `original_recorded` false says that a fix was noted without its old value.
-- `viewer/patched_values.data.js` is the published part, without the reasons. The site
-  serves it, but no page loads it yet.
+- `viewer/patched_values.data.js` is the published part, without the reasons. The page
+  draws its 修正 marks from it.
 
 **The use permit** (`urtpe/permit_sources.py`, `links._attach_permit_witnesses`)
 

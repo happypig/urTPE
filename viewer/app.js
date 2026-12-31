@@ -828,6 +828,47 @@ function renderMilestones(project, nodes) {
   return html;
 }
 
+// ---------- the patched values (patched-values-on-the-page, design D5 and D6) ----------
+// window.PATCHED_VALUES says which values of the gazette were corrected before they came here. Each check that fails gives no
+// mark and no error, and a value without a mark is not "as printed": nothing here may say so.
+const PATCH_KIND = { auto_fix: "自動修正", ledger: "人工修正", completion: "由另一期核定表補全", recovery: "由市府網站查詢補全" };
+// What the gazette prints in a cell of its own. Everything else is what our reader took from such a cell.
+const PRINTED_FIELDS = ["case_name", "date", "district", "land", "implementer", "planner"];
+const approvalKey = n => `${n.date}|${n.case_name}`;
+
+// approval -> field -> its changes in their order. The changes that name no field stand under "".
+function readPatches(payload, file) {
+  const out = new Map();
+  if (!file || !Array.isArray(file.entries) || !payload.generated_at || file.generated_at !== payload.generated_at) return out;
+  const nodes = new Map();         // null: two approvals have this 案名 and date
+  for (const n of payload.projects.flatMap(p => p.nodes)) nodes.set(approvalKey(n), nodes.has(approvalKey(n)) ? null : n);
+  for (const e of file.entries) {
+    if (!e || !nodes.get(approvalKey(e))) continue;
+    const fields = out.get(approvalKey(e)) || new Map(), field = e.field || "";
+    out.set(approvalKey(e), fields.set(field, [...(fields.get(field) || []), e]));
+  }
+  for (const [key, fields] of out) for (const [field, steps] of fields) {
+    if (field && JSON.stringify(steps[steps.length - 1].new) !== JSON.stringify(nodes.get(key)[field])) fields.delete(field);
+  }
+  return out;
+}
+
+// The mark of one field of an approval, or "". A <details> opens with a click, a key and a tap, and it opens inside its
+// cell, because the table scrolls sideways and would cut off a box above it.
+function patchMark(patches, n, field, of = "") {
+  const steps = (patches.get(approvalKey(n)) || new Map()).get(field);
+  if (!steps) return "";
+  const first = steps[0], now = steps[steps.length - 1].new, long = typeof now === "string" && now.length > 12;
+  const kind = of + [...new Set(steps.map(e => PATCH_KIND[e.source] || "修正"))].join("、");
+  const said = PRINTED_FIELDS.includes(field) ? "核定表印為" : "由核定表讀得", empty = fmtCell(first.original) === "—";
+  const known = steps.every(e => e.original_recorded);
+  const before = !known ? "原本的值沒有紀錄" : empty ? `${said}空白` : `${said}「${fmtCell(first.original)}」`;
+  const tip = `${kind}：${before}${field ? `，本站採用「${fmtCell(now)}」` : ""}`;
+  const [shown, lacks] = long && typeof first.original === "string" ? differingPart(now, first.original) : [escapeHtml(fmtCell(first.original)), ""];
+  const beforeHtml = !known || empty ? before : `${said}「${shown}」${lacks}`;
+  return `<details class="patched"><summary title="${escapeHtml(tip)}">修正</summary><div><b class="kind-of">${escapeHtml(kind)}</b><br>${beforeHtml}${field ? `<br>本站採用「${escapeHtml(fmtCell(now))}」` : ""}</div></details>`;
+}
+
 function init() {
   const meta = document.getElementById("meta");
   const list = document.getElementById("list");
@@ -843,6 +884,7 @@ function init() {
   const withApps = hasApplications(), own = window.APPLICATIONS || null, stamp = window.APPLICATIONS_STAMP || null;
   const projects = withApps ? mergeRows(window.PROJECTS, own) : window.PROJECTS.projects;
   const total = projects.length;
+  const patches = readPatches(window.PROJECTS, window.PATCHED_VALUES);
   if (withApps) {
     document.body.classList.add("with-applications");
     const stale = document.getElementById("stale");
@@ -1400,8 +1442,11 @@ function init() {
     // undated members as (未核定).
     const bandHtml = "";
 
-    let s = (withApps ? detailHead(p, virtualNodes.length, callouts.length) : `<h2><span class="chip" style="background:${districtColor(p.district)}"></span>${escapeHtml(p.project_id)}</h2>
-      <div class="district">${escapeHtml(p.district)} · ${escapeHtml(p.section)} · ${escapeHtml(p.implementer)} · 共 ${p.member_recnos.length} 筆</div>
+    // The table has no column for 行政區: its mark stands where the page shows it.
+    const relocated = [...nodes].reverse().find(n => n.district === p.district && patchMark(patches, n, "district"));
+    const districtMark = relocated ? patchMark(patches, relocated, "district", `行政區（${relocated.date} 核定）`) : "";
+    let s = (withApps ? detailHead(p, virtualNodes.length, callouts.length, districtMark) : `<h2><span class="chip" style="background:${districtColor(p.district)}"></span>${escapeHtml(p.project_id)}</h2>
+      <div class="district">${escapeHtml(p.district)} · ${escapeHtml(p.section)} · ${escapeHtml(p.implementer)} · 共 ${p.member_recnos.length} 筆${districtMark}</div>
       <div class="legend">
         <span class="rev">版本（核定時序）</span>
         <span class="sec">區段</span>
@@ -1618,6 +1663,7 @@ function init() {
         } else {
           val = rec[col] !== undefined ? escapeHtml(String(rec[col])) : "";
         }
+        if (!n.virtual) val += patchMark(patches, rec, col) + (col === "auto_fixes" ? patchMark(patches, rec, "") : "");
         const tier = essentialCols.includes(col) ? "essential" : "full";
         return `<td data-tier="${tier}">${val}</td>`;
       }).join("");

@@ -12,6 +12,6 @@
 - [x] 3.1 Rehearsal on two copies with the network blocked: base equals the live payload; new changes 17 units
 - [x] 3.2 `viewer_smoke.js` on the rebuilt page
 - [ ] 3.3 AGENTS.md, the two ETL documents, the board rows
-- [ ] 3.4 Full suite
+- [x] 3.4 Full suite: 4,949 tests, all green (2027-01-01)
 - [ ] 3.5 Merge, rebuild and publication in one sitting, on the user's word
 - [ ] 3.6 Archive, after `permit-files-renewed` and `building-licence-numbers`

@@ -97,7 +97,8 @@ When it does not fit, the word is `timeout`, the held files stay, and the next g
 | the sweep, `SWEEP_LINK_KEYS` in `scripts/publish_emission.py` | **not in the list** | a sweep changes links to the national portal. No such link takes part in D1. A licence that changes in that night comes from another writer, and the guard must refuse |
 | the nightly refresh, `CITY_LINKS` in `urtpe/nightly.py` | **in the list, beside `permit`** | the dates of the city choose the use permit, and the use permit names the licence |
 
-`urtpe/nightly.py` is not on `main` yet. Its own test (`test_each_field_of_the_payload_is_in_a_scope_or_refused_by_a_person`) reads the payload and fails for a field that nobody sorted, so the change that arrives second must sort `licences`.
+`urtpe/nightly.py` is not on `main` yet. Its own test (`test_each_field_of_the_payload_is_in_a_scope_or_refused_by_a_person`) reads the code of `graph.py` and `links.py`, so it turns red at the merge of the two
+  until somebody sorts `licences` (tried 2026-12-31 with both branches). The change that arrives second puts it in `CITY_LINKS` and adds the test of task 3.3.
 
 ## Risks / Trade-offs
 

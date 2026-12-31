@@ -38,7 +38,7 @@ The files, the cycle and the page:
 
 - [x] 3.1 `urtpe/links.py`: the field, assigned after the permits of all projects are chosen
 - [x] 3.2 `scripts/renew_permit_files.py`, `scripts/run_cycle.py`, `scripts/cycle_status.py`
-- [ ] 3.3 The list of the nightly refresh: `licences` in `CITY_LINKS` of `urtpe/nightly.py`, with a test that its rule accepts it for an asked project and refuses it for another one. That file is not on `main` yet; the change that arrives second does it
+- [ ] 3.3 The list of the nightly refresh: `licences` in `CITY_LINKS` of `urtpe/nightly.py`, with a test that its rule accepts it for an asked project and refuses it for another one. That file is not on `main` yet; the change that arrives second does it (its own test is red until then)
 
 ## 4. Proof on copies, network off
 
@@ -47,6 +47,7 @@ The files, the cycle and the page:
 - [x] 4.3 The licences of the 335 projects whose use permit names one: the parcels alone find the same number, or say why not *(329 of 335; the design names the reason of the other six)*
 - [x] 4.4 Time and highest memory of a rebuild, before and after
 - [x] 4.5 The pages and the dashboard show no difference
+- [x] 4.6 The standing checks and the tests that read the payload, on a clone that holds the new payload: in a gazette night they run after the rebuild
 
 ## 5. Documents and checks
 

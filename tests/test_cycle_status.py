@@ -911,15 +911,15 @@ def test_the_words_of_the_publication_are_those_of_the_lane(cs):
 
 def test_the_sections_follow_the_order_of_the_schedule(cs):
     html = cs.render([], NOW_FRESH)
-    places = [html.index(x) for x in ("<h1>", 'id="new-cases"', 'id="pending"', 'id="sweep"', 'id="freshness"')]
+    places = [html.index(x) for x in ("<h1>", 'id="new-cases"', 'id="pending"', 'id="nightly"', 'id="sweep"', 'id="freshness"')]
     assert places == sorted(places)
 
 
 def test_the_tables_of_records_have_pages_and_the_file_holds_every_row(cs):
     html = cs.render([_rec("2026-11-%02dT00:30:00+08:00" % d, "nothing_new") for d in range(1, 26)], NOW_FRESH,
-                     sweep_records=[_sw()], pending=[_pend()], new_cases={"run": {}, "review": [{"case_id": "1"}]})
+                     sweep_records=[_sw()], pending=[_pend()], new_cases={"run": {}, "review": [{"case_id": "1"}]}, nightly=[_night()])
     assert cs.PAGE_SIZE == 10
-    assert re.findall(r'<table class="([a-z]+)-table paged">', html) == ["run", "review", "pending", "sweep"]
+    assert re.findall(r'<table class="([a-z]+)-table paged">', html) == ["run", "review", "pending", "nightly", "sweep"]
     assert len(re.findall(r'<tr class="run ', html)) == 25
     assert not re.search(r"<tr[^>]* hidden", html)                          # without a script every row is visible
     script = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
@@ -1035,6 +1035,164 @@ def test_the_page_reads_the_state_of_the_poller_and_never_writes_it(cs, tmp_path
 def test_the_168_state_file_is_the_one_of_the_poller(cs):
     text = (ROOT / "scripts" / "poll_p168.py").read_text(encoding="utf-8")
     assert 'STATE_NAME = "%s"' % cs.P168_STATE_NAME in text
+
+
+# =============================================================================================
+# nightly-city-refresh: the runs of the nightly city refresh, and the projects that wait for a person
+# =============================================================================================
+
+_P1, _P2 = "大安區-測試段一小段-1地號等3筆", "大安區-測試段一小段-2地號等3筆"
+
+
+def _night(started="2027-01-11T03:30:05+08:00", result="published", **kw):
+    return {"started_at": started, "finished_at": started, "result": result, "exit_code": 0, "cause": "", "asked": 29, "due": 29,
+            "answered": [_P1, _P2], "changed": [_P1], "held_back": [], "failed": {}, "silent": [], **kw}
+
+
+def _nightly_section(html):
+    return re.search(r'<h2 id="nightly">.*?(?=<h2 id="sweep">)', html, re.S).group(0)
+
+
+def _night_rows(html):
+    return re.findall(r'<tr class="nightly ([a-z]+)" data-result="([a-z_]*)">(.*?)</tr>', html, re.S)
+
+
+def _warned(html, ident):
+    return "show" in re.search(r'<div id="%s" class="([^"]*)"' % ident, html).group(1)
+
+
+@pytest.mark.parametrize("result,style", [
+    ("published", "finished"), ("unchanged", "quiet"), ("lock_held", "waiting"), ("city_unavailable", "waiting"), ("not_published", "waiting"),
+    ("foreign_change", "stopped"), ("unpushed_work", "stopped"), ("refused", "stopped"), ("dirty_tree", "stopped"),
+    ("rebuild_failed", "stopped"), ("publish_failed", "stopped"), ("another word", "stopped")])
+def test_each_ending_of_a_night_has_its_style(cs, result, style):
+    html = cs.render([], NOW_FRESH, nightly=[_night(result=result, cause="why it ended")])
+    m = re.search(r'<tr class="nightly ([a-z]+)" data-result="%s">(.*?)</tr>' % result, html, re.S)
+    assert m.group(1) == style and "why it ended" in m.group(2)
+
+
+def test_every_result_of_the_job_has_a_word_on_the_page(cs):
+    from urtpe import nightly
+    assert set(cs.NIGHTLY_STYLE) == set(nightly.EXIT)
+    assert {r for r, (style, _) in cs.NIGHTLY_STYLE.items() if style in ("finished", "quiet")} == set(nightly.GOOD)
+
+
+def test_the_row_of_a_night_shows_its_numbers(cs):
+    html = cs.render([], NOW_FRESH, nightly=[_night(asked=31, changed=[_P1, _P2], held_back=[{"project_id": _P1, "reason": "r"}])])
+    (_, _, row), = _night_rows(html)
+    assert re.findall(r'<td class="num">(.*?)</td>', row) == ["31", "2", "1"]
+
+
+def test_the_newest_60_nights_are_listed_newest_first(cs):
+    days = [(datetime(2026, 10, 1, 3, 30) + timedelta(d)).isoformat() + "+08:00" for d in range(70)]
+    rows = _night_rows(cs.render([], NOW_FRESH, nightly=[_night(d) for d in days]))
+    assert len(rows) == 60 and days[-1] in rows[0][2] and days[10] in rows[-1][2]
+
+
+def test_a_project_that_waits_for_a_person_is_named_until_it_is_settled(cs):
+    held = _night(held_back=[{"project_id": _P1, "reason": "the case 11000002 is gone"}])
+    section = _nightly_section(cs.render([], NOW_FRESH, nightly=[held]))
+    line = re.search(r'<div id="nightly-held" class="warn show">.*?</div>', section, re.S).group(0)
+    assert _P1 in line and "11000002" in line and _night_rows(section)[0][0] == "finished"
+    settled = _night("2027-01-12T03:30:05+08:00", "unchanged", answered=[_P1], changed=[])
+    assert "nightly-held" not in cs.render([], NOW_FRESH, nightly=[held, settled])
+
+
+def test_a_project_that_never_answers_is_named_also_after_a_night_without_a_turn(cs):
+    records = [_night(silent=[_P2]), _night("2027-01-12T03:30:05+08:00", "lock_held", asked=0, answered=[], silent=[])]
+    line = re.search(r'<p id="nightly-silent".*?</p>', cs.render([], NOW_FRESH, nightly=records), re.S).group(0)
+    assert _P2 in line
+    assert "nightly-silent" not in cs.render([], NOW_FRESH, nightly=[_night()])
+
+
+@pytest.mark.parametrize("now,runs,stale", [
+    ("2027-01-14T03:00:00+08:00", [("12", "unchanged")], False),                                 # no run on Wednesday
+    ("2027-01-14T16:31:00+08:00", [("12", "published")], True),
+    ("2027-01-15T04:00:00+08:00", [("11", "published"), ("12", "lock_held"), ("14", "lock_held"), ("15", "lock_held")], True),
+    ("2027-01-15T04:00:00+08:00", [("11", "published"), ("14", "refused"), ("15", "city_unavailable")], True),
+    ("2027-01-15T04:00:00+08:00", [], True)], ids=["Wednesday", "61 hours", "no turn", "other endings", "no run"])
+def test_the_nightly_warning_counts_from_the_newest_good_run(cs, now, runs, stale):
+    html = cs.render([], now, nightly=[_night("2027-01-%sT03:30:00+08:00" % d, r) for d, r in runs])
+    assert _warned(html, "stale-nightly") is stale
+    newest = re.search(r'id="newest-nightly" data-newest="([^"]*)"', html).group(1)
+    assert newest == next(("2027-01-%sT03:30:00+08:00" % d for d, r in reversed(runs) if r in ("published", "unchanged")), "")
+    assert "['newest-nightly', 'stale-nightly', 60]" in html                    # and again when the page is opened
+
+
+LIVE_CASES = {"case_milestones": {"11000001": {"核定日期": "2021/01/05"}}}
+
+
+def _city_cache(tmp_path, answered):
+    """answered: the days since the dates, the headers and the permits of each project; None = never."""
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    for pid, days in answered.items():
+        _cache_for(cache, pid, linked=False, answered={k: v for k, v in zip(("dates", "headers", "permits"), days) if v is not None}, **LIVE_CASES)
+    payload = tmp_path / "projects.data.js"
+    _payload(payload, list(answered))
+    return cache, payload
+
+
+def test_a_project_that_the_city_was_not_asked_about_in_time_is_counted(cs, tmp_path):
+    cache, payload = _city_cache(tmp_path, {"p%d" % i: (2, 30, 2) for i in range(4)} | {"fresh": (28, 3, 1), "never": (2, 2, None)})
+    fresh = cs.cache_freshness(cache, payload, FRESH_NOW_ISO)
+    assert fresh["city"] == {"late": 5, "oldest": 30}
+    html = cs.render([], FRESH_NOW_ISO, freshness=fresh)
+    assert _warned(html, "late-nightly")
+    line = re.search(r'<div id="late-nightly".*?</div>', html, re.S).group(0)
+    assert " 5 " in line and "28" in line and 'data-oldest-days="30"' in _nightly_section(html)
+
+
+def test_no_late_project_gives_no_second_warning(cs, tmp_path):
+    cache, payload = _city_cache(tmp_path, {"a": (28, 28, 28), "b": (1, 1, 1)})
+    html = cs.render([], FRESH_NOW_ISO, freshness=cs.cache_freshness(cache, payload, FRESH_NOW_ISO))
+    assert "late-nightly" not in html and 'data-oldest-days="28"' in html
+    assert "late-nightly" not in cs.render([], FRESH_NOW_ISO)                   # no reading, no claim
+
+
+def test_the_page_counts_the_age_with_the_rule_of_the_job(cs, tmp_path, monkeypatch):
+    from urtpe import nightly
+    seen, rule = [], nightly.last_asked
+    monkeypatch.setattr(nightly, "last_asked", lambda record, result: seen.append(record) or rule(record, result))
+    cs.cache_freshness(*_city_cache(tmp_path, {"a": (1, 2, 3)}), FRESH_NOW_ISO)
+    assert len(seen) == 1
+
+
+def test_a_damaged_nightly_record_does_not_hurt_the_page(cs, tmp_path):
+    root, log = tmp_path / "gazettes", tmp_path / "nightly_runs.jsonl"
+    root.mkdir()
+    log.write_text(json.dumps(_night(), ensure_ascii=False) + "\n{cut\n[1]\n" + json.dumps({"started_at": 5, "changed": 7, "held_back": "x",
+                   "silent": 3, "answered": None, "failed": []}) + "\n", encoding="utf-8")
+    before = log.read_bytes()
+    html = cs.write_page(root, now_iso="2027-01-11T08:00:00+08:00", nightly_log=log).read_text(encoding="utf-8")
+    assert len(_night_rows(html)) == 2 and log.read_bytes() == before and not _warned(html, "stale-nightly")
+
+
+def test_without_a_record_the_section_says_so_and_the_rest_is_the_same(cs, tmp_path):
+    root = tmp_path / "gazettes"
+    root.mkdir()
+    html = cs.write_page(root, nightly_log=tmp_path / "none.jsonl").read_text(encoding="utf-8")
+    assert "沒有任何執行紀錄" in _nightly_section(html) and _night_rows(html) == []
+    without, with_runs = (cs.render([_rec(T3, "ingested")], NOW_FRESH, [_sw()], pending=[_pend()], nightly=n) for n in ([], [_night()]))
+    assert without.replace(_nightly_section(without), "") == with_runs.replace(_nightly_section(with_runs), "")
+
+
+def test_markup_in_a_nightly_record_is_escaped(cs):
+    html = cs.render([], NOW_FRESH, nightly=[_night(cause="<b>x</b>", held_back=[{"project_id": "<i>", "reason": "<u>"}], silent=["<s>"])])
+    assert not re.search(r"<(b|i|u|s)>", _nightly_section(html))
+
+
+def test_the_pages_nightly_path_is_the_one_of_the_job(cs):
+    from scripts import refresh_nightly
+    assert cs.NIGHTLY_LOG == refresh_nightly.Place(ROOT, ROOT).record == ROOT / "data" / ".link_cache" / "nightly_runs.jsonl"
+
+
+def test_the_coordinators_call_still_shows_the_nightly_runs(cs, tmp_path, monkeypatch):
+    root, log = tmp_path / "gazettes", tmp_path / "nightly_runs.jsonl"
+    root.mkdir()
+    log.write_text(json.dumps(_night()) + "\n", encoding="utf-8")
+    monkeypatch.setattr(cs, "NIGHTLY_LOG", log)
+    assert _night_rows(cs.write_page(root).read_text(encoding="utf-8"))
 
 
 # --- the renewal of the permit files (openspec permit-files-renewed) ------------------------------------------

@@ -10,10 +10,8 @@ at it. Nothing here touches the real repository or the network.
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 import sys
-import types
 from pathlib import Path
 
 import pytest
@@ -23,6 +21,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from scripts import publish_emission as pub  # noqa: E402
+from tests import git_sandbox  # noqa: E402
 
 EMISSION = pub.OWNED_PATHS
 
@@ -33,40 +32,19 @@ def _payload(records, projects=677):
             '"projects": []};' % (projects, records))
 
 
+@pytest.fixture(scope="session")
+def sandbox_template(tmp_path_factory):
+    """The base commit: every emission path, a payload of 1,448 records, and one code file."""
+    files = {rel: "base %s" % rel for rel in EMISSION}
+    files.update({"viewer/projects.data.js": _payload(1448), "urtpe/code.py": "x = 1\n", "scripts/tool.py": "y = 1\n"})
+    return git_sandbox.build(tmp_path_factory.mktemp("sandbox"), files)
+
+
 @pytest.fixture
-def sandbox(tmp_path, monkeypatch):
+def sandbox(sandbox_template, tmp_path, monkeypatch):
     """A temporary repository the publisher is pointed at, with a bare remote."""
-    repo = tmp_path / "repo"
-    repo.mkdir()
-
-    def git(*args, cwd=None):
-        return subprocess.run(["git", *args], cwd=str(cwd or repo), capture_output=True,
-                              text=True, encoding="utf-8", errors="replace")
-
-    git("init", "-q")
-    git("config", "user.email", "test@example.invalid")
-    git("config", "user.name", "test")
-    box = types.SimpleNamespace(repo=repo, git=git, remote=tmp_path / "remote.git")
-
-    def write(rel, text):
-        path = repo / rel
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
-
-    box.write = write
-    # the base commit: every emission path, a payload of 1,448 records, and one code file
-    for rel in EMISSION:
-        write(rel, "base %s" % rel)
-    write("viewer/projects.data.js", _payload(1448))
-    write("urtpe/code.py", "x = 1\n")
-    write("scripts/tool.py", "y = 1\n")
-    git("add", ".")
-    git("commit", "-qm", "base")
-    git("branch", "-M", "main")
-    git("init", "-q", "--bare", str(box.remote))
-    git("remote", "add", "origin", str(box.remote))
-    git("push", "-q", "origin", "main")
-    monkeypatch.setattr(pub, "ROOT", repo)
+    box = git_sandbox.copy_of(sandbox_template, tmp_path)
+    monkeypatch.setattr(pub, "ROOT", box.repo)
     return box
 
 

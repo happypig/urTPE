@@ -68,7 +68,7 @@ The job SHALL ask only about cases that a project already holds. It SHALL run no
 
 ### Requirement: A night has a limit and stops when the city does not answer
 
-Before it writes anything, the job SHALL ask the city about a known case, and without an answer it SHALL end as `city_unavailable` with exit 7. It SHALL start no new project 25 minutes after it got the lock of the output tree, SHALL finish the project in hand, and SHALL end a night of normal requests within 30 minutes. After three projects in a row without a complete answer it SHALL ask no more. In each of these cases it SHALL still publish what was answered completely. A project whose request failed SHALL keep its data and its earlier time.
+Before it writes anything, the job SHALL ask the city about a known case, and without an answer it SHALL end as `city_unavailable` with exit 7. It SHALL start no new project 25 minutes after it got the lock of the output tree, SHALL finish the project in hand, and SHALL end a night of normal requests within 30 minutes. After three projects in a row without a complete answer it SHALL ask no more. In each of these cases it SHALL still publish what was answered completely. A project whose request failed SHALL keep its data and its earlier time. A run in which three or more projects gave no complete answer, no project gave one, and nothing is to publish SHALL end as `city_unavailable` with exit 7 too, because `unchanged` counts as a good run.
 
 #### Scenario: The city does not answer at the start
 
@@ -84,6 +84,11 @@ Before it writes anything, the job SHALL ask the city about a known case, and wi
 
 - **WHEN** three projects in a row end with a failed request
 - **THEN** the job asks no other project and publishes the ones before them
+
+#### Scenario: Nobody answers after the known case
+
+- **WHEN** the known case gave an answer, and the first three projects then end with a failed request
+- **THEN** the run ends as `city_unavailable` with exit 7, names how many projects were asked, and the payload, the data and the times are the earlier ones
 
 ### Requirement: The job waits for the gazette cycle and never runs beside the sweep
 
@@ -199,6 +204,11 @@ Each run with valid options that is no dry run SHALL append one record: start, f
 
 - **WHEN** a new permit value makes the card of an asked project take its statistics from another case
 - **THEN** the change is published, and the record names the project with both case numbers
+
+#### Scenario: A run that was not told to publish
+
+- **WHEN** a person starts the job without the option to publish, and a project changed
+- **THEN** no emitted file changes, the record says `not_published`, and the next run that may publish publishes the change
 
 #### Scenario: A dry run
 

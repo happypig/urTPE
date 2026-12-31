@@ -22,6 +22,10 @@ from pathlib import Path
 from typing import Callable
 
 LOCK_NAME = ".pipeline.lock"
+#: The turn of a job that asks a portal and publishes what it found: the weekly sweep and the nightly city refresh. Each
+#: holds it for its WHOLE run. The lock of the tree is free during its rebuild, and a second job that entered there would
+#: publish the changes of the first, which its guard refuses (openspec nightly-city-refresh, D8).
+PORTAL_JOB_LOCK = ".portal-job.lock"
 EXIT_LOCK_HELD = 5  # the contract of urtpe.cli and of every tool that takes this lock
 RELEASE_TRIES = 40  # a release tries to delete the file this often ...
 RELEASE_PAUSE_S = 0.05  # ... with this pause between two tries: two seconds in all
@@ -178,7 +182,7 @@ def take_turn(lock: SingleWriterLock, first: SingleWriterLock, *, wait_s: float 
     after `wait_s`, or at `stop_at` if that is earlier: a crawl that starts at its stop time asks
     nobody. Without `wait_s` it tries once."""
     start = clock()
-    if wait_s > 0:
+    if wait_s > 0 and settle_s > 0:
         sleep(min(settle_s, wait_s))
     while True:
         blocked_by, held_by = "cycle", first.holder()
@@ -200,6 +204,28 @@ def take_turn(lock: SingleWriterLock, first: SingleWriterLock, *, wait_s: float 
         sleep(min(poll_s, left))
         if stop_at is not None and clock() >= stop_at:
             return Turn(clock() - start, blocked_by, held_by)
+
+
+def take_job_turn(job: SingleWriterLock, tree: SingleWriterLock, first: SingleWriterLock, *, wait_s: float = 0.0,
+                  settle_s: float = 60.0, poll_s: float = 30.0, stop_at: float | None = None,
+                  clock: Callable[[], float] = time.time,
+                  sleep: Callable[[float], None] = time.sleep) -> Turn:
+    """Take both locks of a portal job, in this order: `job` (PORTAL_JOB_LOCK), then `tree`. One waiting time for both.
+
+    `blocked_by` reads "job" when the other portal job runs. When the turn does not come, neither lock is held."""
+    start = clock()
+    turn = take_turn(job, first, wait_s=wait_s, settle_s=settle_s, poll_s=poll_s, stop_at=stop_at, clock=clock, sleep=sleep)
+    if turn.blocked_by:
+        return Turn(turn.waited_s, "job" if turn.blocked_by == "writer" else turn.blocked_by, turn.holder)
+    try:
+        turn = take_turn(tree, first, wait_s=max(0.0, start + wait_s - clock()), settle_s=0.0, poll_s=poll_s, stop_at=stop_at,
+                         clock=clock, sleep=sleep)
+    except BaseException:
+        job.release()
+        raise
+    if turn.blocked_by:
+        job.release()
+    return Turn(clock() - start, turn.blocked_by, turn.holder)
 
 
 def run_exclusive(root: Path | str, work: Callable[[], int | None]) -> int:

@@ -30,7 +30,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from urtpe.lock import LOCK_NAME, SingleWriterLock  # noqa: E402
+from urtpe.lock import LOCK_NAME, PORTAL_JOB_LOCK, SingleWriterLock  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location(
     "sweep_lock_under_test", ROOT / "scripts" / "fetch_remaining_national_portal.py")
@@ -381,3 +381,53 @@ def test_the_launcher_passes_its_stop_time_to_the_sweep(monkeypatch):
     assert launcher.main() == 0
     args = launcher.mod._parser().parse_args(seen[0][1:])
     assert args.deadline == "22:30"
+
+
+# --- 7. the sweep and the nightly city refresh exclude each other (openspec nightly-city-refresh, D8) ------------
+
+def _job(env):
+    return SingleWriterLock(env["lock_root"], name=PORTAL_JOB_LOCK)
+
+
+def test_the_sweep_holds_the_lock_of_the_portal_jobs_until_it_has_published(env, monkeypatch):
+    _argv(monkeypatch, "--deadline", "23:59", "--publish")
+    seen = []
+
+    def look(what, answer):
+        def call(*a, **k):
+            seen.append((what, _job(env).path.exists(), (env["lock_root"] / LOCK_NAME).exists()))
+            return answer
+        return call
+    monkeypatch.setattr(sweep, "regenerate_viewer", look("rebuild", True))
+    monkeypatch.setattr(sweep, "publish_payload", look("publish", 0))
+    assert sweep.main() == 0
+    assert seen == [("rebuild", True, False), ("publish", True, False)]
+    assert not _job(env).path.exists()
+
+
+def test_a_running_refresh_stops_a_sweep_that_does_not_wait(env, monkeypatch, capsys):
+    monkeypatch.setattr(sweep, "load_candidates", lambda *a, **k: pytest.fail("it read the candidates"))
+    with _job(env):
+        assert sweep.main() == 5
+    line = _run_lines(env)[-1]
+    assert (line["status"], line["blocked_by"]) == ("lock_held", "job")
+    assert PORTAL_JOB_LOCK in capsys.readouterr().err
+
+
+def test_the_sweep_waits_for_a_refresh_that_holds_only_its_own_lock(env, monkeypatch):
+    _argv(monkeypatch, "--deadline", "23:59", "--wait-minutes", "0.5")
+    timer = _release_later(_job(env).acquire())
+    try:
+        assert sweep.main() == 0
+    finally:
+        timer.join()
+    assert _run_lines(env)[-1]["waited_s"] > 0
+
+
+def test_both_locks_are_free_after_a_crawl_that_raises(env, monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError("portal exploded")
+    monkeypatch.setattr(sweep, "find_matching_view_with_outcome", boom)
+    with pytest.raises(RuntimeError):
+        sweep.main()
+    assert not _job(env).path.exists() and not (env["lock_root"] / LOCK_NAME).exists()

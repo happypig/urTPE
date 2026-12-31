@@ -91,9 +91,9 @@ The weekly `urtpe-poll` task is disabled (not deleted), because the cycle now ru
 its two pollers and its publisher every day. When a new gazette is archived, the
 cycle also runs the ingest, the refresh, the rebuild and the checks, so a person
 starts the routine rows below only to repair or to resume. Every other step
-starts by hand. The tables have four groups: the `urtpe-cycle` task, the
-`urtpe-nightly-sweep` task, the routine steps a person starts, and the one-off
-passes. Each row is one script,
+starts by hand. The tables have six groups: the `urtpe-cycle` task, the
+`urtpe-nightly-sweep` task, the `urtpe-pending` task, the `urtpe-refresh` job, the
+routine steps a person starts, and the one-off passes. Each row is one script,
 with the stage it touches, the source it reads, whether it takes the
 single-writer lock, and what it writes. The state is the one read on 2026-11-23.
 What is planned next is on the optimization board
@@ -102,6 +102,8 @@ What is planned next is on the optimization board
 The task `urtpe-pending` (`pending-daily-run`, §11.6) was registered on 2026-12-24. It is a lane of its own: it does not start,
 stop or change the other two.
 
+A fourth job, `urtpe-refresh` (`nightly-city-refresh`, §11.7), is written and tested. **Its task is not registered.** A person registers it.
+
 The jobs run one after the other. Each starts after the limit of the job before it, so runs that start on time do not overlap
 (`weekly-sweep-paged-status`, decided 2026-12-24). The cycle is first, because the other two read the payload that it writes.
 
@@ -109,6 +111,7 @@ The jobs run one after the other. Each starts after the limit of the job before 
 | --- | --- | --- | --- |
 | `urtpe-cycle` | daily 00:30 | 2 h (02:30) | 1. writes the payload |
 | `urtpe-pending` | daily 03:00 | 10 min; the city part stops itself after 7 | 2. places the pending cases on the payload |
+| `urtpe-refresh` (not registered) | 03:30, every day but Wednesday | at most 90 min of waiting and 25 min of questions, never past 00:15; Windows ends it after 2 h 30 | 3. asks the city about 29 projects and publishes what changed |
 | `urtpe-nightly-sweep` | Wednesday 03:30 | at most 90 min of waiting and 2 h of crawling, never past 00:15; Windows ends it after 4 h (07:30) | 3. looks for the national links that the payload lacks |
 
 The name `urtpe-nightly-sweep` stayed when the task became weekly, because logs and tests name it.
@@ -121,6 +124,9 @@ A computer that was off at the start time runs the missed tasks together when it
   30 seconds. When the time is over it writes only its run record (`lock_held`) and exits 5. Without the option it exits 5 at once.
 - With `--max-minutes N` the crawl stops N minutes after the sweep got the lock. A clock time alone is no limit after a late start, because
   a time that is already past means the next day. With both options the earlier limit stops the crawl.
+- The sweep and the nightly city refresh never run at the same time. Each holds `data/.portal-job.lock` for its whole run, also while it
+  rebuilds and publishes. Both change the payload, and the guard of each refuses the changes of the other. When the refresh is in the way, the
+  record of the sweep reads `lock_held` with `blocked_by: job`.
 
 The Windows task runs the sweep with `--wait-minutes 90 --max-minutes 120 --deadline 00:15 --reprobe-days 13 --publish` since 2026-12-24. The stop time of 00:15
 keeps a late start away from the cycle of 00:30. The pending lane does not wait. After a late start it may read the payload of the day before, and its next run corrects that.
@@ -146,6 +152,12 @@ keeps a late start away from the cycle of 00:30. The pending lane does not wait.
 | --- | --- | --- | --- | --- | --- |
 | `pending_applications.py daily` | apart from 1–8 | District case pages and the case platform; the payload, the link cache and the identity ledger (read only) | Read the 12 pages, compare them with the last kept reading, build the pending dataset when an input changed, ask the case platform about the open cases that are due, record the run. | its own, `pending/.pipeline.lock` | `pending/` only: `readings/`, `changes.jsonl`, `projects.pending.json`, `platform_answers.jsonl`, `runs.jsonl` |
 | `cycle_status.py` | — | The run records | Write the status page again, so that it knows the run of the day. | — | The archive root: `cycle_status.html` |
+
+**Written, not registered: `urtpe-refresh`, 03:30 on every day but Wednesday (§11.7).**
+
+| Script | Stage | Source | Purpose | Lock | Writes |
+| --- | --- | --- | --- | --- | --- |
+| `refresh_nightly.py` | 6, then 7–8 | Taipei platform | Ask the city about the projects that were asked longest ago, at least each one in 28 days, and first about those that changed on a district page. Rebuild, and with `--publish` (default off) call `publish_emission.py --asked` once. | the lock of `data/` for the questions; `data/.portal-job.lock` for the whole run | `data/.link_cache/`, `nightly_runs.jsonl`, `asked_projects.json`; for the time of a run `data/.nightly_copy/` and `data/.nightly_backup/` (the job commits nothing itself) |
 
 **By hand: routine steps.**
 
@@ -196,13 +208,13 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
    while another program reads it; a file that stays is named with `[WARN]`. The sweep
    starts the rebuild only after a run that updated a project. It writes one
    line per run to `sweep_runs.jsonl`. Exit 1: the rebuild failed, or the
-   `--publish` publication failed. Exit 5: the lock is held, or a cycle is running,
-   and the waiting time is over. The record holds the seconds that it waited (`waited_s`),
+   `--publish` publication failed. Exit 5: the lock is held, or a cycle or the nightly
+   city refresh is running, and the waiting time is over. The record holds the seconds that it waited (`waited_s`),
    what was in the way (`blocked_by`), when the crawl had to stop (`stop_at`) and how many
-   searches ended in an error (`errors`). Apart from
-   the cycle, it is the only unattended step that can rewrite the viewer payload. It never commits or
+   searches ended in an error (`errors`). The cycle, this sweep and
+   `refresh_nightly.py` (§11.7) are the unattended steps that can rewrite the viewer payload. It never commits or
    pushes by itself. With `--publish`, it runs the emission publisher once, after
-   the rebuild and with no lock held (section 11).
+   the rebuild and with the lock of `data/` free (section 11).
 3. `--dry-run` and a run with no candidate (or no slice left) take no lock.
    `refresh_whole_corpus.py` gives the lock back between slices and writes its
    checkpoint inside each slice. On exit 5 the checkpoint keeps the finished
@@ -1127,7 +1139,7 @@ tries: URLError: …`. No hash is marked, and the next run polls again. When the
 **A gazette waits when the city host does not answer.** The refresh step searches parcels on
 `gis.uro.taipei`, and one failed search makes it exit 1, after the ingest. So the cycle asks that host
 before it starts an ingest, and only then: the parcel search, the header and the dates of a case that
-the city certainly holds (`KNOWN_CASES` in `run_cycle.py`, three cases; one with good answers is
+the city certainly holds (`KNOWN_CASES` in `urtpe/city_host.py`, three cases; one with good answers is
 enough). A failed request, an error page and an empty answer are no answer. The run then ends as
 `city_unavailable` with exit 7. It writes nothing under `data/` and marks no hash, the page shows it as
 waiting with the reason, and the next run asks again without a person. It never asks for the 168 list,
@@ -1174,7 +1186,7 @@ A cache directory whose project is not in the payload is counted apart. The sect
 changes no file.
 
 The sections follow the schedule: the cycle with its search for new cases, the pending lane and the age of its data (§11.6), the
-sweep, then the caches. Each run table holds the newest 60 runs, and every table of records shows 10 at a time.
+nightly city refresh (§11.7), the sweep, then the caches. Each run table holds the newest 60 runs, and every table of records shows 10 at a time.
 
 1. Read the newest record. A stop names the failed stage and its exit code.
    `poll_p168` is a failed stage in old records only. A
@@ -1332,6 +1344,82 @@ Windows shows the exit code of the second action. Read the result of the lane in
 
 **When a run says 「未採用 … 案件編號有誤」** (`wrong-case-number-row`, 2026-12-29): the city printed something that is no case number, for example `517-1`. The run is good, and all other rows are used. The row has no application and is not on the public page. It
 goes away when the city corrects the cell. Nobody repairs the number here. `set_aside` in `runs.jsonl` holds the district, the printed number, the name and the state. More than 3 such rows on one page refuse the reading (step 5).
+
+### 11.7 The nightly city refresh
+
+`python scripts/refresh_nightly.py` asks the city (`gis.uro.taipei`) about some projects: the review dates, the header and the permit data of each case that the
+project holds. It searches no new case and asks no national site. Before this job, only the night of a new gazette asked the city, and only about some projects.
+
+**It is not scheduled yet.** Run it by hand only when you mean to: it asks the city, and with `--publish` it commits and pushes `main`.
+
+**Whom it asks.** Each project at least once in 28 days, about 29 in a night. After a lost night the number rises by itself. The projects that changed on a district page since their last
+answer (`pending/changes.jsonl`) come first, at most 30. A project that gave no complete answer on three nights stands behind all others, and the status page names it.
+
+**What it may publish.** `publish_emission.py --asked data/.link_cache/asked_projects.json` accepts a change only when all of this is true:
+
+- Only the asked projects differ, and only in fields that the city's answers fill (`urtpe/nightly.py` lists them).
+- No project loses a case, its national link or a node, and no case newly reads 無.
+- The project ids, their order and every top-level field are the same.
+- `main` holds no commit of other work that waits for a push.
+
+A project that breaks the rule gets its earlier data back. The other projects are published. More than 5 such projects refuse the night.
+
+| Result | Exit code | Meaning |
+| --- | --- | --- |
+| `published` | 0 | the remote holds the changes |
+| `unchanged` | 0 | the city gave the same data; no emitted file was written |
+| `not_published` | 0 | a run without `--publish` found changes. The caches hold them, and the next run with `--publish` publishes them. Do not leave this over a Wednesday; see below |
+| `foreign_change` | 1 | the caches or the code already give another payload than the committed one. Nobody was asked |
+| `unpushed_work` | 1 | `main` holds a commit of other work that is not pushed. Nobody was asked |
+| `refused` | 1 | the rule, the check of the viewer or the publisher said no. The earlier data and the earlier times are back |
+| `rebuild_failed` | 1 | a rebuild ended with an error. The earlier data are back |
+| `publish_failed` | 1 | the commit exists and the push did not land. The next run pushes it |
+| `lock_held` | 5 | the cycle, the sweep or a writer of `data/` did not end in time |
+| `dirty_tree` | 6 | an emitted file or a file of the code has an uncommitted change |
+| `city_unavailable` | 7 | the city did not answer about a known case, and nobody was asked. Or the first three projects gave no complete answer; then the earlier data and times are back |
+
+Bad usage gives exit code 2 and no record. The record is `data/.link_cache/nightly_runs.jsonl`, one line for each run.
+
+**When the page names a project that is held back:**
+
+1. Read the reason. It names the case or the field.
+2. Look at the case on the city's page. The city moves a case to a new number at times, and then the old number is empty.
+3. Correct the data by hand when the city is right (for example `remove_foreign_cases.py`), then rebuild and publish. If the city is wrong, do nothing: the next question comes in 28 days or less.
+
+**When a night ended with `foreign_change`:**
+
+1. Read the names of the projects in the record.
+2. Find the change: a refresh by hand, a merge of code that changes a rebuild, or a new permit file. `git log` and the file times in `data/.link_cache/` help.
+3. If the change is good, rebuild and publish it as section 11.4 says. If not, put the caches back. The next night then runs by itself.
+
+**When a night ended with `unpushed_work`:** the record names the commit. Ask its owner. Push it only when it may be public.
+
+**After a run that ended as `not_published`:** start a run with `--publish` on the same day, and never later than Tuesday. If the sweep of Wednesday links a project, its guard refuses the changes of this job. Then the
+payload stays uncommitted, each later night ends as `dirty_tree`, and a new gazette stops with exit 6. To repair it: look at `git diff --stat`, then run `python scripts/publish_emission.py --dry-run`, and then the same command without
+`--dry-run`. The next night then empties the list by itself.
+
+**When a night ended with `refused` or `rebuild_failed`:** read the cause. The tree is clean, and the next night asks the same projects. When the cause says that the payload in the tree does not equal `HEAD`,
+or that the lock was not free for the way back, look at `git status` first.
+
+**When `refused` names a project that "differs and was not asked":** an answer about another project changed it. This can occur with the mark
+片段家族合併候選, which stands on a project when another project holds all its cases. The cause is mostly a wrong national link: the asked project
+then takes the cases of its neighbour. Each later night asks the same projects and ends in the same way, so a person must act on that day. Look for
+the asked project that holds a case of the named one, and correct its link or remove the foreign case (`remove_foreign_cases.py`). Then rebuild and publish.
+
+**A change of the code that changes a rebuild** must be merged, rebuilt and published in one sitting, and not between 03:00 and 06:00. Between the merge and the publication the job ends as `foreign_change`.
+
+**To register the task** (on the user's word only, and never before a run by hand with `--dry-run`, one with `--max-projects 3`, and one with `--max-projects 3 --publish`):
+
+```powershell
+$python = 'C:\Python314\python.exe'; $repo = 'D:\project\urTPE'
+$run  = New-ScheduledTaskAction -Execute $python -Argument "$repo\scripts\refresh_nightly.py --wait-minutes 90 --max-minutes 25 --deadline 00:15 --publish" -WorkingDirectory $repo
+$page = New-ScheduledTaskAction -Execute $python -Argument "$repo\scripts\cycle_status.py" -WorkingDirectory $repo
+$at   = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday,Monday,Tuesday,Thursday,Friday,Saturday -At '03:30'
+$set  = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 2 -Minutes 30)
+Register-ScheduledTask -TaskName 'urtpe-refresh' -Action $run,$page -Trigger $at -Settings $set -Description 'Nightly city refresh: asks the city about the projects that were asked longest ago, and publishes what changed. docs/pipeline/etl_process.md 11.7'
+```
+
+**To stop it:** `Disable-ScheduledTask -TaskName 'urtpe-refresh'`. Nothing else depends on it.
 
 Rules that outlast any single run:
 

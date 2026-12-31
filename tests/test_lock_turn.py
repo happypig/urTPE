@@ -7,9 +7,11 @@ The clock and the sleep are not, so no test waits.
 """
 from __future__ import annotations
 
+import time
+
 import pytest
 
-from urtpe.lock import SingleWriterLock, run_exclusive, take_turn
+from urtpe.lock import PORTAL_JOB_LOCK, SingleWriterLock, run_exclusive, take_job_turn, take_turn
 
 
 class World:
@@ -157,3 +159,62 @@ def test_a_tool_that_fails_gives_the_lock_back(tmp_path):
         with pytest.raises(error):
             run_exclusive(tmp_path, boom)
         assert not SingleWriterLock(tmp_path).path.exists()
+
+
+# --- two jobs that ask a portal exclude each other for their whole runs (openspec nightly-city-refresh, D8) ---------
+
+@pytest.fixture
+def jobs(world, tmp_path):
+    world.job = SingleWriterLock(tmp_path / "data", name=PORTAL_JOB_LOCK)
+    world.other = SingleWriterLock(tmp_path / "data", name=PORTAL_JOB_LOCK)
+
+    def turn(**kw):
+        kw = {"wait_s": 600, "settle_s": 60, "poll_s": 30, **kw}
+        return take_job_turn(world.job, world.tree, world.first, clock=lambda: world.now, sleep=world.sleep, **kw)
+    world.job_turn = turn
+    yield world
+    for lock in (world.job, world.other):
+        lock.release()
+
+
+def test_a_free_way_gives_both_locks(jobs):
+    turn = jobs.job_turn()
+    assert jobs.job._held and jobs.holds() and turn.blocked_by == "" and turn.waited_s == 60
+    assert jobs.job.path.name == ".portal-job.lock" != jobs.tree.path.name
+
+
+def test_the_other_job_keeps_its_turn_while_the_tree_is_free(jobs):
+    """Between its last question and its commit a job holds only its own lock. A sweep that entered there would publish the
+    changes of the refresh, and its guard would refuse."""
+    jobs.other.acquire()
+    jobs.at(200, jobs.other.release)
+    turn = jobs.job_turn()
+    assert jobs.job._held and jobs.holds() and 200 <= turn.waited_s <= 230
+
+
+def test_a_cycle_goes_before_both(jobs):
+    jobs.cycle.acquire()
+    jobs.at(300, jobs.cycle.release)
+    assert jobs.job_turn().blocked_by == "" and jobs.now >= 300
+
+
+@pytest.mark.parametrize("who,word", [("other", "job"), ("writer", "writer"), ("cycle", "cycle")])
+def test_a_turn_that_does_not_come_leaves_no_lock_and_waits_no_longer(jobs, who, word):
+    getattr(jobs, who).acquire()
+    turn = jobs.job_turn()
+    assert turn.blocked_by == word and turn.waited_s == 600 and turn.holder is not None
+    assert not jobs.job._held and not jobs.tree._held
+
+
+def test_the_two_waits_share_one_waiting_time(jobs):
+    jobs.other.acquire()
+    jobs.writer.acquire()
+    jobs.at(400, jobs.other.release)
+    turn = jobs.job_turn()
+    assert turn.blocked_by == "writer" and turn.waited_s == 600 and not jobs.job._held
+
+
+def test_a_dead_holder_does_not_stop_the_job(jobs):
+    jobs.job.path.parent.mkdir(parents=True, exist_ok=True)
+    jobs.job.path.write_text('{"pid": 4000000, "started_at": %r, "host": ""}' % time.time(), encoding="utf-8")
+    assert jobs.job_turn(wait_s=0).blocked_by == "" and jobs.job._held

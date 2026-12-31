@@ -304,3 +304,28 @@ def test_domain_model_write_run_stamps_today(tmp_path, monkeypatch):
     sync, page, doc = _domain_sandbox(tmp_path, monkeypatch, "2000-01-01")
     assert sync.main([]) == 0
     assert sync.stored_measurement_date(page.read_text(encoding="utf-8")) == dt.date.today().isoformat()
+
+
+# ---- domain-model.html: the generated sentences (review of the domain model, 2026-12-31) -----
+
+def _domain_sentences(**viewer):
+    from scripts import sync_domain_model as sync
+
+    return sync.fields_for(_payload(), dict(_VIEWER, **viewer), measurement_date="2000-01-01")
+
+
+def test_a_virtual_case_without_a_date_has_a_place_and_is_no_open_question():
+    """The page still asked where such a case must stand. `virtual-milestone-nodes` decided it: with the
+    other cases of its stage, after the dated ones, with the mark (未核定)."""
+    said = _domain_sentences()["undated-current"]
+    assert said.count("(未核定)") == 2, "the mark stands in both languages"
+    assert "virtual-milestone-nodes" in said
+    assert "not a default" not in said and "這是一個決定" not in said
+
+
+@pytest.mark.parametrize("n, said", [(0, "0 markers name"), (1, "1 marker names"), (2, "2 markers name")])
+def test_a_count_of_one_marker_reads_as_one(n, said):
+    """The page of 2026-12-31 said "1 markers name a source case on no record"."""
+    fields = _domain_sentences(source_case_missing=n)
+    for field in ("anchor-resolution", "asymmetry-current"):
+        assert said + " a source case on no record" in fields[field], field

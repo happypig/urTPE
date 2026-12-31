@@ -70,6 +70,8 @@ def fields_for(doc: dict, viewer: dict | None = None,
                measurement_date: str | None = None) -> dict[str, str]:
     m = measure_payload(doc)
     v = measure_viewer() if viewer is None else viewer
+    missing = v["source_case_missing"]
+    no_record = f'{missing} {"marker names" if missing == 1 else "markers name"} a source case on no record'
     date = measurement_date or dt.date.today().isoformat()
     published = m["published_date"]
     return {
@@ -88,7 +90,7 @@ def fields_for(doc: dict, viewer: dict | None = None,
             f'<span class="en">Drawing a virtual case is reading one object; drawing a real case is joining four. '
             f'That asymmetry is why the viewer handles them differently. It cost 342 ambiguously anchored '
             f'progress markers on the 2026-10-15 payload. Measured {date} on the {published} payload, '
-            f'{v["ambiguous_markers"]} markers are ambiguous; {v["source_case_missing"]} name a source case on no record.</span>'
+            f'{v["ambiguous_markers"]} markers are ambiguous; {no_record}.</span>'
             f'<span class="zh">畫一個虛擬案是讀一個物件，畫一個真實案要 join 四處。這個不對稱正是 viewer 對兩者處理方式不同的原因。'
             f'在 2026-10-15 payload 上，它造成 342 個進度標記錨定有歧義。{date} 以 {published} payload 量測：'
             f'{v["ambiguous_markers"]} 個標記有歧義；另有 {v["source_case_missing"]} 個所指的源案不在任何紀錄上。</span>'),
@@ -118,18 +120,18 @@ def fields_for(doc: dict, viewer: dict | None = None,
         "anchor-resolution": (
             f'<span class="en">{v["ambiguous_markers"]} ambiguous markers on the {published} payload '
             f'(measured {date}); 342 on the 2026-10-15 payload, where 320 resolved and 22 had no prior approval. '
-            f'{v["source_case_missing"]} markers name a source case on no record</span>'
+            f'{no_record}</span>'
             f'<span class="zh">{published} payload 上有 {v["ambiguous_markers"]} 個錨定有歧義的標記'
             f'（{date} 量測）；2026-10-15 payload 上有 342 個，其中 320 可解、22 沒有更早的核定。'
             f'另有 {v["source_case_missing"]} 個所指的源案不在任何紀錄上</span>'),
         "undated-current": (
             f'<span class="en">{m["virtual_undated"]} of {m["distinct_virtual_cases"]} distinct virtual cases '
-            f'carry no date at all (measured {date}). They are retained today because <code>orphan_nodes</code> '
-            f'holds them, but a class with no position on the time axis needs a stated home — a gutter column, '
-            f'or listed beneath the graph. That is a decision, not a default.</span>'
+            f'carry no date at all (measured {date}). Such a case stands with the other cases of its stage, '
+            f'after the dated ones, and has the mark (未核定). A stage with no dated case is a group of its own. '
+            f'The <code>virtual-milestone-nodes</code> spec decides this.</span>'
             f'<span class="zh">{m["distinct_virtual_cases"]} 個不同虛擬案中有 {m["virtual_undated"]} 個完全沒有日期'
-            f'（{date} 量測）。它們今天被保留下來是因為 <code>orphan_nodes</code> 留著它們，'
-            f'但一個在時間軸上沒有位置的類別需要一個明確的歸屬 — 一個側欄欄位，或是列在圖的下方。這是一個決定，不是一個預設值。</span>'),
+            f'（{date} 量測）。這樣的案件與同一階段的其他案件放在一起，排在有日期的案件之後，並標示 (未核定)。'
+            f'整個階段都沒有日期時，自成一組。這是 <code>virtual-milestone-nodes</code> 規格的決定。</span>'),
         "measurement-source": (
             f'<span class="en">One measurement pass over the {published} payload '
             f'(<code>viewer/projects.data.js</code>, {m["projects"]} units; measured {date} with '

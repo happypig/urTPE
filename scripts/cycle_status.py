@@ -343,6 +343,54 @@ def _render_ledger(record: dict | None) -> str:
     return '<div id="ledger" class="%s">%s%s</div>' % ("warn show" if warns else "newest", text, more)
 
 
+def compare_units(payload: Path | str, identities: Path | str | None = None) -> dict:
+    """Does the payload keep the units of the identity ledger together? READ ONLY (split-unit-on-the-status-page).
+
+    `{"projects", "generated_at", "split": {uid: projects}, "joined": {project: uids}}`, or `{"ledger_fault": why}`, or
+    `{"not_compared": why}`. A uid on no project is a unit under review and no split. Never raises: this check must cost the
+    page one line at most. The import stands here, because `urtpe.identity` loads the network adapters."""
+    try:
+        from urtpe import identity, identity_store
+        store = identity_store.IdentityLedger(identities)
+        try:
+            state = store.state()
+        except (identity.IdentityError, OSError, UnicodeError) as exc:
+            return {"ledger_fault": "%s: %s" % (type(exc).__name__, exc)}
+        if not state.units:
+            return {"not_compared": "沒有身分帳本"}
+        doc = _read_payload(Path(payload))
+        if doc is None:
+            return {"not_compared": "無法讀取資料集"}
+        report = identity.compare(doc["projects"], state)
+        return {"projects": len(doc["projects"]), "generated_at": str(doc.get("generated_at", "")),
+                "split": report.spread, "joined": report.conflicts}
+    except Exception as exc:                               # best effort: the page must still render
+        return {"not_compared": "%s: %s" % (type(exc).__name__, exc)}
+
+
+def _render_units(units: dict | None) -> str:
+    """The units that the payload splits or joins. A good result has a line of its own, so that no warning and no check differ."""
+    esc = _html.escape
+    units = units or {"not_compared": "沒有讀取"}
+    if "ledger_fault" in units:
+        warns, text = True, "身分帳本無法讀取：<code>%s</code>。因此沒有核對更新單元。" % esc(cycle.one_line(units["ledger_fault"]))
+    elif "not_compared" in units:
+        warns, text = False, "更新單元與身分帳本：沒有核對（%s）。" % esc(cycle.one_line(units["not_compared"]))
+    else:
+        split, joined = units["split"], units["joined"]
+        warns, made = bool(split or joined), "資料集 %s" % esc(units["generated_at"])
+        names = lambda found: "<ul>%s</ul>" % "".join("<li><code>%s</code>：%s</li>" % (     # noqa: E731
+            esc(k), "、".join("<code>%s</code>" % esc(v) for v in vs)) for k, vs in sorted(found.items()))
+        text = "" if warns else "更新單元與身分帳本：已核對 %d 個專案（%s），沒有更新單元被拆開。" % (units["projects"], made)
+        if split:
+            text += ("%d 個更新單元被拆成兩個以上的專案（%s）：%s若仍是同一單元，請在人工修正帳本追加確認合併，再重新匯入公報；"
+                     "若確實已分成兩個單元，請在身分帳本追加 <code>split</code>。" % (len(split), made, names(split)))
+        if joined:
+            text += ("%d 個專案含有不同更新單元的核定（%s）：%s若是同一單元，請在身分帳本追加 <code>merge</code>；否則請檢查合併的原因。"
+                     % (len(joined), made, names(joined)))
+    return '<div id="units" class="%s">%s</div>\n' % ("warn show" if warns else "newest", text)
+
+
 def _parse_time(text: str) -> datetime:
     """An ISO time as an aware datetime. A time with no offset is the machine's LOCAL time: the
     sweep writes `datetime.now().isoformat()`, and reading it as UTC would shift it by the offset."""
@@ -402,13 +450,20 @@ def _slug(project_id: str) -> str:
     return re.sub(r"[^\w\-]", "_", project_id)
 
 
-def _read_payload_ids(payload: Path) -> list[str] | None:
-    """The project ids of the emitted payload (`window.X = {...};`), or None when it cannot be read."""
+def _read_payload(payload: Path) -> dict | None:
+    """The emitted payload (`window.X = {...};`), or None when it cannot be read."""
     try:
         text = Path(payload).read_text(encoding="utf-8").strip()
-        doc = json.loads(text[text.index("{"):].rstrip().rstrip(";"))
-        return [str(p["project_id"]) for p in doc["projects"]]
-    except (OSError, ValueError, KeyError, TypeError):
+        return json.loads(text[text.index("{"):].rstrip().rstrip(";"))
+    except (OSError, ValueError):
+        return None
+
+
+def _read_payload_ids(payload: Path) -> list[str] | None:
+    """The project ids of the emitted payload, or None when it cannot be read."""
+    try:
+        return [str(p["project_id"]) for p in _read_payload(payload)["projects"]]
+    except (KeyError, TypeError):
         return None
 
 
@@ -762,7 +817,7 @@ def _render_freshness(freshness: dict | None) -> str:
 def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None = None,
            freshness: dict | None = None, new_cases: dict | None = None, pending: list[dict] | None = None,
            p168_state: dict | None = None, ledger_record: dict | None = None,
-           ledger_faults=()) -> str:
+           ledger_faults=(), units: dict | None = None) -> str:
     """The page as one HTML string. Pure: records, the sweep's records, the cache ages and a clock
     in, text out. Without `sweep_records` the sweep table is empty and its warning is on. Without
     `freshness` the cache section says no reading is available."""
@@ -802,7 +857,7 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
 <p class="newest">最新紀錄：<span id="newest" data-newest="%(newest)s">%(newest_text)s</span></p>
 %(p168)s
 %(old_files)s%(ledger_faults)s%(ledger)s
-<div class="wrap">
+%(units)s<div class="wrap">
 <table class="run-table paged">
 <thead><tr><th>時間</th><th>結果</th><th>最後階段</th><th>失敗階段</th><th>結束碼</th><th>公報</th><th>說明</th></tr></thead>
 <tbody>
@@ -817,7 +872,7 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
 """ % {"css": _CSS, "show": " show" if stale_now else "", "hours": STALE_HOURS,
        "newest": esc(newest), "newest_text": newest_text, "rows": body_rows, "script": _script(pending or []),
        "p168": _render_p168(records, p168_state), "old_files": _render_old_files(records), "ledger": _render_ledger(ledger_record),
-       "ledger_faults": _render_ledger_faults(ledger_faults),
+       "ledger_faults": _render_ledger_faults(ledger_faults), "units": _render_units(units),
        "sweep": _render_sweep(sweep_records or [], now_iso), "fresh": _render_freshness(freshness),
        "new": _render_new_cases(new_cases), "pending": _render_pending(pending or [], now_iso)}
 
@@ -826,9 +881,10 @@ def write_page(archive_root: Path | str, now_iso: str | None = None,
                out: Path | str | None = None, sweep_log: Path | str | None = None,
                cache_dir: Path | str | None = None, payload: Path | str | None = None,
                new_cases: Path | str | None = None, pending_log: Path | str | None = None,
-               ledger_record: Path | str | None = None, ledger_path: Path | str | None = None) -> Path:
+               ledger_record: Path | str | None = None, ledger_path: Path | str | None = None,
+               identities: Path | str | None = None) -> Path:
     """Read the records, write the page. The only file written is the page itself: the cycle record, the
-    sweep record, the pending record, the ledger and its record, the link caches and the payload are read, never written."""
+    sweep record, the pending record, the two ledgers, the ledger's record, the link caches and the payload are read, never written."""
     root = Path(archive_root)
     target = Path(out) if out else default_output_path(root)
     assert_outside_repo(target)
@@ -840,7 +896,8 @@ def write_page(archive_root: Path | str, now_iso: str | None = None,
                   _read_pending_records(pending_log or PENDING_LOG),
                   _read_p168_state(root),
                   read_ledger_record(ledger_record or LEDGER_RECORD),
-                  read_ledger_faults(ledger_path or LEDGER))
+                  read_ledger_faults(ledger_path or LEDGER),
+                  units=compare_units(payload or PAYLOAD, identities))
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name(target.name + ".tmp")
     tmp.write_text(page, encoding="utf-8")

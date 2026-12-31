@@ -61,6 +61,44 @@ def test_viewer_mismatch_and_malformed_files_are_named(tmp_path):
     assert any("projects.json" in fault for fault in pic.emission_faults(tmp_path))
 
 
+def _with_cases(**change):
+    """A project whose values all name its own case, but the ones of `change`."""
+    links = {"taipei": ["1"], "case_milestones": {"1": {}}, "case_schedules": {"1": "x"}, "milestones_source": {"d": "1"}}
+    node = {"recno": 1, "links": {"taipei": ["1"]}, "implementation": {"case_id": "1"},
+            "implementation_by_case": {"1": {}}, "rewards_by_case": {"1": {}}}
+    project = {"project_id": "a", "links": links, "implementation": {"case_id": "1"}, "rewards": {"case_id": "1"},
+               "implementation_by_area": [{"case_id": "1"}], "nodes": [node]}
+    for place, value in change.items():
+        where, _, field = place.rpartition("__")
+        {"": project, "links": links, "node": node}[where][field] = value
+    return [project]
+
+
+def test_a_payload_whose_values_name_its_own_cases_is_clean():
+    assert pic.foreign_values(_with_cases()) == []
+    assert pic.foreign_values([{"project_id": "a", "nodes": [{"recno": 1}]}]) == [], "no link data is no fault"
+
+
+@pytest.mark.parametrize("place,value", [
+    ("links__case_milestones", {"1": {}, "9": {}}), ("links__case_schedules", {"9": "x"}), ("links__milestones_source", {"d": "9"}),
+    ("implementation", {"case_id": "9"}), ("rewards", {"case_id": "9"}), ("implementation_by_area", [{"case_id": "9"}]),
+    ("node__links", {"taipei": ["9"]}), ("node__implementation", {"case_id": "9"}),
+    ("node__implementation_by_case", {"9": {}}), ("node__rewards_by_case", {"9": {}})])
+def test_a_value_of_a_case_that_the_project_does_not_hold_is_named(place, value):
+    """大安557 showed the site and the start of construction of 吉林603 (board step 8y)."""
+    faults = pic.foreign_values(_with_cases(**{place: value}))
+    assert len(faults) == 1 and faults[0].startswith("a: ") and "9" in faults[0]
+    assert place.rpartition("__")[2] in faults[0]
+
+
+def test_the_check_of_the_emission_reads_the_cases(tmp_path):
+    doc = _emission(tmp_path)
+    doc["projects"][0]["implementation"] = {"case_id": "09511211"}
+    (tmp_path / "data" / "projects.json").write_text(json.dumps(doc), encoding="utf-8")
+    (tmp_path / "viewer" / "projects.data.js").write_text("window.PROJECTS = " + json.dumps(doc) + ";", encoding="utf-8")
+    assert [f for f in pic.emission_faults(tmp_path) if "09511211" in f and "implementation" in f]
+
+
 def test_named_truncation_is_distinct_from_an_unexplained_gap(tmp_path):
     _emission(tmp_path)
     (tmp_path / "data" / "review_report.txt").write_text(

@@ -215,7 +215,7 @@ def test_a_correction_later_than_the_ingest_is_the_reason(world):
     html = world(MERGED, payload(*SAME), records=ROWS, ledger=[confirm(B1, B2, LATER)])
     assert chain(html) is None
     said = text(html)
-    assert "2個專案/4筆" in said and "3個專案/4筆" in said
+    assert "2個核定單元/4筆" in said and "3個核定單元/4筆" in said
     assert "確認合併" in said and "2012-02-02" in said and "2018-02-02" in said and "2026-12-23" in said
     assert "下一次匯入" in said and "原因不明" not in said
 

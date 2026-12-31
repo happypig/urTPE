@@ -104,16 +104,16 @@ def _sentences(read, projects):
 
 def test_the_note_names_the_projects_and_counts_the_rows():
     text = "".join(_sentences(READ, PAYLOAD))
-    assert "3 個專案 / 3 筆" in text and "5 個專案 / 7 筆" in text
+    assert "3 個核定單元 / 3 筆" in text and "5 個核定單元 / 7 筆" in text
     assert "補齊了 4 筆" in text
-    assert "其中 2 個專案是復原列自行成立的（永昌、南港）" in text
-    assert "另外 2 筆復原列併入既有專案" in text
+    assert "其中 2 個核定單元是復原列自行成立的（永昌、南港）" in text
+    assert "另外 2 筆復原列併入既有核定單元" in text
     assert "無法" not in text
 
 
 def test_the_note_states_what_recovery_does_not_explain():
     text = "".join(_sentences(READ[:2], PAYLOAD[2:]))
-    assert "專案 +1、案件 +1" in text and "無法以復原說明" in text
+    assert "核定單元 +1、案件 +1" in text and "無法以復原說明" in text
     assert "長春" not in text
 
 

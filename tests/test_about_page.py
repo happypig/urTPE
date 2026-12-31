@@ -104,7 +104,7 @@ def test_the_four_data_sources_are_named(about):
 
 def test_the_terms_of_the_district_pages_are_those_of_the_city(about):
     line = re.search(r'<p class="muted">(政府上游資料.*?)</p>', about, re.S).group(1)
-    assert all(w in line for w in ("公報 PDF", "更新處", "兩個入口網站")), line
+    assert all(w in line for w in ("核定表 PDF", "更新審議辦理情形", "都市更新入口網")), line
 
 
 def test_the_etl_abstract_states_the_flow(about):
@@ -145,7 +145,7 @@ def test_the_scope_statement_names_both_populations():
         % sentence)
     assert re.search(r"報核中|審查中|審議中", sentence), (
         "the scope paragraph does not name the in-review pool: %r" % sentence)
-    assert ("專案與統計只收已核定的案件。申請中的案件取自更新處的各區案件頁，"
+    assert ("核定單元與統計只收已核定的案件。申請中的案件取自更新審議辦理情形，"
             "每日更新，另以虛線標示，不計入核定。") in sentence, (
         "the scope paragraph does not carry the operator's sentence: %r" % sentence)
     assert "不在其中" not in sentence and "不是缺漏" not in sentence, (
@@ -155,8 +155,8 @@ def test_the_scope_statement_names_both_populations():
 def test_the_gazette_rhythm_is_said_of_the_approvals_only():
     """The page now shows two populations: one moves with each gazette, one each day."""
     sentence = _scope_sentence(ABOUT.read_text(encoding="utf-8"))
-    (rhythm,) = [s for s in sentence.split("。") if "隨每期公報更新" in s]
-    assert "專案" in rhythm and "核定" in rhythm, rhythm
+    (rhythm,) = [s for s in sentence.split("。") if "隨每期核定表更新" in s]
+    assert "核定單元" in rhythm and "核定" in rhythm, rhythm
 
 
 def test_the_scope_statement_links_both_official_statistics_pages():

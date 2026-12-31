@@ -378,7 +378,7 @@ the archive index records it per entry.
 
 ### 2.1 Every source: acquire, extract, cleanse, join
 
-The page `docs/etl_process.html` says the same at greater length (§2.1, §2.2, §3.3 and §4.2 to §4.5). A change of a source changes both.
+The page `docs/etl_process.html` says the same at greater length (§2 to §4 for the gazette, §5 for every other source). A change of a source changes both.
 
 | Source | Acquire | Extract | Cleanse and check | Join |
 | --- | --- | --- | --- | --- |

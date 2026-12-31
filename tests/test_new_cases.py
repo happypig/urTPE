@@ -402,7 +402,7 @@ def test_the_strict_adapters_tell_a_block_page_from_an_empty_answer(adapter, mon
 def test_the_step_runs_between_the_refresh_and_the_rebuild_inside_its_limit(fnc):
     steps = {s.name: s for s in cycle.build_steps(python="py")}
     order = list(steps)
-    assert order[order.index("refresh"):][:4] == ["refresh", "find_new_cases", "renew_permits", "rebuild"]
+    assert order[order.index("refresh"):][:5] == ["refresh", "find_new_cases", "renew_permits", "renew_licences", "rebuild"]
     step = steps["find_new_cases"]
     assert step.argv == ("py", "scripts/find_new_cases.py", "--apply") and step.writes
     assert fnc.MAX_SECONDS <= step.timeout * 3 / 4                   # a slow last request still ends inside

@@ -125,11 +125,11 @@ A computer that was off at the start time runs the missed tasks together when it
 The Windows task runs the sweep with `--wait-minutes 90 --max-minutes 120 --deadline 00:15 --reprobe-days 13 --publish` since 2026-12-24. The stop time of 00:15
 keeps a late start away from the cycle of 00:30. The pending lane does not wait. After a late start it may read the payload of the day before, and its next run corrects that.
 
-**Scheduled: `urtpe-cycle`, daily 00:30, two hours at most. One coordinator runs these steps in order and stops at the first refusal. Only a failed 168 poll and a failed renewal of the permit files do not stop it.**
+**Scheduled: `urtpe-cycle`, daily 00:30, two hours at most. One coordinator runs these steps in order and stops at the first refusal. Only a failed 168 poll and a failed renewal of the permit files or of the licence files do not stop it.**
 
 | Script | Stage | Source | Purpose | Lock | Writes |
 | --- | --- | --- | --- | --- | --- |
-| `run_cycle.py` | 1–8, then after 8 | Archive | Poll both sources. Ingest an archived gazette that is newer than the dataset and verifies. Refresh, look for new cases, renew the permit files, rebuild, check, test, then publish. Never passes a bypass flag. `--dry-run` reads only; `--resume <sha256>` restarts a stopped hash at its failed stage. | its own, over the archive root; each command takes the lock of `data/` itself | The archive root: `cycle_log.jsonl`, `cycle_state.json`, `cycle_status.html` (the status page, local only) |
+| `run_cycle.py` | 1–8, then after 8 | Archive | Poll both sources. Ingest an archived gazette that is newer than the dataset and verifies. Refresh, look for new cases, renew the permit files and the licence files, rebuild, check, test, then publish. Never passes a bypass flag. `--dry-run` reads only; `--resume <sha256>` restarts a stopped hash at its failed stage. | its own, over the archive root; each command takes the lock of `data/` itself | The archive root: `cycle_log.jsonl`, `cycle_state.json`, `cycle_status.html` (the status page, local only) |
 | `poll_gazette.py` [1] | 1 | PDF | Check whether a new gazette exists, and report what was seen. | — | The archive: the PDF, `index.jsonl`, `poll_state.json`, `poll_log.jsonl` |
 | `poll_p168.py` [1] | 1 | 168 list | Poll the city's 168 fast-track case list and detect a change by hash. | — | The archive: `p168_snapshots/`, `p168_state.json`, `p168_log.jsonl` |
 | `publish_release_diff.py` | after 8 | Report | Only after a finished ingest: publish the four generated pages as one set when the report or the payload counts changed. It reads the counts and never writes the payload. | — | `docs/release-diff.html`, `docs/coverage-report.html`, `docs/domain-model.html`, `docs/etl_process.html` (commit and push) |
@@ -154,7 +154,7 @@ keeps a late start away from the cycle of 00:30. The pending lane does not wait.
 | `python -m urtpe.cli <pdf> … --links --recover-truncated` | 1–8 | PDF | Full ingest: run all eight stages from an archived PDF (§11). | yes | `data/*`, `viewer/projects.data.js`, the archive index |
 | `refresh_awaiting_caches.py` [3] | 6 | Taipei platform | Refresh the caches whose cases were awaiting approval when last written. | yes | `data/.link_cache/` |
 | `find_new_cases.py` [10] | 6 | District case pages, Taipei platform | Look for cases that no project holds. Join the clear ones, list the others. The cycle runs it after the refresh of a new gazette. | yes, with `--apply` | `data/.link_cache/` (also `new_cases.json`), a dated backup |
-| `renew_permit_files.py` [13] | 6 | data.taipei (building authority) | Ask for newer files of the use permits. Replace the held ones only when no held permit is lost. The cycle runs it directly before its rebuild. | yes, with `--apply`, for the replacement only | The archive: `permits/` (two XML files) |
+| `renew_permit_files.py` [13] | 6 | data.taipei (building authority) | Ask for newer files of the use permits, or of the building licences with `--files licences`. Replace the held ones only when no held permit or licence is lost. The cycle runs it twice, once for each pair, directly before its rebuild. | yes, with `--apply`, for the replacement only | The archive: `permits/` or `licences/` (two XML files each) |
 | `refresh_whole_corpus.py` [3] | 6 | Taipei platform, with `--national` also the national portal | Whole-corpus refresh, in resumable slices. | per slice | `data/.link_cache/`, a checkpoint |
 | `python -m urtpe.cli --from-js viewer/projects.data.js … --links` | 6–8 | Payload | Rebuild: reload the payload and re-emit links, graph and viewer. | yes | `data/*`, `viewer/projects.data.js` |
 | `post_ingest_check.py` [4] | after 8 | Checks | Verify an emission, apply bounded existing repairs, then update the reports. | — | The documentation pages and reports |
@@ -292,6 +292,12 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
    the year, when the current file starts again. The words are `renewed`, `unchanged`, `refused` and `failed`. None of them stops the
    cycle. Without `--apply` the command writes nothing. After a run by hand with `--apply`, rebuild and publish in the same sitting,
    because the guard of the sweep refuses such a change.
+   The building licences (建造執照) are a second pair, in `licences/` (`building-licence-numbers`, board step 8v). They give each project the
+   number and the day of the licence of each building (`links.licences`), through the use permit or through the parcels, and never through a
+   date of a portal. The same command renews them with `--files licences`, by the same rule: 2.6 MB on a normal gazette night, and the 91 MB
+   of the past years on each gazette night from New Year until that file holds the old year (in 2026: 02-23). An ingest or a rebuild never asks
+   for a licence file. Without a readable file, of the licences or of the use permits, a rebuild prints one `[WARN]` and keeps the numbers that
+   the payload holds. An ingest holds none, and the rebuild after it gives them.
 
 ---
 
@@ -1003,7 +1009,7 @@ A manual PDF-to-publication run follows these steps.
 only after a rebuild. An ingest that ends with 0 does not prove that the city's answers in the cache are new: it takes what the cache
 holds for a known project, and section 11.5 tells where the age stands. So a run by hand also needs the four steps that the cycle does
 between the ingest (11.2) and the checks (11.3), in this order: `python scripts/refresh_awaiting_caches.py`, then
-`python scripts/find_new_cases.py --apply`, then `python scripts/renew_permit_files.py --apply`, then the rebuild,
+`python scripts/find_new_cases.py --apply`, then `python scripts/renew_permit_files.py --apply` and the same with `--files licences`, then the rebuild,
 `python -m urtpe.cli --from-js viewer/projects.data.js -o data --viewer viewer --links`.
 
 ### 11.1 Acquire the inputs
@@ -1109,6 +1115,9 @@ file started again and the file of the past years does not hold the old year yet
 weeks, or in another month, compare the named permits with the site of the authority. A permit that the authority withdrew must be accepted by a person:
 `renew_permit_files.py --apply --accept-loss <number>`, then rebuild and publish in the same sitting. `failed` and `timeout` need no
 person, unless each gazette shows them.
+The files of the building licences follow the same rules in a step of their own (`renew_licences`, `licence_files` in the record, `--files licences` by
+hand), so one pair never holds back the other. The page warns when the newest entry of a pair was more than 100 days old on the day of its last
+good renewal: the title of the current dataset names the year, and a new year can get a dataset of its own. Then look for it on data.taipei.
 
 A failed poll of the gazette page still stops the cycle, but the poll asks up to three times first
 (section 2). The reason in the record and on the page is then, for example, `poll_gazette: failed after 3

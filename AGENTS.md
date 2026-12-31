@@ -211,7 +211,8 @@ Violating any of these corrupts output silently rather than raising.
   (`scripts/find_new_cases.py --apply`, rules in `urtpe/new_cases.py`, `find-new-cases`): it joins a
   case only when its own header fits exactly one project and the city shows it as live, lists the
   unclear ones on the status page, and exits 0 when the city stalls (45 minutes at most). After that, and directly before the rebuild, it renews the files of the
-  use permits (`scripts/renew_permit_files.py --apply`, `permit-files-renewed`): the second step whose failure never stops the cycle. Its result stands in `permit_files` of the record. Resume a stopped hash with
+  use permits and then those of the building licences (`scripts/renew_permit_files.py --apply`, and with `--files licences`; `permit-files-renewed`, `building-licence-numbers`): no failure of these two steps stops the cycle. Their results stand in
+  `permit_files` and `licence_files` of the record. Resume a stopped hash with
   `python scripts/run_cycle.py --resume <sha256>`; `--dry-run` writes nothing.
 - **The publisher serves one PDF link at a time and repoints it on every publication**, so
   the live link names "whatever is newest", not any particular gazette. A *version-specific*
@@ -280,6 +281,11 @@ Violating any of these corrupts output silently rather than raising.
   **The two files stand in `permits/` of the archive root, and only `scripts/renew_permit_files.py` replaces them** (`permit-files-renewed`, board step 8n). A newer file changes the payload, so the cycle runs it directly before its rebuild and
   no other job does; never move it before the ingest, because a refused ingest would leave new files beside an old payload. A new pair must hold every held permit with each filled field. That rule is for the change of the year, when the current file
   starts again: do not weaken it to compare numbers only. By hand (`--apply`): rebuild and publish in the same sitting. The cycle never passes `--accept-loss`.
+- **The building licences of a project** (`urtpe/building_licences.py`, `links._attach_licences`; `building-licence-numbers`, board step 8v) stand in `links.licences`: number, day, and `by` (`permit`: a use permit of the project names it; `parcels`: 新建, not before
+  the first approval, and the project holds at least half of its parcels). **No date of a portal takes part:** in six projects 建照核發日期 is the day of the second building (榮星53), and a licence found by that date could never disagree with it. Several entries are several
+  buildings. A licence that a later one replaced on the same parcels stands only in `replaces`; the files have no field for a cancelled licence, so one that lapsed without a successor cannot be seen. `？和段` in 信義區 is 犁和段 (the use permits of the same authority
+  write the letter); read no other lost letter. The two files stand in `licences/` of the archive root (94 MB), and only `renew_permit_files.py --files licences` writes them: never let an ingest or a rebuild download them. `attach_links_to_projects` builds
+  `project.links` anew, so a rebuild without a readable file (of the licences **or** of the use permits) writes the emitted value again from `project.licences`. The field belongs to the city's fields of the nightly refresh and never to `SWEEP_LINK_KEYS`.
 - **A unit whose areas are cases of their own** (`-A區`, `(A1基地)`; `split-unit-figures`, board steps 8j and 8k). `links.unit_figures()` finds the record of the whole unit by its 基地面積 (the sum of two or more different
   areas), never by its name, and that record is the project's `implementation`. `implementation_by_area` holds the newest record of each area, and the 執行階段 card draws one column for each. `base_area` is the figure of the
   project list and what it belongs to. **Show a sum only when a record of the city confirms it:** the five areas of 中正446-1 add up to 22,547 m² on 13,578 m² of land. The dates and the rewards still use `select_best_payload`.

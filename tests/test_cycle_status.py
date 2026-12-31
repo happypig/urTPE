@@ -1085,3 +1085,77 @@ def test_a_run_without_a_renewal_shows_nothing_about_the_permits(cs, old):
     if old is not None:
         rec["permit_files"] = old
     assert "使照" not in _run_row(cs.render([rec], NOW_FRESH), T3)
+
+
+# --- the licence files, and a dataset that is not updated any more (openspec building-licence-numbers) --------------
+
+def _licence_cell(cs, found):
+    row = _run_row(cs.render([_rec(T3, "ingested", licence_files=found, permit_files=_permits(new=3))], NOW_FRESH), T3)
+    got = re.search(r'<span class="(licences|licences-failed)">(.*?)</span>', row, re.S)
+    assert "新增 3 件使照" in row, "the use permits have a line of their own"
+    return got and got.group(1), got and got.group(2)
+
+
+def test_new_licences_are_counted_apart_from_the_use_permits(cs):
+    klass, text = _licence_cell(cs, _permits(new=9, numbers=["115建字第0142號"]))
+    assert klass == "licences" and "建照檔案" in text and "新增 9 件建照" in text and "2026-11-25" in text
+    assert "沒有新的建照" in _licence_cell(cs, _permits("unchanged"))[1]
+
+
+def test_licence_files_that_were_not_renewed_show_the_word_and_the_cause(cs):
+    klass, text = _licence_cell(cs, _permits("refused", cause="141 held licences <b>"))
+    assert klass == "licences-failed" and "refused" in text and "141 held licences &lt;b&gt;" in text
+
+
+@pytest.mark.parametrize("old", [None, {}, "x"])
+def test_a_run_without_a_result_shows_nothing_about_the_licences(cs, old):
+    rec = _rec(T3, "ingested")
+    rec.pop("licence_files", None)
+    if old is not None:
+        rec["licence_files"] = old
+    page = cs.render([rec], NOW_FRESH)
+    assert "建照" not in _run_row(page, T3) and "files-old" not in page
+
+
+def _files_on(day, field="licence_files", status="unchanged", newest="2026-11-27", **kw):
+    return _rec(day + "T01:20:00+08:00", "ingested", **{field: _permits(status, newest=newest, **kw)})
+
+
+def _old_files(cs, *records):
+    """The warnings about files that are not updated any more, as {pair: text}."""
+    page = cs.render(list(records), NOW_FRESH)
+    return dict(re.findall(r'<div id="files-old-(permits|licences)" class="warn show">(.*?)</div>', page, re.S))
+
+
+@pytest.mark.parametrize("field,pair,name", [("permit_files", "permits", "使照"), ("licence_files", "licences", "建照")])
+def test_a_dataset_that_is_not_updated_any_more_is_named_with_its_newest_day(cs, field, pair, name):
+    """The title of the current dataset names the year. When 2027 gets a dataset of its own, the old one says `unchanged` for ever."""
+    got = _old_files(cs, _files_on("2027-03-25", field))
+    assert set(got) == {pair} and name in got[pair] and "2026-11-27" in got[pair] and "2027-03-25" in got[pair]
+
+
+@pytest.mark.parametrize("day,warns", [("2027-03-07", False), ("2027-03-08", True)], ids=["100 days", "101 days"])
+def test_the_limit_is_100_days_before_the_day_of_the_run(cs, day, warns):
+    assert bool(_old_files(cs, _files_on(day))) == warns
+
+
+def test_the_day_of_the_page_does_not_count(cs):
+    """The held files change on gazette nights only: a quiet month is no old file."""
+    page = cs.render([_files_on("2026-12-31")], "2027-06-01T08:00:00+08:00")
+    assert "files-old" not in page
+
+
+def test_the_refused_weeks_after_new_year_cause_no_warning(cs):
+    weeks = [_files_on(d, status="refused", newest="", cause="141 held licences") for d in ("2027-01-13", "2027-02-10", "2027-03-20")]
+    assert _old_files(cs, _files_on("2026-12-31"), *weeks) == {}
+
+
+def test_the_last_good_result_counts_and_the_order_of_the_records_does_not(cs):
+    old, new = _files_on("2027-03-25"), _files_on("2027-04-08", newest="2027-03-30", status="renewed")
+    assert _old_files(cs, old, new) == _old_files(cs, new, old) == {}
+    assert set(_old_files(cs, _files_on("2027-04-08"), _files_on("2027-03-25", newest="2027-03-20"))) == {"licences"}
+
+
+@pytest.mark.parametrize("newest", ["", None, "soon", 5])
+def test_a_result_without_a_readable_day_causes_no_warning(cs, newest):
+    assert _old_files(cs, _files_on("2027-03-25", newest=newest)) == {}

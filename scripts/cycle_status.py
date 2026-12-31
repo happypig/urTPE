@@ -67,7 +67,7 @@ import os
 import re
 import statistics
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -235,18 +235,52 @@ def _p168_mark(r: dict) -> str:
         _html.escape(str(r["polls"]["p168"])), "：" + _html.escape(cause) if cause else "")
 
 
-def _permits_mark(r: dict) -> str:
-    """The renewal of the permit files in one run, for the last cell of its row (openspec permit-files-renewed). The
-    row keeps the style of its outcome, and a run that did not reach the renewal shows nothing."""
-    found = r.get("permit_files")
-    if not isinstance(found, dict) or not found.get("status"):
-        return ""
-    if found["status"] not in cycle.PERMITS_GOOD:
-        return '<span class="permits-failed">使照檔案未更新 <code>%s</code>：%s</span>' % (
-            _html.escape(str(found["status"])), _html.escape(str(found.get("cause") or "")))
-    what = "新增 %s 件使照" % found["new"] if found.get("new") else "沒有新的使照"
-    return '<span class="permits">使照檔案：%s（最新 %s）</span>' % (
-        _html.escape(what), _html.escape(str(found.get("newest") or "")))
+#: The two renewals: the field of the record, the class on the page, and the word for a reader.
+_RENEWED_FILES = (("permit_files", "permits", "使照"), ("licence_files", "licences", "建照"))
+
+#: The authority updates the current-year file each month, up to the end of the month before. So its newest entry is about nine
+#: weeks old at most (building-licence-numbers D8).
+OLD_FILE_DAYS = 100
+
+
+def _renewal_marks(r: dict) -> str:
+    """The renewals of one run, for the last cell of its row (openspec permit-files-renewed, building-licence-numbers). The
+    row keeps the style of its outcome, and a run that did not reach a renewal shows nothing about it."""
+    out = ""
+    for field, klass, word in _RENEWED_FILES:
+        found = r.get(field)
+        if not isinstance(found, dict) or not found.get("status"):
+            continue
+        if found["status"] not in cycle.PERMITS_GOOD:
+            out += '<span class="%s-failed">%s檔案未更新 <code>%s</code>：%s</span>' % (
+                klass, word, _html.escape(str(found["status"])), _html.escape(str(found.get("cause") or "")))
+            continue
+        what = "新增 %s 件%s" % (found["new"], word) if found.get("new") else "沒有新的" + word
+        out += '<span class="%s">%s檔案：%s（最新 %s）</span>' % (klass, word, _html.escape(what), _html.escape(str(found.get("newest") or "")))
+    return out
+
+
+def _render_old_files(records: list[dict]) -> str:
+    """A warning for each pair whose dataset is not updated any more. The title of the current dataset names the year, so 2027 can get
+    a dataset of its own, and the old one then says `unchanged` for ever.
+
+    The day of the run counts and not the day of the page, because the held files change on gazette nights only. A `refused`
+    night says nothing here: the file did start again."""
+    out = ""
+    for field, klass, word in _RENEWED_FILES:
+        good = [r for r in records if isinstance(r.get(field), dict) and r[field].get("status") in cycle.PERMITS_GOOD]
+        if not good:
+            continue
+        last = max(good, key=lambda r: _parse_time(str(r["time"])))
+        run, newest = str(last["time"])[:10], last[field].get("newest")
+        try:
+            age = (date.fromisoformat(run) - date.fromisoformat(str(newest))).days
+        except ValueError:
+            continue
+        if age > OLD_FILE_DAYS:
+            out += ('<div id="files-old-%s" class="warn show">%s檔案可能不再更新：%s 的執行中，最新一件%s是 %s。'
+                    '請到 data.taipei 確認新的一年是否另有資料集。</div>\n' % (klass, word, run, word, newest))
+    return out
 
 
 def read_ledger_record(path: Path | str) -> dict | None:
@@ -459,8 +493,8 @@ tr.run.stopped,tr.sweep.stopped,tr.pending.stopped{background:var(--gate-bg)}
 tr.run.stopped td.out,tr.sweep.stopped td.out,tr.pending.stopped td.out{color:var(--gate);font-weight:700}
 tr.run.waiting,tr.sweep.waiting,tr.pending.waiting{background:var(--mrg-bg)}
 tr.run.waiting td.out,tr.sweep.waiting td.out,tr.pending.waiting td.out{color:var(--mrg);font-weight:700}
-.p168-failed,.permits-failed{display:block;color:var(--gate)}
-.permits{display:block}
+.p168-failed,.permits-failed,.licences-failed{display:block;color:var(--gate)}
+.permits,.licences{display:block}
 h2{font-size:17px;margin:28px 0 4px}
 .wrap{overflow-x:auto}
 .pager{display:flex;gap:10px;align-items:center;margin:8px 0 0;font-size:13px;color:var(--muted)}
@@ -749,7 +783,7 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
                 klass, esc(outcome), esc(str(r.get("time", ""))), esc(label), esc(outcome),
                 esc(str(r.get("last_stage", ""))), esc(str(r.get("failed_stage", ""))),
                 esc(str(r.get("exit_code", ""))), esc(str(r.get("gazette_id", ""))),
-                esc(str(r.get("reason", ""))) + _p168_mark(r) + _permits_mark(r)))
+                esc(str(r.get("reason", ""))) + _p168_mark(r) + _renewal_marks(r)))
     body_rows = "\n".join(rows) if rows else '<tr><td colspan="7">沒有任何執行紀錄。</td></tr>'
     newest_text = esc(newest) if newest else "沒有任何執行紀錄"
     return """<!doctype html>
@@ -767,7 +801,7 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
 <div id="stale" class="warn%(show)s">超過 %(hours)d 小時沒有新的執行紀錄，排程可能已停止。</div>
 <p class="newest">最新紀錄：<span id="newest" data-newest="%(newest)s">%(newest_text)s</span></p>
 %(p168)s
-%(ledger_faults)s%(ledger)s
+%(old_files)s%(ledger_faults)s%(ledger)s
 <div class="wrap">
 <table class="run-table paged">
 <thead><tr><th>時間</th><th>結果</th><th>最後階段</th><th>失敗階段</th><th>結束碼</th><th>公報</th><th>說明</th></tr></thead>
@@ -782,7 +816,7 @@ def render(records: list[dict], now_iso: str, sweep_records: list[dict] | None =
 </html>
 """ % {"css": _CSS, "show": " show" if stale_now else "", "hours": STALE_HOURS,
        "newest": esc(newest), "newest_text": newest_text, "rows": body_rows, "script": _script(pending or []),
-       "p168": _render_p168(records, p168_state), "ledger": _render_ledger(ledger_record),
+       "p168": _render_p168(records, p168_state), "old_files": _render_old_files(records), "ledger": _render_ledger(ledger_record),
        "ledger_faults": _render_ledger_faults(ledger_faults),
        "sweep": _render_sweep(sweep_records or [], now_iso), "fresh": _render_freshness(freshness),
        "new": _render_new_cases(new_cases), "pending": _render_pending(pending or [], now_iso)}

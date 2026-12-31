@@ -46,7 +46,7 @@ def test_the_steps_run_in_the_fixed_order():
     # a5-cycle-emission-publication: the emission publisher runs before the report publisher
     names = [s.name for s in cycle.build_steps(python="py")]
     assert names == ["poll_gazette", "poll_p168", "detect", "ingest", "refresh",
-                     "find_new_cases", "renew_permits", "rebuild", "post_ingest_check", "tests", "viewer_smoke",
+                     "find_new_cases", "renew_permits", "renew_licences", "rebuild", "post_ingest_check", "tests", "viewer_smoke",
                      "publish_emission", "publish_report"]
     assert tuple(names) == cycle.STEP_ORDER
 
@@ -97,19 +97,28 @@ def test_the_polls_carry_no_archive_root_by_default():
         assert "--archive-root" not in (step.argv or ())
 
 
-# --- the renewal of the permit files (openspec permit-files-renewed) ----------------------
+# --- the renewal of the permit files and of the licence files (openspec permit-files-renewed, building-licence-numbers) ---
 
-def test_the_renewal_stands_directly_before_the_rebuild_and_accepts_no_loss():
+RENEWALS = {"renew_permits": "permits", "renew_licences": "licences"}
+
+
+def test_the_renewals_stand_directly_before_the_rebuild_and_accept_no_loss():
     """Not before the ingest: a refused ingest would leave new files beside an old payload."""
-    assert cycle.next_step_after("renew_permits") == "rebuild"
-    (step,) = [s for s in cycle.build_steps(python="py") if s.name == "renew_permits"]
-    assert step.argv == ("py", "scripts/renew_permit_files.py", "--json", "--apply")
-    assert 0 < step.timeout <= 600
+    assert cycle.next_step_after("find_new_cases") == "renew_permits" and cycle.next_step_after("renew_permits") == "renew_licences"
+    assert cycle.next_step_after("renew_licences") == "rebuild"
+    for step in (s for s in cycle.build_steps(python="py") if s.name in RENEWALS):
+        assert step.argv == ("py", "scripts/renew_permit_files.py", "--files", RENEWALS[step.name], "--json", "--apply")
+        assert 0 < step.timeout <= 600 and step.writes
 
 
-def test_the_renewal_writes_to_a_chosen_archive_root():
-    (step,) = [s for s in cycle.build_steps(python="py", archive_root="/tmp/a") if s.name == "renew_permits"]
+@pytest.mark.parametrize("name", RENEWALS)
+def test_a_renewal_writes_to_a_chosen_archive_root(name):
+    (step,) = [s for s in cycle.build_steps(python="py", archive_root="/tmp/a") if s.name == name]
     assert step.argv[-2:] == ("--archive-root", "/tmp/a")
+
+
+def test_the_record_has_a_field_for_each_renewal():
+    assert cycle.RENEWALS == {"renew_permits": "permit_files", "renew_licences": "licence_files"}
 
 
 GOOD_RENEWAL = {"status": "renewed", "cause": "", "new": 1, "numbers": ["115使字第0206號"], "newest": "2026-11-12"}
@@ -127,22 +136,24 @@ GOOD_RENEWAL = {"status": "renewed", "cause": "", "new": 1, "numbers": ["115使�
     (0, {"status": "renewed"}, "malformed", "exit 0"),
 ])
 def test_how_the_answer_of_the_renewal_is_read(code, said, word, cause):
-    got = cycle.read_permit_renewal(code, json.dumps(said))
+    got = cycle.read_renewal(code, json.dumps(said))
     assert got["status"] == word and cause in got["cause"] and bool(got["cause"]) == (word not in cycle.PERMITS_GOOD)
     if word == "renewed":
         assert got == GOOD_RENEWAL
 
 
 def test_a_renewal_without_an_answer_has_a_cause():
-    assert cycle.read_permit_renewal(124, "", timed_out=True, limit=600) == {
+    assert cycle.read_renewal(124, "", timed_out=True, limit=600) == {
         "status": "timeout", "cause": "no answer within 600 s"}
-    got = cycle.read_permit_renewal(1, "", "Traceback\nImportError: no permits\n")
+    got = cycle.read_renewal(1, "", "Traceback\nImportError: no permits\n")
     assert got["status"] == "malformed" and "ImportError: no permits" in got["cause"]
 
 
 def test_only_a_run_that_reached_the_renewal_has_its_result():
-    assert cycle.make_record("t", {}, "nothing_new")["permit_files"] == {}
-    assert cycle.make_record("t", {}, "ingested", permit_files=GOOD_RENEWAL)["permit_files"] == GOOD_RENEWAL
+    for one, other in (("permit_files", "licence_files"), ("licence_files", "permit_files")):
+        assert cycle.make_record("t", {}, "nothing_new")[one] == {}
+        got = cycle.make_record("t", {}, "ingested", **{one: GOOD_RENEWAL})
+        assert got[one] == GOOD_RENEWAL and got[other] == {}
 
 
 # --- 1.2 no bypass flag, ever (U6 proof 5) ----------------------------------------------

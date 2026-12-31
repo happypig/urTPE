@@ -295,7 +295,10 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
    The building licences (建造執照) are a second pair, in `licences/` (`building-licence-numbers`, board step 8v). They give each project the
    number and the day of the licence of each building (`links.licences`), through the use permit or through the parcels, and never through a
    date of a portal. The same command renews them with `--files licences`, by the same rule: 2.6 MB on a normal gazette night, and the 91 MB
-   of the past years on each gazette night from New Year until that file holds the old year (in 2026: 02-23). An ingest or a rebuild never asks
+   of the past years when that file is a new one. From New Year until the past years hold the old year (in 2026: 02-23), each gazette night
+   asks for that file of both pairs. The command then reads the header first: when the length and the last year in the file name
+   (`Taipei02_90年至114年.xml`) are the ones of the held file, it does not load the body (`past-years-file-unchanged`). The word stays `refused`,
+   and the cause says that the file did not change. An ingest or a rebuild never asks
    for a licence file. Without a readable file, of the licences or of the use permits, a rebuild prints one `[WARN]` and keeps the numbers that
    the payload holds. An ingest holds none, and the rebuild after it gives them.
 

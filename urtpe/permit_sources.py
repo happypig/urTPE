@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from http.client import HTTPException
 from pathlib import Path
 from typing import Callable
+from urllib.parse import unquote
 
 # data.taipei resource ids (measured 2026-11-03, XML, no key)
 PERMIT_DATASET_HISTORIC = "0f3f9675-8356-4f1a-9908-1ce8892012fa"
@@ -302,11 +303,28 @@ def held_facts(*files: list, pair: FilePair = PERMIT_FILES) -> set[tuple[str, st
     return {(getattr(r, pair.fields[0]), name) for records in files for r in records for name in pair.fields if getattr(r, name)}
 
 
-def fetch_permit_file(rid: str) -> bytes:
-    """One request to data.taipei. The time limit is the one of a single read, not of the whole download."""
+def same_past_file(disposition: str | None, length: str | None, size: int, records: list) -> bool:
+    """Is the served file of the past years the held one? The header states the length and, in the file name, the years
+    (``Taipei02_90年至114年.xml``); the held file states its last year by its newest entry. Every doubt says no, and then the file
+    is loaded: a fault here costs a download and never a permit (past-years-file-unchanged)."""
+    name = unquote(disposition or "")
+    try:
+        name = name.encode("latin-1").decode("utf-8")       # http.client reads raw bytes of a header as latin-1
+    except UnicodeError:
+        pass
+    years = {int(y) for y in re.findall(r"至\s*(\d{2,3})\s*年", name)}
+    newest = max((r.date for r in records if re.fullmatch(r"\d{4}-\d{2}-\d{2}", r.date or "")), default="")
+    return bool(newest) and years == {int(newest[:4]) - 1911} and (length or "").strip() == str(size)
+
+
+def fetch_permit_file(rid: str, unless: Callable[[str | None, str | None], bool] | None = None) -> bytes | None:
+    """One request to data.taipei. The time limit is the one of a single read, not of the whole download. ``unless`` gets the
+    Content-Disposition and the Content-Length; when it says yes, the body is not read and the answer is None."""
     import urllib.request
 
     with urllib.request.urlopen(PERMIT_DOWNLOAD_URL.format(rid=rid), timeout=120) as resp:
+        if unless and unless(resp.headers.get("Content-Disposition"), resp.headers.get("Content-Length")):
+            return None
         return resp.read()
 
 
@@ -330,7 +348,7 @@ def renew_permit_files(archive_root: str | Path, *, pair: FilePair = PERMIT_FILE
     only what ``lock`` raises: a context manager that is held for the replacement and not for the download.
 
     The file of the past years has 68 MB (licences: 91 MB) and changes once a year, so it is asked for only when the pair would
-    lose a fact without it. It takes its place first: a stop between the two leaves more than before, and never less."""
+    lose a fact without it, and its body is not read when the header shows the held one (:func:`same_past_file`). It takes its place first: a stop between the two leaves more than before, and never less."""
     fetch = fetch or fetch_permit_file
     folder = Path(archive_root) / pair.folder
     paths = {rid: folder / f"{rid}.xml" for rid in (pair.past, pair.current)}
@@ -349,19 +367,23 @@ def renew_permit_files(archive_root: str | Path, *, pair: FilePair = PERMIT_FILE
     accepted = set(accept_loss)
     must_stay = {f for f in held_facts(*held.values(), pair=pair) if f[0] not in accepted}
     asked: dict[str, bytes] = {}
-    found = dict(held)
+    found, same = dict(held), False
 
-    def ask(rid: str, name: str) -> str:
+    def ask(rid: str, name: str, *unless) -> str:
         try:
-            asked[rid] = fetch(rid)
-            found[rid] = pair.read(asked[rid])
+            body = fetch(rid, *unless)
+            if body is not None:                # None: the held file is the answer
+                asked[rid] = body
+                found[rid] = pair.read(body)
         except Exception as exc:  # noqa: BLE001 - whatever failed, the held files stay
             return "the file of the %s: %s: %s" % (name, type(exc).__name__, exc)
         return ""
 
     out["cause"] = ask(pair.current, "current year")
     if not out["cause"] and (not held[pair.past] or must_stay - held_facts(*found.values(), pair=pair)):
-        out["cause"] = ask(pair.past, "past years")
+        looked = [lambda name, length: same_past_file(name, length, len(bodies[pair.past]), held[pair.past])] if held[pair.past] else []
+        out["cause"] = ask(pair.past, "past years", *looked)
+        same = not out["cause"] and pair.past not in asked
     if out["cause"]:
         return out
 
@@ -369,7 +391,8 @@ def renew_permit_files(archive_root: str | Path, *, pair: FilePair = PERMIT_FILE
     if lost:
         out["status"] = "refused"
         out["cause"] = "the new files lack %d held %ss or a field of them: %s%s" % (
-            len(lost), pair.noun, ", ".join(lost[:5]), " ..." if len(lost) > 5 else "")
+            len(lost), pair.noun, ", ".join(lost[:5]), " ..." if len(lost) > 5 else "") + (
+            "; the file of the past years did not change" if same else "")
         return out
 
     before, after = ({getattr(r, pair.fields[0]) for records in files.values() for r in records} for files in (held, found))

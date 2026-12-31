@@ -23,6 +23,7 @@ from typing import Optional
 from urtpe import answers
 from urtpe.answers import APPROVAL_FIELDS as _APPROVAL_FIELDS
 from urtpe.answers import TERMINAL_SCHEDULES
+from urtpe.building_licences import project_licences
 from urtpe.models import CleanRecord, Project
 from urtpe.permit_sources import (
     build_permit_index,
@@ -31,6 +32,7 @@ from urtpe.permit_sources import (
     portal_date_iso,
     parse_permit_xml,
     permit_review_flags,
+    records_of,
     section_name,
     select_permit_witness,
 )
@@ -3844,6 +3846,18 @@ def area_of_case(name: str) -> str:
     return m.group(1).replace("區域", "", 1) if m else ""
 
 
+def name_without_area(name: str) -> str:
+    """The case name without the area that it states: '…案-A區' reads '…案'. Pure.
+
+    The viewer's `withoutPart` (one-form-for-every-row D8). A note in brackets stays, because it is no area: the 圖冊,
+    or the land of before, '(原9地號等9筆土地)'."""
+    name = str(name or "")
+    head, found, tail = name.rpartition("案")
+    if not found or not area_of_case(name):
+        return name
+    return head + found + "".join(g for g in re.findall(r"[(（][^()（）]*[)）]", tail) if g[1] == "原" or "圖冊" in g)
+
+
 def _square_metres(payload: dict, *fields: str) -> float:
     total = 0.0
     for f in fields:
@@ -5712,12 +5726,13 @@ def emission_case_names(disc) -> dict[str, str]:
 
 def attach_links_to_projects(projects: list[Project], discovered: dict,
                              probe_headers: dict | None = None,
-                             permit_index_getter=None) -> None:
+                             permit_index_getter=None, licence_index=None) -> None:
     """Attach discovered links; probe_headers is the resolver's offline memo
     ({case_id: header row}) from earlier probing runs — production emits it
     from the sweep driver, tests pass doubles. ``permit_index_getter`` is a
     zero-arg callable returning the building authority's permit index (or
-    None); called once, after the links of all projects are attached."""
+    None); called once, after the links of all projects are attached. ``licence_index``
+    is the one of `urtpe/building_licences.py`, or None when its files cannot be read."""
     disc_by_pid = {}
     for k, v in discovered.items():
         if hasattr(v, 'project_id'):
@@ -5996,6 +6011,17 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
             if answered or len(by_case) >= 2:
                 member.implementation_by_case = by_case if len(by_case) >= 2 else {}
 
+            # one-form-for-every-row (O19): `project.rewards` is one set over all cases, and in 11 projects it came
+            # from a case that nobody had approved. The page shows the current approval only, so that node carries the
+            # rewards of its own cases. Assigned on every answered run, on the other approvals as empty: an approval
+            # that is not the current one any more must not keep them. The newest case of an area can stand on an older
+            # row (逸仙151 and three more units), and the page shows the same columns in all cards.
+            paid = getattr(disc, "rewards", None) or {}
+            if answered or not member.rewards_by_case:
+                shown = dict.fromkeys([*node_links["taipei"], *(a["case_id"] for a in project.implementation_by_area or ())])
+                member.rewards_by_case = {cid: {**paid[cid], "case_id": cid} for cid in shown if paid.get(cid)} \
+                    if member.recno == project.anchor_recno else {}
+
         anchored_case_ids = set()
         for member in project.members:
             for cid in (member.links or {}).get("taipei", []):
@@ -6119,6 +6145,7 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
     permit_index = permit_index_getter() if permit_index_getter else None
     if permit_index:
         _attach_permit_witnesses(projects, disc_by_pid, permit_index)
+    _attach_licences(projects, permit_index, licence_index)
 
     # §6.8: after node anchoring, surface fragment families as merge
     # candidates (review flags on anchor records; no family mutation).
@@ -6131,7 +6158,7 @@ _PERMIT_FLAG = "使照兩源不一致"
 
 
 def _permit_parcel_keys(project: Project, known: set[tuple[str, str]]) -> list[tuple[str, str, str]]:
-    """The project's parcels, of all its approvals, as the permit index names them.
+    """The project's parcels, of all its approvals, as the permit index (or the index of the building licences) names them.
 
     ``known`` holds each (district, section) of the files. The files write 青年段一小段 where the gazette prints
     崇仁新村青年段一小段, so a section that they do not know counts without its leading place name. A section that they
@@ -6224,6 +6251,29 @@ def _attach_permit_witnesses(projects: list[Project], disc_by_pid: dict, permit_
             for flag in flags:
                 if flag not in anchor.review_flags:
                     anchor.review_flags = list(anchor.review_flags) + [flag]
+
+
+def _attach_licences(projects: list[Project], permit_index: dict | None, licence_index) -> None:
+    """building-licence-numbers: `links.licences`, the licence of each building. It runs after the permits are chosen, because a
+    use permit names its licence.
+
+    The step above builds `project.links` anew on each run. So without one of the files a value that a reload brought in
+    (`project.licences`) is written again: no answer takes nothing away. The use permits count too, because without them a
+    replaced licence and one that was built look the same."""
+    if not permit_index or licence_index is None:
+        for project in projects:
+            if getattr(project, "licences", None):
+                project.links["licences"] = project.licences
+        return
+    permits = {r.permit_no: r for r in records_of(permit_index)}
+    used = {r.orig_permit for r in permits.values() if r.orig_permit}
+    known = {key[:2] for key in licence_index.by_parcel}
+    for project in projects:
+        own = (project.links.get("permit") or {}).get("permits") or []
+        found = project_licences(licence_index, _permit_parcel_keys(project, known), first_approval=_first_approval(project),
+                                 named=[permits[no].orig_permit for no in own if no in permits], used=used)
+        if found:
+            project.links["licences"] = found
 
 
 def _city_construction_dates(links: dict) -> list[str]:

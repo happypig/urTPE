@@ -366,6 +366,8 @@ ALLOWED = {
     "the area of the land": put("base_area", {"area": "9"}),
     "rewards": put("rewards", {"x": "1"}),
     "the building permit": put("links", "permit", {"permit_no": "115使字第0001號"}),
+    "the licence of a building": put("links", "licences", [{"licence_no": "113建字第0001號", "issued": "2024-01-02"}]),
+    "the rewards of the current approval": put("nodes", 0, "rewards_by_case", {"11000001": {"case_id": "11000001", "x": "1"}}),
     "a successor": put("links", "superseded_by", {"11000002": "11000009"}),
     "a case that joined": put("links", "taipei", ["11000001", "11000002", "11000003"]),
     "a case name of the city's header": put("links", "candidate_names", {"11000001": "擬訂案"}),
@@ -423,6 +425,13 @@ def test_the_scope_of_the_page_allows_the_page(name):
 @pytest.mark.parametrize("asked", [{}, {A: CITY}, {B: set()}, {B: {"other"}}], ids=["empty", "another", "no scope", "an unknown scope"])
 def test_a_project_that_nobody_asked_is_refused(asked):
     (pid, text), = change(ALLOWED["a new status"], pid=B, asked=asked)
+    assert pid == B and "not asked" in text
+
+
+@pytest.mark.parametrize("name", ["the licence of a building", "the rewards of the current approval"])
+def test_a_field_that_a_question_can_fill_is_refused_for_a_project_that_nobody_asked(name):
+    """building-licence-numbers 3.3: a newer licence file changes projects that no question of the night explains."""
+    (pid, text), = change(ALLOWED[name], pid=B, asked={A: CITY})
     assert pid == B and "not asked" in text
 
 

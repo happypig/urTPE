@@ -8,11 +8,11 @@
      cache-bust as the scripts — without it a browser paired a fixed app.js
      with a stale cached app.css and re-wrapped callout rows the box height
      no longer reserved. urtpe/viewer.py rewrites every ?v= in this file. -->
-<link rel="stylesheet" href="app.css?v=2026122370de09bc">
+<link rel="stylesheet" href="app.css?v=2026122359be9433">
 </head>
 <body>
 <header>
-  <h1>臺北市都市更新核定案件 · 專案歷史圖</h1>
+  <h1 id="title">臺北市都市更新核定案件 · 專案歷史圖</h1>
   <a class="navlink" href="dashboard.html">政策儀表板</a>
   <div class="meta" id="meta"></div>
   <input id="filter" type="search" placeholder="搜尋專案（地號、行政區、實施者…）">
@@ -37,8 +37,8 @@
      come before applications.js, which asks once if the data is there. scripts/publish_applications.py writes both. -->
 <script>document.write("<script src='applications.stamp.js?t=" + Math.floor(Date.now() / 36e5) + "'><\/script>");</script>
 <script>if (/^[0-9a-f]{64}$/.test((window.APPLICATIONS_STAMP || {}).data_sha256)) document.write("<script src='applications.data.js?v=" + window.APPLICATIONS_STAMP.data_sha256.slice(0, 16) + "'><\/script>");</script>
-<script src="ui.js?v=2026122370de09bc"></script>
-<script src="applications.js?v=2026122370de09bc"></script>
-<script src="app.js?v=2026122370de09bc"></script>
+<script src="ui.js?v=2026122359be9433"></script>
+<script src="applications.js?v=2026122359be9433"></script>
+<script src="app.js?v=2026122359be9433"></script>
 </body>
 </html>

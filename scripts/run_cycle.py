@@ -6,7 +6,8 @@ openspec change a4-pdf-cycle-coordinator (optimization board, A4). The coordinat
 existing commands in one fixed order and adds no polling, ingest or refresh logic of its own:
 
     poll_gazette --json, poll_p168 --json, detect, ingest, refresh_awaiting_caches,
-    find_new_cases, renew_permit_files, rebuild (--from-js), post_ingest_check, pytest, viewer_smoke,
+    find_new_cases, renew_permit_files (for the use permits, then for the building licences), rebuild (--from-js),
+    post_ingest_check, pytest, viewer_smoke,
     publish_emission, publish_report.
 
 The coordinator's own use of git is one read-only `git status`. After a FINISHED ingest it
@@ -23,11 +24,11 @@ The pages are committed and pushed AFTER the emission they describe, so they nev
 the viewer does not serve; between the two pushes the site may briefly show the new data with the
 old pages, and if the second child fails that lag stays until a retry (`check_deploy.py` reports it
 stale and the record names the failed stage). It never passes `--allow-reconcile-block` or `--no-archive`, and stops at
-the first step that exits non-zero. Two steps are exceptions. The first: a failed poll of the 168 list goes into
+the first step that exits non-zero. There are two exceptions. The first: a failed poll of the 168 list goes into
 the record with its cause (`poll_causes`), and the cycle goes on, because that list decides nothing
-about a gazette (openspec poll-168-not-fatal). The renewal of the use-permit files is another: its result
-goes into the record (`permit_files`), and without new files the rebuild reads the held ones (openspec
-permit-files-renewed). Before the ingest the cycle asks the city host
+about a gazette (openspec poll-168-not-fatal). The two renewals, of the use-permit files and of the building-licence
+files, are another: their results go into the record (`permit_files`, `licence_files`), and without new files the
+rebuild reads the held ones (openspec permit-files-renewed, building-licence-numbers). Before the ingest the cycle asks the city host
 `gis.uro.taipei` about a case that it certainly holds, because the refresh after the ingest cannot
 work without that host; no answer is `city_unavailable`, and the gazette waits for the next run. A failed publication is its own outcome, `publish_failed`: it
 never un-finishes the hash and never brings the ingest back, and a failed emission publication
@@ -213,16 +214,16 @@ def _poll_p168(opts: Options, deps: Deps) -> tuple[str, str]:
     return word, cause
 
 
-def _renew_permits(step: cycle.Step, deps: Deps) -> dict:
-    """Renew the use-permit files and return the result for the record. Never raises and never stops the run: the
-    gazette is worth more than a newer permit file, and the held files stay."""
+def _renew(step: cycle.Step, deps: Deps) -> dict:
+    """Renew one pair of files and return the result for the record. Never raises and never stops the run: the
+    gazette is worth more than a newer file, and the held files stay."""
     try:
         res = deps.runner(list(step.argv), step.timeout)
-        found = cycle.read_permit_renewal(res.exit_code, res.stdout, res.stderr, res.timed_out, step.timeout)
+        found = cycle.read_renewal(res.exit_code, res.stdout, res.stderr, res.timed_out, step.timeout)
     except Exception as exc:  # noqa: BLE001 - a command that cannot start renews nothing
         found = {"status": "failed", "cause": cycle.one_line("%s: %s" % (type(exc).__name__, exc))}
     if found["cause"]:
-        print("renew_permits: %s: %s (this does not stop the cycle; the held files stay)" % (found["status"], found["cause"]),
+        print("%s: %s: %s (this does not stop the cycle; the held files stay)" % (step.name, found["status"], found["cause"]),
               file=sys.stderr)
     return found
 
@@ -277,8 +278,8 @@ def _finish(deps: Deps, polls: dict, outcome: str, **kw) -> int:
 def _cycle(opts: Options, deps: Deps) -> int:
     polls: dict = {}
     causes: dict = {}                        # why a poll failed that did not stop the run
-    permits: dict = {}                       # what the renewal of the permit files said
-    finish = partial(_finish, deps, polls, poll_causes=causes, permit_files=permits)
+    renewed: dict = {field: {} for field in cycle.RENEWALS.values()}     # what each renewal said
+    finish = partial(_finish, deps, polls, poll_causes=causes, **renewed)
     sha = gazette_id = ""
     current = ""                             # the step in hand, for an unexpected failure
     done = False                             # the ingest finished and the hash is recorded
@@ -369,8 +370,8 @@ def _cycle(opts: Options, deps: Deps) -> int:
             current = name
             step = steps[name]
             print("cycle: %s" % name, flush=True)
-            if name == "renew_permits":
-                permits.update(_renew_permits(step, deps))
+            if name in cycle.RENEWALS:
+                renewed[cycle.RENEWALS[name]].update(_renew(step, deps))
                 kind = "ok"
             else:
                 res = deps.runner(list(step.argv), step.timeout)

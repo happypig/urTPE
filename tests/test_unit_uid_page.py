@@ -55,7 +55,7 @@ def test_the_text_of_a_project_promises_no_more(page):
     """A merge can retire the uid of a project too (the user's words, 2026-12-29)."""
     detail = page.detail(LATE, applications=data())
     (mark,) = re.findall(r'<a class="uid"[^>]*>', detail)
-    assert "專案代碼會隨新的公報改變，這個編號原則上不變。" in mark
+    assert "專案代碼會隨新的核定表改變，這個編號原則上不變。" in mark
 
 
 def test_without_a_uid_a_unit_looks_as_before(page):

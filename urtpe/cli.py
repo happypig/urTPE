@@ -213,6 +213,8 @@ def _load_projects_from_js(js_path: str) -> tuple[list[Project], dict]:
             # snapshots ride the reload (the D6 contract).
             if node.get("implementation_by_case"):
                 rec.implementation_by_case = dict(node["implementation_by_case"])
+            if node.get("rewards_by_case"):
+                rec.rewards_by_case = dict(node["rewards_by_case"])
             # D14 (inspection-batchD): the §10 per-track sub-stages and the
             # recovery provenance were dropped by the loader, so every rebuild
             # lost them (533 sub-stage nodes, 4 recovery nodes). They are read
@@ -255,6 +257,9 @@ def _load_projects_from_js(js_path: str) -> tuple[list[Project], dict]:
             project.implementation_by_area = [dict(a) for a in pg["implementation_by_area"]]
         if pg.get("base_area"):
             project.base_area = dict(pg["base_area"])
+        # building-licence-numbers: for a link run without the files (`links._attach_licences`)
+        if (pg.get("links") or {}).get("licences"):
+            project.licences = [dict(e) for e in pg["links"]["licences"]]
         projects.append(project)
 
     meta = {
@@ -641,12 +646,15 @@ def _run_locked(pdf: str, outdir: str, no_tsv: bool, viewer_dir: str | None = No
     link_results = {}
     if links:
         from urtpe.coverage import coverage_guard
-        from urtpe import permit_sources
+        from urtpe import building_licences, permit_sources
 
         # building-permit-adapter (S15): the 使照 witness's index builds once
         # per run (download cached under the archive root by SHA-256); a
         # failed download reports and the run proceeds without the witness.
         permit_index = permit_sources.load_permit_index(
+            archive_root or DEFAULT_ARCHIVE_ROOT)
+        # building-licence-numbers: read from the held files only; without them a rebuild keeps the emitted numbers.
+        licence_index = building_licences.load_licence_index(
             archive_root or DEFAULT_ARCHIVE_ROOT)
 
         if playwright:
@@ -683,7 +691,8 @@ def _run_locked(pdf: str, outdir: str, no_tsv: bool, viewer_dir: str | None = No
         print(f"  Done: {resolved} resolved, {unresolved} unresolved, {errors} errors")
 
     doc = graph_mod.build_graph_document(projects, meta, link_results,
-                                         permit_index=(permit_index if links else None))
+                                         permit_index=(permit_index if links else None),
+                                         licence_index=(licence_index if links else None))
 
     # patched-value-sidecar: only a run that read a PDF knows the originals. A --from-js rebuild
     # (the sweep) leaves the file of the last ingest alone. Built before the first write, so a

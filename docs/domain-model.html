@@ -91,6 +91,7 @@
   table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
   th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
   th{color:var(--muted);font-weight:600;font-size:12.5px}
+  @media(max-width:700px){td code{overflow-wrap:anywhere}table{display:block;overflow-x:auto}}
   td.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
   .arrow{color:var(--muted);text-align:center;font-size:12.5px}
 
@@ -134,18 +135,28 @@
       <h4><span class="en">Sources</span> <span class="zh">來源</span></h4>
       <div class="ent">
         <div class="name">PDFGazette <span class="role zh">核定案件一覽表</span></div>
-        <div class="tagline"><span class="en">246 pages, newest-first, 編號 1 = latest</span>
-          <span class="zh">246 頁，由新到舊，編號 1 為最新</span></div>
+        <div class="tagline"><span class="en">one row for each approval, newest first, 編號 1 = latest</span>
+          <span class="zh">每一列是一次核定，由新到舊，編號 1 為最新</span></div>
       </div>
       <div class="ent">
-        <div class="name">TaipeiPortal <span class="role zh">北市都發局</span></div>
+        <div class="name">TaipeiPortal <span class="role zh">都市更新審議服務平台</span></div>
         <div class="tagline"><span class="en">per case_id — pre-approval depth</span>
           <span class="zh">以 case_id 為準 — 核定前的深度</span></div>
       </div>
       <div class="ent">
-        <div class="name">NationalPortal <span class="role zh">國土管理入口網</span></div>
+        <div class="name">NationalPortal <span class="role zh">內政部國土管理署都市更新入口網</span></div>
         <div class="tagline"><span class="en">one view/&lt;id&gt; — post-approval breadth</span>
           <span class="zh">每單元一個 view/&lt;id&gt; — 核定後的廣度</span></div>
+      </div>
+      <div class="ent">
+        <div class="name">DistrictPages <span class="role zh">更新處各區案件頁</span></div>
+        <div class="tagline"><span class="en">every application, also the open and the ended ones — see §8</span>
+          <span class="zh">每一件申請，包括審議中與已結束的 — 見 §8</span></div>
+      </div>
+      <div class="ent">
+        <div class="name">PermitFiles <span class="role zh">使用執照摘要</span></div>
+        <div class="tagline"><span class="en">the use permits of the building authority, a witness — see §10</span>
+          <span class="zh">建築管理工程處的使用執照，作為佐證 — 見 §10</span></div>
       </div>
     </div>
 
@@ -185,19 +196,19 @@
           <li><code>case_milestones</code> <span class="zh">逐案歷程</span></li>
           <li><code>milestones_source</code> <span class="zh">里程碑 → case 指派</span></li>
           <li><code>case_schedules</code> <span class="zh">逐案狀態</span></li>
-          <li><code>orphan_nodes</code> <span class="zh">有案無核定</span></li>
+          <li><code>foreign_cases</code> <span class="zh">已移出、屬於別案的案件</span></li>
           <li><code>twur_url</code> <code>rewards</code></li></ul>
-        <div class="tagline"><span class="en">cached per project under .link_cache/</span>
-          <span class="zh">以 .link_cache/ 逐專案快取</span></div>
+        <div class="tagline"><span class="en">cached under .link_cache/, one folder for each project_id</span>
+          <span class="zh">存放在 .link_cache/，每個 project_id 一個資料夾</span></div>
       </div>
       <div class="ent">
         <div class="name">TaipeiCase <span class="role zh">北市案件</span></div>
-        <ul><li><code>case_id</code> <span class="zh">案號 — 唯一身分</span></li>
+        <ul><li><code>case_id</code> <span class="zh">案號 — 只有在審議平台上才單獨代表一案</span></li>
           <li><code>case_name</code> <span class="zh">案名（自帶段／首宗地號／筆數／階段／track）</span></li>
           <li><code>record_recnos</code> <span class="zh">引用它的紀錄；空 ⇒ 虛擬案</span></li>
-          <li><code>schedule</code> <span class="zh">審查中／已核准／施工中…</span></li></ul>
-        <div class="tagline"><span class="en">join landed · class still proposed — see §4</span>
-          <span class="zh">join 已落地 · 類別仍在提案 — 見 §4</span></div>
+          <li><code>schedule</code> <span class="zh">審查中／已核准／施工中／已完工…</span></li></ul>
+        <div class="tagline"><span class="en">the join is built, the class is a proposal — see §4</span>
+          <span class="zh">join 已完成，類別仍是提案 — 見 §4</span></div>
       </div>
     </div>
 
@@ -212,7 +223,9 @@
         <div class="name">ProjectGraph <span class="role zh">單元圖</span></div>
         <ul><li><code>nodes</code> <span class="zh">節點＝紀錄</span></li>
           <li><code>edges</code> <span class="zh">版本／事業種類／區段</span></li>
-          <li><code>links</code> <span class="zh">單元層級連結</span></li></ul>
+          <li><code>links</code> <span class="zh">單元層級連結</span></li>
+          <li><code>links.orphan_nodes</code> <span class="zh">虛擬案：有案而無核定列</span></li>
+          <li><code>links.permit</code> <span class="zh">使用執照</span></li></ul>
       </div>
       <div class="ent">
         <div class="name">Node <span class="role zh">節點</span></div>
@@ -252,10 +265,15 @@
           <span class="zh">由新到舊、會被市政府改期，不是身分。不可作為任何持久鍵。</span></div>
       </div>
       <div class="ent">
-        <div class="name">project_id <span class="role zh">也會churn</span></div>
+        <div class="name">project_id <span class="role zh">也會變動</span></div>
         <div class="tagline"><span class="en">slug of the newest approval's land core.
           Migrated via data/project_aliases.json.</span>
           <span class="zh">最新一次核定之地號核心的 slug，透過 project_aliases.json 遷移。</span></div>
+      </div>
+      <div class="ent">
+        <div class="name">project_uid <span class="role zh">永久編號</span></div>
+        <div class="tagline"><span class="en">random, made once, kept in a ledger that only a person writes — see §7</span>
+          <span class="zh">隨機產生、只產生一次，存放在只有人能寫入的帳本 — 見 §7</span></div>
       </div>
     </div>
   </div>
@@ -269,12 +287,12 @@
       <th><span class="en">Cardinality</span><span class="zh">基數</span></th>
       <th><span class="en">Meaning</span><span class="zh">意義</span></th></tr></thead>
     <tbody>
-      <tr><td>PDFGazette → RawRecord</td><td class="num">1 : 1</td>
-        <td><span class="en">one row per gazette line</span>
+      <tr><td>PDFGazette → RawRecord</td><td class="num">1 : N</td>
+        <td><span class="en">one record for each row of the gazette</span>
           <span class="zh">公報每一列一筆</span></td></tr>
-      <tr><td>RawRecord ⇢ CleanRecord</td><td class="num">1 : 1</td>
-        <td><span class="en">cleanse, normalise, derive dates</span>
-          <span class="zh">淨化、正規化、推導日期</span></td></tr>
+      <tr><td>RawRecord ⇢ CleanRecord</td><td class="num">1 : 0..1</td>
+        <td><span class="en">cleanse, normalise, derive dates; a row that the publisher cut and that nothing completes has none</span>
+          <span class="zh">淨化、正規化、推導日期；被發布者截斷且無法補全的列沒有對應紀錄</span></td></tr>
       <tr><td>CleanRecord → Project</td><td class="num">N : 1</td>
         <td><span class="en">similarity join, never equality</span>
           <span class="zh">以相似度合併，絕不以相等</span></td></tr>
@@ -283,8 +301,14 @@
       <tr><td>TaipeiCase ⇠ CleanRecord</td><td class="num">1 : 1</td>
         <td data-doc-field="case-binding"><span class="en">every bound case sits on one record (1,514 bindings, 1,514 cases; measured 2026-12-31 — 344 cases covered more than one on the 2026-10-15 payload)</span><span class="zh">每個已綁定的案只掛在一筆紀錄上（1,514 個綁定、1,514 個案；2026-12-31 量測 — 在 2026-10-15 payload 上曾有 344 個案涵蓋不只一筆）</span></td></tr>
       <tr><td>Project ⇢ DiscoveryResult</td><td class="num">1 : 1</td>
-        <td><span class="en">keyed on land core</span>
-          <span class="zh">以地號核心為鍵</span></td></tr>
+        <td><span class="en">searched by land core, kept under <code>project_id</code></span>
+          <span class="zh">以地號核心查詢，以 <code>project_id</code> 存放</span></td></tr>
+      <tr><td>project_uid → Project</td><td class="num">1 : 0..1</td>
+        <td><span class="en">the ledger gives a unit its uid; a unit that no gazette has approved yet stands on no project (§7)</span>
+          <span class="zh">帳本為每個單元指定永久編號；尚無公報核定的單元不屬於任何專案（§7）</span></td></tr>
+      <tr><td>Application → Project</td><td class="num">N : 0..1</td>
+        <td><span class="en">the land decides; without a project it stands in a pending unit or waits for a person (§8)</span>
+          <span class="zh">由地號決定；不屬於任何專案時，歸入申請單元或等待人工判斷（§8）</span></td></tr>
       <tr><td>ProjectGraph → Node</td><td class="num">1 : N</td>
         <td><span class="en">nodes are records</span>
           <span class="zh">節點即紀錄</span></td></tr>
@@ -304,22 +328,32 @@
 </section>
 
 <section>
-  <h2><span class="n">§3</span><span class="en">What each side is for</span> <span class="zh">兩邊各自的作用</span></h2>
+  <h2><span class="n">§3</span><span class="en">What each source is for</span> <span class="zh">各來源的作用</span></h2>
   <table>
     <thead><tr>
-      <th><span class="en">Side</span><span class="zh">來源</span></th>
+      <th><span class="en">Source</span><span class="zh">來源</span></th>
       <th><span class="en">Keyed on</span><span class="zh">鍵</span></th>
       <th><span class="en">Contributes</span><span class="zh">提供</span></th></tr></thead>
     <tbody>
-      <tr><td>PDF <span class="zh">公報</span></td><td><code>recno</code> <span class="zh">編號</span></td>
-        <td><span class="en">the family skeleton and the heartbeat — every approval that exists</span>
-          <span class="zh">家族骨架與心跳 — 每一筆真實存在的核定</span></td></tr>
+      <tr><td>PDF <span class="zh">公報</span></td>
+        <td><span class="en"><code>recno</code> inside one gazette only; land core and date across gazettes</span>
+          <span class="zh"><code>recno</code>（編號）只在同一期公報內有效；跨期以地號核心與日期為鍵</span></td>
+        <td><span class="en">the family skeleton and the heartbeat — every approval that could be read; the report names the rows that could not</span>
+          <span class="zh">家族骨架與心跳 — 每一筆讀得出來的核定；讀不出來的列由報告列出</span></td></tr>
       <tr><td>Taipei <span class="zh">北市</span></td><td><code>case_id</code> <span class="zh">案號</span></td>
         <td><span class="en">pre-approval depth: 公聽 → 申請 → 審議 → 核定 → 建照 → 開工, plus status</span>
           <span class="zh">核定前深度：公聽 → 申請 → 審議 → 核定 → 建照 → 開工，以及狀態</span></td></tr>
       <tr><td>National <span class="zh">全國</span></td><td><code>view/&lt;id&gt;</code> <span class="zh">單元</span></td>
-        <td><span class="en">post-approval breadth: 推動歷程, and 使用核發 — the only occupancy source</span>
-          <span class="zh">核定後廣度：推動歷程，以及使用核發 — 唯一的使照來源</span></td></tr>
+        <td><span class="en">post-approval breadth: 推動歷程, with 使用核發</span>
+          <span class="zh">核定後廣度：推動歷程，包括使用核發</span></td></tr>
+      <tr><td><span class="en">District pages</span><span class="zh">各區案件頁</span></td>
+        <td><span class="en">case number and 行政區</span><span class="zh">案件編號與行政區</span></td>
+        <td><span class="en">every application with its present step, no date</span>
+          <span class="zh">每一件申請與目前辦理情形，沒有日期</span></td></tr>
+      <tr><td><span class="en">Building authority</span><span class="zh">建管處</span></td>
+        <td><span class="en">permit number; found by parcel</span><span class="zh">執照號碼；以地號尋找</span></td>
+        <td><span class="en">the use permit: a third source for the day a building was finished, beside 使照核發日期 of the city and 使用核發日期 of the national page</span>
+          <span class="zh">使用執照：完工日期的第三個來源，另兩個是審議平台的使照核發日期與全國入口網的使用核發日期</span></td></tr>
     </tbody>
   </table>
 </section>
@@ -327,15 +361,16 @@
 <section>
   <h2><span class="n">§4</span><span class="en">TaipeiCase</span> <span class="zh">北市案件</span></h2>
   <div class="callout note">
-    <div class="h"><span class="en">The join has landed; the unified class is still proposed.</span>
-      <span class="zh">join 已落地；統一的類別仍在提案中。</span></div>
+    <div class="h"><span class="en">The join is built. One class for each case is a proposal, not code.</span>
+      <span class="zh">join 已完成。「每案一個類別」是提案，不是程式碼。</span></div>
     <p style="margin:6px 0 0"><span class="en">The gazette and the portals do not agree on
-      what a thing is. The gazette counts <b>核定案件</b> — one approval. The Taipei portal
-      counts <b>案</b> — one application, which can span several approvals. Nothing in the
-      model names that second thing, so it is carried as loose keys.</span>
-      <span class="zh">公報與門戶對「一件事」的定义並不一致。公報計的是<b>核定案件</b> — 一次核定。
-      北市門戶計的是<b>案</b> — 一件申請，可能橫跨多次核定。模型裡沒有為這第二種東西命名，
-      於是它以零散的 key 形式被攜帶著走。</span></p>
+      what a thing is. The gazette counts <b>核定案件</b> — one approval. The case platform
+      counts <b>案</b> — one case with one number. A case has no class of its own: a virtual case
+      is one object, and a real case is spread over the dictionaries of its project. An
+      <i>application</i> of the district pages is another view of the same thing, and it has a class (§8).</span>
+      <span class="zh">公報與門戶對「一件事」的定義並不一致。公報計的是<b>核定案件</b> — 一次核定。
+      審議平台計的是<b>案</b> — 一個編號一案。案件沒有自己的類別：虛擬案是一個物件，
+      真實案則散在所屬專案的幾個字典裡。各區案件頁上的「申請」是同一件事的另一種呈現，它有自己的類別（§8）。</span></p>
   </div>
 
   <h3><span class="en">The asymmetry it costs today</span> · <span class="zh">今天為此付出的代價</span></h3>
@@ -343,21 +378,21 @@
     <div class="col">
       <div class="ent">
         <div class="name"><span class="en">virtual case</span><span class="zh">虛擬案</span></div>
-        <ul><li><code>orphan_nodes</code> 內的完整物件</li>
-          <li>11 個欄位，自足</li>
-          <li class="ok">讀一個物件即可畫出</li></ul>
+        <ul><li><span class="en">one complete object in <code>links.orphan_nodes</code></span><span class="zh"><code>links.orphan_nodes</code> 內的完整物件</span></li>
+          <li><span class="en">ten fields, nothing else needed</span><span class="zh">10 個欄位，自足</span></li>
+          <li class="ok"><span class="en">drawn from one object</span><span class="zh">讀一個物件即可畫出</span></li></ul>
       </div>
     </div>
     <div class="col">
       <div class="ent">
         <div class="name"><span class="en">real case</span><span class="zh">真實案</span></div>
-        <ul><li>散在四個字典</li>
-          <li>節點上還留了一份重複</li>
-          <li class="bad">必須 join 四處才畫得出</li></ul>
+        <ul><li><span class="en">spread over four dictionaries</span><span class="zh">散在四個字典</span></li>
+          <li><span class="en">the node also holds a copy of its dates</span><span class="zh">節點上另有一份日期副本</span></li>
+          <li class="bad"><span class="en">drawn only after joining four places</span><span class="zh">必須 join 四處才畫得出</span></li></ul>
       </div>
     </div>
   </div>
-  <p style="margin:6px 0 0" data-doc-field="asymmetry-current"><span class="en">Drawing a virtual case is reading one object; drawing a real case is joining four. That asymmetry is why the viewer handles them differently. It cost 342 ambiguously anchored progress markers on the 2026-10-15 payload. Measured 2026-12-31 on the 2026-12-23 payload, 0 markers are ambiguous; 1 name a source case on no record.</span><span class="zh">畫一個虛擬案是讀一個物件，畫一個真實案要 join 四處。這個不對稱正是 viewer 對兩者處理方式不同的原因。在 2026-10-15 payload 上，它造成 342 個進度標記錨定有歧義。2026-12-31 以 2026-12-23 payload 量測：0 個標記有歧義；另有 1 個所指的源案不在任何紀錄上。</span></p>
+  <p style="margin:6px 0 0" data-doc-field="asymmetry-current"><span class="en">Drawing a virtual case is reading one object; drawing a real case is joining four. That asymmetry is why the viewer handles them differently. It cost 342 ambiguously anchored progress markers on the 2026-10-15 payload. Measured 2026-12-31 on the 2026-12-23 payload, 0 markers are ambiguous; 1 marker names a source case on no record.</span><span class="zh">畫一個虛擬案是讀一個物件，畫一個真實案要 join 四處。這個不對稱正是 viewer 對兩者處理方式不同的原因。在 2026-10-15 payload 上，它造成 342 個進度標記錨定有歧義。2026-12-31 以 2026-12-23 payload 量測：0 個標記有歧義；另有 1 個所指的源案不在任何紀錄上。</span></p>
 
   <div class="callout gap">
     <div class="h"><span class="en">Two integrity problems this shape would expose.</span>
@@ -372,8 +407,8 @@
       <th><span class="en">Meaning</span><span class="zh">意義</span></th></tr></thead>
     <tbody>
       <tr><td><code>case_id</code></td><td>str</td>
-        <td><span class="en">案號 — the case's only identity</span>
-          <span class="zh">案號 — 案唯一的身分</span></td></tr>
+        <td><span class="en">案號 — names one case on the case platform. The district pages print some numbers for two cases each, so an application needs the 行政區 too (§8)</span>
+          <span class="zh">案號 — 在審議平台上一個編號代表一案。各區案件頁有些編號印在兩件案件上，所以申請還需要行政區（§8）</span></td></tr>
       <tr><td><code>case_name</code></td><td>str</td>
         <td><span class="en">self-describing: 段 · 首宗地號 · 筆數 · 階段 · track</span>
           <span class="zh">自帶描述：段 · 首宗地號 · 筆數 · 階段 · track</span></td></tr>
@@ -395,8 +430,8 @@
         <td><span class="en">筆數 as declared; None when the name omits it</span>
           <span class="zh">案名所宣告的筆數；案名未載則為 None</span></td></tr>
       <tr><td><code>schedule</code></td><td>str</td>
-        <td><span class="en">審查中 · 已核准 · 施工中 · 自行撤回 · 已失效 · 已駁回</span>
-          <span class="zh">審查中 · 已核准 · 施工中 · 自行撤回 · 已失效 · 已駁回</span></td></tr>
+        <td><span class="en">審查中 · 已核准 · 已核定 · 施工中 · 已完工 · 完成成果備查 · 自行撤回 · 已駁回 · 已失效 · 已撤銷 · 無</span>
+          <span class="zh">審查中 · 已核准 · 已核定 · 施工中 · 已完工 · 完成成果備查 · 自行撤回 · 已駁回 · 已失效 · 已撤銷 · 無</span></td></tr>
       <tr><td><code>milestones</code></td><td>dict&lt;str,str&gt;</td>
         <td><span class="en">the 34 process fields, one dict, never split</span>
           <span class="zh">34 個流程欄位，一個 dict，不再拆分</span></td></tr>
@@ -428,15 +463,17 @@
       parts that differ, collapses those groups.</span>
       <span class="zh">它自帶段、首宗地號、筆數、階段與 track。正是這些把「段與首宗地號相同」的 493 組案
       分開 — 其中 365 組在筆數或階段上不同、128 組則在兩者上都完全相同（2026-11-01 以 2026-10-15 payload 量測；未重新量測，見 §5）。用相等去比對案名，
-      或忽略其中有差異的部分，都會把這些組collapse 掉。</span></p>
+      或忽略其中有差異的部分，都會讓這些組混在一起。</span></p>
   </div>
   <div class="callout gap">
     <div class="h">3 · <span class="en">Milestones belong to the case, never to the record.</span>
       <span class="zh">里程碑屬於案，永遠不屬於紀錄。</span></div>
-    <p style="margin:6px 0 0"><span class="en">The node's flattened copy is a denormalised
-      duplicate, and it is the reason a milestone can be dated two years before the record it is
-      drawn against.</span>
-      <span class="zh">節點上那份扁平副本是非正規化的重複物，也正是某個里程碑會比它所對照的紀錄早兩年的原因。</span></p>
+    <p style="margin:6px 0 0"><span class="en">The dates on a node are a copy of the dates of its own
+      case. The case stays the source. The merged dates of a project name the case that holds each one
+      (<code>milestones_source</code>): for each label it is the latest date, except 開工日期 and 使照核發日期,
+      which follow the 擬訂 plan case.</span>
+      <span class="zh">節點上的日期是它自己那一案的副本，來源仍是案。專案的合併日期會記下每個日期來自哪一案
+      （<code>milestones_source</code>）：每個項目取最晚的日期；開工日期與使照核發日期例外，依擬訂計畫案。</span></p>
   </div>
 
   <h3><span class="en">Two rules that fall out</span><span class="zh">由此導出的兩條規則</span></h3>
@@ -446,26 +483,31 @@
     <tbody>
       <tr><td><span class="en"><b>Anchor resolution.</b> When several records carry a case, a
           milestone attaches to <b>the latest record approved on or before the milestone's date</b>
-          — not the last one iterated.</span>
+          — not the last one iterated. This rule is not in the code. It is needed only when the count
+          of ambiguous markers is above 0.</span>
         <span class="zh"><b>錨定解析。</b>當一個案掛在不只一筆紀錄上，里程碑應附到
-          <b>在該里程碑日期當日或之前最近一次核定的那筆紀錄</b> — 而不是最後被迭代到的那筆。</span></td>
-        <td data-doc-field="anchor-resolution"><span class="en">0 ambiguous markers on the 2026-12-23 payload (measured 2026-12-31); 342 on the 2026-10-15 payload, where 320 resolved and 22 had no prior approval. 1 markers name a source case on no record</span><span class="zh">2026-12-23 payload 上有 0 個錨定有歧義的標記（2026-12-31 量測）；2026-10-15 payload 上有 342 個，其中 320 可解、22 沒有更早的核定。另有 1 個所指的源案不在任何紀錄上</span></td></tr>
+          <b>在該里程碑日期當日或之前最近一次核定的那筆紀錄</b> — 而不是最後被迭代到的那筆。
+          這條規則尚未寫進程式；只有當有歧義的標記數大於 0 時才需要。</span></td>
+        <td data-doc-field="anchor-resolution"><span class="en">0 ambiguous markers on the 2026-12-23 payload (measured 2026-12-31); 342 on the 2026-10-15 payload, where 320 resolved and 22 had no prior approval. 1 marker names a source case on no record</span><span class="zh">2026-12-23 payload 上有 0 個錨定有歧義的標記（2026-12-31 量測）；2026-10-15 payload 上有 342 個，其中 320 可解、22 沒有更早的核定。另有 1 個所指的源案不在任何紀錄上</span></td></tr>
       <tr><td><span class="en"><b>Discriminator.</b> When several cases share 段 and 首宗地號,
-          separate them by declared count and stage. Where identical on both, <b>attach none</b>
-          and report the group as ambiguous.</span>
+          separate them by declared count and stage. Cases of one unit with the <b>same approval date</b>
+          (-A區 and -B區) are attached together, and the node has <code>implementation_by_case</code>; the flag
+          <code>ambiguous-zone</code> belongs to a recovered row only. Where the
+          evidence cannot decide, <b>attach none</b>; the node keeps a review flag.</span>
         <span class="zh"><b>判別式。</b>當數個案共享段與首宗地號，以宣告筆數與階段區分。
-          兩者都相同時<b>一個都不掛</b>，並把該組列為歧義。</span></td>
+          同一單元、<b>核定日期相同</b>的案（-A區與 -B區）一起掛上，節點另有 <code>implementation_by_case</code>；<code>ambiguous-zone</code> 標記只用於復原的列。
+          證據不足以判定時<b>一個都不掛</b>，節點保留待查標記。</span></td>
         <td><span class="en">the 128 genuinely-identical groups (2026-11-01 measurement)</span>
           <span class="zh">那 128 組完全相同的案（2026-11-01 量測）</span></td></tr>
     </tbody>
   </table>
   <p class="note-line"><span class="en">A wrong attachment is worse than an admitted gap — so
-    where the rule cannot decide, the case stays unattached and the count is reported.</span>
-    <span class="zh">錯誤的掛接比坦承的缺口更糟 — 所以當規則無法判定時，該案保持未掛接，並將數量回報。</span></p>
+    where the rule cannot decide, the case stays unattached and the node says so.</span>
+    <span class="zh">錯誤的掛接比坦承的缺口更糟 — 所以當規則無法判定時，該案保持未掛接，並在節點上註明。</span></p>
 
-  <h3><span class="en">Open question</span><span class="zh">待決問題</span></h3>
+  <h3><span class="en">Virtual cases without a date</span><span class="zh">沒有日期的虛擬案</span></h3>
   <div class="callout note">
-    <p style="margin:0" data-doc-field="undated-current"><span class="en">293 of 549 distinct virtual cases carry no date at all (measured 2026-12-31). They are retained today because <code>orphan_nodes</code> holds them, but a class with no position on the time axis needs a stated home — a gutter column, or listed beneath the graph. That is a decision, not a default.</span><span class="zh">549 個不同虛擬案中有 293 個完全沒有日期（2026-12-31 量測）。它們今天被保留下來是因為 <code>orphan_nodes</code> 留著它們，但一個在時間軸上沒有位置的類別需要一個明確的歸屬 — 一個側欄欄位，或是列在圖的下方。這是一個決定，不是一個預設值。</span></p>
+    <p style="margin:0" data-doc-field="undated-current"><span class="en">293 of 549 distinct virtual cases carry no date at all (measured 2026-12-31). Such a case stands with the other cases of its stage, after the dated ones, and has the mark (未核定). A stage with no dated case is a group of its own. The <code>virtual-milestone-nodes</code> spec decides this.</span><span class="zh">549 個不同虛擬案中有 293 個完全沒有日期（2026-12-31 量測）。這樣的案件與同一階段的其他案件放在一起，排在有日期的案件之後，並標示 (未核定)。整個階段都沒有日期時，自成一組。這是 <code>virtual-milestone-nodes</code> 規格的決定。</span></p>
   </div>
 </section>
 
@@ -533,55 +575,66 @@
         <td><span class="en"><code>gazette_id</code> · <code>published_date</code> ·
           <code>ingested_at</code> · <code>record_count</code> · <code>project_count</code> ·
           <code>reader_version</code> · <code>sha256</code> · <code>event</code>
-          (<code>first_ingest</code>/<code>reread</code>) · <code>acquisition</code> ·
-          <code>publisher_stamp</code> · <code>calendar</code> ·
-          <code>date_order_violations</code></span>
+          (<code>first_ingest</code>, <code>reread</code>, <code>re-store</code>, <code>restored</code>,
+          <code>ordering</code>, <code>publisher-url</code>) · <code>acquisition</code> ·
+          <code>publisher_stamp</code> · <code>publisher_url</code> · <code>calendar</code> ·
+          <code>date_order_violations</code> · <code>supersedes</code> · <code>restored_from</code>.
+          <code>is_verified()</code> says that a digest is recorded and the reader is known; it reads no file</span>
           <span class="zh"><code>gazette_id</code> · <code>published_date</code> ·
           <code>ingested_at</code> · <code>record_count</code> · <code>project_count</code> ·
           <code>reader_version</code> · <code>sha256</code> · <code>event</code>
-          （<code>first_ingest</code>／<code>reread</code>）· <code>acquisition</code> ·
-          <code>publisher_stamp</code> · <code>calendar</code> ·
-          <code>date_order_violations</code></span></td></tr>
+          （<code>first_ingest</code>、<code>reread</code>、<code>re-store</code>、<code>restored</code>、
+          <code>ordering</code>、<code>publisher-url</code>）· <code>acquisition</code> ·
+          <code>publisher_stamp</code> · <code>publisher_url</code> · <code>calendar</code> ·
+          <code>date_order_violations</code> · <code>supersedes</code> · <code>restored_from</code>。
+          <code>is_verified()</code> 表示已記錄雜湊且讀取器版本可信；它不讀任何檔案</span></td></tr>
       <tr><td><code>GazetteArchive</code></td><td><code>index.jsonl</code> + <code>&lt;gazette_id&gt;.pdf</code></td>
-        <td><span class="en">the only copy that survives a bad run; <code>is_verified()</code> re-reads
-          and compares against the recorded counts</span>
-          <span class="zh">唯一能在一次錯誤執行後存活的副本；<code>is_verified()</code> 會重讀並與記錄的數量比對</span></td></tr>
+        <td><span class="en">the copy that survives a bad run; <code>verify()</code> computes each digest
+          again and names a member that is missing, not in the index or changed</span>
+          <span class="zh">在一次錯誤執行後仍能存活的副本；<code>verify()</code> 會重新計算每個檔案的雜湊，
+          列出遺失、未入索引或內容改變的檔案</span></td></tr>
       <tr><td><code>Correction</code></td><td><code>corrections.jsonl</code></td>
         <td><span class="en"><code>match_land_core</code> · <code>match_iso_date</code> ·
           <code>field</code> · <code>to</code> · <code>why</code> · <code>by</code> ·
-          <code>at</code> · <code>supersedes</code> · <code>accept_removal</code>. Never keyed on
+          <code>at</code> · <code>supersedes</code> · <code>accept_removal</code> ·
+          <code>confirm_merge</code> with <code>with_land_core</code> and <code>with_iso_date</code>. Never keyed on
           編號; applied after cleansing, before merge.</span>
           <span class="zh"><code>match_land_core</code> · <code>match_iso_date</code> ·
           <code>field</code> · <code>to</code> · <code>why</code> · <code>by</code> ·
-          <code>at</code> · <code>supersedes</code> · <code>accept_removal</code>。
+          <code>at</code> · <code>supersedes</code> · <code>accept_removal</code> ·
+          <code>confirm_merge</code>（另有 <code>with_land_core</code> 與 <code>with_iso_date</code>）。
           絕不以編號為鍵；在淨化之後、合併之前套用。</span></td></tr>
       <tr><td><code>CorrectionLedger</code></td><td><code>corrections.jsonl</code></td>
-        <td><span class="en">append-only; an ambiguous match is refused rather than guessed</span>
-          <span class="zh">僅追加；比對有歧義時拒絕套用，不猜測</span></td></tr>
+        <td><span class="en">append-only; an ambiguous match is refused rather than guessed; a line that cannot be
+          read stops every reader</span>
+          <span class="zh">僅追加；比對有歧義時拒絕套用，不猜測；有一行無法讀取時，所有讀取者都停止</span></td></tr>
       <tr><td><code>PollState</code></td><td><code>poll_state.json</code></td>
         <td><span class="en"><code>page_sha256</code> · <code>page_bytes</code> ·
           <code>last_checked</code> · <code>last_gazette_id</code> · <code>known_hashes</code></span>
           <span class="zh"><code>page_sha256</code> · <code>page_bytes</code> ·
           <code>last_checked</code> · <code>last_gazette_id</code> · <code>known_hashes</code></span></td></tr>
-      <tr><td><code>PollOutcome</code></td><td><span class="en">returned, not stored</span>
-          <span class="zh">回傳，不落盤</span></td>
+      <tr><td><code>PollOutcome</code></td><td><code>poll_log.jsonl</code></td>
         <td><span class="en"><code>status</code> ∈ <code>new_gazette</code> ·
           <code>reuploaded</code> · <code>unchanged</code> · <code>failed</code>;
+          <code>tries</code> · <code>failed_tries</code> · <code>publisher_url</code>;
           <code>ingested</code> is always false — acquisition never ingests (D4)</span>
           <span class="zh"><code>status</code> ∈ <code>new_gazette</code> ·
           <code>reuploaded</code> · <code>unchanged</code> · <code>failed</code>；
+          <code>tries</code> · <code>failed_tries</code> · <code>publisher_url</code>；
           <code>ingested</code> 恆為 false — 取得從不匯入（D4）</span></td></tr>
       <tr><td><code>ChangeSet</code></td><td><code>change_sets/&lt;gazette_id&gt;.json</code></td>
         <td><span class="en"><code>previous_id</code> · <code>current_id</code> ·
           <code>comparable</code> · <code>authoritative</code>{new_approvals, net_change} ·
           <code>unresolvable</code>{redated, edited, vanished, withdrawn_recent} ·
-          <code>total_rekey</code> · <code>moved_project_ids</code> · <code>blocking</code>.
-          Keyed by publication, not by run.</span>
+          <code>recovered</code> · <code>total_rekey</code> · <code>moved_project_ids</code> ·
+          <code>gained_project_ids</code> · <code>blocking</code> · <code>events</code>.
+          Keyed by publication, not by run: a later read is added under <code>events</code> and changes nothing above it.</span>
           <span class="zh"><code>previous_id</code> · <code>current_id</code> ·
           <code>comparable</code> · <code>authoritative</code>{new_approvals, net_change} ·
           <code>unresolvable</code>{redated, edited, vanished, withdrawn_recent} ·
-          <code>total_rekey</code> · <code>moved_project_ids</code> · <code>blocking</code>。
-          以發行為鍵，不以執行為鍵。</span></td></tr>
+          <code>recovered</code> · <code>total_rekey</code> · <code>moved_project_ids</code> ·
+          <code>gained_project_ids</code> · <code>blocking</code> · <code>events</code>。
+          以發行為鍵，不以執行為鍵：之後的重讀只加在 <code>events</code>，不改動上層的結論。</span></td></tr>
     </tbody>
   </table>
 
@@ -592,7 +645,7 @@
       <th><span class="en">Written by</span><span class="zh">寫入者</span></th>
       <th><span class="en">Note</span><span class="zh">說明</span></th></tr></thead>
     <tbody>
-      <tr><td><code>data/projects.json</code></td><td><code>graph.py</code></td>
+      <tr><td><code>data/projects.json</code></td><td><code>cli.py</code></td>
         <td><span class="en">the GraphDocument above, <code>schema_version: 2</code></span>
           <span class="zh">上述 GraphDocument，<code>schema_version: 2</code></span></td></tr>
       <tr><td><code>data/raw.tsv</code> · <code>clean.tsv</code> · <code>merged.tsv</code></td>
@@ -612,6 +665,13 @@
         <td><span class="en">tracked config that migrates caches across <code>project_id</code> churn;
           refuses ambiguous pairs</span>
           <span class="zh">受版控的設定，用於在 <code>project_id</code> 變動時遷移快取；遇到歧義配對會拒絕</span></td></tr>
+      <tr><td><code>viewer/patched_values.data.js</code></td><td><code>cli.py</code></td>
+        <td><span class="en">the original values, written by a PDF ingest only; no page loads it yet — see §10</span>
+          <span class="zh">原始值，只有匯入 PDF 時才寫入；目前還沒有頁面讀取它 — 見 §10</span></td></tr>
+      <tr><td><code>viewer/applications.data.js</code> · <code>applications.stamp.js</code></td>
+        <td><code>scripts/publish_applications.py</code></td>
+        <td><span class="en">the daily public file of the applications, beside the payload — see §9</span>
+          <span class="zh">申請案的每日公開檔，與 payload 並列 — 見 §9</span></td></tr>
     </tbody>
   </table>
 
@@ -623,14 +683,467 @@
       stages on the record and the node; <code>auto_fixes</code>, <code>name_raw</code>,
       <code>district_land</code> on the node; and <code>implementation</code> /
       <code>rewards</code> as optional objects on <code>ProjectGraph</code>;
-      <code>implementation_by_area</code> and <code>base_area</code> on a project whose areas are cases of their own.</span>
+      <code>implementation_by_area</code> and <code>base_area</code> on a project whose areas are cases of their own;
+      and <code>rewards_by_case</code> on the node of the current approval: the rewards of each of its own cases.</span>
       <span class="zh"><code>RawRecord</code> 與 <code>CleanRecord</code> 上的
       <code>gazette_id</code>；紀錄與節點上分軌的 <code>stage_事業計畫</code> /
       <code>stage_權利變換</code>；節點上的 <code>auto_fixes</code>、<code>name_raw</code>、
       <code>district_land</code>；以及 <code>ProjectGraph</code> 上選配的
       <code>implementation</code> / <code>rewards</code>；分區各自成案的專案另有
-      <code>implementation_by_area</code> 與 <code>base_area</code>。</span></p>
+      <code>implementation_by_area</code> 與 <code>base_area</code>；現況核定節點上另有 <code>rewards_by_case</code>，即該核定各案件自己的獎勵資料。</span></p>
   </div>
+</section>
+
+<section>
+  <h2><span class="n">§7</span><span class="en">The identity that stays: project_uid</span> <span class="zh">不變的身分：project_uid</span></h2>
+  <p class="lead"><span class="en">A <code>project_id</code> moves when a gazette adds an approval, 編號 is a position,
+    and a case number names a case and no unit. So a renewal unit gets a <code>project_uid</code>:
+    <code>u-</code> and ten random hexadecimal digits. It is made once and says nothing about the unit. A new project or a
+    unit under review has none before an entry of the ledger gives it. No field of the
+    payload holds it; the daily public file publishes it (§9).</span>
+    <span class="zh">公報新增核定時，<code>project_id</code> 會改變；編號只是位置；案號指的是案件，不是單元。
+    所以更新單元另以 <code>project_uid</code> 識別：<code>u-</code> 加上十個隨機的十六進位數字。
+    它只產生一次，本身不含任何資訊。新專案或審議中的單元，要等帳本有記錄後才有。payload 裡沒有這個欄位，由每日公開檔發布（§9）。</span></p>
+
+  <div class="layers">
+    <div class="layer id">
+      <h4><span class="en">Ledger</span> <span class="zh">身分帳本</span></h4>
+      <div class="ent">
+        <div class="name">IdentityEntry <span class="role zh">一次決定</span></div>
+        <ul><li><code>action</code></li>
+          <li><code>project_uid</code> <span class="zh">之後持有成員的單元</span></li>
+          <li><code>members</code> <span class="zh">成員</span></li>
+          <li><code>new_unit</code> <code>from_uid</code></li>
+          <li><code>evidence</code> <code>why</code> <code>by</code> <span class="zh">證據、理由、決定者</span></li>
+          <li><code>supersedes</code> <span class="zh">取代哪一筆</span></li></ul>
+        <div class="tagline"><code>identities.jsonl</code> <span class="en">— append-only</span><span class="zh">— 僅追加</span></div>
+      </div>
+    </div>
+    <div class="layer id">
+      <h4><span class="en">Members</span> <span class="zh">成員</span></h4>
+      <div class="ent">
+        <div class="name">approval <span class="role zh">核定</span></div>
+        <ul><li><code>land_core</code> <span class="zh">案名的地號核心</span></li>
+          <li><code>iso_date</code> <span class="zh">核定日期</span></li></ul>
+      </div>
+      <div class="ent">
+        <div class="name">application <span class="role zh">申請</span></div>
+        <ul><li><code>case_id</code> + <code>district</code> <span class="zh">鍵</span></li>
+          <li><code>case_name</code> <span class="zh">證據，不是鍵的一部分</span></li></ul>
+      </div>
+    </div>
+    <div class="layer id">
+      <h4><span class="en">State</span> <span class="zh">狀態</span></h4>
+      <div class="ent">
+        <div class="name">State <span class="role zh">依序重播所有決定</span></div>
+        <ul><li><code>assigned</code> <span class="zh">成員 → 永久編號</span></li>
+          <li><code>merged</code> <span class="zh">已停用的編號 → 後繼者</span></li>
+          <li><code>names</code> <code>evidence</code> <code>units</code></li></ul>
+      </div>
+    </div>
+    <div class="layer out">
+      <h4><span class="en">Report</span> <span class="zh">比對結果</span></h4>
+      <div class="ent">
+        <div class="name">Report <span class="role zh">帳本與專案是否一致</span></div>
+        <ul><li><code>settled</code> <span class="zh">每筆核定都有同一個編號</span></li>
+          <li><code>partial</code> <span class="zh">部分核定尚無編號</span></li>
+          <li><code>without</code> <span class="zh">沒有編號</span></li>
+          <li><code>conflicts</code> <span class="zh">一個專案有兩個編號</span></li>
+          <li><code>spread</code> <span class="zh">一個編號在兩個專案上</span></li>
+          <li><code>lost</code> <span class="zh">公報已不再列出的核定</span></li></ul>
+      </div>
+    </div>
+  </div>
+
+  <table>
+    <thead><tr><th><span class="en">Action</span><span class="zh">動作</span></th>
+      <th><span class="en">What it does</span><span class="zh">作用</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>assign</code></td><td><span class="en">gives approvals and applications to a unit; with <code>new_unit</code> it makes the uid</span>
+        <span class="zh">把核定與申請歸給一個單元；加上 <code>new_unit</code> 時產生新的編號</span></td></tr>
+      <tr><td><code>merge</code></td><td><span class="en">joins two units; <code>from_uid</code> is retired and still finds its successor</span>
+        <span class="zh">合併兩個單元；<code>from_uid</code> 停用，但仍能找到後繼者</span></td></tr>
+      <tr><td><code>split</code></td><td><span class="en">takes some members out of a unit and makes a new uid for them</span>
+        <span class="zh">把部分成員移出，並為它們產生新的編號</span></td></tr>
+      <tr><td><code>withdraw</code></td><td><span class="en">cancels an earlier entry; the line stays in the file</span>
+        <span class="zh">取消先前的一筆決定；該行仍留在檔案中</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3><span class="en">Rules</span><span class="zh">規則</span></h3>
+  <table>
+    <tbody>
+      <tr><td><span class="en"><b>An entry is appended only on a person's word,</b> never by a scheduled job. The scripts make drafts.</span>
+        <span class="zh"><b>只有經人決定才能追加。</b>排程工作不寫入帳本，腳本只產生草稿。</span></td></tr>
+      <tr><td><span class="en"><b>Nothing chooses between two uids.</b> Two uids in one project, or one uid on two projects, is a finding for a person. The page then shows no uid for these projects.</span>
+        <span class="zh"><b>程式不在兩個編號之間做選擇。</b>一個專案有兩個編號，或一個編號在兩個專案上，都交由人判斷；在此之前，頁面不顯示這些專案的編號。</span></td></tr>
+      <tr><td><span class="en"><b>A line that cannot be read stops the reader.</b> A skipped line would make a known unit look new.</span>
+        <span class="zh"><b>有一行無法讀取，讀取者就停止。</b>略過一行，會讓已知的單元看起來像新的。</span></td></tr>
+      <tr><td><span class="en"><b>A uid can stand on no project.</b> It names a unit that no gazette has approved yet, or one whose approvals the gazette dropped. When a gazette approves the unit, a draft proposes the same uid if exactly one fits; a person appends it or decides.</span>
+        <span class="zh"><b>編號可以不屬於任何專案。</b>它代表尚無公報核定的單元，或核定已從公報消失的單元。公報核定該單元時，若只有一個編號相符，草稿會提議沿用；仍須由人決定並追加。</span></td></tr>
+      <tr><td><span class="en"><b>The evidence of a joined case says how much of its land was confirmed.</b> A case with another parcel count is joined with <code>parcels_most</code>, <code>parcels_part</code> or <code>parcel_named</code>, and the page says it beside the case.</span>
+        <span class="zh"><b>證據會說明已確認多少地號。</b>併入筆數不同的案件時，記為 <code>parcels_most</code>、<code>parcels_part</code> 或 <code>parcel_named</code>，頁面會在案件旁註明。</span></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2><span class="n">§8</span><span class="en">Applications and pending units</span> <span class="zh">申請與申請單元</span></h2>
+  <p class="lead"><span class="en">The gazette names approvals only. The 12 district pages of 都市更新處 name every
+    application, also the open and the ended ones. A nightly job reads them, places each application, and asks the
+    case platform about the open ones. All of it stands beside the approved graph and never inside it: a row without a
+    編號 would corrupt the graph without an error.</span>
+    <span class="zh">公報只列核定。都市更新處的 12 個各區案件頁列出每一件申請，包括審議中與已結束的。
+    每晚的工作會讀取這些頁面、判斷每件申請屬於哪裡，並向審議平台詢問審議中的案件。這些資料與核定圖並列，
+    絕不放進圖裡：沒有編號的列會破壞圖，而且不會出現錯誤訊息。</span></p>
+
+  <div class="layers">
+    <div class="layer src">
+      <h4><span class="en">Reading</span> <span class="zh">讀取</span></h4>
+      <div class="ent">
+        <div class="name">DistrictRow <span class="role zh">案件頁的一列</span></div>
+        <ul><li><code>district</code> <span class="zh">行政區</span></li>
+          <li><code>case_id</code> <span class="zh">案件編號</span></li>
+          <li><code>case_name</code> <span class="zh">案名</span></li>
+          <li><code>place</code> <span class="zh">區位</span></li>
+          <li><code>implementer</code> <span class="zh">實施者</span></li>
+          <li><code>status</code> <span class="zh">目前辦理情形</span></li></ul>
+        <div class="tagline"><span class="en">a reading is used whole or not at all</span>
+          <span class="zh">一次讀取要嘛全部採用，要嘛全部不用</span></div>
+      </div>
+    </div>
+    <div class="layer id">
+      <h4><span class="en">Application</span> <span class="zh">申請</span></h4>
+      <div class="ent">
+        <div class="name">Application <span class="role zh">一件申請</span></div>
+        <ul><li><code>application_id</code> <span class="zh">由編號與行政區算出</span></li>
+          <li><code>rows</code> <span class="zh">印出它的各列</span></li>
+          <li><code>conflict</code> <span class="zh">同編號、不同行政區的案名</span></li>
+          <li><code>under_review</code> <code>ended</code></li>
+          <li><code>meeting_label</code> <span class="zh">整個案名只是會議場次</span></li></ul>
+      </div>
+    </div>
+    <div class="layer id">
+      <h4><span class="en">Placement</span> <span class="zh">歸屬</span></h4>
+      <div class="ent">
+        <div class="name">Placement <span class="role zh">屬於哪裡</span></div>
+        <ul><li><code>unit</code> <span class="zh">屬於一個專案</span></li>
+          <li><code>person</code> <span class="zh">需要人工判斷</span></li>
+          <li><code>pending</code> <span class="zh">不屬於任何專案</span></li></ul>
+        <div class="tagline"><span class="en">the land decides; the applicant is a note</span>
+          <span class="zh">由地號決定；實施者只是備註</span></div>
+      </div>
+    </div>
+    <div class="layer por">
+      <h4><span class="en">Unit</span> <span class="zh">單元</span></h4>
+      <div class="ent">
+        <div class="name">PendingUnit <span class="role zh">沒有專案的申請單元</span></div>
+        <ul><li><code>members</code> <span class="zh">依案件編號排序的申請</span></li>
+          <li><code>uid</code> <span class="zh">帳本有記錄時才有</span></li>
+          <li><code>applicant_changes</code> <span class="zh">實施者變更</span></li>
+          <li><code>two_applicants</code> <span class="zh">兩位申請人同時審議中</span></li></ul>
+        <div class="tagline"><span class="en">not always under review: all its applications can have ended</span>
+          <span class="zh">不一定在審議中：它的申請可能都已結束</span></div>
+      </div>
+    </div>
+    <div class="layer out">
+      <h4><span class="en">Dataset</span> <span class="zh">資料集</span></h4>
+      <div class="ent">
+        <div class="name">PendingDataset <span class="role zh">projects.pending.json</span></div>
+        <ul><li><code>applications</code></li>
+          <li><code>pending_units</code></li>
+          <li><code>possible_same_unit</code> <span class="zh">可能是同一單元，供人判斷</span></li>
+          <li><code>not_printed_any_more</code> <span class="zh">已不再列出的申請</span></li>
+          <li><code>source</code> <span class="zh">各項輸入的雜湊</span></li></ul>
+      </div>
+    </div>
+  </div>
+
+  <h3><span class="en">What an application is</span><span class="zh">什麼是一件申請</span></h3>
+  <table>
+    <tbody>
+      <tr><td><span class="en"><b>The key is the case number and the 行政區 of the page.</b> The number alone is no key: some printed numbers name two cases each. The name is no key: many names stand under two or more numbers, and the city corrects names.</span>
+        <span class="zh"><b>鍵是案件編號加上該頁的行政區。</b>只有編號不夠：有些編號印在兩件案件上。案名也不行：許多案名有兩個以上的編號，而且市府會更正案名。</span></td></tr>
+      <tr><td><span class="en"><b>A conflict is flagged on both sides and never repaired.</b> Two case names under one key are one application that waits for a person.</span>
+        <span class="zh"><b>衝突兩邊都標記，不修正。</b>同一個鍵有兩個案名時，視為一件申請，等待人工判斷。</span></td></tr>
+      <tr><td><span class="en"><b>A meeting is no application.</b> A row whose whole name is <code>516次審議會</code> is counted apart, and never placed or listed.</span>
+        <span class="zh"><b>會議不是申請。</b>整個案名只是 <code>516次審議會</code> 的列另外計算，不判斷歸屬，也不列出。</span></td></tr>
+      <tr><td><span class="en"><b>Nobody guesses a number.</b> A case row whose number alone is wrong is set aside, at most three on one page.</span>
+        <span class="zh"><b>編號不用猜的。</b>只有編號錯誤的案件列會先擱置，每頁最多三列。</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3><span class="en">Where it stands</span><span class="zh">它屬於哪裡</span></h3>
+  <table>
+    <tbody>
+      <tr><td><span class="en"><b>The land decides:</b> the land core, or a full parcel number of the unit with a count that the unit declared. The case number and the applicant never decide. An entry of the identity ledger comes first when its uid stands on a project; a uid on no project leaves the place to the rule.</span>
+        <span class="zh"><b>由地號決定：</b>地號核心相符，或案名寫出該單元的完整地號，且筆數是該單元宣告過的。案件編號與實施者都不能決定。身分帳本的編號已屬於某個專案時，以帳本為準；編號不屬於任何專案時，仍由規則決定。</span></td></tr>
+      <tr><td><span class="en"><b>It goes to a person when the rule cannot decide.</b> For example: it fits two projects; it fits one, but its number is printed for two cases; two case names stand under its key; only the number before the hyphen fits; a project holds it under a name that does not fit; or its name has no land core.</span>
+        <span class="zh"><b>規則無法決定時交由人判斷。</b>例如：同時符合兩個專案；符合一個專案，但編號印在兩件案件上；同一個鍵有兩個案名；只有母號相符；專案收錄了它，但案名不符；或案名沒有地號。</span></td></tr>
+      <tr><td><span class="en"><b>Applications without a project form pending units,</b> by the uid of their own entry, then by a waiting uid whose case names state the same land, and otherwise by land core. Land that fits two uids gets none, and a person decides. Without a uid such a unit has no durable identity; its position in the list is none.</span>
+        <span class="zh"><b>不屬於任何專案的申請組成申請單元，</b>先依自己在帳本中的永久編號，再依案名地號相同的待用編號，否則依地號核心。同時符合兩個編號時都不採用，由人判斷。沒有永久編號的單元就沒有持久的身分；它在清單中的位置不算。</span></td></tr>
+      <tr><td><span class="en"><b>Two readings are compared by <code>application_id</code>.</b> A renamed case is one changed application. A corrected number is one gone and one new, and each names the other. More than five gone from one page is a refusal.</span>
+        <span class="zh"><b>以 <code>application_id</code> 比較兩次讀取。</b>更名的案件是一件「有變動」的申請；更正編號則是一件消失、一件新增，並互相註明。同一頁消失超過五件時，拒絕採用。</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3><span class="en">What the case platform adds</span><span class="zh">審議平台補充的資料</span></h3>
+  <p class="note-line"><span class="en">The district pages have no application date and are often behind the platform. So the job
+    asks about the newest open case of each pending unit, about the newest open case of each project that no gazette row holds, and about each open case that waits for a person. Each case has its turn in seven days; a new or a changed one comes earlier. Each answer is one
+    line of <code>pending/platform_answers.jsonl</code>: <code>id</code>, <code>what</code>, <code>at</code>, <code>row</code>, and sometimes <code>more</code>.
+    The file is state and no cache. The link cache can hold the same case; the newer reading counts, part by part.</span>
+    <span class="zh">各區案件頁沒有申請日期，也常比審議平台慢。因此每晚會詢問每個申請單元最新的審議中案件、每個專案尚未列入公報的最新審議中案件，以及每件等待人工判斷的審議中案件。每案七天輪一次；新的或有變動的案件會提前。
+    每個回答是 <code>pending/platform_answers.jsonl</code> 的一行：<code>id</code>、<code>what</code>、<code>at</code>、<code>row</code>，有時還有 <code>more</code>。
+    這個檔案是狀態，不是快取。連結快取可能也有同一案；兩者以較新的為準，逐項比較。</span></p>
+  <table>
+    <thead><tr><th><span class="en">Question</span><span class="zh">問題</span></th>
+      <th><span class="en">Gives</span><span class="zh">提供</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>top</code></td><td><span class="en">the header of the case: name, application dates, present step</span>
+        <span class="zh">案件的基本資料：案名、申請日期、目前辦理情形</span></td></tr>
+      <tr><td><code>second</code></td><td><span class="en">the dates of the process</span><span class="zh">辦理過程的日期</span></td></tr>
+      <tr><td><code>third</code></td><td><span class="en">the plan</span><span class="zh">計畫內容</span></td></tr>
+      <tr><td><code>fourth</code></td><td><span class="en">the rewards</span><span class="zh">獎勵資料</span></td></tr>
+    </tbody>
+  </table>
+  <p class="note-line"><span class="en">The platform knows one case for each number. Here, and only here, the number alone is the key.
+    <code>same_case()</code> decides whether an answer belongs to the printed application.</span>
+    <span class="zh">審議平台上一個編號只有一案。只有在這裡，編號可以單獨當作鍵。回答是否屬於頁面上印出的那件申請，由 <code>same_case()</code> 判斷。</span></p>
+</section>
+
+<section>
+  <h2><span class="n">§9</span><span class="en">The daily public file</span> <span class="zh">每日公開檔</span></h2>
+  <p class="lead"><span class="en">The viewer reads two sources: the payload of the gazette, and a file of the applications
+    that a good night publishes. They have two clocks. The page loads the stamp first, and then the data file that the
+    stamp names by its digest. Without the two files the viewer shows the approvals alone.</span>
+    <span class="zh">檢視器讀兩個來源：公報的 payload，以及每晚成功後發布的申請案檔案。兩者的時間各自獨立。
+    頁面先讀取標記檔，再讀取標記檔以雜湊指定的資料檔。沒有這兩個檔案時，檢視器只顯示核定。</span></p>
+  <table>
+    <thead><tr><th><span class="en">Part</span><span class="zh">部分</span></th>
+      <th><span class="en">Holds</span><span class="zh">內容</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>observed_at</code> · <code>payload.commit</code></td>
+        <td><span class="en">when the district pages were read, and the payload that the file was made with</span>
+          <span class="zh">讀取各區案件頁的時間，以及製作時所依據的 payload</span></td></tr>
+      <tr><td><code>applications</code></td>
+        <td><span class="en">one record for each application: name, place, applicant, status, <code>group</code>, <code>step</code>, <code>applied</code> and <code>header</code>. <code>project_id</code>, <code>detail</code>, <code>joined</code> and other fields stand only where they say something</span>
+          <span class="zh">每件申請一筆：案名、區位、申請人、辦理情形、<code>group</code>、<code>step</code>、<code>applied</code> 與 <code>header</code>。<code>project_id</code>、<code>detail</code>、<code>joined</code> 等欄位只在有內容時出現</span></td></tr>
+      <tr><td><code>units</code></td>
+        <td><span class="en">the rows of the list without a project: the pending units, and each case that waits for a person as a row of its own. So it is not the list <code>pending_units</code> of §8</span>
+          <span class="zh">清單中沒有專案的列：申請單元，以及每件等待人工判斷的案件（各自一列）。因此它與 §8 的 <code>pending_units</code> 不同</span></td></tr>
+      <tr><td><code>project_uids</code> · <code>retired_uids</code></td>
+        <td><span class="en">the uid of each project, and the present uid for each retired one. A uid counts only for a project of the payload, because the list can be older</span>
+          <span class="zh">每個專案的永久編號，以及停用編號對應的現用編號。清單可能比 payload 舊，所以只採用 payload 中存在的專案</span></td></tr>
+      <tr><td><code>applications.stamp.js</code></td>
+        <td><span class="en"><code>confirmed_at</code> (the last good night), <code>observed_at</code>, <code>data_sha256</code></span>
+          <span class="zh"><code>confirmed_at</code>（最近一次成功的夜晚）、<code>observed_at</code>、<code>data_sha256</code></span></td></tr>
+    </tbody>
+  </table>
+
+  <h3><span class="en">Rules</span><span class="zh">規則</span></h3>
+  <table>
+    <tbody>
+      <tr><td><span class="en"><b>The kind of plan in the case name selects the application date:</b> 申請計畫日期, 申請權變日期 or 申請概要日期. It is never the date of another kind.</span>
+        <span class="zh"><b>申請日期依案名中的計畫種類選定：</b>申請計畫日期、申請權變日期或申請概要日期，不取其他種類的日期。</span></td></tr>
+      <tr><td><span class="en"><b>A record does not say which circle of the graph it is.</b> The page finds it by case number and 行政區.</span>
+        <span class="zh"><b>紀錄不會說自己是圖上的哪個圓點。</b>由頁面依案件編號與行政區找出。</span></td></tr>
+      <tr><td><span class="en"><b>A solid circle is a gazette row and nothing else.</b> An application is dashed.</span>
+        <span class="zh"><b>實心圓點只代表公報的一列。</b>申請以虛線表示。</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3><span class="en">The rows of the list, and their links</span><span class="zh">清單的列與連結</span></h3>
+  <table>
+    <thead><tr><th><span class="en">Row</span><span class="zh">列</span></th>
+      <th><span class="en">What it is</span><span class="zh">意義</span></th>
+      <th><span class="en">Link</span><span class="zh">連結</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>approval</code></td><td><span class="en">a project of the gazette, also with applications</span>
+          <span class="zh">公報上的專案，可另有申請</span></td>
+        <td><code>#project=&lt;project_id&gt;&amp;uid=&lt;uid&gt;</code>
+          <span class="en">— the uid decides, the <code>project_id</code> is the fallback</span><span class="zh">— 以永久編號為準，<code>project_id</code> 備用</span></td></tr>
+      <tr><td><code>review</code></td><td><span class="en">a unit without a project, with an application under review</span>
+          <span class="zh">沒有專案、有申請正在審議的單元</span></td>
+        <td><code>#application=&lt;application_id&gt;</code>
+          <span class="en">— and <code>&amp;uid=</code> when the unit has one</span><span class="zh">— 單元有永久編號時再加上 <code>&amp;uid=</code></span></td></tr>
+      <tr><td><code>ended</code></td><td><span class="en">every other unit without a project</span>
+          <span class="zh">其他沒有專案的單元</span></td>
+        <td><span class="en">as above. <code>#uid=&lt;uid&gt;</code> alone opens a row too</span><span class="zh">同上。只有 <code>#uid=&lt;uid&gt;</code> 也能開啟</span></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2><span class="n">§10</span><span class="en">The evidence beside a value</span> <span class="zh">數值旁的證據</span></h2>
+  <h3><span class="en">Original values</span><span class="zh">原始值</span></h3>
+  <p class="note-line"><span class="en">Four steps change a value between the PDF and the payload. Each puts a <code>Patch</code> on the
+    record: the field, the printed value, the new value, the reason and the source. A PDF ingest writes them to
+    <code>data/patched_values.json</code>. A rebuild with <code>--from-js</code> reads no PDF, so it never writes that file.
+    No file means "not recorded", and never "nothing was changed".</span>
+    <span class="zh">從 PDF 到 payload，有四個步驟會改動數值。每次改動都在紀錄上留下一個 <code>Patch</code>：欄位、印出的值、新值、理由與來源。
+    匯入 PDF 時寫入 <code>data/patched_values.json</code>。以 <code>--from-js</code> 重建時不讀 PDF，所以從不寫這個檔案。
+    沒有檔案代表「沒有記錄」，不代表「沒有改動」。</span></p>
+  <table>
+    <thead><tr><th><code>source</code></th>
+      <th><span class="en">Step</span><span class="zh">步驟</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>completion</code></td><td><span class="en">another archived gazette completes a cut 地號 cell</span><span class="zh">以另一期封存的公報補全被截斷的地號欄</span></td></tr>
+      <tr><td><code>recovery</code></td><td><span class="en">the city's API recovers a cell</span><span class="zh">以市府的 API 復原欄位</span></td></tr>
+      <tr><td><code>auto_fix</code></td><td><span class="en">a cleansing rule corrects a printing error</span><span class="zh">淨化規則修正印刷錯誤</span></td></tr>
+      <tr><td><code>ledger</code></td><td><span class="en">a person corrects a field in the correction ledger</span><span class="zh">由人在更正帳本中修正欄位</span></td></tr>
+    </tbody>
+  </table>
+  <p class="note-line"><span class="en">The key is the land core of the 案名 and the approval date <b>as the payload shows them</b>. The
+    correction ledger uses the date as the PDF prints it. <code>viewer/patched_values.data.js</code> is the published part,
+    without the reasons. The site serves it, but no page loads it yet.</span>
+    <span class="zh">鍵是案名的地號核心與核定日期，<b>以 payload 顯示的為準</b>；更正帳本則用 PDF 印出的日期。
+    <code>viewer/patched_values.data.js</code> 是公開的部分，不含理由。網站已提供這個檔案，但目前還沒有頁面讀取它。</span></p>
+
+  <h3><span class="en">The use permit</span><span class="zh">使用執照</span></h3>
+  <p class="note-line"><span class="en">The building authority (建築管理工程處) publishes two files of 使用執照摘要. They stand in
+    <code>permits/</code> of the archive. <code>links.permit</code> of a project holds <code>permit_no</code>, <code>date</code>
+    and <code>permits</code> (every candidate), or <code>ambiguous</code> with the candidates alone.</span>
+    <span class="zh">建築管理工程處公開兩份使用執照摘要，存放在檔案庫的 <code>permits/</code>。專案的 <code>links.permit</code>
+    記錄 <code>permit_no</code>、<code>date</code> 與 <code>permits</code>（所有候選）；無法選定時，只有 <code>ambiguous</code> 與候選清單。</span></p>
+  <table>
+    <tbody>
+      <tr><td><span class="en"><b>The parcels choose the permit,</b> after the links of all projects exist. Only a permit that closed a 建字 licence counts. The one that covers most parcels of the project wins.</span>
+        <span class="zh"><b>由地號選出執照，</b>而且要等所有專案的連結都建立之後。只採計由建字執照完工而來的使用執照，涵蓋該專案最多地號者優先。</span></td></tr>
+      <tr><td><span class="en"><b>It goes to the neighbour</b> when another project holds more of its parcels <b>and</b> its building licence is of a later year than both construction dates of the city. The parcels alone are not enough: a gazette can split one unit into two projects.</span>
+        <span class="zh"><b>歸給鄰案的條件</b>是另一個專案持有它更多的地號，<b>而且</b>其建造執照的年度晚於市府的兩個施工日期。只看地號不夠：公報可能把一個單元拆成兩個專案。</span></td></tr>
+      <tr><td><span class="en"><b>開工日期 decides between equal permits.</b> The 使照 date of a portal never takes part, because the permit is its witness.</span>
+        <span class="zh"><b>條件相同時以開工日期決定。</b>門戶的使照日期不參與選擇，因為執照正是用來佐證它的。</span></td></tr>
+      <tr><td><span class="en"><b>A witness repairs nothing.</b> A difference is a review flag.</span>
+        <span class="zh"><b>佐證不修正任何資料。</b>有差異時只加上待查標記。</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3><span class="en">The building licences</span><span class="zh">建造執照</span></h3>
+  <p class="note-line"><span class="en">The same authority publishes two files of 建造執照摘要. They stand in <code>licences/</code> of the
+    archive. <code>links.licences</code> names each building licence of a project, in the order of their days: <code>no</code>,
+    <code>date</code>, <code>by</code> (how it was found) and, when it replaces an older one, <code>replaces</code>. It says which
+    licence was issued, and not that the building stands.</span>
+    <span class="zh">同一機關另公開兩份建造執照摘要，存放在檔案庫的 <code>licences/</code>。<code>links.licences</code> 依核發日期列出專案的每一張建造執照：
+    <code>no</code>、<code>date</code>、<code>by</code>（尋得的方式），取代舊照時另有 <code>replaces</code>。它說明核發了哪一張執照，不代表建物已經完工。</span></p>
+  <table>
+    <tbody>
+      <tr><td><span class="en"><b>Two ways lead to a licence.</b> <code>permit</code>: a use permit of the project names it. <code>parcels</code>: it is a licence for a new building (新建), it is not older than the first approval, and the project holds at least half of its parcels.</span>
+        <span class="zh"><b>有兩種方式找到執照。</b><code>permit</code>：專案的使用執照載明該建照。<code>parcels</code>：建造類別為新建、不早於首次核定，且專案持有它至少一半的地號。</span></td></tr>
+      <tr><td><span class="en"><b>建照核發日期 of a portal takes no part.</b> A licence that is found by that date could never disagree with it.</span>
+        <span class="zh"><b>門戶的建照核發日期不參與選擇。</b>以該日期找到的執照，永遠不可能與它不一致。</span></td></tr>
+      <tr><td><span class="en"><b>A later licence replaces an older one</b> with the same parcels when no use permit names the older one. The older one stands in <code>replaces</code>, and not in the list.</span>
+        <span class="zh"><b>後照取代前照：</b>地號相同、日期較晚，且沒有任何使用執照載明前照時，前照只列在 <code>replaces</code>，不列入清單。</span></td></tr>
+      <tr><td><span class="en"><b>A missing file takes nothing away.</b> Without one of the files, or without the use permits, a rebuild keeps the licences that the payload holds. A run that reads a PDF then has none.</span>
+        <span class="zh"><b>缺少檔案不會刪除既有資料。</b>缺少其中一份檔案或使用執照檔時，重建會保留 payload 既有的建照；讀取 PDF 的執行則沒有建照。</span></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2><span class="n">§11</span><span class="en">One function decides membership</span> <span class="zh">由同一個函式判斷歸屬</span></h2>
+  <p class="lead"><span class="en">"Does this case belong to this unit?" is asked in many places. <code>links.membership_verdict</code>
+    answers it for each of them, with a named policy. The policies differ on purpose, and a change of one is a decision of its own.</span>
+    <span class="zh">「這個案件屬於這個單元嗎？」在許多地方都會問到。每次都由 <code>links.membership_verdict</code> 回答，並指定一個規則名稱。
+    各規則刻意不同；改動其中一個，就是一次獨立的決定。</span></p>
+  <table>
+    <thead><tr><th><span class="en">Policy</span><span class="zh">規則</span></th>
+      <th><span class="en">Asked by</span><span class="zh">使用時機</span></th>
+      <th><span class="en">Accepts</span><span class="zh">接受條件</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>search_guard</code></td>
+        <td><span class="en">the parcel search of the city</span><span class="zh">市府的地號查詢</span></td>
+        <td><span class="en">the searched parcel, an own parcel with a declared count, or an area word of a name without a parcel; never a name in another section</span>
+          <span class="zh">查詢的地號、單元自己的地號且筆數曾宣告過，或沒有地號的案名中的地區名稱；段別不同一律不接受</span></td></tr>
+      <tr><td><code>gate</code></td>
+        <td><span class="en">the national page, the place of a virtual case, the search for new cases</span><span class="zh">全國入口網頁面、虛擬案的位置、尋找新案件</span></td>
+        <td><span class="en">the land core, or an own parcel with a declared count</span><span class="zh">地號核心，或單元自己的地號且筆數曾宣告過</span></td></tr>
+      <tr><td><code>offer</code></td>
+        <td><span class="en">the offer of a refused case to another project</span><span class="zh">把被拒絕的案件提供給其他專案</span></td>
+        <td><span class="en">the land core, equal or similar; no parcel list</span><span class="zh">地號核心相同或相似；不看地號清單</span></td></tr>
+      <tr><td><code>application</code></td>
+        <td><span class="en">the placement of an application, the drafts of the identity ledger</span><span class="zh">申請的歸屬、身分帳本的草稿</span></td>
+        <td><span class="en">the land core, or a <b>full</b> own parcel number: 232-4 is not 232 here</span><span class="zh">地號核心，或單元自己的<b>完整</b>地號：在這裡 232-4 不等於 232</span></td></tr>
+      <tr><td><code>node_tier3</code></td>
+        <td><span class="en">the case of one node</span><span class="zh">單一節點對應的案件</span></td>
+        <td><span class="en">equal stage and kind, and a land core at 0.85</span><span class="zh">階段與種類相同，且地號核心相似度達 0.85</span></td></tr>
+    </tbody>
+  </table>
+  <p class="note-line"><span class="en">A node finds its case in two steps. <code>_match_case_by_date</code> takes the one case that was
+    approved on the node's date, first on the exact day, then ±1 day; it reads 核定日期, 權變核定日期 and 概要核准日期.
+    When that decides nothing, <code>resolve_node_cases</code> looks by the 案名 and by the dates of the header. No step takes a case by
+    its position in the list. A node that still has no case keeps a review flag.</span>
+    <span class="zh">節點分兩步找到它的案件。<code>_match_case_by_date</code> 取核定日期與節點相同的唯一一案，先比對當日，再容許前後一天；
+    它讀取核定日期、權變核定日期與概要核准日期。無法決定時，<code>resolve_node_cases</code> 再依案名與基本資料的日期尋找。
+    任何一步都不以清單中的位置取案。仍找不到案件的節點，保留待查標記。</span></p>
+</section>
+
+<section>
+  <h2><span class="n">§12</span><span class="en">Fields and state files</span> <span class="zh">欄位與狀態檔</span></h2>
+  <h3><span class="en">Fields that the cards of §1 do not show</span><span class="zh">§1 卡片未列出的欄位</span></h3>
+  <table>
+    <thead><tr><th><span class="en">Class</span><span class="zh">類別</span></th>
+      <th><span class="en">Fields</span><span class="zh">欄位</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>RawRecord</code></td><td><code>source_fault</code> · <code>recovery</code> · <code>patches</code></td></tr>
+      <tr><td><code>CleanRecord</code></td><td><code>date</code> · <code>section_land</code> · <code>recovery</code> · <code>national_badges</code> · <code>implementation_by_case</code> · <code>rewards_by_case</code> · <code>patches</code></td></tr>
+      <tr><td><code>DiscoveryResult</code></td><td><code>case_headers</code> · <code>case_case_names</code> · <code>superseded_by</code> · <code>view_rejected</code> · <code>adopted_from_view</code> · <code>twur_name</code> · <code>own_parcels</code> · <code>own_counts</code> · <code>sibling_probed</code> · <code>foreign_cases</code></td></tr>
+      <tr><td><code>Node</code></td><td><code>stage_index</code> · <code>national_badges</code> · <code>implementation_by_case</code> · <code>rewards_by_case</code> · <code>recovery</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3><span class="en">State files</span><span class="zh">狀態檔</span></h3>
+  <p class="note-line"><span class="en">These files hold a part of the model. <code>etl_process.html</code> describes the logs of the jobs.</span>
+    <span class="zh">這些檔案保存模型的一部分。各工作的紀錄檔請見 <code>etl_process.html</code>。</span></p>
+  <table>
+    <thead><tr><th><span class="en">File</span><span class="zh">檔案</span></th>
+      <th><span class="en">Written by</span><span class="zh">寫入者</span></th>
+      <th><span class="en">Holds</span><span class="zh">內容</span></th>
+      <th><span class="en">What is lost with it</span><span class="zh">遺失的後果</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>identities.jsonl</code></td><td><span class="en">a person</span><span class="zh">人</span></td>
+        <td><span class="en">the identity ledger</span><span class="zh">身分帳本</span></td>
+        <td><span class="en">the identity of every unit</span><span class="zh">所有單元的身分</span></td></tr>
+      <tr><td><code>corrections.jsonl</code></td><td><span class="en">a person</span><span class="zh">人</span></td>
+        <td><span class="en">the correction ledger</span><span class="zh">更正帳本</span></td>
+        <td><span class="en">every manual correction</span><span class="zh">所有人工更正</span></td></tr>
+      <tr><td><code>permits/</code></td><td><code>renew_permit_files.py</code></td>
+        <td><span class="en">the two files of use permits</span><span class="zh">兩份使用執照檔</span></td>
+        <td><span class="en">perhaps some permits: the current file starts again with a new year</span><span class="zh">可能缺少部分執照：當年度的檔案每年重新開始</span></td></tr>
+      <tr><td><code>licences/</code></td><td><code>renew_permit_files.py --files licences</code></td>
+        <td><span class="en">the two files of building licences</span><span class="zh">兩份建造執照檔</span></td>
+        <td><span class="en">nothing for good: until they are loaded again, a PDF ingest emits no licence</span><span class="zh">不會永久遺失：重新下載之前，匯入 PDF 不會產出建照</span></td></tr>
+      <tr><td><code>.link_cache/…/result.json</code></td><td><span class="en">the link step, the refreshes</span><span class="zh">連結步驟、定期更新</span></td>
+        <td><code>DiscoveryResult</code></td>
+        <td><span class="en">cases that no search finds again</span><span class="zh">再也查不到的案件</span></td></tr>
+      <tr><td><code>.link_cache/…/last_answered.json</code></td><td><span class="en">each job that asks a portal</span><span class="zh">每個詢問門戶的工作</span></td>
+        <td><span class="en">when each source last answered</span><span class="zh">各來源最近一次回答的時間</span></td>
+        <td><span class="en">the proof of the last answer</span><span class="zh">最近一次回答的證明</span></td></tr>
+      <tr><td><code>.link_cache/…/parcel_search.json</code></td><td><span class="en">the parcel search</span><span class="zh">地號查詢</span></td>
+        <td><span class="en">which parcels the city answered</span><span class="zh">市府已回答的地號</span></td>
+        <td><span class="en">searches, never a case</span><span class="zh">只需重新查詢，不會遺失案件</span></td></tr>
+      <tr><td><code>data/project_aliases.json</code></td><td><code>build_project_aliases.py</code></td>
+        <td><span class="en">former <code>project_id</code> to the present one</span><span class="zh">舊 <code>project_id</code> 對應現在的</span></td>
+        <td><span class="en">the way from an old folder to its project</span><span class="zh">舊資料夾與專案的對應</span></td></tr>
+      <tr><td><code>data/departure_causes.json</code></td><td><code>build_departure_causes.py</code></td>
+        <td><span class="en">why a family left the gazette</span><span class="zh">專案從公報消失的原因</span></td>
+        <td><span class="en">the causes, as the city stated them then</span><span class="zh">市府當時說明的原因</span></td></tr>
+      <tr><td><code>data/ledger_outcome.json</code></td><td><span class="en">a PDF ingest</span><span class="zh">匯入 PDF</span></td>
+        <td><span class="en">which corrections were applied</span><span class="zh">哪些更正已套用</span></td>
+        <td><span class="en">the warning about one that was not</span><span class="zh">更正未套用時的警告</span></td></tr>
+      <tr><td><code>data/patched_values.json</code></td><td><span class="en">a PDF ingest</span><span class="zh">匯入 PDF</span></td>
+        <td><span class="en">the original values (§10)</span><span class="zh">原始值（§10）</span></td>
+        <td><span class="en">the originals, until the next PDF ingest</span><span class="zh">原始值，直到下次匯入 PDF</span></td></tr>
+      <tr><td><code>pending/readings/</code> · <code>changes.jsonl</code></td><td><span class="en">the nightly job</span><span class="zh">每晚的工作</span></td>
+        <td><span class="en">the readings of the district pages, and what changed</span><span class="zh">各區案件頁的讀取結果與變動</span></td>
+        <td><span class="en">the history of the applications</span><span class="zh">申請案的歷程</span></td></tr>
+      <tr><td><code>pending/projects.pending.json</code></td><td><span class="en">the nightly job</span><span class="zh">每晚的工作</span></td>
+        <td><span class="en">the pending dataset (§8)</span><span class="zh">申請資料集（§8）</span></td>
+        <td><span class="en">nothing; it is built again</span><span class="zh">無；可重新產生</span></td></tr>
+      <tr><td><code>pending/platform_answers.jsonl</code></td><td><span class="en">the nightly job</span><span class="zh">每晚的工作</span></td>
+        <td><span class="en">the answers of the case platform (§8)</span><span class="zh">審議平台的回答（§8）</span></td>
+        <td><span class="en">every question must be asked again</span><span class="zh">所有問題都要重問</span></td></tr>
+    </tbody>
+  </table>
 </section>
 
 </main>
@@ -639,13 +1152,19 @@
   <span class="en">Sources:
     <code>urtpe/models.py</code>, <code>urtpe/graph.py</code>, <code>urtpe/merge.py</code>,
     <code>urtpe/links.py</code>, <code>urtpe/archive.py</code>, <code>urtpe/ledger.py</code>,
-    <code>urtpe/poller.py</code>, <code>urtpe/changeset.py</code>,
+    <code>urtpe/poller.py</code>, <code>urtpe/changeset.py</code>, <code>urtpe/identity.py</code>,
+    <code>urtpe/identity_store.py</code>, <code>urtpe/applications.py</code>, <code>urtpe/pending.py</code>,
+    <code>urtpe/pending_dataset.py</code>, <code>urtpe/pending_daily.py</code>, <code>urtpe/platform_answers.py</code>,
+    <code>urtpe/application_records.py</code>, <code>urtpe/patched_values.py</code>, <code>urtpe/permit_sources.py</code>,
     <code>openspec/specs/official-link-discovery/spec.md</code>.
     Companion to <code>docs/pipeline/domain_model.md</code>, which remains the prose source of truth.
     Self-contained — no external requests.</span>
   <span class="zh">來源：<code>urtpe/models.py</code>、<code>urtpe/graph.py</code>、<code>urtpe/merge.py</code>、
     <code>urtpe/links.py</code>、<code>urtpe/archive.py</code>、<code>urtpe/ledger.py</code>、
-    <code>urtpe/poller.py</code>、<code>urtpe/changeset.py</code>、
+    <code>urtpe/poller.py</code>、<code>urtpe/changeset.py</code>、<code>urtpe/identity.py</code>、
+    <code>urtpe/identity_store.py</code>、<code>urtpe/applications.py</code>、<code>urtpe/pending.py</code>、
+    <code>urtpe/pending_dataset.py</code>、<code>urtpe/pending_daily.py</code>、<code>urtpe/platform_answers.py</code>、
+    <code>urtpe/application_records.py</code>、<code>urtpe/patched_values.py</code>、<code>urtpe/permit_sources.py</code>、
     <code>openspec/specs/official-link-discovery/spec.md</code>。
     本檔為 <code>docs/pipeline/domain_model.md</code> 的雙語附頁，後者仍為文字上的依據。
     完全獨立，不連任何外部資源。</span>

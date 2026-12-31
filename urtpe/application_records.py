@@ -37,15 +37,15 @@ NEAR_DAYS = 10
 WHY_OTHER = "需要人工判斷"
 _WHY = (("is printed with two case names", "這個編號在同一行政區印出兩個案名"), ("is printed for two cases", "這個編號印在兩件不同的案件上"),
         ("the case name has no land core", "案名沒有地號，無法依地號歸戶"), ("only the number before the hyphen fits", "只有母號相符，子號不同"),
-        ("a project holds this case, and its name does not fit", "有專案收錄這個編號，但案名的地號與該專案不符"),
+        ("a project holds this case, and its name does not fit", "有單元收錄這個編號，但案名的地號與該單元不符"),
         ("the identity ledger holds this number for other land", "身分帳本中的這個編號是另一塊土地"),
-        ("the identity ledger holds its unit on two or more projects", "身分帳本中的這個單元目前分屬兩個以上的專案"))
+        ("the identity ledger holds its unit on two or more projects", "身分帳本中的這個永久編號目前分屬兩個以上的單元"))
 
 
 def why(reason: str) -> str:
     """The reason of a placement in the words of the page. A new reason of the code never shows its English."""
     if m := re.fullmatch(r"it fits (\d+) projects", reason):
-        return f"地號同時符合 {m[1]} 個專案"
+        return f"地號同時符合 {m[1]} 個單元"
     return next((said for part, said in _WHY if part in reason), WHY_OTHER)
 
 
@@ -90,7 +90,7 @@ def _stated(row) -> dict | None:
 
 
 def _detail(dates, plan, rewards, times: dict[str, str]) -> dict:
-    """What the platform holds of the newest open case. `at` is the oldest time of its parts, and `read` gives each one
+    """What the platform holds of an open case. `at` is the oldest time of its parts, and `read` gives each one
     when they differ: a run can stop between two questions."""
     times = {k: t for k, t in times.items() if t}
     return {**({"at": min(times.values())} if times else {}), "dates": dates, "plan": _stated(plan), "rewards": _stated(rewards),
@@ -303,11 +303,14 @@ def records(dataset, projects, held, store: platform_answers.Store) -> list[dict
     same_number = defaultdict(list)
     for a in entries:
         same_number[a["case_id"]].append(a)
-    leading = platform_answers.leads(dataset, projects, _open_there(entries, places, cache, store))
-    return [_record(a, by_id, places[a["application_id"]], a["application_id"] in leading, same_number, entries, cache, store) for a in entries]
+    there = _open_there(entries, places, cache, store)
+    leading, shown = platform_answers.leads(dataset, projects, there), platform_answers.with_their_zones(dataset, projects, there)
+    return [_record(a, by_id, places[a["application_id"]], a["application_id"] in leading, a["application_id"] in shown, same_number, entries, cache, store)
+            for a in entries]
 
 
-def _record(a, by_id, where: _Place, lead: bool, same_number, entries, cache: _Cache, store) -> dict:
+def _record(a, by_id, where: _Place, lead: bool, shown: bool, same_number, entries, cache: _Cache, store) -> dict:
+    """`lead` = the newest open case of its row, which the lane asks about; `shown` = that case and the other zones of its plan."""
     place, pid, inside, project, group = a["placement"], where.project_id, where.inside, by_id.get(where.project_id), _group(a)
     asked = _asked(a, where, store)
     rec = {"id": a["application_id"], "case_id": where.case_id, "case_name": a["case_name"], "district": a["district"], "place": a["place"],
@@ -322,13 +325,18 @@ def _record(a, by_id, where: _Place, lead: bool, same_number, entries, cache: _C
     rec["applied"] = dates.get(_label(rec), "")
     in_cache = inside and cache.holds(pid, where.case_id)
     if asked:
-        if identity.normal_name(theirs := asked["top"].row["CASE_NAME"]) != identity.normal_name(a["case_name"]):
+        said = asked["top"].row
+        if identity.normal_name(theirs := said["CASE_NAME"]) != identity.normal_name(a["case_name"]):
             rec["platform_name"] = theirs
+        # `app_name` stays out: it is the applicant of an outline, often a private person (one-form-for-every-row)
+        for field, ours, theirs in (("platform_applicant", a["applicant"], said.get("EXE_NAME")), ("platform_place", a["place"], said.get("PLACE"))):
+            if (theirs := str(theirs or "").strip()) and identity.normal_name(theirs) != identity.normal_name(ours or ""):
+                rec[field] = theirs
     elif not in_cache and (top := store.newest(a["case_id"], "top")):
         rec["platform_note"] = "other_case" if top.row else "unknown"
         if not top.row:
             rec["header"] = _header("", top.at)
-    if lead and (in_cache or asked):
+    if shown and (in_cache or asked):
         rec["detail"] = _figures(where, cache, asked, dates, dates_at)
         _add_approval(rec, project)
     if project is not None:

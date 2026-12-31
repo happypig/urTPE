@@ -177,14 +177,15 @@ def stop_time(started: datetime, locked: datetime, deadline: str | None, minutes
 # --- what the answers may change (D4) -------------------------------------------------------------------
 
 #: The fields of the payload that a question to the city changes, measured on the full refresh of 2026-12-25 (115 projects,
-#: `290d2aa` to `bb1a789`) and on 8i and 8j. A field that stands nowhere here is refused, so a new one fails closed and
+#: `290d2aa` to `bb1a789`) and on 8i and 8j. `rewards_by_case` came with step 29. `licences` came with step 8v: the permit of the project
+#: names a licence, and the permit follows the dates of the city. A field that stands nowhere here is refused, so a new one fails closed and
 #: `tests/test_nightly_rules.py` asks a person to sort it. What the PDF gave is in no scope.
 CITY_PROJECT = frozenset({"implementation", "implementation_by_area", "base_area", "rewards"})
 CITY_LINKS = frozenset({"taipei", "case_milestones", "case_schedules", "milestones_taipei", "milestones_source", "orphan_nodes", "superseded_by",
-                        "permit", "view_verified_case_ids", "view_rejected", "candidate_names"})
+                        "permit", "licences", "view_verified_case_ids", "view_rejected", "candidate_names"})
 #: In addition, when the national page was asked too.
 PAGE_LINKS = frozenset({"milestones_national", "twur_name"})
-ASKED_NODE = frozenset({"links", "implementation", "implementation_by_case", "national_badges", "review_flags"})
+ASKED_NODE = frozenset({"links", "implementation", "implementation_by_case", "rewards_by_case", "national_badges", "review_flags"})
 SCOPES = ("city", "page")
 
 

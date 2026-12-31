@@ -855,7 +855,7 @@ The raw PDFs do not show this fault: read alone, all 16 archived PDFs keep the c
 
 ### Step 8v — the numbers of the building licences
 
-*Added 2026-12-30, from the user's third point on the page of step 29. Measured by the session of O8 on the user's word, on copies. Proposed; nothing is open or built. The decision about the page is O-D23.*
+*Added 2026-12-30, from the user's third point on the page of step 29. Measured by the session of O8 on the user's word, on copies. On `main` since 2026-12-31. The decision about the page is O-D23.*
 
 **The question.** Below 建照核發日期 the graph shows 「案10610301·編號699」: the case that states the date, and the row of its approval in the gazette. The row number changes with each gazette (684, 690, 697, 699 and 701 for this one approval since 2026-11-04). The user wants the licence number there.
 
@@ -879,3 +879,5 @@ The raw PDFs do not show this fault: read alone, all 16 archived PDFs keep the c
 **To settle in the design:** `？和段`: the letter is absent in the file, and an absent value is never repaired by inference, so the number may show only when the district, each parcel and the date all agree, or not at all; a licence that was cancelled or replaced; more than one licence; the time that 91 MB costs in the gazette night; the place of the new field in the lists of the sweep and of step 8.
 
 **Not used:** the image search of the building authority (`img2.gov.taipei`). The two files answer the question, and its scans show private addresses.
+
+*Built 2026-12-31 (`building-licence-numbers`).* The rule is not the one of the table above: the date of the 審議平台 is not used, because in six projects it is the day of the second building. A project gets a licence when its use permit names it, or when it holds at least half of the parcels of a 新建 licence that is not older than the first approval. `？和段` in 信義區 reads as 犁和段 (the user, 2026-12-30). A project gets all its licences. A replaced one stands in `replaces` of the later one.

@@ -25,9 +25,9 @@
 
 - [x] 4.1 `AGENTS.md` (the entry about the use permit, the test count) and the board rows of 8u
 - [x] 4.2 The related tests; `scripts/check_board.py --check`; both `sync_*.py --check`; `openspec validate --all --strict`; rehearse the archive on a copy *(510 passed in one process; the archive after `permit-files-renewed`: 1 added, none changed or removed)*
-- [ ] 4.3 Full suite before the merge (one turn for all sessions)
+- [x] 4.3 Full suite before the merge (one turn for all sessions) *(2026-12-31, on the joined tree `0867a91`: 4,261 passed, 1 skipped, 2 xfailed of 4,264)*
 
 ## 5. Release (the user's word)
 
-- [ ] 5.1 After `permit-files-renewed` is on `main`: merge, backup, rebuild, check of the two projects, publication, in one sitting
-- [ ] 5.2 Archive, after `permit-files-renewed`
+- [x] 5.1 After `permit-files-renewed` is on `main`: merge, backup, rebuild, check of the two projects, publication, in one sitting *(2026-12-31, in the sitting of 8q and 8r, payload `f966d80`: 犁和段三小段302 has `112使字第0183號` and 崇仁新村青年段一小段711-3 has `097使字第0005號`)*
+- [x] 5.2 Archive, after `permit-files-renewed` *(2026-12-31, on the operator's word. It goes before `permit-files-renewed`: both orders give the same requirements, tried on copies)*

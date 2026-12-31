@@ -24,5 +24,5 @@ old and the new rule, and all 15 gazettes merged with both.
 ## 4. Live (each step on the user's word)
 
 - [x] 4.1 Repeat on copies, on the present payload and on the payload of an ingest, the comparison of the permits and of the place of each application *(2026-12-30, together with `parcel-cell-print-faults`: the numbers stand in its task 4.1, and its tasks 4.2 to 4.4 come before the sitting)*
-- [ ] 4.2 In one sitting by day, with no scheduled run between: a backup, one merge of this change and `parcel-cell-print-faults`, one ingest of the newest gazette under the lock, its publication
-- [ ] 4.3 Archive
+- [x] 4.2 In one sitting by day, with no scheduled run between: a backup, one merge of this change and `parcel-cell-print-faults`, one ingest of the newest gazette under the lock, its publication *(2026-12-31, on the user's word: `main` `937f5eb`, together with steps 8u and 26, one ingest of the gazette 2026-12-23 (exit 0, 14 corrections applied, 1 superseded, 0 unmatched) and a rebuild, payload `f966d80`. Against the payload before it: 113 parcel lists and 8 flags in 48 projects, as measured, and `links.permit` of three projects from step 8u and the new permit files; the ids and their order are equal; `raw.tsv` stays)*
+- [x] 4.3 Archive *(2026-12-31, on the operator's word)*

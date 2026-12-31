@@ -351,7 +351,7 @@ def test_a_closed_case_shows_its_notice_in_three_places(page, strength):
     row = next(r for r in _table(detail) if r["案件編號"].startswith(cid))
     assert "人工併入" in row["案件編號"]
     (note,) = [_text(p) for p in re.findall(r'<p class="flag flag-app">(.*?)</p>', detail, re.S) if "人工併入" in p]
-    assert note.startswith(f"⚠ {cid} 由人工併入本專案") and WORDS[strength] in note and "42 筆" in note and "34、35 筆" in note
+    assert note.startswith(f"⚠ {cid} 由人工併入本單元") and WORDS[strength] in note and "42 筆" in note and "34、35 筆" in note
     assert "待人工確認" not in _text(detail)
 
 
@@ -364,14 +364,14 @@ def test_only_the_joined_case_has_the_notice(page):
 
 
 @node
-@pytest.mark.parametrize("applicant, words", [("same", "申請人是本專案核定案的實施者"), ("different", "申請人與本專案實施者的名稱不同"), ("unknown", "沒有可比對的申請人")])
+@pytest.mark.parametrize("applicant, words", [("same", "申請人是本單元核定案的實施者"), ("different", "申請人與本單元實施者的名稱不同"), ("unknown", "沒有可比對的申請人")])
 def test_the_applicant_is_a_statement_of_its_own(page, applicant, words):
     assert words in _text(page.detail(FROM_FILE, applications=own(applicant=applicant)[0]))
 
 
 @node
 def test_a_later_number_is_said_and_an_earlier_one_is_not(page):
-    assert "編號晚於本專案最早的案件" in _text(page.detail(FROM_FILE, applications=own(later=True)[0]))
+    assert "編號晚於本單元最早的案件" in _text(page.detail(FROM_FILE, applications=own(later=True)[0]))
     assert "編號晚於" not in _text(page.detail(FROM_FILE, applications=own()[0]))
 
 
@@ -381,7 +381,7 @@ def test_what_the_record_does_not_state_is_left_out(page, missing):
     data, cid = own(**missing)
     detail = page.detail(FROM_FILE, applications=data)
     text = _text(detail)
-    assert f"{cid} 由人工併入本專案" in text and "undefined" not in detail and "NaN" not in detail and not re.search(r"(?<!\d)0 ?筆|記載 筆", text)
+    assert f"{cid} 由人工併入本單元" in text and "undefined" not in detail and "NaN" not in detail and not re.search(r"(?<!\d)0 ?筆|記載 筆", text)
 
 
 @node
@@ -394,7 +394,7 @@ def test_the_row_of_the_project_has_the_mark_and_the_filter_finds_it(page):
 
 @node
 def test_a_project_that_is_gone_gets_no_notice(page):
-    """There is no 本專案 any more, and the page must not compare the case with one."""
+    """There is no 本單元 any more, and the page must not compare the case with one."""
     data, cid = own()
     doc = _payload()
     doc["projects"] = [p for p in doc["projects"] if p["project_id"] != FROM_FILE]
@@ -417,7 +417,7 @@ def test_a_joined_case_under_review_shows_the_notice_too(page):
     data, cid = own()
     a = next(a for a in data["applications"] if a["case_id"] == cid and a.get("project_id") == FROM_FILE)
     a.update(status="事業計畫階段─業已提出申請審查", group="review", step="業已提出申請審查")
-    assert f"{cid} 由人工併入本專案" in _text(page.detail(FROM_FILE, applications=data))
+    assert f"{cid} 由人工併入本單元" in _text(page.detail(FROM_FILE, applications=data))
 
 
 # ── acceptance: the command, the ledger, the dataset, the records and the page ──
@@ -458,7 +458,7 @@ def test_from_the_command_to_the_page(tmp_path, page, monkeypatch):
     assert R.problems(data, PROJECTS, recs, doc) == [] and sum("joined" in a for a in doc["applications"]) == 1
     said = next(a["joined"] for a in doc["applications"] if "joined" in a)
     shown = _text(page.detail(FROM_FILE, applications=own(**said)[0]))
-    assert WORDS["parcel_named"] in shown and "21 筆" in shown and "申請人是本專案核定案的實施者" in shown
+    assert WORDS["parcel_named"] in shown and "21 筆" in shown and "申請人是本單元核定案的實施者" in shown
 
 
 @pytest.mark.parametrize("args", [("draft", "--strength", "parcel_named"), ("draft", "--project", PID, "--strength", "parcel_named")])

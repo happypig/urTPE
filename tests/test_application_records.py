@@ -437,6 +437,54 @@ def test_a_part_that_the_cache_lacks_comes_from_the_store():
 
 # ── where it stands ──────────────────────────────────────────────────────────
 
+# ── part 1 of the user's points of 2026-12-30 (one-form-for-every-row) ──────
+
+def test_the_record_names_what_the_platform_states_otherwise():
+    said = lambda **kw: one([row("11409001", name())], answers=[top("11409001", name(), **kw)])
+    r = said(EXE_NAME="乙建設股份有限公司", PLACE="另一街廓", app_name="王小明")
+    assert (r["applicant"], r["platform_applicant"], r["place"], r["platform_place"]) == ("甲建設股份有限公司", "乙建設股份有限公司", "某街廓", "另一街廓")
+    assert "王小明" not in json.dumps(r, ensure_ascii=False), "the applicant of an outline is often a private person"
+    for same in ({"EXE_NAME": "甲建設股份有限公司", "PLACE": "某街廓"}, {"EXE_NAME": " 甲建設股份有限公司", "PLACE": "某 街廓"}, {"EXE_NAME": "", "PLACE": None}, {}):
+        assert not {"platform_applicant", "platform_place"} & set(said(**same)), same
+
+
+def test_an_answer_about_another_case_states_nothing_about_this_one():
+    r = one([row("11409001", name())], answers=[top("11409001", name(parcel=99), EXE_NAME="乙建設股份有限公司", PLACE="另一街廓")])
+    assert r["platform_note"] == "other_case" and not {"platform_applicant", "platform_place"} & set(r)
+
+
+def zone(cid, tail, status=REVIEW, **kw):
+    return row(cid, name(verb="變更") + tail, status, **kw)
+
+
+def answers_of(cid, tail):
+    return [top(cid, name(verb="變更") + tail), P.record(cid, "third", {"Base_Area": 15.0}, THU)]
+
+
+def test_each_open_zone_that_somebody_read_has_its_data():
+    """11508022 and 11508023: only the newest one had `detail`, and the page said that nobody had read the other one."""
+    rows = [zone("11508022", "-A區"), zone("11508023", "-B區"), zone("11508024", "-C區")]
+    data, recs, store = make(rows, answers=[*answers_of("11508022", "-A區"), *answers_of("11508024", "-C區")])
+    assert {r["case_id"]: "detail" in r for r in recs} == {"11508022": True, "11508023": False, "11508024": True}
+    assert next(r for r in recs if r["case_id"] == "11508022")["detail"]["plan"] == {"Base_Area": 15.0}
+    assert list(R.to_ask(data, [], {}, store)[0]) == ["11508024"], "the lane asks no question more"
+
+
+def test_a_zone_that_the_link_cache_holds():
+    p, cache = held_case()
+    p["links"]["candidate_names"] = {CID: CHANGE + "-A區"}
+    _, recs, _ = make([zone(CID, "-A區"), zone("11412002", "-B區")], [p], cache)
+    assert {r["case_id"]: "detail" in r for r in recs} == {CID: True, "11412002": False}
+
+
+@pytest.mark.parametrize("older", [row("11412001", name(verb="變更")), row("11412001", name(verb="變更", plan=PLAN) + "-A區"), row("11412001", name(verb="變更", count=6) + "-A區"),
+                                   zone("11412001", "-B區"), zone("11412001", "-A區", "事業計畫及權利變換計畫階段─實施者自行撤回")])
+def test_what_is_no_other_zone_of_the_newest_open_case(older):
+    """No zone, another kind of plan, other land, the same zone, and a closed case."""
+    _, recs, _ = make([older, zone("11412002", "-B區")], answers=[top("11412001", older.case_name, older.status), *answers_of("11412002", "-B區")])
+    assert {r["case_id"]: "detail" in r for r in recs} == {"11412001": False, "11412002": True}
+
+
 def test_the_record_does_not_say_which_circle_draws_it():
     p = project(on_row=("10901001",), held={"10901001": name()})
     data, recs, _ = make([row("10901001", name(), APPROVED), row("11412001", name(verb="變更"))], [p])
@@ -484,7 +532,7 @@ def test_a_case_for_a_person():
     n = name(1, 5, verb="變更")
     twins = [project(1, 5, held={"11410001": n}), {**project(1, 5, held={"11410001": n}), "project_id": "中山區-甲段一小段-1地號等6筆"}]
     data, (r,), _ = make([row("11410001", n)], twins)
-    assert r["why"] == "地號同時符合 2 個專案" and r["fits"] == r["held_by"] == [p["project_id"] for p in twins] and "project_id" not in r
+    assert r["why"] == "地號同時符合 2 個單元" and r["fits"] == r["held_by"] == [p["project_id"] for p in twins] and "project_id" not in r
     twins[0]["nodes"][0]["links"]["taipei"] = ["11410001"]                               # one of them draws it on a gazette row
     data, (r,), _ = make([row("11410001", n)], twins)
     assert r["project_id"] == twins[0]["project_id"] and "why" in r and "held_by" not in r
@@ -608,6 +656,6 @@ def test_the_page_shows_each_application_once(tmp_path):
     text = json.dumps(shown, ensure_ascii=False)
     assert "中山區甲段一小段3地號等5筆" in text and "申請計畫日期 2025-01-02" in text
     detail = page.detail(p["project_id"], projects=payload, applications=doc, stamp=stamp)
-    assert "更新處列表印為 11410009" in json.dumps(detail, ensure_ascii=False)
+    assert "更新審議辦理情形印為 11410009" in json.dumps(detail, ensure_ascii=False)
     late = page.detail(q["project_id"], projects=payload, applications=doc, stamp=stamp)
-    assert "公報已有核定" in json.dumps(late, ensure_ascii=False) and "11412002" in json.dumps(late, ensure_ascii=False)
+    assert "核定表已列" in json.dumps(late, ensure_ascii=False) and "11412002" in json.dumps(late, ensure_ascii=False)

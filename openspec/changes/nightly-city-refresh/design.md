@@ -84,10 +84,12 @@ A night whose copy still equals the committed payload ends after the first rebui
 
 | Scope | Project | `links` | Node |
 |---|---|---|---|
-| `city` | `implementation`, `implementation_by_area`, `base_area`, `rewards` | `taipei`, `case_milestones`, `case_schedules`, `milestones_taipei`, `milestones_source`, `orphan_nodes`, `superseded_by`, `permit`, `view_verified_case_ids`, `view_rejected`, `candidate_names` | `links`, `implementation`, `implementation_by_case`, `national_badges`, `review_flags` |
+| `city` | `implementation`, `implementation_by_area`, `base_area`, `rewards` | `taipei`, `case_milestones`, `case_schedules`, `milestones_taipei`, `milestones_source`, `orphan_nodes`, `superseded_by`, `permit`, `licences`, `view_verified_case_ids`, `view_rejected`, `candidate_names` | `links`, `implementation`, `implementation_by_case`, `rewards_by_case`, `national_badges`, `review_flags` |
 | `page` adds | — | `milestones_national`, `twur_name` | — |
 
 `links.candidate_names` came in with the code (2026-12-29). It holds the 案名 of a case that no approval of the gazette names, and for a few cases that name comes from the header of the city. A header that names the case in another way would hold its project back for no reason.
+
+`rewards_by_case` (step 29) and `links.licences` (step 8v) came in with `main` of 2026-12-31. The first one holds the rewards of the city for the current approval. The second one follows `links.permit`, because a use permit names its licence, and the city's dates choose the permit. A newer licence file changes projects that nobody asked, and the rule refuses these: only the cycle renews the files.
 
 4. Its nodes are the same, in the same order. What the PDF gave (dates, names, parcels, edges) is in no scope, so it cannot differ.
 5. **It loses nothing:** each case of the old `links.taipei` and `links.case_milestones` is still there, `links.twur` is the same, and no case newly reads 無.

@@ -93,6 +93,9 @@ class CleanRecord:
     # snapshots on a joined node (2+ anchored cases), keyed by case id. Never
     # serialized into the TSVs.
     implementation_by_case: dict = field(default_factory=dict)
+    # one-form-for-every-row (O19): the rewards of the cases of this approval, by case number. Only the
+    # current approval holds it, because the page shows the rewards of that one only.
+    rewards_by_case: dict = field(default_factory=dict)
     # The per-record implementation snapshot (links.py attach); optional.
     implementation: dict = field(default_factory=dict)
     # What the reader's completion, the recovery, the cleanser and the ledger changed on this

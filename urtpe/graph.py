@@ -105,6 +105,9 @@ def build_project_graph(project: Project, implementer: str, name: str, published
         impl_by_case = getattr(r, "implementation_by_case", None)
         if impl_by_case:
             node["implementation_by_case"] = impl_by_case
+        # one-form-for-every-row: the rewards of the current approval, by case (additive)
+        if getattr(r, "rewards_by_case", None):
+            node["rewards_by_case"] = r.rewards_by_case
         # Recovery provenance (additive, recovered rows only — the flag-less
         # emission must stay byte-identical, so this key exists only here)
         recovery = getattr(r, "recovery", None)
@@ -183,12 +186,12 @@ def build_project_graph(project: Project, implementer: str, name: str, published
 
 
 def build_graph_document(projects: list[Project], meta: dict, link_results: dict | None = None,
-                         permit_index: dict | None = None) -> dict:
+                         permit_index: dict | None = None, licence_index=None) -> dict:
     # Attach discovered links to projects if available
     if link_results:
         attach_links_to_projects(
             projects, link_results,
-            permit_index_getter=(lambda: permit_index) if permit_index else None)
+            permit_index_getter=(lambda: permit_index) if permit_index else None, licence_index=licence_index)
 
     graphs = []
     published_date = meta.get("published_date", "")

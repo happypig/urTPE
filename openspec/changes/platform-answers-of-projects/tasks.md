@@ -34,8 +34,8 @@ The branch `platform-answers-of-projects` starts from `main` (`7d0eb85`, with st
 
 ## 6. Release
 
-- [ ] 6.1 The operator: merge by day, not on a Tuesday evening
+- [x] 6.1 The operator: merge by day, not on a Tuesday evening *(2026-12-31)*
 - [ ] 6.2 Observe the first five nights: `platform` in `pending/runs.jsonl` (no `stopped`), the commit of each night, and the cases without a plan in the daily file
-- [ ] 6.3 Step 29 takes over the closed words of `platform_answers` (D5), before its merge. `PLATFORM_SHUT` of its page misses the short words 已核定, 已核准, 施工中, 已完工 and 完成成果備查; no row of today shows it
+- [x] 6.3 Step 29 takes over the closed words of `platform_answers` (D5), before its merge. `PLATFORM_SHUT` of its page misses the short words 已核定, 已核准, 施工中, 已完工 and 完成成果備查; no row of today shows it *(on `main` with step 29, 2026-12-31: the page reads all five words as closed)*
 - [ ] 6.5 The branch `uid-for-units` (step 22) conflicts with this one in one place of `scripts/pending_applications.py`; the branch that comes second resolves it, and takes the side of this branch: `_questions()` there gives `wanted()` the link cache as its third parameter. Here that parameter is the set of open cases, so the old call gives no error, but it loses the cases that only the platform calls open and the limit of the first round
 - [ ] 6.4 The operator: archive after `project-uid-on-the-page`; rehearse it on a copy first

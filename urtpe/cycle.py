@@ -62,7 +62,11 @@ from dataclasses import dataclass
 from typing import Callable, NamedTuple
 
 STEP_ORDER = ("poll_gazette", "poll_p168", "detect", "ingest", "refresh",
-              "find_new_cases", "renew_permits", "rebuild", "post_ingest_check", "tests", "viewer_smoke", "publish_emission", "publish_report")
+              "find_new_cases", "renew_permits", "renew_licences", "rebuild", "post_ingest_check", "tests", "viewer_smoke", "publish_emission", "publish_report")
+
+#: The two steps that ask data.taipei for newer files, each with its field in the record. No result of them stops a run
+#: (permit-files-renewed, building-licence-numbers). One step for each pair, so a refusal or a timeout of one leaves the other alone.
+RENEWALS = {"renew_permits": "permit_files", "renew_licences": "licence_files"}
 
 #: The two steps that run AFTER the hash is recorded finished, each a child command that commits
 #: and pushes (a5-cycle-emission-publication). Neither is tracked as progress, a failure of either
@@ -156,8 +160,10 @@ def build_steps(python: str = "python", pdf: str = "<pdf>", dry_run: bool = Fals
         Step("find_new_cases", (python, "scripts/find_new_cases.py", "--apply"), 3600, True),
         # permit-files-renewed: directly before the rebuild and not before the ingest. A refused ingest would leave
         # new files beside an old payload, and the guard of the next sweep would refuse. Its result never stops a run.
-        Step("renew_permits", (python, "scripts/renew_permit_files.py", "--json", "--apply",
-                               *(("--archive-root", str(archive_root)) if archive_root else ())), 600, True),
+        # building-licence-numbers: the same for the licences.
+        *(Step(name, (python, "scripts/renew_permit_files.py", "--files", files, "--json", "--apply",
+                      *(("--archive-root", str(archive_root)) if archive_root else ())), 600, True)
+          for name, files in (("renew_permits", "permits"), ("renew_licences", "licences"))),
         Step("rebuild", (python, "-m", "urtpe.cli", "--from-js", "viewer/projects.data.js",
                          "-o", "data", "--viewer", "viewer", "--links"), 900, True),
         Step("post_ingest_check", (python, "scripts/post_ingest_check.py"), 1800, True),
@@ -325,13 +331,13 @@ def read_p168_poll(exit_code: int, stdout: str, stderr: str = "", timed_out: boo
     return "failed", one_line(body.get("cause") or body.get("error") or "no cause given, exit %s" % exit_code)
 
 
-# --- the renewal of the permit files, whose result does not stop the cycle either ---------------------
+# --- the renewal of the permit files and of the licence files, whose result does not stop the cycle either ---
 
 #: The words of a renewal after which the held files are the newest ones.
 PERMITS_GOOD = ("renewed", "unchanged")
 
 
-def read_permit_renewal(exit_code: int, stdout: str, stderr: str = "", timed_out: bool = False, limit: int = 0) -> dict:
+def read_renewal(exit_code: int, stdout: str, stderr: str = "", timed_out: bool = False, limit: int = 0) -> dict:
     """The answer of `renew_permit_files.py` for the record. Each word that is not good has a cause.
 
     A good word with another exit code is `failed`: recorded as it stands, it would read as good."""
@@ -388,12 +394,13 @@ def resume_plan(state: dict, sha256: str) -> tuple[str, str]:
 def make_record(now_iso: str, polls: dict, outcome: str, *, sha256: str = "",
                 gazette_id: str = "", last_stage: str = "", failed_stage: str = "",
                 exit_code: int | None = None, reason: str = "",
-                poll_causes: dict | None = None, permit_files: dict | None = None) -> dict:
+                poll_causes: dict | None = None, permit_files: dict | None = None,
+                licence_files: dict | None = None) -> dict:
     """One line of `cycle_log.jsonl`. Every run writes one, including the quiet ones.
 
     `poll_causes` says why a poll in `polls` failed, for a poll that did not stop the run: `reason`
     belongs to the outcome, and a run with a failed 168 poll can end for a reason of its own.
-    `permit_files` is the result of the renewal of the permit files, for a run that reached it."""
+    `permit_files` and `licence_files` are the results of the two renewals, for a run that reached them."""
     if outcome not in OUTCOMES:
         raise ValueError("unknown outcome: %r" % outcome)
     return {
@@ -401,6 +408,7 @@ def make_record(now_iso: str, polls: dict, outcome: str, *, sha256: str = "",
         "polls": dict(polls),
         "poll_causes": dict(poll_causes or {}),
         "permit_files": dict(permit_files or {}),
+        "licence_files": dict(licence_files or {}),
         "sha256": sha256,
         "gazette_id": gazette_id,
         "last_stage": last_stage,

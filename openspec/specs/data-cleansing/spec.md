@@ -325,3 +325,130 @@ other parcel list as it was emitted.
 - **THEN** the emitted list holds the parcels of the first section only
 - **AND** the list of a cell with one section is emitted as it was
 
+### Requirement: Parcels that a 地號 cell joins with 及 are in the parcel list
+
+The city writes 及 between the last two parcels of many 地號 cells. The system SHALL read 及 between two parcels as a separator,
+in the same way as `、`, so that each of the two parcels is in the record's parcel list. This SHALL also hold when the cell
+prints a `、` beside the 及, or 地號 after each parcel.
+
+A 及 inside parentheses SHALL separate nothing, also when the closing parenthesis is absent: no number of a remark may become a
+parcel of the unit. A 及 in front of another section SHALL end the list, as the requirement on the parcels of one section says.
+
+The parcel count and the section of the record SHALL NOT change through this rule, and a first parcel that the 案名 names SHALL
+stay the first parcel. A record whose cell gives a parcel list SHALL NOT carry the review flag for a missing list.
+
+A rebuild from an emitted payload SHALL keep the list of a cell with one section as it was emitted.
+
+#### Scenario: The last two parcels are joined
+
+- **WHEN** a cell reads `臺北市大安區學府段一小段 516、543、546 及 546-1地號等4筆土地`
+- **THEN** the parcel list is 516, 543, 546, 546-1
+
+#### Scenario: A comma stands in front of 及
+
+- **WHEN** a cell reads `臺北市中山區中山段一小段 614、615、616、617、618、及 620 地號等6筆土地`
+- **THEN** the parcel list ends with 618 and 620
+
+#### Scenario: Each parcel has its own 地號
+
+- **WHEN** a cell reads `臺北市南港區南港段一小段531-4地號及537地號等2筆土地`
+- **THEN** the parcel list is 531-4, 537
+
+#### Scenario: The cell holds nothing but the pair
+
+- **WHEN** a cell reads `臺北市信義區犁和段三小段 302 及 303 地號等2筆土地`
+- **THEN** the parcel list is 302, 303
+- **AND** the record carries no review flag for a missing list
+
+#### Scenario: A remark in parentheses
+
+- **WHEN** a cell reads `…95、96地號等23筆土地(現況整併為68及92地號等2筆)`, or a remark with 及 stands between two parcels
+- **THEN** the remark adds no parcel to the list
+
+#### Scenario: Another section follows
+
+- **WHEN** a cell reads `…430-48、549-5、550-2 及康寧段四小段 11、15、37 地號等66 筆土地`
+- **THEN** the list ends with 550-2
+
+#### Scenario: A rebuild without a new gazette
+
+- **WHEN** the payload holds the list 302 for the cell `…302及303地號等2筆土地` and is rebuilt without a new gazette
+- **THEN** the emitted list is 302, and an ingest of the gazette gives 302, 303
+
+### Requirement: A blank between two numbers of a 地號 cell is read by their order
+
+The city prints blanks inside its 地號 cells, and most of them mean nothing. The system SHALL NOT join two numbers into one parcel
+because a blank stands between them. It SHALL read such a place by the order of the two parcel numbers, the part in front of the hyphen:
+
+- the second number is larger: two parcels;
+- the second number is the same and the first one has no hyphen: one parcel, the second print, because the city printed its start twice;
+- the second number is smaller: the city lost a hyphen. Neither print SHALL become a parcel of the unit, and the number SHALL NOT be
+  repaired by inference.
+
+A blank beside a hyphen SHALL NOT separate: the parcel goes on behind it.
+
+A rebuild from an emitted payload SHALL keep the list of a cell with one section as it was emitted.
+
+#### Scenario: The start of a parcel is printed twice
+
+- **WHEN** a cell reads `…296 -1、297 -1、298 298-1、377、…`
+- **THEN** the parcel list holds 298-1, and neither 298298-1 nor 298
+
+#### Scenario: A whole parcel is printed twice
+
+- **WHEN** a cell reads `…、813 、814 814、 815 、816 、…`
+- **THEN** the parcel list holds 814 once, and no 814814
+
+#### Scenario: A separator is lost
+
+- **WHEN** a cell reads `…161、162、163 164、165地號等22筆土地`
+- **THEN** the parcel list holds 163 and 164, and no 163164
+
+#### Scenario: A blank beside a hyphen
+
+- **WHEN** a cell reads `…573-4、573-5、 573 -6、573 -7、574、…`
+- **THEN** the parcel list holds 573-6 and 573-7, and neither 6 nor 7
+
+#### Scenario: A hyphen is lost
+
+- **WHEN** a cell reads `…680-5、680-10、680 11、680 12地號等79筆土地`
+- **THEN** the parcel list ends with 680-10, and holds none of 68011, 68012, 11 and 12
+
+#### Scenario: A rebuild of a cell with two sections
+
+- **WHEN** the first section of a two-section cell reads `…360 、 361 、361 361-1、361 -3…`
+- **THEN** a rebuild without a new gazette gives 360, 361, 361-1 and 361-3
+
+### Requirement: The closing phrase of a 地號 cell takes no parcel away
+
+The system SHALL take the closing phrase off the last parcel of a 地號 cell in every form that the city prints: with or without 地,
+號, 等, 共 and 筆, with blanks inside, printed twice, or cut after its first character. The last parcel SHALL be in the record's
+parcel list, and no count of a closing phrase SHALL become a parcel. A record whose cell gives a parcel list SHALL NOT carry the
+review flag for a missing list. The parcel count of the record SHALL NOT change through this rule.
+
+#### Scenario: 地 is absent
+
+- **WHEN** a cell reads `…、381、382及383-3 號等26筆土地`
+- **THEN** the parcel list ends with 382 and 383-3
+
+#### Scenario: 筆 is absent
+
+- **WHEN** a cell reads `…、914、915、916 地號等22土地`
+- **THEN** the parcel list ends with 916, and holds no 22
+
+#### Scenario: 共, or no 地號 at all
+
+- **WHEN** a cell reads `…、767、768 地號等共 57筆土地` or `…、709 -1、713 -1等 40筆土地`
+- **THEN** the parcel list ends with 768 or 713-1
+
+#### Scenario: The phrase is printed twice
+
+- **WHEN** a cell reads `…、 88、89 地號等 地號等 24 筆土地`
+- **THEN** the parcel list ends with 89
+
+#### Scenario: A cell with one parcel
+
+- **WHEN** a cell reads `臺北市中山區中山段二小段 202 等 1 筆土地`
+- **THEN** the parcel list is 202
+- **AND** the record carries no review flag for a missing list
+

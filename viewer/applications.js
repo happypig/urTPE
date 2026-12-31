@@ -458,6 +458,25 @@ function applicationCell(col, p, n) {
 // What a row without an approval knows of the gazette columns; the others show —.
 const applicationRecord = n => ({ stage: n.stage, track: n.track, case_name: n.case_name, implementer: (n.app || {}).applicant });
 
+// ---------- the stage of both plans, and the short labels of the table ----------
+
+// One case can be the third change of 事業計畫 and the first of 權利變換 (the user, 2026-12-31). An approval holds both stages. The record of an
+// application holds the first one only, and its name holds both; the rule is the one of cleanse.py: a second stage stands directly after 及.
+function bothStages(n) {
+  if (!n.virtual) return perTrackStageText(n).trim();
+  const second = /事業計畫案?及(擬訂|變更(?:\(第[一二三四五六七八九十]+次\))?)(?:都市更新)?權利變換/.exec(String(n.case_name || "").replace(/（/g, "(").replace(/）/g, ")"));
+  return perTrackStageText({ ...n, stage_權利變換: second ? second[1] : "" }).trim();
+}
+const SHORT_TRACK = { 事業概要: "概要", 事業計畫: "事計", 權利變換: "權變" };
+// The label is short and the tooltip has the words of the city. 變更 without a number stays 變更: nobody says that it is the first one.
+function shortCell(n, col) {
+  const track = n.track || "", stage = bothStages(n), label = (long, short) => `<abbr title="${escapeHtml(long)}">${escapeHtml(short)}</abbr>`;
+  if (col === "track") return track ? label(track, track.split("、").map(t => SHORT_TRACK[t] || t).join("、")) : "—";
+  if (!stage) return "—";
+  const plans = track.split("、"), stages = stage.split("/");
+  return label(stages.length > 1 ? plans.map((t, i) => `${t}：${stages[i]}`).join("；") : `${track}：${stage}`, stage.replace(/變更\(第([一二三四五六七八九十]+)次\)/g, "變$1"));
+}
+
 // ---------- a difference between the pages of the city ----------
 
 // The base of a field is 更新案件進度查詢 for an application and 事業計畫核定一覽表 for an approval (O-D20). Another value stands beside it with its source.

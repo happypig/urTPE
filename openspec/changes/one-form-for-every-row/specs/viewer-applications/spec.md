@@ -138,7 +138,8 @@ applications.
 ### Requirement: The table and the newest case under review
 
 The table SHALL have one row for each circle, in the order of the graph, and keeps every application and every approval. Its columns SHALL be, in this order: 核定表編號, 案件編號, 現況, 階段, 事業種類, 案名, 申請日期, 核定日期, 目前辦理情形, 地號, 區段, 實施者,
-更新規劃單位, 審查標記, 自動修正, 復原, 國土管理署; 「展開全部」 adds the six others at the end. The case number SHALL be a link to its page. 申請日期 SHALL give the name of its field. 國土管理署 SHALL hold only the badge 國 with the link to the national page. A row without
+更新規劃單位, 審查標記, 自動修正, 復原, 國土管理署; 「展開全部」 adds the six others at the end. The case number SHALL be a link to its page. 申請日期 SHALL give the name of its field. 階段 SHALL say the same as the circle of the row: when a case has another stage for 事業計畫 than for 權利變換, the table and the circle, solid or dashed, SHALL give both, 事業計畫 first (變更(第三次)/變更).
+The table SHALL write 階段 and 事業種類 with short labels, each with the full words as a tooltip: 擬訂, 變更, 變一, 變二 and so on for 變更(第N次), and 概要, 事計, 權變. 變更 without a number SHALL stay 變更. 國土管理署 SHALL hold only the badge 國 with the link to the national page. A row without
 an approval SHALL have the dashed bar of a unit in the list. A line above the table SHALL give the time of each source, and `讀取時間未記錄` when nobody recorded it.
 
 目前辦理情形 SHALL be one column for the two pages of the city. When both state the same, the word SHALL stand once and without a source. When they differ, both words SHALL stand in full and with their source, always in this order: 「…(審議)/…(進度)」. 無 is a word of the page like each other one.
@@ -173,6 +174,11 @@ different texts.
 
 - **WHEN** the platform holds another case under the number of the application
 - **THEN** the page says so and shows no data of that case
+
+#### Scenario: Two stages in one case
+
+- **WHEN** a case is the third change of 事業計畫 and the first change of 權利變換, and its name says 變更 for the second one
+- **THEN** its circle says 變更(第三次)/變更, its row says 變三/變更 and 事計、權變, and the tooltip says 事業計畫：變更(第三次)；權利變換：變更
 
 ### Requirement: The page names what is not certain
 

@@ -1262,8 +1262,8 @@ function init() {
       const cases = !withApps ? "" : n.virtual ? `${n.zones ? "" : ` · ${n.case_id}`}${casesOf(n).some(a => isJoined(p, a)) ? " · 人工併入" : ""}`
         : ((n.links || {}).taipei || []).some(cid => { const a = applicationOf(p, cid); return a && isLate(p, a); }) ? "　更新審議辦理情形仍列審議中" : "";
       return {
-        title: n.app ? `${n.stage} · ${circlePhrase(p, n)}` : n.virtual
-          ? `${n.undated ? "(未核定) " : ""}${n.stage}${scheduleBadgeText(n.schedule)}`
+        title: n.app ? `${bothStages(n)} · ${circlePhrase(p, n)}` : n.virtual
+          ? `${n.undated ? "(未核定) " : ""}${withApps ? bothStages(n) : n.stage}${scheduleBadgeText(n.schedule)}`
           : `${n.recno} · ${n.date}${perTrackStageText(n)}${scheduleBadgeText(caseScheduleOf(p, ((n.links || {}).taipei || [])[0]))}`,
         sub: `${n.track}${n.area ? `（${n.area}區段）` : secTok ? `（${secTok}）` : ""}${cases}`,
       };
@@ -1594,6 +1594,8 @@ function init() {
           val = applicationCell(col, p, n);
         } else if (withApps && COMPARED_COLUMNS.includes(col)) {
           val = comparedCell(p, n, col);
+        } else if (withApps && (col === "stage" || col === "track")) {
+          val = shortCell(n.virtual ? n : rec, col);
         } else if (withApps && col === "milestones") {
           val = nationalBadge(n.virtual ? n : rec, p) || "—";
         } else if (n.virtual) {

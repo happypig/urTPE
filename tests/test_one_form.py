@@ -302,6 +302,64 @@ def test_the_columns_stand_in_the_order_of_the_user(page):
         assert [t for t, _ in re.findall(r'<th data-tier="(\w+)">(.*?)</th>', head)] == ["essential"] * 17 + ["full"] * 6
 
 
+JOINT = "事業計畫、權利變換"
+
+
+def _short(cell: str) -> tuple[str, str]:
+    """The label and the tooltip of a cell with a short label."""
+    title, label = re.fullmatch(r'<abbr title="([^"]*)">([^<]*)</abbr>', cell).groups()
+    return label, title
+
+
+@pytest.mark.parametrize("stage, second, label, title", [
+    ("變更(第三次)", "變更", "變三/變更", "事業計畫：變更(第三次)；權利變換：變更"),
+    ("變更(第二次)", "擬訂", "變二/擬訂", "事業計畫：變更(第二次)；權利變換：擬訂"),
+    ("變更(第二次)", "變更(第一次)", "變二/變一", "事業計畫：變更(第二次)；權利變換：變更(第一次)"),
+    ("變更(第二次)", "變更(第二次)", "變二", "事業計畫、權利變換：變更(第二次)")])
+def test_the_table_and_the_graph_name_the_stage_of_both_plans(page, stage, second, label, title):
+    """One case can be the third change of 事業計畫 and the first of 權利變換 (the user, 2026-12-31)."""
+    doc = _payload()
+    n = next(n for n in _project(doc, SPLIT)["nodes"] if n["is_current"])
+    n.update(stage=stage, track=JOINT, stage_事業計畫=stage, stage_權利變換=second)
+    detail = page.detail(SPLIT, projects=doc)
+    row = _cells(detail)[n["links"]["taipei"][0]]
+    assert _short(row["階段"]) == (label, title) and _short(row["事業種類"]) == ("事計、權變", JOINT)
+    assert (f"{stage}/{second}" if second != stage else stage) in next(c["title"] for c in _circles(detail) if c["title"].startswith(f"{n['recno']} ·"))
+
+
+@pytest.mark.parametrize("words, stage, circle, label", [
+    ("事業計畫及擬訂權利變換計畫案", "變更(第二次)", "變更(第二次)/擬訂 ·", "變二/擬訂"),
+    ("事業計畫案及變更（第一次）權利變換計畫案", "變更(第二次)", "變更(第二次)/變更(第一次) ·", "變二/變一"),
+    ("事業計畫及擬訂都市更新權利變換計畫案(乙區段)", "變更", "變更/擬訂 ·", "變更/擬訂"),
+    ("事業計畫及變更權利變換計畫案", "變更", "變更 ·", "變更"),
+    ("事業計畫及權利變換計畫案", "變更(第二次)", "變更(第二次) ·", "變二")])
+def test_an_application_names_both_stages_from_its_name(page, words, stage, circle, label):
+    """The record holds the first stage only, and the name of the case holds both."""
+    own = _own()
+    a = next(a for a in own["applications"] if a["case_id"] == "11309191")
+    a.update(case_name=f"{stage}臺北市士林區百齡段二小段354地號等14筆土地都市更新{words}", stage=stage, track=JOINT)
+    a.pop("platform_name", None)
+    detail = page(SHOW_ALL + """let h = ""; for (const x of page.items()) { x.onclick({}); if (page.byId.detail.innerHTML.includes("case_id=11309191")) h = page.byId.detail.innerHTML; } return h;""", applications=own)
+    assert _short(_cells(detail)["11309191"]["階段"])[0] == label
+    assert any(c["dashed"] and c["title"].startswith(circle) for c in _circles(detail))
+
+
+def test_the_short_labels_of_the_other_kinds(page):
+    doc = _payload()
+    n = next(n for n in _project(doc, SPLIT)["nodes"] if n["is_current"])
+    for track, short in (("事業概要", "概要"), ("事業計畫", "事計"), ("權利變換", "權變")):
+        n.update(stage="變更(第四次)", track=track, stage_事業計畫=None, stage_權利變換=None)
+        row = _cells(page.detail(SPLIT, projects=doc))[n["links"]["taipei"][0]]
+        assert _short(row["階段"]) == ("變四", f"{track}：變更(第四次)") and _short(row["事業種類"]) == (short, track)
+
+
+def test_the_page_of_the_approvals_keeps_the_long_words(page):
+    doc = _payload()
+    del doc["applications_observed_at"]
+    detail = page.detail(SPLIT, projects=doc, applications=None)
+    assert "<abbr" not in detail and re.search(r'<td data-tier="essential">事業計畫(、權利變換)?</td>', detail)
+
+
 def test_one_column_for_the_word_of_both_pages(page):
     own = _own()
     a = next(a for a in own["applications"] if a["case_id"] == "11309191")

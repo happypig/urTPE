@@ -24,7 +24,7 @@ The operator answered the open questions on 2026-12-31 (`design.md`). "The opera
 ## 4. Proof
 
 - [x] 4.1 On a copy of the live state: `build` gives the same dataset as before, except the three counts
-- [ ] 4.2 Full suite, smoke check, `openspec validate --all --strict`; look at the page in a browser, wide and narrow; a copy of the page for the operator
+- [x] 4.2 Full suite, smoke check, `openspec validate --all --strict`; look at the page in a browser, wide and narrow; a copy of the page for the operator
 
 ## 5. After the merge
 

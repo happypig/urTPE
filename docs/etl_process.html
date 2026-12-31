@@ -142,16 +142,26 @@
   .flow .j2{grid-row:11;border-bottom:1px solid var(--c);border-radius:0 0 8px 8px}
   .flow .join{grid-row:12;border:1px solid var(--c);border-radius:8px;background:var(--cb);padding:4px 12px 9px;margin-top:8px}
   .flow .join::before{text-align:center}
+  .flow .io{color:var(--muted);font-size:11px;line-height:1.55;margin-top:3px}
+  .flow .io code{font-size:10.5px}
+  .flow .two{margin-top:8px}
+  /* one stage at a time (the same name), in a panel over the lanes, so no row gets higher */
+  .flow .stg{position:relative}
+  .flow .stg summary{cursor:pointer;color:var(--accent);font-size:11.5px;width:max-content;margin-top:2px}
+  .flow .panel{position:absolute;z-index:5;left:-10px;top:calc(100% + 3px);width:min(820px,84vw);background:var(--panel);border:1px solid var(--c);
+       border-radius:8px;padding:10px 14px 4px;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+  .flow .panel .pipe{margin-top:0} .flow .panel .bar{display:none} .flow .panel .loopback{margin:0 0 8px} .flow .panel p{margin:4px 0 8px}
+  .flow.side .panel{width:200%}
   .more table{margin:8px 0 2px}
   .more{margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:6px 12px}
   .more summary{cursor:pointer;color:var(--accent);font-size:12.5px;width:max-content;max-width:100%}
-  .more .pipe{margin-top:10px} .more .loopback{margin-top:0} .more p{margin:8px 0}
   @media(max-width:1000px){
     .flow.main,.flow.side{display:block}
     .flow .phase,.flow .fgroup{display:none}
     .flow .lane{display:block;margin-top:8px}
     .flow .ph{display:block}
     .flow .joined{display:block;margin-top:8px}
+    .flow .panel,.flow.side .panel{position:static;width:auto;box-shadow:none;margin:6px 0;padding:8px 10px}
   }
 
   /* ---- regime cards ---- */
@@ -320,7 +330,7 @@
 
   <h3><span class="en">The lanes: one for each source</span><span class="zh">各車道：每個來源一條</span></h3>
   <p><span class="en">Every source goes through the same phases, but each one in a lane of its own, with its own job and its own time. A lane that fails does not
-    change the data of the others. Read each lane from the top down; a bar below the lanes shows which of them join. The numbers 1 to 8 are the stages of the main path, from the PDF to the page; the command above runs 2 to 8. The applications do not pass through that command, so their last steps have the letters a to c, each beside the stage that does the same work. Open a line &ldquo;in detail&rdquo; to read more. §2.1 holds each source in full, and §3.3 and §4.3 to §4.5 hold the rules.</span><span class="zh">每個來源都經過相同的階段，但各走自己的車道，有自己的工作與時間。一條車道失敗，不會改變其他車道的資料。每條車道由上往下讀；車道下方的橫條表示哪些車道在此匯流。數字 1 至 8 是主要路徑（從 PDF 到頁面）的階段，上方的命令執行第 2 至 8 階段。申請案件不經過該命令，所以最後幾步以 a 至 c 標示，各與作用相同的階段並列。展開「詳述」可閱讀細節。各來源的完整說明見 §2.1，規則見 §3.3 與 §4.3 至 §4.5。</span></p>
+    change the data of the others. Read each lane from the top down; a bar below the lanes shows which of them join. The numbers 1 to 8 are the stages of the main path, from the PDF to the page; the command above runs 2 to 8. The applications do not pass through that command, so their last steps have the letters a to c, each beside the stage that does the same work. Each step names its script and its file. Click &ldquo;in detail&rdquo; at a stage to read more; one stage is open at a time. §2.1 holds each source in full, and §3.3 and §4.3 to §4.5 hold the rules.</span><span class="zh">每個來源都經過相同的階段，但各走自己的車道，有自己的工作與時間。一條車道失敗，不會改變其他車道的資料。每條車道由上往下讀；車道下方的橫條表示哪些車道在此匯流。數字 1 至 8 是主要路徑（從 PDF 到頁面）的階段，上方的命令執行第 2 至 8 階段。申請案件不經過該命令，所以最後幾步以 a 至 c 標示，各與作用相同的階段並列。每一步都列出其程式與檔案。點選階段的「詳述」可閱讀細節，一次開啟一個階段。各來源的完整說明見 §2.1，規則見 §3.3 與 §4.3 至 §4.5。</span></p>
   <details class="more"><summary><span class="en">The words of this page and of the viewer 專案歷史圖</span><span class="zh">本頁與「專案歷史圖」的用詞對照</span></summary>
   <div style="overflow-x:auto"><table class="src">
     <thead><tr><th><span class="en">In English here</span><span class="zh">本頁英文</span></th><th>專案歷史圖</th><th><span class="en">What it is</span><span class="zh">說明</span></th></tr></thead>
@@ -350,67 +360,7 @@
     <div class="phase" style="grid-row:11"><span class="en">File</span><span class="zh">檔案</span></div>
     <div class="lane" style="--c:var(--acq);--k:2">
       <div class="name"><span class="en">Gazette PDF</span><span class="zh">核定表 PDF</span><small><span class="en">daily 00:30</span><span class="zh">每日 00:30</span></small></div>
-      <div class="cell r3"><span class="ph"><span class="en">Acquire</span><span class="zh">取得</span></span><span class="no">1</span><span class="en"><code>poll_<wbr>gazette.py</code>: a new hash means a new gazette; it is archived</span><span class="zh"><code>poll_<wbr>gazette.py</code>：新的雜湊即新核定表，存入封存</span></div>
-      <div class="cell r4"><span class="ph"><span class="en">Extract</span><span class="zh">擷取</span></span><span class="no">2</span><span class="en">The ruled table, cell by cell. A cut cell is completed from an older gazette, or from the case data and the boundary map of the city</span><span class="zh">逐格讀取格線表格。被截斷的儲存格由較舊的核定表，或市府的案件資料與範圍圖資補全</span></div>
-      <div class="cell r5"><span class="ph"><span class="en">Cleanse and check</span><span class="zh">淨化與檢查</span></span><span class="no">3–4</span><span class="en">Known errors, derived fields, review flags. Then the corrections of a person</span><span class="zh">已知錯誤、衍生欄位、複核旗標，再套用人工更正</span></div>
-      <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="no">5</span><span class="en">Similarity makes the units, and each has a <code>project_<wbr>id</code></span><span class="zh">以相似度組成單元，各有一個 <code>project_<wbr>id</code></span></div>
-      <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="en">The units and their approvals, <code>data/<wbr>merged.tsv</code></span><span class="zh">單元及其核定，<code>data/<wbr>merged.tsv</code></span></div>
-    </div>
-    <div class="lane" style="--c:var(--grf);--k:3">
-      <div class="name"><span class="en">Case platform: known projects</span><span class="zh">更新案件進度查詢：既有核定單元</span><small><span class="en">after a gazette, and six nights a week 03:30</span><span class="zh">新核定表之後，以及每週六夜 03:30</span></small></div>
-      <div class="cell r3"><span class="ph"><span class="en">Acquire</span><span class="zh">取得</span></span><span class="en">By parcel, then by case number: <code>refresh_<wbr>awaiting_<wbr>caches.py</code>, <code>refresh_<wbr>nightly.py</code></span><span class="zh">先以地號、再以案件編號查詢：<code>refresh_<wbr>awaiting_<wbr>caches.py</code>、<code>refresh_<wbr>nightly.py</code></span></div>
-      <div class="cell r4"><span class="ph"><span class="en">Extract</span><span class="zh">擷取</span></span><span class="en">JSON: header, 34 dates, plan figures, rewards</span><span class="zh">JSON：基本資料、34 個日期、計畫數據、獎勵</span></div>
-      <div class="cell r5"><span class="ph"><span class="en">Cleanse and check</span><span class="zh">淨化與檢查</span></span><span class="en">One form for names, days and parcels; the header becomes a status word</span><span class="zh">案名、日期、地號統一形式；目前辦理情形歸為狀態詞</span></div>
-      <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="en">The name must state the land of the unit. A case joins its approval by the day</span><span class="zh">案名須寫出該單元的土地。案件依日期併入其核定</span></div>
-      <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="no">6</span><span class="en"><code>data/.link_<wbr>cache/</code>: <code>result.json</code></span><span class="zh"><code>data/.link_<wbr>cache/</code>：<code>result.json</code></span></div>
-    </div>
-    <div class="lane" style="--c:var(--lnk);--k:4">
-      <div class="name"><span class="en">National portal</span><span class="zh">國土署入口網</span><small><span class="en">Wednesday 03:30</span><span class="zh">每週三 03:30</span></small></div>
-      <div class="cell r3"><span class="ph"><span class="en">Acquire</span><span class="zh">取得</span></span><span class="en"><code>fetch_<wbr>remaining_<wbr>national_<wbr>portal.py</code>: title search, 60 to 180 s apart</span><span class="zh"><code>fetch_<wbr>remaining_<wbr>national_<wbr>portal.py</code>：查詢標題，間隔 60 至 180 秒</span></div>
-      <div class="cell r4"><span class="ph"><span class="en">Extract</span><span class="zh">擷取</span></span><span class="en">The page of one project: 推動歷程 and case numbers</span><span class="zh">單一專案的頁面：推動歷程與案件編號</span></div>
-      <div class="cell r5"><span class="ph"><span class="en">Cleanse and check</span><span class="zh">淨化與檢查</span></span><span class="en">A page without a title and a page date is refused</span><span class="zh">沒有標題與頁面日期的頁面即拒絕</span></div>
-      <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="en">Section, first parcel and count must all be equal</span><span class="zh">段小段、首宗地號與筆數必須全部相同</span></div>
-      <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="no">6</span><span class="en"><code>data/.link_<wbr>cache/</code>: <code>view.html</code></span><span class="zh"><code>data/.link_<wbr>cache/</code>：<code>view.html</code></span></div>
-    </div>
-    <div class="lane" style="--c:var(--mrg);--k:5">
-      <div class="name"><span class="en">Use permits and building licences</span><span class="zh">使用執照與建造執照</span><small><span class="en">after a gazette</span><span class="zh">新核定表之後</span></small></div>
-      <div class="cell r3"><span class="ph"><span class="en">Acquire</span><span class="zh">取得</span></span><span class="en"><code>renew_<wbr>permit_<wbr>files.py</code>: two XML files each from <code>data.taipei</code></span><span class="zh"><code>renew_<wbr>permit_<wbr>files.py</code>：由 <code>data.taipei</code> 各取兩個 XML 檔</span></div>
-      <div class="cell r4"><span class="ph"><span class="en">Extract</span><span class="zh">擷取</span></span><span class="en">One record for each permit or licence</span><span class="zh">每件執照一筆紀錄</span></div>
-      <div class="cell r5"><span class="ph"><span class="en">Cleanse and check</span><span class="zh">淨化與檢查</span></span><span class="en">A new pair must hold every held number</span><span class="zh">新的一組檔案必須包含所有已有的字號</span></div>
-      <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="en">By shared parcels, and by the licence that a use permit names</span><span class="zh">依共有的地號，以及使照所載的建照</span></div>
-      <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="no">6</span><span class="en">The witness of the use permit date, and the licence of each building</span><span class="zh">使照日期的佐證，以及每棟建物的建照</span></div>
-    </div>
-    <div class="joined" style="--k:2/6;--c:var(--vw);--cb:var(--vw-bg)">
-      <div class="name"><span class="en">The payload <small>the four lanes become one document for each unit; an ingest or a rebuild</small></span><span class="zh">payload <small>四條車道組成每個單元的一份文件；匯入或重建時</small></span></div>
-      <div class="cell j0"><span class="ph"><span class="en">Links</span><span class="zh">連結</span></span><span class="no">6</span><span class="en">What the other three lanes hold goes onto the units of the gazette lane</span><span class="zh">把其他三條車道的資料掛到核定表車道的單元上</span></div>
-      <div class="cell j1"><span class="ph"><span class="en">History graph</span><span class="zh">歷史圖</span></span><span class="no">7</span><span class="en">The history of each approved unit: the approvals, the lines between them, and the applications that the link cache holds → <code>data/<wbr>projects.json</code></span><span class="zh">每個核定單元的歷史：各筆核定、其間的版本線，以及連結快取已有的審議案件 → <code>data/<wbr>projects.json</code></span></div>
-      <div class="cell j2"><span class="ph"><span class="en">File</span><span class="zh">檔案</span></span><span class="no">8</span><span class="en">The same document as a script that the page can load → <code>viewer/<wbr>projects.data.js</code></span><span class="zh">把同一份文件寫成頁面可載入的程式檔 → <code>viewer/<wbr>projects.data.js</code></span></div>
-    </div>
-    <div class="lane" style="--c:var(--ext);--k:6">
-      <div class="name"><span class="en">District pages</span><span class="zh">更新審議辦理情形</span><small><span class="en">daily 03:00</span><span class="zh">每日 03:00</span></small></div>
-      <div class="cell r3"><span class="ph"><span class="en">Acquire</span><span class="zh">取得</span></span><span class="en"><code>pending_<wbr>applications.py daily</code>: the 12 pages of the city</span><span class="zh"><code>pending_<wbr>applications.py daily</code>：市府的 12 個頁面</span></div>
-      <div class="cell r4"><span class="ph"><span class="en">Extract</span><span class="zh">擷取</span></span><span class="en">Each row of six cells with a case number</span><span class="zh">每一個有六格且有案件編號的列</span></div>
-      <div class="cell r5"><span class="ph"><span class="en">Cleanse and check</span><span class="zh">淨化與檢查</span></span><span class="en">The whole reading or nothing; meeting names and repeated rows do not count</span><span class="zh">整次採用或整次不用；會議名稱與重複的列不計入</span></div>
-      <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="en">The identity ledger first, then the land. What fits no project forms a unit under review</span><span class="zh">先依身分帳本，再依土地。不屬於任何核定單元者組成審議中單元</span></div>
-      <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="en"><code>pending/<wbr>projects.pending.json</code></span><span class="zh"><code>pending/<wbr>projects.pending.json</code></span></div>
-    </div>
-    <div class="lane" style="--c:var(--grf);--k:7">
-      <div class="name"><span class="en">Case platform: open cases</span><span class="zh">更新案件進度查詢：審議中案件</span><small><span class="en">daily, in the same run</span><span class="zh">每日，同一次執行</span></small></div>
-      <div class="cell r3"><span class="ph"><span class="en">Acquire</span><span class="zh">取得</span></span><span class="en">By case number: the open cases that are due, also those of approved units: a turn in 7 days, not 28</span><span class="zh">以案件編號查詢：輪到的審議中案件，核定單元的也在內，因為 7 天輪到一次，而非 28 天</span></div>
-      <div class="cell r4"><span class="ph"><span class="en">Extract</span><span class="zh">擷取</span></span><span class="en">Header, dates, plan figures, rewards</span><span class="zh">基本資料、日期、計畫數據、獎勵</span></div>
-      <div class="cell r5"><span class="ph"><span class="en">Cleanse and check</span><span class="zh">淨化與檢查</span></span><span class="en">An answer counts only when it is the case that the city printed</span><span class="zh">答覆須為市府所印的同一案件才採用</span></div>
-      <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="en">Part by part, the newer reading of this lane and the link cache</span><span class="zh">逐部分取本車道與連結快取中較新的一次</span></div>
-      <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="en"><code>pending/<wbr>platform_<wbr>answers.jsonl</code></span><span class="zh"><code>pending/<wbr>platform_<wbr>answers.jsonl</code></span></div>
-    </div>
-    <div class="joined" style="--k:6/8;--c:var(--ext);--cb:var(--ext-bg)">
-      <div class="name"><span class="en">The applications file <small>the daily run of the lane</small></span><span class="zh">申請資料檔 <small>每日的執行</small></span></div>
-      <div class="cell j0"><span class="ph"><span class="en">Links</span><span class="zh">連結</span></span><span class="no">a</span><span class="en">The answers and the link cache go onto each application, with the uid of its project</span><span class="zh">把進度查詢的答覆與連結快取掛到每件申請，並加上核定單元的永久編號</span></div>
-      <div class="cell j1"><span class="ph"><span class="en">History graph</span><span class="zh">歷史圖</span></span><span class="no">b</span><span class="en">No file: the page adds a dashed circle for each application that the payload does not draw</span><span class="zh">不產生檔案：payload 沒有畫的審議案件，由頁面補上虛線圓</span></div>
-      <div class="cell j2"><span class="ph"><span class="en">File</span><span class="zh">檔案</span></span><span class="no">c</span><span class="en"><code>publish_<wbr>applications.py</code> → <code>viewer/<wbr>applications.data.js</code></span><span class="zh"><code>publish_<wbr>applications.py</code> → <code>viewer/<wbr>applications.data.js</code></span></div>
-    </div>
-    <div class="join last" style="grid-column:2/8;--c:var(--acq);--cb:var(--acq-bg)"><span class="en"><strong>The page.</strong> The browser loads both files and draws one list of units: a solid circle is an approval (核定), a dashed circle is an application (審議案件). When both files hold a case, §8 says which copy counts.</span><span class="zh"><strong>頁面。</strong>瀏覽器載入兩個檔案，畫出同一份單元清單：實心圓是核定，虛線圓是審議案件。兩個檔案都有同一案件時，採用哪一份見 §8。</span></div>
-  </div>
-      <details class="more"><summary><span class="en">Stages 1 to 5 in detail</span><span class="zh">第 1 至 5 階段詳述</span></summary>
+      <div class="cell r3"><span class="ph"><span class="en">Acquire</span><span class="zh">取得</span></span><span class="no">1</span><span class="en">A new hash means a new gazette; it is archived</span><span class="zh">新的雜湊即新核定表，存入封存</span><div class="io"><code>poll_<wbr>gazette.py</code> → <code>核定案件-*.pdf</code>, <code>index.jsonl</code></div><details class="stg" name="stage"><summary><span class="en">in detail</span><span class="zh">詳述</span></summary><div class="panel">
   <div class="pipe">
     <div class="stage s-acq">
       <div class="rail"><div class="dot">1</div><div class="bar"></div></div>
@@ -421,6 +371,10 @@
         <span class="out">→ <code>urtpe-gazettes/核定案件-YYYY-MM-DD.pdf</code> + <code>index.jsonl</code></span>
         <span class="out"><span class="en">Runs: the first step of <code>urtpe-cycle</code> (daily 00:30).</span><span class="zh">執行：<code>urtpe-cycle</code>（每日 00:30）的第一步。</span></span></div>
     </div>
+  </div>
+</div></details></div>
+      <div class="cell r4"><span class="ph"><span class="en">Extract</span><span class="zh">擷取</span></span><span class="no">2</span><span class="en">The ruled table, cell by cell. A cut cell is completed from an older gazette, or from the case data and the boundary map of the city</span><span class="zh">逐格讀取格線表格。被截斷的儲存格由較舊的核定表，或市府的案件資料與範圍圖資補全</span><div class="io"><code>extract.py</code>, <code>recovery_<wbr>pass.py</code> → <code>raw.tsv</code></div><details class="stg" name="stage"><summary><span class="en">in detail</span><span class="zh">詳述</span></summary><div class="panel">
+  <div class="pipe">
     <div class="stage s-ext">
       <div class="rail"><div class="dot">2</div><div class="bar"></div></div>
       <div class="who">Extract<span class="src"><span class="en">PDF</span><span class="zh">PDF</span></span><span class="mod">urtpe/extract.py</span></div>
@@ -430,6 +384,10 @@
         <span class="out">→ <code>data/raw.tsv</code> (RawRecord)</span>
         <span class="out"><span class="en">Runs: stages 2–5 run only inside the full ingest. No script runs them alone.</span><span class="zh">執行：第 2–5 階段只在完整匯入內執行。沒有任何腳本單獨執行它們。</span></span></div>
     </div>
+  </div>
+</div></details></div>
+      <div class="cell r5"><span class="ph"><span class="en">Cleanse and check</span><span class="zh">淨化與檢查</span></span><span class="no">3</span><span class="en">Known errors, derived fields, review flags</span><span class="zh">已知錯誤、衍生欄位、複核旗標</span><div class="io"><code>cleanse.py</code></div><details class="stg" name="stage"><summary><span class="en">in detail</span><span class="zh">詳述</span></summary><div class="panel">
+  <div class="pipe">
     <div class="stage s-cln">
       <div class="rail"><div class="dot">3</div><div class="bar"></div></div>
       <div class="who">Cleanse<span class="src"><span class="en">PDF</span><span class="zh">PDF</span></span><span class="mod">urtpe/cleanse.py</span></div>
@@ -438,6 +396,9 @@
         別名、階段、軌道），歧義 → 複核旗標。</span>
         <span class="out">→ <code>data/clean.tsv</code> (CleanRecord)</span></div>
     </div>
+  </div>
+</div></details><div class="two"><span class="no">4</span><span class="en">The corrections of a person</span><span class="zh">套用人工更正</span></div><div class="io"><code>ledger.py</code>, <code>corrections.jsonl</code> → <code>clean.tsv</code></div><details class="stg" name="stage"><summary><span class="en">in detail</span><span class="zh">詳述</span></summary><div class="panel">
+  <div class="pipe">
     <div class="stage s-ldg">
       <div class="rail"><div class="dot">4</div><div class="bar"></div></div>
       <div class="who">Ledger<span class="src"><span class="en">PDF + ledger</span><span class="zh">PDF + 帳本</span></span><span class="mod">urtpe/ledger.py</span></div>
@@ -446,6 +407,10 @@
         每次匯入時套用。</span>
         <span class="out"><span class="en">→ corrected CleanRecords (<span data-doc-field="ledger-count-en">15</span> entries live)</span><span class="zh">→ 更正後的 CleanRecord（現有 <span data-doc-field="ledger-count-zh">15</span> 筆）</span></span></div>
     </div>
+  </div>
+</div></details></div>
+      <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="no">5</span><span class="en">Similarity makes the units, and each has a <code>project_<wbr>id</code></span><span class="zh">以相似度組成單元，各有一個 <code>project_<wbr>id</code></span><div class="io"><code>merge.py</code> → <code>merged.tsv</code></div><details class="stg" name="stage"><summary><span class="en">in detail</span><span class="zh">詳述</span></summary><div class="panel">
+  <div class="pipe">
     <div class="stage s-mrg">
       <div class="rail"><div class="dot">5</div><div class="bar"></div></div>
       <div class="who">Merge<span class="src"><span class="en">PDF</span><span class="zh">PDF</span></span><span class="mod">urtpe/merge.py</span></div>
@@ -455,8 +420,36 @@
         <span class="out">→ <code>data/merged.tsv</code> (Project)</span></div>
     </div>
   </div>
-      </details>
-      <details class="more"><summary><span class="en">Stages 6 to 8 in detail</span><span class="zh">第 6 至 8 階段詳述</span></summary>
+</div></details></div>
+      <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="en">The units and their approvals</span><span class="zh">單元及其核定</span><div class="io"><code>raw.tsv</code>, <code>clean.tsv</code>, <code>merged.tsv</code></div></div>
+    </div>
+    <div class="lane" style="--c:var(--grf);--k:3">
+      <div class="name"><span class="en">Case platform: known projects</span><span class="zh">更新案件進度查詢：既有核定單元</span><small><span class="en">after a gazette, and six nights a week 03:30</span><span class="zh">新核定表之後，以及每週六夜 03:30</span></small></div>
+      <div class="cell r3"><span class="ph"><span class="en">Acquire</span><span class="zh">取得</span></span><span class="en">By parcel, then by case number</span><span class="zh">先以地號、再以案件編號查詢</span><div class="io"><code>refresh_<wbr>awaiting_<wbr>caches.py</code>, <code>refresh_<wbr>nightly.py</code></div></div>
+      <div class="cell r4"><span class="ph"><span class="en">Extract</span><span class="zh">擷取</span></span><span class="en">JSON: header, 34 dates, plan figures, rewards</span><span class="zh">JSON：基本資料、34 個日期、計畫數據、獎勵</span><div class="io"><code>links.py</code></div></div>
+      <div class="cell r5"><span class="ph"><span class="en">Cleanse and check</span><span class="zh">淨化與檢查</span></span><span class="en">One form for names, days and parcels; the header becomes a status word</span><span class="zh">案名、日期、地號統一形式；目前辦理情形歸為狀態詞</span><div class="io"><code>links.py</code></div></div>
+      <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="en">The name must state the land of the unit. A case joins its approval by the day</span><span class="zh">案名須寫出該單元的土地。案件依日期併入其核定</span><div class="io"><code>links.py</code></div></div>
+      <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="no">6</span><span class="en">What the city said about each case</span><span class="zh">市府對每件案件的答覆</span><div class="io"><code>data/<wbr>.link_<wbr>cache/*/<wbr>result.json</code></div></div>
+    </div>
+    <div class="lane" style="--c:var(--lnk);--k:4">
+      <div class="name"><span class="en">National portal</span><span class="zh">國土署入口網</span><small><span class="en">Wednesday 03:30</span><span class="zh">每週三 03:30</span></small></div>
+      <div class="cell r3"><span class="ph"><span class="en">Acquire</span><span class="zh">取得</span></span><span class="en">Title search, 60 to 180 s apart</span><span class="zh">查詢標題，間隔 60 至 180 秒</span><div class="io"><code>fetch_<wbr>remaining_<wbr>national_<wbr>portal.py</code></div></div>
+      <div class="cell r4"><span class="ph"><span class="en">Extract</span><span class="zh">擷取</span></span><span class="en">The page of one project: 推動歷程 and case numbers</span><span class="zh">單一專案的頁面：推動歷程與案件編號</span><div class="io"><code>links.py</code></div></div>
+      <div class="cell r5"><span class="ph"><span class="en">Cleanse and check</span><span class="zh">淨化與檢查</span></span><span class="en">A page without a title and a page date is refused</span><span class="zh">沒有標題與頁面日期的頁面即拒絕</span><div class="io"><code>links.py</code></div></div>
+      <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="en">Section, first parcel and count must all be equal</span><span class="zh">段小段、首宗地號與筆數必須全部相同</span><div class="io"><code>fetch_<wbr>remaining_<wbr>national_<wbr>portal.py</code></div></div>
+      <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="no">6</span><span class="en">The page of the project</span><span class="zh">該專案的頁面</span><div class="io"><code>data/<wbr>.link_<wbr>cache/*/<wbr>view.html</code>, <code>result.json</code></div></div>
+    </div>
+    <div class="lane" style="--c:var(--mrg);--k:5">
+      <div class="name"><span class="en">Use permits and building licences</span><span class="zh">使用執照與建造執照</span><small><span class="en">after a gazette</span><span class="zh">新核定表之後</span></small></div>
+      <div class="cell r3"><span class="ph"><span class="en">Acquire</span><span class="zh">取得</span></span><span class="en">Two XML files each from <code>data.taipei</code></span><span class="zh">由 <code>data.taipei</code> 各取兩個 XML 檔</span><div class="io"><code>renew_<wbr>permit_<wbr>files.py</code> → <code>permits/*.xml</code>, <code>licences/*.xml</code></div></div>
+      <div class="cell r4"><span class="ph"><span class="en">Extract</span><span class="zh">擷取</span></span><span class="en">One record for each permit or licence</span><span class="zh">每件執照一筆紀錄</span><div class="io"><code>permit_<wbr>sources.py</code>, <code>building_<wbr>licences.py</code></div></div>
+      <div class="cell r5"><span class="ph"><span class="en">Cleanse and check</span><span class="zh">淨化與檢查</span></span><span class="en">A new pair must hold every held number</span><span class="zh">新的一組檔案必須包含所有已有的字號</span><div class="io"><code>permit_<wbr>sources.py</code></div></div>
+      <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="en">By shared parcels, and by the licence that a use permit names</span><span class="zh">依共有的地號，以及使照所載的建照</span><div class="io"><code>links.py</code>, <code>permit_<wbr>sources.py</code>, <code>building_<wbr>licences.py</code></div></div>
+      <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="no">6</span><span class="en">The witness of the use permit date, and the licence of each building</span><span class="zh">使照日期的佐證，以及每棟建物的建照</span><div class="io"><code>links.permit</code>, <code>links.licences</code></div></div>
+    </div>
+    <div class="joined" style="--k:2/6;--c:var(--vw);--cb:var(--vw-bg)">
+      <div class="name"><span class="en">The payload <small>the four lanes become one document for each unit; an ingest or a rebuild</small></span><span class="zh">payload <small>四條車道組成每個單元的一份文件；匯入或重建時</small></span></div>
+      <div class="cell j0"><span class="ph"><span class="en">Links</span><span class="zh">連結</span></span><span class="no">6</span><span class="en">What the other three lanes hold goes onto the units of the gazette lane</span><span class="zh">把其他三條車道的資料掛到核定表車道的單元上</span><div class="io"><code>links.py</code> → <code>crawl_<wbr>log.tsv</code></div><details class="stg" name="stage"><summary><span class="en">in detail</span><span class="zh">詳述</span></summary><div class="panel">
   <div class="pipe">
     <div class="stage s-lnk">
       <div class="rail"><div class="dot">6</div><div class="bar"></div></div>
@@ -469,6 +462,10 @@
         <span class="out">→ <code>data/.link_cache/</code>, <code>crawl_log.tsv</code></span>
         <span class="out"><span class="en">Runs: inside the ingest and the rebuild (cache-first). Outside the CLI, other scripts write the same cache: the sweep <code>fetch_remaining_national_portal.py</code> (scheduled by <code>urtpe-nightly-sweep</code>, Wednesday 03:30); <code>refresh_nightly.py</code> (<code>urtpe-refresh</code>, 03:30 on the other days); <code>refresh_awaiting_caches.py</code> and then <code>find_new_cases.py</code> (<code>urtpe-cycle</code>, after a new gazette); and <code>refresh_whole_corpus.py</code> and other passes (by hand). See the table below.</span><span class="zh">執行：在匯入與重建內（快取優先）。CLI 之外，其他腳本也寫同一份快取：掃描 <code>fetch_remaining_national_portal.py</code>（由 <code>urtpe-nightly-sweep</code> 排程，每週三 03:30）；<code>refresh_nightly.py</code>（由 <code>urtpe-refresh</code> 排程，其餘各日 03:30）；<code>refresh_awaiting_caches.py</code> 與接著的 <code>find_new_cases.py</code>（由 <code>urtpe-cycle</code> 在新核定表之後執行）；以及 <code>refresh_whole_corpus.py</code> 等補跑（手動）。見下表。</span></span></div>
     </div>
+  </div>
+</div></details></div>
+      <div class="cell j1"><span class="ph"><span class="en">History graph</span><span class="zh">歷史圖</span></span><span class="no">7</span><span class="en">The history of each approved unit: the approvals, the lines between them, and the applications that the link cache holds</span><span class="zh">每個核定單元的歷史：各筆核定、其間的版本線，以及連結快取已有的審議案件</span><div class="io"><code>graph.py</code> → <code>data/<wbr>projects.json</code></div><details class="stg" name="stage"><summary><span class="en">in detail</span><span class="zh">詳述</span></summary><div class="panel">
+  <div class="pipe">
     <div class="stage s-grf">
       <div class="rail"><div class="dot">7</div><div class="bar"></div></div>
       <div class="who">Graph<span class="src"><span class="en">PDF + portals</span><span class="zh">PDF + 網站</span></span><span class="mod">urtpe/graph.py</span></div>
@@ -477,6 +474,10 @@
         區段鏈，收斂到錨點。Schema v2。</span>
         <span class="out">→ <code>data/projects.json</code></span></div>
     </div>
+  </div>
+</div></details></div>
+      <div class="cell j2"><span class="ph"><span class="en">File</span><span class="zh">檔案</span></span><span class="no">8</span><span class="en">The same document as a script that the page can load</span><span class="zh">把同一份文件寫成頁面可載入的程式檔</span><div class="io"><code>viewer.py</code> → <code>viewer/<wbr>projects.data.js</code></div><details class="stg" name="stage"><summary><span class="en">in detail</span><span class="zh">詳述</span></summary><div class="panel">
+  <div class="pipe">
     <div class="stage s-vw">
       <div class="rail"><div class="dot">8</div><div class="bar"></div></div>
       <div class="who">Viewer<span class="src"><span class="en">PDF + portals</span><span class="zh">PDF + 網站</span></span><span class="mod">urtpe/viewer.py</span><span class="mod">urtpe.cli --from-js <span class="en">(rebuild, stages 6–8)</span><span class="zh">（重建，第 6–8 階段）</span></span></div>
@@ -492,7 +493,32 @@
     <span class="en"><code>viewer/projects.data.js</code> is both input and output —
     <code>--from-js</code> reloads it and re-emits it, so the payload is state, not scratch.</span><span class="zh"><code>viewer/projects.data.js</code> 既是輸入也是輸出 —
     <code>--from-js</code> 重新載入並重新輸出，所以 payload 是狀態，不是暫存。</span></div>
-      </details>
+</div></details></div>
+    </div>
+    <div class="lane" style="--c:var(--ext);--k:6">
+      <div class="name"><span class="en">District pages</span><span class="zh">更新審議辦理情形</span><small><span class="en">daily 03:00</span><span class="zh">每日 03:00</span></small></div>
+      <div class="cell r3"><span class="ph"><span class="en">Acquire</span><span class="zh">取得</span></span><span class="en">The 12 pages of the city</span><span class="zh">市府的 12 個頁面</span><div class="io"><code>pending_<wbr>applications.py</code> → <code>readings/*.json</code></div></div>
+      <div class="cell r4"><span class="ph"><span class="en">Extract</span><span class="zh">擷取</span></span><span class="en">Each row of six cells with a case number</span><span class="zh">每一個有六格且有案件編號的列</span><div class="io"><code>new_<wbr>cases.py</code>, <code>pending_<wbr>dataset.py</code></div></div>
+      <div class="cell r5"><span class="ph"><span class="en">Cleanse and check</span><span class="zh">淨化與檢查</span></span><span class="en">The whole reading or nothing; meeting names and repeated rows do not count</span><span class="zh">整次採用或整次不用；會議名稱與重複的列不計入</span><div class="io"><code>pending_<wbr>dataset.py</code>, <code>pending_<wbr>daily.py</code></div></div>
+      <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="en">The identity ledger first, then the land. What fits no project forms a unit under review</span><span class="zh">先依身分帳本，再依土地。不屬於任何核定單元者組成審議中單元</span><div class="io"><code>pending.py</code>, <code>identity.py</code>, <code>identities.jsonl</code></div></div>
+      <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="en">Each application, and where it belongs</span><span class="zh">每件申請及其歸屬</span><div class="io"><code>pending/<wbr>projects.pending.json</code></div></div>
+    </div>
+    <div class="lane" style="--c:var(--grf);--k:7">
+      <div class="name"><span class="en">Case platform: open cases</span><span class="zh">更新案件進度查詢：審議中案件</span><small><span class="en">daily, in the same run</span><span class="zh">每日，同一次執行</span></small></div>
+      <div class="cell r3"><span class="ph"><span class="en">Acquire</span><span class="zh">取得</span></span><span class="en">By case number: the open cases that are due, also those of approved units: a turn in 7 days, not 28</span><span class="zh">以案件編號查詢：輪到的審議中案件，核定單元的也在內，因為 7 天輪到一次，而非 28 天</span><div class="io"><code>pending_<wbr>applications.py</code></div></div>
+      <div class="cell r4"><span class="ph"><span class="en">Extract</span><span class="zh">擷取</span></span><span class="en">Header, dates, plan figures, rewards</span><span class="zh">基本資料、日期、計畫數據、獎勵</span><div class="io"><code>platform_<wbr>answers.py</code></div></div>
+      <div class="cell r5"><span class="ph"><span class="en">Cleanse and check</span><span class="zh">淨化與檢查</span></span><span class="en">An answer counts only when it is the case that the city printed</span><span class="zh">答覆須為市府所印的同一案件才採用</span><div class="io"><code>platform_<wbr>answers.py</code></div></div>
+      <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="en">Part by part, the newer reading of this lane and the link cache</span><span class="zh">逐部分取本車道與連結快取中較新的一次</span><div class="io"><code>application_<wbr>records.py</code></div></div>
+      <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="en">Every answer, only added</span><span class="zh">每次答覆，只增不改</span><div class="io"><code>pending/<wbr>platform_<wbr>answers.jsonl</code></div></div>
+    </div>
+    <div class="joined" style="--k:6/8;--c:var(--ext);--cb:var(--ext-bg)">
+      <div class="name"><span class="en">The applications file <small>the daily run of the lane</small></span><span class="zh">申請資料檔 <small>每日的執行</small></span></div>
+      <div class="cell j0"><span class="ph"><span class="en">Links</span><span class="zh">連結</span></span><span class="no">a</span><span class="en">The answers and the link cache go onto each application, with the uid of its project</span><span class="zh">把進度查詢的答覆與連結快取掛到每件申請，並加上核定單元的永久編號</span><div class="io"><code>application_<wbr>records.py</code></div></div>
+      <div class="cell j1"><span class="ph"><span class="en">History graph</span><span class="zh">歷史圖</span></span><span class="no">b</span><span class="en">No file: the page adds a dashed circle for each application that the payload does not draw</span><span class="zh">不產生檔案：payload 沒有畫的審議案件，由頁面補上虛線圓</span><div class="io"><code>viewer/<wbr>applications.js</code></div></div>
+      <div class="cell j2"><span class="ph"><span class="en">File</span><span class="zh">檔案</span></span><span class="no">c</span><span class="en">The data, and the stamp that names it</span><span class="zh">資料檔，以及指名它的時間戳檔</span><div class="io"><code>publish_<wbr>applications.py</code> → <code>applications.data.js</code>, <code>applications.stamp.js</code></div></div>
+    </div>
+    <div class="join last" style="grid-column:2/8;--c:var(--acq);--cb:var(--acq-bg)"><span class="en"><strong>The page.</strong> The browser loads both files and draws one list of units: a solid circle is an approval (核定), a dashed circle is an application (審議案件). When both files hold a case, §8 says which copy counts.</span><span class="zh"><strong>頁面。</strong>瀏覽器載入兩個檔案，畫出同一份單元清單：實心圓是核定，虛線圓是審議案件。兩個檔案都有同一案件時，採用哪一份見 §8。</span></div>
+  </div>
   <div class="lgroup"><span class="en">C · Side lanes: decisions of a person, and the reports</span><span class="zh">C · 旁支車道：人工決定與報告</span></div>
   <div class="flow side">
     <div class="phase" style="grid-row:3"><span class="en">Acquire</span><span class="zh">取得</span></div>
@@ -502,34 +528,33 @@
     <div class="phase" style="grid-row:7"><span class="en">Result</span><span class="zh">結果</span></div>
     <div class="lane" style="--c:var(--gate);--k:2">
       <div class="name"><span class="en">Ledgers of a person</span><span class="zh">人工帳本</span><small><span class="en">when a person decides</span><span class="zh">由人決定時</span></small></div>
-      <div class="cell r3"><span class="ph"><span class="en">Acquire</span><span class="zh">取得</span></span><span class="en">A person appends to <code>corrections.jsonl</code> or <code>identities.jsonl</code></span><span class="zh">由人追加至 <code>corrections.jsonl</code> 或 <code>identities.jsonl</code></span></div>
-      <div class="cell r4"><span class="ph"><span class="en">Extract</span><span class="zh">擷取</span></span><span class="en">One JSON line for each entry</span><span class="zh">每筆條目一行 JSON</span></div>
-      <div class="cell r5"><span class="ph"><span class="en">Cleanse and check</span><span class="zh">淨化與檢查</span></span><span class="en">A line that cannot be read stops the reader</span><span class="zh">無法讀取的行會使讀取器停止</span></div>
-      <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="en">By the land core of the 案名 and the approval date</span><span class="zh">依案名的地號核心與核定日期</span></div>
-      <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="en">Corrected rows in the gazette lane; the permanent <code>project_<wbr>uid</code> of a unit</span><span class="zh">核定表車道中更正後的列；單元的永久編號 <code>project_<wbr>uid</code></span></div>
+      <div class="cell r3"><span class="ph"><span class="en">Acquire</span><span class="zh">取得</span></span><span class="en">A person appends one entry</span><span class="zh">由人追加一筆條目</span><div class="io"><code>corrections.jsonl</code>, <code>identities.jsonl</code></div></div>
+      <div class="cell r4"><span class="ph"><span class="en">Extract</span><span class="zh">擷取</span></span><span class="en">One JSON line for each entry</span><span class="zh">每筆條目一行 JSON</span><div class="io"><code>ledger.py</code>, <code>identity_<wbr>store.py</code></div></div>
+      <div class="cell r5"><span class="ph"><span class="en">Cleanse and check</span><span class="zh">淨化與檢查</span></span><span class="en">A line that cannot be read stops the reader</span><span class="zh">無法讀取的行會使讀取器停止</span><div class="io"><code>ledger.py</code>, <code>identity_<wbr>store.py</code></div></div>
+      <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="en">By the land core of the 案名 and the approval date</span><span class="zh">依案名的地號核心與核定日期</span><div class="io"><code>ledger.py</code>, <code>identity.py</code></div></div>
+      <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="en">Corrected rows in the gazette lane; the permanent <code>project_<wbr>uid</code> of a unit</span><span class="zh">核定表車道中更正後的列；單元的永久編號 <code>project_<wbr>uid</code></span><div class="io"><code>clean.tsv</code>, <code>applications.data.js</code></div></div>
     </div>
     <div class="lane" style="--c:var(--muted);--k:3">
       <div class="name"><span class="en">168 list</span><span class="zh">168 清單</span><small><span class="en">daily 00:30</span><span class="zh">每日 00:30</span></small></div>
-      <div class="cell r3"><span class="ph"><span class="en">Acquire</span><span class="zh">取得</span></span><span class="no">1</span><span class="en"><code>poll_<wbr>p168.py</code>: one full list</span><span class="zh"><code>poll_<wbr>p168.py</code>：一份完整清單</span></div>
-      <div class="cell r4"><span class="ph"><span class="en">Extract</span><span class="zh">擷取</span></span><span class="en">The rows as they are</span><span class="zh">各列照原樣</span></div>
-      <div class="cell r5"><span class="ph"><span class="en">Cleanse and check</span><span class="zh">淨化與檢查</span></span><span class="en">An empty or broken list is refused</span><span class="zh">空白或損壞的清單即拒絕</span></div>
-      <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="en">By case number; a second source of case numbers for a refresh by hand</span><span class="zh">依案件編號；手動刷新時作為案件編號的第二來源</span></div>
-      <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="en">The coverage report</span><span class="zh">覆蓋度報告</span></div>
-    </div>
-    <div class="lane" style="--c:var(--muted);--k:4">
-      <div class="name"><span class="en">Announcements</span><span class="zh">公告清單</span><small><span class="en">by hand</span><span class="zh">手動</span></small></div>
-      <div class="cell r3"><span class="ph"><span class="en">Acquire</span><span class="zh">取得</span></span><span class="en"><code>build_<wbr>departure_<wbr>causes.py</code>: about 20 pages of the city</span><span class="zh"><code>build_<wbr>departure_<wbr>causes.py</code>：市府約 20 頁</span></div>
-      <div class="cell r4"><span class="ph"><span class="en">Extract</span><span class="zh">擷取</span></span><span class="en">The status table and the list of approved cases</span><span class="zh">辦理情形表與核定案清單</span></div>
-      <div class="cell r5"><span class="ph"><span class="en">Cleanse and check</span><span class="zh">淨化與檢查</span></span><span class="en">Entries are only added</span><span class="zh">條目只增不改</span></div>
-      <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="en">To a family that left the gazette</span><span class="zh">對應自核定表消失的家族</span></div>
-      <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="en">The release-diff report</span><span class="zh">歷次公報差異報告</span></div>
-    </div>
-  </div>
-      <details class="more"><summary><span class="en">The 168 list in detail</span><span class="zh">168 清單詳述</span></summary>
+      <div class="cell r3"><span class="ph"><span class="en">Acquire</span><span class="zh">取得</span></span><span class="no">1</span><span class="en">One full list</span><span class="zh">一份完整清單</span><div class="io"><code>poll_<wbr>p168.py</code> → <code>p168_<wbr>snapshots/*.json</code></div><details class="stg" name="stage"><summary><span class="en">in detail</span><span class="zh">詳述</span></summary><div class="panel">
       <p><span class="en"><code>poll_p168.py</code> is the second step of <code>urtpe-cycle</code>. It makes two requests (a probe for the row count, then the full list) and hashes the list.
         A new hash gives a snapshot in <code>p168_snapshots/</code>. It never ingests, and stages 2–5 do not read the snapshot; the coverage report does, after stage 8. A failed check does not stop the cycle.</span><span class="zh"><code>poll_p168.py</code> 是 <code>urtpe-cycle</code> 的第二步。它發兩次請求（先探測筆數，再取完整清單）並對清單取雜湊。
         有新的雜湊時，在 <code>p168_snapshots/</code> 存一份快照。它絕不匯入，第 2–5 階段也不讀快照；覆蓋度報告在第 8 階段之後才讀。檢查失敗不會停止 cycle。</span></p>
-      </details>
+</div></details></div>
+      <div class="cell r4"><span class="ph"><span class="en">Extract</span><span class="zh">擷取</span></span><span class="en">The rows as they are</span><span class="zh">各列照原樣</span><div class="io"><code>poll_<wbr>p168.py</code></div></div>
+      <div class="cell r5"><span class="ph"><span class="en">Cleanse and check</span><span class="zh">淨化與檢查</span></span><span class="en">An empty or broken list is refused</span><span class="zh">空白或損壞的清單即拒絕</span><div class="io"><code>poll_<wbr>p168.py</code></div></div>
+      <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="en">By case number; a second source of case numbers for a refresh by hand</span><span class="zh">依案件編號；手動刷新時作為案件編號的第二來源</span><div class="io"><code>coverage_<wbr>report.py</code></div></div>
+      <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="en">The coverage report</span><span class="zh">覆蓋度報告</span><div class="io"><code>coverage-report.html</code></div></div>
+    </div>
+    <div class="lane" style="--c:var(--muted);--k:4">
+      <div class="name"><span class="en">Announcements</span><span class="zh">公告清單</span><small><span class="en">by hand</span><span class="zh">手動</span></small></div>
+      <div class="cell r3"><span class="ph"><span class="en">Acquire</span><span class="zh">取得</span></span><span class="en">About 20 pages of the city</span><span class="zh">市府約 20 頁</span><div class="io"><code>build_<wbr>departure_<wbr>causes.py</code> → <code>departure_<wbr>causes.json</code></div></div>
+      <div class="cell r4"><span class="ph"><span class="en">Extract</span><span class="zh">擷取</span></span><span class="en">The status table and the list of approved cases</span><span class="zh">辦理情形表與核定案清單</span><div class="io"><code>build_<wbr>departure_<wbr>causes.py</code></div></div>
+      <div class="cell r5"><span class="ph"><span class="en">Cleanse and check</span><span class="zh">淨化與檢查</span></span><span class="en">Entries are only added</span><span class="zh">條目只增不改</span><div class="io"><code>build_<wbr>departure_<wbr>causes.py</code></div></div>
+      <div class="cell r6"><span class="ph"><span class="en">Merge or join</span><span class="zh">合併或併入</span></span><span class="en">To a family that left the gazette</span><span class="zh">對應自核定表消失的家族</span><div class="io"><code>release_<wbr>diff_<wbr>report.py</code></div></div>
+      <div class="cell r7"><span class="ph"><span class="en">Result</span><span class="zh">結果</span></span><span class="en">The release-diff report</span><span class="zh">歷次公報差異報告</span><div class="io"><code>release-diff.html</code></div></div>
+    </div>
+  </div>
   </div>
 
   <div class="loopback" style="margin-top:8px">↓ &nbsp;<strong><span class="en">After stage 8, outside the CLI:</span><span class="zh">第 8 階段之後，CLI 之外：</span></strong>

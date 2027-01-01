@@ -497,12 +497,19 @@ function buildConstructionChain(p) {
     // the implementation payload is the D5 *statistics* pick — consulted only
     // when the source map does not name the slot. Trying the payload first let
     // 潭美579's 開工 jump to a different case (recno 1052) and split the chain.
+    // O32 (2027-01-02, the edge the rule cut): the 案 provenance of the city value stays when a
+    // source backs the shown date. The city's own source map backs it when the rule date IS the
+    // city value — the files give ISO, the page gives slash-western, so the comparison is
+    // normalised (a string drift must not drop the provenance of 537 projects). A moved date
+    // names no case: its provenance is the 建管處 files, and part 2 of step 42 will name the
+    // building's own round from the paired cases of `links.buildings`.
+    const cityBacks = !byRule || (!!taipei[slot] && isoOf(taipei[slot]) === isoOf(value));
     let provCase = "";
-    if (!natOnly && !byRule) {
-      if (sourceMap[slot] && taipei[slot] === value) provCase = sourceMap[slot];
+    if (!natOnly && cityBacks) {
+      if (sourceMap[slot]) provCase = sourceMap[slot];
       else {
         const implField = IMPL_SOURCE_FIELDS[slot];
-        if (implCase && implField && impl[implField] === value) provCase = implCase;
+        if (implCase && implField && isoOf(impl[implField]) === isoOf(value)) provCase = implCase;
       }
     }
     const ownerRecno = provCase !== "" && anchoredByCase[provCase] !== undefined

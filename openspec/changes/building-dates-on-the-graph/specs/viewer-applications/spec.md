@@ -15,7 +15,10 @@ earliest licence day, the 開工日期 row the earliest start of the building re
 while one building is open, the row shows no date. Below each row, one line per building, in the order of their licence days: the licence below 建照核發日期, its start below 開工日期, and its use permit with
 its day below 使照核發日期. A building without a use permit SHALL show 「使照尚未取得」 there. The line of a building that no zone pairs with SHALL show under no zone, as its own line. Where the site area pairs
 a building with one area of the unit, the lines SHALL stand under one column per zone (A區, B區), the zone of the row's date above them; units with one zone SHALL show the lines as `棟1` to `棟N`. A unit whose
-payload holds no `links.buildings` SHALL keep the lines of the paragraphs above: the licences, the permits, and the city dates. The 執照尚未上傳 rule keeps its 100-day limit on both fallback shapes.
+payload holds no `links.buildings` SHALL keep the lines of the paragraphs above: the licences, the permits, and the city dates. The 執照尚未上傳 rule keeps its 100-day limit on both fallback shapes. When a
+source backs the rule date — the city's `milestones_source`, or the implementation record, whenever the rule date equals the city value (the comparison normalised: the files give ISO, the page gives
+slash-western) — the tooltip of the row SHALL keep 「日期取自案…」 and the graph SHALL draw the edge from the node that anchors that case (O32, board step 42 part 1). A rule date that the city value does not
+back SHALL name no case and SHALL draw no edge from a node: the buildings below the row carry its numbers.
 
 No execution date SHALL have a line with the case or the 編號. Below 建照核發日期 or 使照核發日期 without a number the line SHALL be 「執照尚未上傳」 when
 the date is at most 100 days before the generation of the payload. An older date without a number SHALL have no line, and its tooltip SHALL say that the licence is not matched yet. The tooltip of a date SHALL name the case that gave it, with the 編號 of
@@ -88,6 +91,16 @@ its row when it has one, each own use permit with its day, and the source 建造
 - **WHEN** 懷生931 holds three own use permits — 104使字第8588號 of 2015-05-22, 105使字第0011號 of 2016-01-11 and 105使字第0086號 of 2016-05-17 — and the city states 2016/05/17
 - **THEN** the line below the date is 「105使字第0086號 等 3 張」
 - **AND** the tooltip names all three with their days and the source 使用執照摘要
+
+#### Scenario: The rule date the city value backs
+
+- **WHEN** a project holds buildings whose earliest licence day equals the city's 建照核發日期, and `milestones_source` names the case that gave it
+- **THEN** the tooltip of the 建照核發日期 row keeps 「日期取自案…」, and the edge from the node that anchors the case draws
+
+#### Scenario: The rule date that moved
+
+- **WHEN** the rule date differs from the city value (木柵623: the city states 2024/11/08 for a licence of 2022-02-17)
+- **THEN** the row names no case and draws no edge; the buildings below the row carry the numbers
 
 #### Scenario: The rule dates of a two-building unit
 

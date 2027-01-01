@@ -27,3 +27,9 @@
 - [x] 3.5 Merge, rebuild and publication in one sitting, on the user's word (2027-01-01 22:55: merge `1cade7a`,
       emission `1fea8cb`; the live rebuild equals the rehearsal, no request tried; the domain-model page synced after)
 - [ ] 3.6 Archive, after the archive of `several-use-permits`
+- [x] 3.7 Part 1 of O32 (the user's word, 2027-01-02): the case provenance returns wherever the city
+      value backs the rule date (`viewer/app.js`, normalised comparison); 3 tests in
+      `test_building_graph.py`; the delta and design carry it. Suite pending the O9 turn; merge and
+      push on the user's word
+- [ ] 3.8 Part 2 of O32 opens as its own change when the O9 session signals: `links.buildings` carries
+      the paired cases; then all acts (branch, tests, code, suite, merge, rebuild, publish, board)

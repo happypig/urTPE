@@ -18,7 +18,7 @@
 
 ## 3. Checks and documents
 
-- [ ] 3.1 Rehearsal on two copies with the sockets refused: base equals the live payload; the changed projects
+- [x] 3.1 Rehearsal on two copies with the sockets refused: base equals the live payload; the changed projects
       are the measured 98 and the building records of every licence project
 - [ ] 3.2 `node scripts/viewer_smoke.js` on the rebuilt page; the three projects in a browser (圓環103-2, 大龍265,
       木柵623)

@@ -107,6 +107,17 @@ def test_a_licence_whose_site_area_two_cases_state_carries_no_zone():
     assert project.links["buildings"][0].get("zone") in (None, "")
 
 
+def test_several_rounds_of_one_area_pair():
+    """木柵623: two approval rounds of B基地 state the same figure — the licence takes the area."""
+    a = _permit("115使字第7797號", "111建字第0057號", parcels=(705,), date="2026-09-02", start="2022-08-26")
+    b_name = "擬訂臺北市文山區木柵段三小段623地號等39筆土地都市更新事業計畫案-B區(B基地)"
+    b26_name = "變更臺北市文山區木柵段三小段623地號等39筆土地都市更新權利變換計畫案(甲區段)B基地"
+    project = _unit([a], [_licence("111建字第0057號", (705,), site=2425)],
+                    areas={"09907222": 2425, "11509004": 2425},
+                    names={"09907222": b_name, "11509004": b26_name})
+    assert project.links["buildings"][0]["zone"] == "B基地"
+
+
 def test_the_start_falls_back_to_the_city_case():
     """A building without a permit start takes the 開工日期 of the case that its zone pairs with."""
     a = _permit("115使字第0213號", "110建字第0388號", parcels=(705,), date="2026-11-20", start="")

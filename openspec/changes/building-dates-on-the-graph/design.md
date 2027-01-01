@@ -14,12 +14,13 @@ earliest start. Measured: 20 projects hold two or more licences (12 with every l
 open building); 372 permits stand on the licences.
 
 **D2. The zone of a licence comes from the site area.** The licence files state 其他基地面積 + 騎樓基地面積, and
-each city case states `Base_Area`. Measured on the zone projects with several licences: the areas pair every
-licence with a case in 13 of 15 (吉林508, 榮星53, 逸仙151, 南港528, 大龍265, 懷生931, 懷生16, 木柵623, 萬慶6, 寶清353-2,
-敦化363-1, 民生134-6, 雙園505). Two do not pair: 玉成166 (110建字第0360號, site 13,079 m², no case states it) and 萬隆463
-(095建字第0022號, 2,276.5 against 2,286 — 9.5 m² apart). 玉成560 holds no case figures at all. A licence that pairs
-with nothing shows under no zone, as its own 棟 line. The pairing is evidence, not inference: no rounding, no
-nearest match.
+each city case states `Base_Area`. The licence pairs with an AREA when every case that states its figure names
+that one area — several rounds of one area state the same figure legitimately (木柵623: two cases state 2,425
+for B基地; the first rehearsal paired by case and gave only 6 zones of 569 records, measured 2027-01-01). A
+figure that cases of two different areas state pairs with neither. Two licences do not pair: 玉成166
+(110建字第0360號, site 13,079 m², no case states it) and 萬隆463 (095建字第0022號, 2,276.5 against 2,286 — 9.5 m²
+apart). 玉成560 holds no case figures at all. A licence that pairs with nothing shows under no zone, as its own
+棟 line. The pairing is evidence, not inference: no rounding, no nearest match.
 
 **D3. The unit dates are a thing of the graph; the merged milestones stay.** `links.buildings` holds the
 records; the graph computes the three unit dates from them (earliest licence, earliest start, latest permit

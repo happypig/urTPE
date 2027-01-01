@@ -1239,7 +1239,7 @@ No fault of our code is known: the box shows the record of the case. A reader ca
 
 ### O30 — the dates of each building and zone on the graph
 
-*Added 2027-01-01 (step 40). In change on `building-dates-on-the-graph`: the payload holds `links.buildings` (545 projects, 569 records, 31 with a zone), the graph reads the rule dates and draws each building, and the open building keeps the 使照 row without a date. Decisions D8 to D9 of the design hold the user's answers of 2027-01-01. Open: the full suite, then merge and publish on the user's word.*
+*Added 2027-01-01 (step 40). On `main` and public since 2027-01-01 (`1cade7a`, `1fea8cb`): the payload holds `links.buildings` (545 projects, 569 records, 31 with a zone), the graph reads the rule dates and draws each building, and the open building keeps the 使照 row without a date. Decisions D8 to D9 of the design hold the user's answers of 2027-01-01. Open: the archive, after `several-use-permits`; the browser look of the three projects waits for the Chrome extension.*
 
 The graph shows one 建照, one 開工 and one 使照 date for a unit. A unit can have several buildings or zones, and each has its own dates. The graph draws no 使照 line for 圓環103-2, 大龍265 and 木柵623, because no city case and no national page states that date. Their use permits state it.
 

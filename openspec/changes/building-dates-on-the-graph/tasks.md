@@ -24,5 +24,6 @@
       木柵623)
 - [x] 3.3 AGENTS.md, the two ETL documents, the board rows (steps 39 and 40)
 - [x] 3.4 Full suite: 4,984 passed, 4 skipped (1 deliberate, 3 needing the 168 snapshot), 2 xfailed (2027-01-01 22:49)
-- [ ] 3.5 Merge, rebuild and publication in one sitting, on the user's word
+- [x] 3.5 Merge, rebuild and publication in one sitting, on the user's word (2027-01-01 22:55: merge `1cade7a`,
+      emission `1fea8cb`; the live rebuild equals the rehearsal, no request tried; the domain-model page synced after)
 - [ ] 3.6 Archive, after the archive of `several-use-permits`

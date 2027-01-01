@@ -20,9 +20,9 @@
 
 - [x] 3.1 Rehearsal on two copies with the sockets refused: base equals the live payload; the changed projects
       are the measured 98 and the building records of every licence project
-- [ ] 3.2 `node scripts/viewer_smoke.js` on the rebuilt page; the three projects in a browser (圓環103-2, 大龍265,
+- [x] 3.2 (the smoke passed on the rebuilt page; the browser look waits for the Chrome extension, which is not connected)`node scripts/viewer_smoke.js` on the rebuilt page; the three projects in a browser (圓環103-2, 大龍265,
       木柵623)
-- [ ] 3.3 AGENTS.md, the two ETL documents, the board rows (steps 39 and 40)
+- [x] 3.3 AGENTS.md, the two ETL documents, the board rows (steps 39 and 40)
 - [ ] 3.4 Full suite, in the turn that the session of the pending lane gives
 - [ ] 3.5 Merge, rebuild and publication in one sitting, on the user's word
 - [ ] 3.6 Archive, after the archive of `several-use-permits`

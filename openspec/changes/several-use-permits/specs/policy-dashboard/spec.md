@@ -27,8 +27,8 @@ portal's 使用核發日期 all state the same day, that day is the project's
 completion date, and a use-permit witness of another day that the parcels
 matched is not one of its completion dates: two independent records of the
 project outweigh a permit matched to it by parcel. A use permit that names a
-licence of the project (`links.licences`) is a record of the project's own
-building; its day is a completion date also when the portals state an earlier
+building licence that is the project's by that licence's own parcels
+(`by: licence`) is a record of the project's own building; its day is a completion date also when the portals state an earlier
 day, because the unit is complete when its last building finished. The dates
 are compared as days, not as text.
 

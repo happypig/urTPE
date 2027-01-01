@@ -10,7 +10,7 @@ another building of the site, and the permit with the city's day (105使字第00
 ## What Changes
 
 - `links.permit.permits` becomes the list of **each** use permit of the project's own buildings, as
-  records `{no, date}` (today: plain numbers of the parcel-matched candidates). The permits are the ones
+  records `{no, date, by}` (today: plain numbers of the parcel-matched candidates). The permits are the ones
   whose `原核發執照` names a licence in `links.licences`; a project whose licences the files do not name
   keeps its parcel-matched witness as the one record, and a project with neither keeps an empty list.
 - `permit_no` and `date` keep the one permit the existing rules choose (the 開工 tie-breaker, part 1's

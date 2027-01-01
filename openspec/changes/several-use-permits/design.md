@@ -19,7 +19,11 @@ through the licence `106建字第0107號`, which `project_licences` gives only t
 `101建字第0025號` alone). The `most_held` guard removed it from the parcel match before the union, so it
 enters neither the list nor the lead. A test pins this with the two projects side by side.
 
-**D3. `links.permit.permits` becomes a list of records `{no, date}`, ordered by day.** The key exists today as
+**D3. `links.permit.permits` becomes a list of records `{no, date, by}`, ordered by day.
+`by` is `licence` when the permit's building licence is the project's by the licence's own parcels (新建, not before
+the first approval, at least half of them), and `parcels` when only the parcel match of use permits supports it. A
+licence that stands in the list only because the permit names it is no support: that is circular (356 of 356 records).
+Without the licence files a parcel candidate is `parcels`.** The key exists today as
 a list of plain numbers (the parcel candidates); the two internal readers change with it
 (`_attach_licences` reads the numbers, the ambiguous tooltip joins them). A project whose licences the files
 do not name keeps its parcel-matched witness as the one record; a project with neither holds no
@@ -55,8 +59,7 @@ replaced by the list. The viewer's 無法確定 tooltip goes with it; the number
 
 **D7. The dashboard takes the latest own-permit day as its completion candidate.** The unit is complete when
 its last building finished (南港566: 2025-08-29, not the portals' agreed 2024-05-31). The 8m rule stays: a
-parcel-matched permit of another day that both portals outweigh is not a completion date, and an own permit
-is one only through `links.licences`. Measured, no project's stage changes but 南港566 and any project whose
+`parcels` record of another day that both portals outweigh is not a completion date; a `licence` record (D3) is one. Measured, no project's stage changes but 南港566 and any project whose
 second building is licensed after the payload's day (none today); the completion dates of the 16 move for
 the ones with a later own permit (南港566, 圓環103-2).
 
@@ -67,7 +70,7 @@ the ones with a later own permit (南港566, 圓環103-2).
   delta is part of this change.
 
 **D9. The record list is the surface that step 35 reads.** The pending lane's plan (board step 35) reads the
-same use permits; the record shape `{no, date}` of `links.permit.permits` is what it must consume, so no
+same use permits; the record shape `{no, date, by}` of `links.permit.permits` is what it must consume, so no
 second list field is added later.
 
 ## The projects that change

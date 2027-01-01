@@ -6188,7 +6188,7 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
         _attach_permit_witnesses(projects, disc_by_pid, permit_index)
     _attach_licences(projects, permit_index, licence_index)
     if permit_index:
-        _attach_own_permits(projects, disc_by_pid, permit_index)
+        _attach_own_permits(projects, disc_by_pid, permit_index, licence_index)
 
     # §6.8: after node anchoring, surface fragment families as merge
     # candidates (review flags on anchor records; no family mutation).
@@ -6327,7 +6327,7 @@ def _attach_licences(projects: list[Project], permit_index: dict | None, licence
             project.links["licences"] = found
 
 
-def _attach_own_permits(projects: list[Project], disc_by_pid: dict, permit_index: dict) -> None:
+def _attach_own_permits(projects: list[Project], disc_by_pid: dict, permit_index: dict, licence_index) -> None:
     """several-use-permits (board step 8z, part 2): each own use permit of the project shows, as a
     record ``{no, date, by}`` in ``links.permit.permits``, in the order of their days.
 
@@ -6338,9 +6338,11 @@ def _attach_own_permits(projects: list[Project], disc_by_pid: dict, permit_index
     removed from the parcel match stays out: the licence of the neighbour is not in the project's
     ``links.licences`` (福和165 and 福和10-1, measured 2027-01-01).
 
-    ``by`` says how the record was found — ``licence`` or ``parcels``: an own permit is a completion
-    date of the dashboard through the licence alone (design D7), so the agreed-portals guard keeps its
-    hold on the parcel-matched ones only. One of them is the **lead** (:func:`select_permit_lead`,
+    ``by`` says what supports the record. ``licence``: its building licence is the project's by the licence's own
+    parcels. ``parcels``: only the parcel match of use permits does. "A licence of the list names it" would not do,
+    because `_attach_licences` puts the licence of each parcel-matched permit into the list (circular: 356 of 356
+    records, 2027-01-01). The dashboard's agreed-portals guard holds the ``parcels`` records (design D7). Without the
+    licence files nothing is independent for a parcel candidate. One of them is the **lead** (:func:`select_permit_lead`,
     design D4) and rides ``permit_no``/``date``; with no lead the records alone show, and the key
     ``ambiguous`` is gone (design D6): every record shows with its day, so 無法確定 states nothing the
     list does not show better. The disagreement flag is derived here, from every own permit (design
@@ -6353,6 +6355,8 @@ def _attach_own_permits(projects: list[Project], disc_by_pid: dict, permit_index
     for r in records_of(permit_index):
         if r.is_jianzi:
             named.setdefault(r.orig_permit, []).append(r)
+    used = {r.orig_permit for r in by_no.values() if r.orig_permit}
+    known = {key[:2] for key in licence_index.by_parcel} if licence_index is not None else set()
     for project in projects:
         if not disc_by_pid.get(project.project_id):
             continue
@@ -6371,9 +6375,16 @@ def _attach_own_permits(projects: list[Project], disc_by_pid: dict, permit_index
             lead = select_permit_lead(records, _city_permit_date(project.links),
                                       _city_construction_start(project.links),
                                       witness if witness in records else None)
+            if licence_index is not None:
+                independent = {e["no"] for e in project_licences(
+                    licence_index, _permit_parcel_keys(project, known),
+                    first_approval=_first_approval(project), used=used)}
+            else:
+                candidates = set(linked.get("permits") or [])
+                independent = {r.orig_permit for r in records if r.permit_no not in candidates}
             entry: dict = {"permits": [
                 {"no": r.permit_no, "date": r.date,
-                 "by": "licence" if r.orig_permit in licence_nos else "parcels"}
+                 "by": "licence" if r.orig_permit in independent else "parcels"}
                 for r in records]}
             if lead is not None:
                 entry["permit_no"], entry["date"] = lead.permit_no, lead.date

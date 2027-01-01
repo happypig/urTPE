@@ -182,3 +182,13 @@ def test_a_project_without_a_licence_list_keeps_its_witness():
     assert project.links["permit"] == {
         "permit_no": "105使字第0024號", "date": "2016-01-26",
         "permits": [{"no": "105使字第0024號", "date": "2016-01-26", "by": "licence"}]}
+
+
+def test_a_licence_that_only_its_own_permit_names_is_no_independent_support():
+    """`_attach_licences` puts the licence of each parcel-matched permit into the list, so "a licence of the list
+    names it" is circular (356 of 356 live records, 2027-01-01). `licence` means that the licence is the project's
+    by its own parcels; else the record stays under the dashboard's agreed-portals guard."""
+    weak = _permit("110使字第0068號", "106建字第0107號", parcels=(705,), date="2021-05-20")
+    project = _unit([weak], [_licence("106建字第0107號", (705, 1, 2))], city="2016/01/26")
+    assert [x["no"] for x in project.links["licences"]] == ["106建字第0107號"]
+    assert [(r["no"], r["by"]) for r in _records(project)] == [("110使字第0068號", "parcels")]

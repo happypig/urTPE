@@ -23,6 +23,6 @@
 - [x] 3.2 (the smoke passed on the rebuilt page; the browser look waits for the Chrome extension, which is not connected)`node scripts/viewer_smoke.js` on the rebuilt page; the three projects in a browser (圓環103-2, 大龍265,
       木柵623)
 - [x] 3.3 AGENTS.md, the two ETL documents, the board rows (steps 39 and 40)
-- [ ] 3.4 Full suite, in the turn that the session of the pending lane gives
+- [x] 3.4 Full suite: 4,984 passed, 4 skipped (1 deliberate, 3 needing the 168 snapshot), 2 xfailed (2027-01-01 22:49)
 - [ ] 3.5 Merge, rebuild and publication in one sitting, on the user's word
 - [ ] 3.6 Archive, after the archive of `several-use-permits`

@@ -3778,7 +3778,14 @@
             "date": "2017-12-21",
             "by": "parcels"
           }
-        ]
+        ],
+        "permit": {
+          "permit_no": "110使字第0098號",
+          "date": "2021-08-23",
+          "permits": [
+            "110使字第0098號"
+          ]
+        }
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -19397,7 +19404,14 @@
             "date": "2012-03-02",
             "by": "parcels"
           }
-        ]
+        ],
+        "permit": {
+          "permit_no": "105使字第0056號",
+          "date": "2016-03-22",
+          "permits": [
+            "105使字第0056號"
+          ]
+        }
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -20158,7 +20172,14 @@
             "date": "2011-11-10",
             "by": "parcels"
           }
-        ]
+        ],
+        "permit": {
+          "permit_no": "104使字第0181號",
+          "date": "2015-07-13",
+          "permits": [
+            "104使字第0181號"
+          ]
+        }
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -22496,7 +22517,7 @@
           "implementer": "東亞建築經理股份有限公司",
           "planner": "東亞建築經理股份有限公司",
           "review_flags": [
-            "使照兩源不一致(城市2022/09/23/國 112.09.23/無執照佐證)"
+            "使照兩源不一致(城市2022/09/23/國 112.09.23/執照111使字第0119號證實城市值)"
           ],
           "auto_fixes": [],
           "district": "中山區",
@@ -22732,7 +22753,14 @@
             "date": "2019-06-28",
             "by": "parcels"
           }
-        ]
+        ],
+        "permit": {
+          "permit_no": "111使字第0119號",
+          "date": "2022-09-23",
+          "permits": [
+            "111使字第0119號"
+          ]
+        }
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -33138,7 +33166,14 @@
             "date": "2016-03-21",
             "by": "parcels"
           }
-        ]
+        ],
+        "permit": {
+          "permit_no": "107使字第0248號",
+          "date": "2018-11-29",
+          "permits": [
+            "107使字第0248號"
+          ]
+        }
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -46511,7 +46546,14 @@
             "date": "2021-10-06",
             "by": "parcels"
           }
-        ]
+        ],
+        "permit": {
+          "permit_no": "114使字第0189號",
+          "date": "2025-10-30",
+          "permits": [
+            "114使字第0189號"
+          ]
+        }
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -65656,7 +65698,14 @@
             "date": "2012-02-06",
             "by": "parcels"
           }
-        ]
+        ],
+        "permit": {
+          "permit_no": "105使字第0024號",
+          "date": "2016-01-26",
+          "permits": [
+            "105使字第0024號"
+          ]
+        }
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -87719,7 +87768,14 @@
             "date": "2013-01-23",
             "by": "parcels"
           }
-        ]
+        ],
+        "permit": {
+          "permit_no": "107使字第0013號",
+          "date": "2018-01-09",
+          "permits": [
+            "107使字第0013號"
+          ]
+        }
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -111580,7 +111636,14 @@
             "date": "2018-12-14",
             "by": "parcels"
           }
-        ]
+        ],
+        "permit": {
+          "permit_no": "112使字第0001號",
+          "date": "2023-01-04",
+          "permits": [
+            "112使字第0001號"
+          ]
+        }
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -114754,7 +114817,14 @@
             "date": "2013-05-31",
             "by": "parcels"
           }
-        ]
+        ],
+        "permit": {
+          "permit_no": "105使字第0888號",
+          "date": "2016-03-22",
+          "permits": [
+            "105使字第0888號"
+          ]
+        }
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -140982,7 +141052,14 @@
             "date": "2019-10-05",
             "by": "parcels"
           }
-        ]
+        ],
+        "permit": {
+          "permit_no": "113使字第0109號",
+          "date": "2024-06-20",
+          "permits": [
+            "113使字第0109號"
+          ]
+        }
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -187608,7 +187685,14 @@
             "date": "2018-09-10",
             "by": "parcels"
           }
-        ]
+        ],
+        "permit": {
+          "permit_no": "113使字第0089號",
+          "date": "2024-05-30",
+          "permits": [
+            "113使字第0089號"
+          ]
+        }
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -202598,7 +202682,14 @@
             "date": "2009-07-08",
             "by": "parcels"
           }
-        ]
+        ],
+        "permit": {
+          "permit_no": "105使字第0088號",
+          "date": "2016-05-17",
+          "permits": [
+            "105使字第0088號"
+          ]
+        }
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -204338,7 +204429,14 @@
             "date": "2014-07-21",
             "by": "parcels"
           }
-        ]
+        ],
+        "permit": {
+          "permit_no": "106使字第0159號",
+          "date": "2017-09-25",
+          "permits": [
+            "106使字第0159號"
+          ]
+        }
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -210446,7 +210544,14 @@
             "date": "2018-01-31",
             "by": "parcels"
           }
-        ]
+        ],
+        "permit": {
+          "permit_no": "111使字第0124號",
+          "date": "2022-09-30",
+          "permits": [
+            "111使字第0124號"
+          ]
+        }
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -234493,7 +234598,14 @@
             "date": "2015-07-23",
             "by": "parcels"
           }
-        ]
+        ],
+        "permit": {
+          "permit_no": "106使字第0232號",
+          "date": "2017-12-28",
+          "permits": [
+            "106使字第0232號"
+          ]
+        }
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -238561,7 +238673,14 @@
             "date": "2021-06-07",
             "by": "parcels"
           }
-        ]
+        ],
+        "permit": {
+          "permit_no": "115使字第0064號",
+          "date": "2026-04-27",
+          "permits": [
+            "115使字第0064號"
+          ]
+        }
       },
       "published_date": "2026-12-23",
       "implementation": {

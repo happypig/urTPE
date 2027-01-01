@@ -1042,9 +1042,9 @@
 
   <h3 id="link-stage"><span class="en">5.10 Stage 6: the link cache</span><span class="zh">5.10 第 6 階段：連結快取</span></h3>
   <p class="tags"><span class="tl"><span class="en">Source</span><span class="zh">來源</span></span><a class="tag" href="#lane-platform"><span class="en">Case platform</span><span class="zh">更新案件進度查詢</span><span class="org o-uro" title="臺北市都市更新處"><span class="en">都更處</span><span class="zh">都更處</span></span></a> <a class="tag" href="#lane-national"><span class="en">National portal</span><span class="zh">都市更新入口網</span><span class="org o-nlma" title="國土管理署"><span class="en">國土署</span><span class="zh">國土署</span></span></a> <a class="tag" href="#lane-permits"><span class="en">Use permits and building licences</span><span class="zh">使用執照與建造執照</span><span class="org o-bld" title="臺北市建築管理工程處"><span class="en">建管處</span><span class="zh">建管處</span></span></a></p>
-  <p><span class="en"><code>urtpe/links.py</code> (<span data-doc-field="links-lines-en">6,493</span> lines, both portal adapters) runs
+  <p><span class="en"><code>urtpe/links.py</code> (<span data-doc-field="links-lines-en">6,553</span> lines, both portal adapters) runs
     cache-first: a <code>result.json</code> hit means zero HTTP calls for that project.
-    <code>--links</code> is recommended and advisory by design (D5).</span><span class="zh"><code>urtpe/links.py</code>（<span data-doc-field="links-lines-zh">6,493</span> 行，兩個網站的介接器）以
+    <code>--links</code> is recommended and advisory by design (D5).</span><span class="zh"><code>urtpe/links.py</code>（<span data-doc-field="links-lines-zh">6,553</span> 行，兩個網站的介接器）以
     快取優先執行：<code>result.json</code> 命中即表示該核定單元零 HTTP 呼叫。
     <code>--links</code> 是建議且設計上僅供參考（D5）。</span></p>
   <p><span class="en">So an ingest does not renew the answers about a known project; the refresh jobs do (§9.1).</span><span class="zh">所以匯入不會更新已知核定單元的答覆，那是刷新工作的事（§9.1）。</span></p>
@@ -1655,12 +1655,12 @@
     before deleting it) · never key anything durable on 編號 · manual corrections go in
     the ledger, not a dated script · <code>data/.link_cache/</code> is durable state, and so is
     <code>pending/platform_answers.jsonl</code>: do not clear them ·
-    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">4,949</span> collected; one deliberate skip at
+    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">4,972</span> collected; one deliberate skip at
     <code>tests/test_idempotent_flags.py:117</code>).</span><span class="zh">每個輸出樹一次執行（鎖在 6 小時後或 PID 已死即過期 — 刪除前先確認 PID）·
     絕不以 編號 作為任何持久鍵 · 人工更正進帳本，不寫日期版的一次性腳本 ·
     <code>data/.link_cache/</code> 是持久狀態，
     <code>pending/platform_answers.jsonl</code> 也是：不可清除 ·
-    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">4,949</span> 項；一項刻意 skip 於
+    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">4,972</span> 項；一項刻意 skip 於
     <code>tests/test_idempotent_flags.py:117</code>）。</span>
   </div>
 </section>

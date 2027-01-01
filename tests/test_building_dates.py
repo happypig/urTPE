@@ -7,7 +7,7 @@ from __future__ import annotations
 from urtpe import links as L
 from urtpe.building_licences import NEW_BUILDING, LicenceRecord, build_licence_index
 from urtpe.permit_sources import PermitRecord, build_permit_index
-from tests.test_permit_of_another_project import SECTION, _found, _project
+from tests.test_permit_of_another_project import SECTION, _project
 from tests.test_several_use_permits import _parcels
 
 
@@ -26,14 +26,28 @@ def _emit(projects, found, permits, licences):
     return projects
 
 
-def _unit(permits, licences, areas=None, city="", start="", national=""):
+def _found(pid, areas=None, names=None, starts=None, city="", national=""):
+    """The discovery of one project: the cases' Base_Area (the pairing), their names (the zone word),
+    their 開工 dates (the start fallback), and the merged milestones."""
+    dates = {k: v for k, v in (("建照核發日期", ""), ("開工日期", min(starts.values()) if starts else ""),
+                               ("使照核發日期", city)) if v}
+    return L.DiscoveryResult(
+        project_id=pid, status="resolved", land_core=pid, city_case_ids=list(names or ()),
+        taipei_milestones=dates, case_milestones={cid: ({"開工日期": s} if s else {})
+                                                  for cid, s in (starts or {}).items()},
+        national_milestones={"使用核發日期": national} if national else {},
+        implementation={cid: {"Base_Area": f"{v}"} for cid, v in (areas or {}).items()},
+        candidate_names=dict(names or {}))
+
+
+def _unit(permits, licences, areas=None, names=None, starts=None, city="", national=""):
     project = _project("265", "2021-11-23", (705, 706, 707))
-    implementation = {cid: {"Base_Area": f"{v}"} for cid, v in (areas or {}).items()}
-    case_milestones = {cid: ({"開工日期": s} if s else {}) for cid, s in
-                       (("10908271", "2022/04/27"), ("10908272", "2022/06/14"))}
-    _emit([project], [_found("265", used=city, national=national,
-                             implementation=implementation)], permits, licences)
+    _emit([project], [_found("265", areas, names, starts, city, national)], permits, licences)
     return project
+
+
+A_NAME = "擬訂臺北市中正區福和段一小段705地號等3筆土地都市更新事業計畫及權利變換計畫案-A區"
+B_NAME = "擬訂臺北市中正區福和段一小段705地號等3筆土地都市更新事業計畫及權利變換計畫案-B區"
 
 
 def test_two_zones_one_record_per_licence():
@@ -41,7 +55,8 @@ def test_two_zones_one_record_per_licence():
     a = _permit("115使字第0213號", "110建字第0388號", parcels=(705,), date="2026-11-20", start="2022-04-27")
     b = _permit("115使字第0063號", "111建字第0008號", parcels=(706,), date="2026-04-24", start="2022-06-14")
     licences = [_licence("110建字第0388號", (705,), site=5710), _licence("111建字第0008號", (706,), site=3689)]
-    project = _unit([a, b], licences, areas={"10908271": 5710, "10908272": 3689}, city="2026/11/20")
+    project = _unit([a, b], licences, areas={"10908271": 5710, "10908272": 3689},
+                    names={"10908271": A_NAME, "10908272": B_NAME}, city="2026/11/20")
     assert project.links["buildings"] == [
         {"no": "110建字第0388號", "date": "2022-01-20", "zone": "A區", "start": "2022-04-27",
          "permit_no": "115使字第0213號", "permit_date": "2026-11-20"},
@@ -55,11 +70,13 @@ def test_a_licence_without_a_use_permit_has_no_permit_and_no_start_from_the_file
     b = _permit("115使字第7798號", "111建字第0059號", parcels=(706,), date="2026-09-02", start="2022-08-26")
     licences = [_licence("111建字第0057號", (705,), site=2425), _licence("111建字第0059號", (706,), site=4749.86),
                 _licence("113建字第0225號", (707,), date="2024-11-08", site=1000)]
-    project = _unit([a, b], licences, areas={"09907222": 2425, "09907221": 4749.86, "09907223": 1000})
+    project = _unit([a, b], licences,
+                    areas={"09907222": 2425, "09907221": 4749.86, "09907223": 1000},
+                    names={"09907221": A_NAME, "09907222": B_NAME, "09907223": "擬訂臺北市文山區木柵段三小段623地號等39筆土地都市更新事業計畫案(A2基地)"})
     records = project.links["buildings"]
     assert [r.get("permit_no") for r in records] == ["115使字第7797號", "115使字第7798號", None]
-    assert [r.get("zone") for r in records] == ["A區", "B區", "A2基地"]
-    assert records[2].get("start") in (None, "")
+    assert [r.get("zone") for r in records] == ["B區", "A區", "A2基地"]
+    assert not records[2].get("start") and not records[2].get("permit_date")
 
 
 def test_several_permits_of_one_licence():
@@ -67,7 +84,7 @@ def test_several_permits_of_one_licence():
     a = _permit("113使字第0093號", "105建字第0103號", parcels=(705,), date="2024-05-31", start="2022-08-26")
     b = _permit("114使字第0136號", "105建字第0103號", parcels=(706,), date="2025-08-29", start="2022-08-26")
     project = _unit([a, b], [_licence("105建字第0103號", (705, 706), site=4000)],
-                    areas={"11305101": 4000})
+                    areas={"11305101": 4000}, names={"11305101": A_NAME})
     record = project.links["buildings"][0]
     assert record["permit_no"] == "114使字第0136號" and record["permit_date"] == "2025-08-29"
     assert record["start"] == "2022-08-26"
@@ -77,14 +94,16 @@ def test_a_licence_whose_site_area_no_case_states_carries_no_zone():
     """玉成166: 13,079 m² and no case states it — no zone, no nearest match."""
     a = _permit("114使字第0001號", "110建字第0360號", parcels=(705,), date="2026-01-01", start="2022-04-27")
     project = _unit([a], [_licence("110建字第0360號", (705,), site=13079)],
-                    areas={"11412012": 6002, "11412011": 15980})
+                    areas={"11412012": 6002, "11412011": 15980},
+                    names={"11412011": A_NAME, "11412012": B_NAME})
     assert project.links["buildings"][0].get("zone") in (None, "")
 
 
 def test_a_licence_whose_site_area_two_cases_state_carries_no_zone():
     a = _permit("114使字第0001號", "110建字第0360號", parcels=(705,), date="2026-01-01", start="2022-04-27")
     project = _unit([a], [_licence("110建字第0360號", (705,), site=4000)],
-                    areas={"11305101": 4000, "11305102": 4000})
+                    areas={"11305101": 4000, "11305102": 4000},
+                    names={"11305101": A_NAME, "11305102": B_NAME})
     assert project.links["buildings"][0].get("zone") in (None, "")
 
 
@@ -92,7 +111,8 @@ def test_the_start_falls_back_to_the_city_case():
     """A building without a permit start takes the 開工日期 of the case that its zone pairs with."""
     a = _permit("115使字第0213號", "110建字第0388號", parcels=(705,), date="2026-11-20", start="")
     project = _unit([a], [_licence("110建字第0388號", (705,), site=5710)],
-                    areas={"10908271": 5710}, start="2022/04/27")
+                    areas={"10908271": 5710}, names={"10908271": A_NAME},
+                    starts={"10908271": "2022/04/27"})
     assert project.links["buildings"][0]["start"] == "2022-04-27"
 
 
@@ -105,15 +125,17 @@ def test_the_list_renews_itself_on_every_run():
     a = _permit("115使字第0213號", "110建字第0388號", parcels=(705,), date="2026-11-20", start="2022-04-27")
     b = _permit("115使字第0063號", "111建字第0008號", parcels=(706,), date="2026-04-24", start="2022-06-14")
     licences = [_licence("110建字第0388號", (705,), site=5710), _licence("111建字第0008號", (706,), site=3689)]
-    project = _unit([a, b], licences, areas={"10908271": 5710, "10908272": 3689})
+    project = _unit([a, b], licences, areas={"10908271": 5710, "10908272": 3689},
+                    names={"10908271": A_NAME, "10908272": B_NAME})
     assert len(project.links["buildings"]) == 2
-    _emit([project], [_found("265", implementation={"10908271": {"Base_Area": "5710"}})], [a], licences[:1])
+    _emit([project], [_found("265", {"10908271": 5710}, {"10908271": A_NAME})], [a], licences[:1])
     assert [r["no"] for r in project.links["buildings"]] == ["110建字第0388號"]
 
 
 def test_the_milestones_do_not_change():
     a = _permit("115使字第0213號", "110建字第0388號", parcels=(705,), date="2026-11-20", start="2022-04-27")
     project = _unit([a], [_licence("110建字第0388號", (705,), site=5710)],
-                    areas={"10908271": 5710}, city="2022/01/04", start="2022/04/27")
+                    areas={"10908271": 5710}, names={"10908271": A_NAME},
+                    city="2022/01/04", starts={"10908271": "2022/04/27"})
     assert project.links["milestones_taipei"]["使照核發日期"] == "2022/01/04"
     assert project.links["licences"] == [{"no": "110建字第0388號", "date": "2022-01-20", "by": "parcels"}]

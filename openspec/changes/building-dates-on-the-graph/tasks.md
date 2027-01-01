@@ -12,7 +12,7 @@
 
 ## 2. Code
 
-- [ ] 2.1 `urtpe/links.py`: `links.buildings` beside the permits and licences, with the zone pairing of D2
+- [x] 2.1 `urtpe/links.py`: `links.buildings` beside the permits and licences, with the zone pairing of D2
 - [ ] 2.2 `viewer/app.js`: the construction chain reads the rule dates and draws each building and zone
 - [ ] 2.3 `python -m urtpe.viewer` for the new script versions
 

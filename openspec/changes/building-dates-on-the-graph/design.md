@@ -41,24 +41,27 @@ with (the 建照 of the case) can show without the label, as in the sample. Seve
 each with its three dates. A building without a use permit shows 「使照尚未取得」 below 使照核發日期. The rows keep
 their sources and tooltips (step 38); the 執照尚未上傳 rule keeps its 100-day limit.
 
-**D7. O29: the box marks a whole-unit 基地面積 (board step 39, folded in).** Measured: 4 projects, 2 cases
-each, state the whole unit's 基地面積 under the name of one area (玉成166 21,982, 萬隆463 21,301, 敦化363-1 4,392,
-華中247 7,025; 中正446-1 does not, because its whole-unit record carries no area in its name). The payload already
-knows the shape (`implementation_by_area` refuses such a record; `base_area` names the areas or 整個單元), so no
-pipeline work is needed: the box of a section whose case is the record of the whole unit marks the 基地面積 row —
-proposed wording 「21,982（全區合計）」 or 「21,982（整個單元）」, following the `of` vocabulary of `base_area`; the
-alternative is to show the area's own current figure with the whole-unit figure beside it. The user decides.
+**D7. O29: the box marks a whole-unit 基地面積 (board step 39, folded in).** Measured against `base_area`, with
+`links.area_of_case`: **11 boxes in 6 projects** state the whole figure under the name of an area whose own record
+differs — 玉成166 (2 boxes), 懷生931 (2), 木柵623 (1), 萬隆463 (2), 敦化363-1 (2), 華中247 (2). Ten more boxes state a
+figure that is also the area's own (大龍265 A區 5,710; 蘭雅52 北區/南區 4,008); they need no mark. Detection reads the
+payload only: the case's 基地面積 equals `base_area.value` and the area's own record (`implementation_by_area`)
+states a different figure. The area's own record exists for all 11, but its age differs from the box's case by up to
+five years (玉成166: 2021 against 2026; 木柵623: newer, 2026 against 2021), and the 執行階段 card already shows each
+area's own figures side by side. So the box marks and does not copy the card. Proposed wording:
+基地面積 21,982（全區合計）, the tooltip names the areas of `of`; the user decides between this and both figures.
 
-**D6. Open questions, decided by the user before the code.**
-- The 98 date changes reach 81 one-building projects. Apply the rule to all units, or only to units with two
-  or more buildings (then 17 change)? The rule as accepted has no such limit; a limit would make the graph
-  read differently for one building than for two.
-- The label of a building that no zone pairs with (D2): its licence number alone, or 棟N without a zone?
-- 玉成166's licence 110建字第0360號 states 13,079 m² and no case states it; it covers both zones of the project.
-  Show it as a building of the whole unit (no zone column)?
-- The unit 使照 date when a building is open: the sample shows the row with the buildings below and no unit
-  date. Confirm: the row shows with 「等 N 棟」 lines and no date above them, or hides until each building has a
-  permit? The dashboard already says 施工中 for such a unit.
+**D8. Decided by the user, 2027-01-01.**
+- Q2: the date rule applies to **all** units, also with one building (98 change), because a unit with one
+  zone and several buildings (圓環103-2) must be covered.
+- Q3: a licence that pairs with no zone shows as **its own line** under no zone column; nothing is guessed.
+- Q4: the unit 使照 row **shows with no date** when a building is open, with each building below
+  (「使照尚未取得」 for the open one), as the sample draws it.
+
+**D9. Open: the box wording of O29 (Q1).** Measured (D7): 11 boxes in 6 projects; the area's own record
+exists for all, with age gaps up to five years, and the 執行階段 card already shows each area's own figures.
+Option A marks the figure (基地面積 21,982（全區合計）); option B shows both figures in the row. The
+measurement says the own figure is always available but never of the box's date; the user decides.
 
 ## The projects that change
 

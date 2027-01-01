@@ -24,10 +24,14 @@ latest use permit and only when each building has one, and each building and zon
 
 - Board step 39 (O29) folds into this change: the callout box of a joined node names the area in its
   header (`[A區]`) and can state the 基地面積 of the whole unit under that header, because the city writes
-  whole figures also under the name of one area. Measured: 4 projects, 2 cases each (玉成166: 21,982 under
-  A區 and B區; 萬隆463: 21,301; 敦化363-1: 4,392; 華中247: 7,025). The data rule already exists
-  (`taipei-implementation-data`: such a record is the record of the whole unit); the box does not apply it.
-  No pipeline work: the box marks the figure as the whole unit's. The wording waits for the user's word.
+  whole figures also under the name of one area. Measured against the payload's own whole-unit figure (`base_area`), with the area rule of the code:
+  11 boxes in 6 projects state the whole figure under the name of an area whose own record differs —
+  玉成166 21,982 (own 15,980 and 6,002), 懷生931 9,244.79 under 東區 (own 1,462.12), 木柵623 7,174.86 under
+  B基地 (own 2,425), 萬隆463 21,301 (own 9,202 and 2,286), 敦化363-1 4,392 (own 3,884 and 508), 華中247 7,025
+  (own 3,570 and 3,455). Ten more boxes state a figure that is also the area's own (大龍265 A區 5,710); they
+  need no mark. The data rule already exists (`taipei-implementation-data`: such a record is the record of
+  the whole unit) and the area's own record stands in `implementation_by_area`; no pipeline work. The box
+  marks the figure as the whole unit's. The wording waits for the user's word.
 
 ## Capabilities
 

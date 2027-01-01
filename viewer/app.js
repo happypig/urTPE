@@ -521,17 +521,28 @@ function buildConstructionChain(p) {
     // building's own round from the paired cases of `links.buildings`.
     const cityBacks = !byRule || (!!taipei[slot] && isoOf(taipei[slot]) === isoOf(value));
     let provCase = "";
+    let rowCases = null;
     if (!natOnly && cityBacks) {
       if (sourceMap[slot]) provCase = sourceMap[slot];
       else {
         const implField = IMPL_SOURCE_FIELDS[slot];
         if (implCase && implField && isoOf(impl[implField]) === isoOf(value)) provCase = implCase;
       }
+    } else if (byRule) {
+      // O32 part 2 (building-paired-cases): a moved rule date takes its provenance from the building
+      // the row leads with — the one whose own day, start or permit the row shows. Its `cases` name
+      // the round(s); the edge goes to the first one's node, the tooltip names every case.
+      const key = slot === "建照核發日期" ? "date" : slot === "使照核發日期" ? "permit_date" : "start";
+      const withDay = blds.filter(b => b[key]);
+      const lead = withDay.find(b => isoOf(b[key]) === isoOf(value)) || withDay[withDay.length - 1];
+      if (lead && (lead.cases || []).length) { rowCases = lead.cases; provCase = rowCases[0]; }
     }
     const ownerRecno = provCase !== "" && anchoredByCase[provCase] !== undefined
       ? anchoredByCase[provCase] : null;
     const anchored = ownerRecno !== null;
-    const prov = provCase ? `案${provCase}${anchored ? `·編號${ownerRecno}` : ""}` : "";
+    const prov = rowCases
+      ? `${rowCases.map(c => `案${c}`).join("、")}${anchored ? `·編號${ownerRecno}` : ""}`
+      : (provCase ? `案${provCase}${anchored ? `·編號${ownerRecno}` : ""}` : "");
     out.push({
       label: slot, date: dateStr, national: nationalHit, prov, dateless,
       // E5 (inspection-batchE, user decision 2026-11-12): the 國 badge means

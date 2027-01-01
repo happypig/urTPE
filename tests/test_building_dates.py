@@ -58,10 +58,24 @@ def test_two_zones_one_record_per_licence():
     project = _unit([a, b], licences, areas={"10908271": 5710, "10908272": 3689},
                     names={"10908271": A_NAME, "10908272": B_NAME}, city="2026/11/20")
     assert project.links["buildings"] == [
-        {"no": "110建字第0388號", "date": "2022-01-20", "zone": "A區", "start": "2022-04-27",
+        {"no": "110建字第0388號", "date": "2022-01-20", "zone": "A區", "cases": ["10908271"],
+         "start": "2022-04-27",
          "permit_no": "115使字第0213號", "permit_date": "2026-11-20"},
-        {"no": "111建字第0008號", "date": "2022-01-20", "zone": "B區", "start": "2022-06-14",
+        {"no": "111建字第0008號", "date": "2022-01-20", "zone": "B區", "cases": ["10908272"],
+         "start": "2022-06-14",
          "permit_no": "115使字第0063號", "permit_date": "2026-04-24"}]
+
+
+def test_a_base_case_without_an_area_name_still_pairs():
+    """463 of the 569 buildings (measured 2027-01-02): the case states the figure under a name with no
+    area token — no zone word, but the pairing holds and `cases` names the case."""
+    name = "擬訂臺北市中正區福和段一小段705地號等3筆土地都市更新事業計畫案"
+    project = _unit([_permit("115使字第0213號", "110建字第0388號", parcels=(705,), date="2026-11-20", start="2022-04-27")],
+                    [_licence("110建字第0388號", (705,), site=5710)],
+                    areas={"10908271": 5710}, names={"10908271": name})
+    record = project.links["buildings"][0]
+    assert record.get("zone") in (None, "")
+    assert record["cases"] == ["10908271"]
 
 
 def test_a_licence_without_a_use_permit_has_no_permit_and_no_start_from_the_files():
@@ -91,20 +105,24 @@ def test_several_permits_of_one_licence():
 
 
 def test_a_licence_whose_site_area_no_case_states_carries_no_zone():
-    """玉成166: 13,079 m² and no case states it — no zone, no nearest match."""
+    """玉成166: 13,079 m² and no case states it — no zone, no nearest match, and no `cases`."""
     a = _permit("114使字第0001號", "110建字第0360號", parcels=(705,), date="2026-01-01", start="2022-04-27")
     project = _unit([a], [_licence("110建字第0360號", (705,), site=13079)],
                     areas={"11412012": 6002, "11412011": 15980},
                     names={"11412011": A_NAME, "11412012": B_NAME})
     assert project.links["buildings"][0].get("zone") in (None, "")
+    assert "cases" not in project.links["buildings"][0]
 
 
 def test_a_licence_whose_site_area_two_cases_state_carries_no_zone():
+    """The one-area gate of the zone is untouched; `cases` is the evidence and names both cases."""
     a = _permit("114使字第0001號", "110建字第0360號", parcels=(705,), date="2026-01-01", start="2022-04-27")
     project = _unit([a], [_licence("110建字第0360號", (705,), site=4000)],
                     areas={"11305101": 4000, "11305102": 4000},
                     names={"11305101": A_NAME, "11305102": B_NAME})
-    assert project.links["buildings"][0].get("zone") in (None, "")
+    record = project.links["buildings"][0]
+    assert record.get("zone") in (None, "")
+    assert record["cases"] == ["11305101", "11305102"]
 
 
 def test_several_rounds_of_one_area_pair():
@@ -116,6 +134,7 @@ def test_several_rounds_of_one_area_pair():
                     areas={"09907222": 2425, "11509004": 2425},
                     names={"09907222": b_name, "11509004": b26_name})
     assert project.links["buildings"][0]["zone"] == "B基地"
+    assert project.links["buildings"][0]["cases"] == ["09907222", "11509004"]
 
 
 def test_the_start_falls_back_to_the_city_case():

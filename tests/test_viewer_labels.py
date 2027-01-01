@@ -961,6 +961,7 @@ def _run_label_js(body: str) -> str:
         (r"function caseTail[\s\S]*?\n\}\n", "caseTail"),
         (r"function caseSites[\s\S]*?\n\}\n", "caseSites"),
         (r"function casePartKey[\s\S]*?\n\}\n", "casePartKey"),
+        (r"function markWholeUnitArea[\s\S]*?\n\}\n", "markWholeUnitArea"),
         (r"function getNodeMilestoneBadges[\s\S]*?\n\}\n", "getNodeMilestoneBadges"),
         (r"function nationalBadge[\s\S]*?\n\}\n", "nationalBadge"),
         (r"const BADGE_W = [^\n]*;", "BADGE_W"),

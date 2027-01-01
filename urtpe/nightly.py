@@ -182,7 +182,7 @@ def stop_time(started: datetime, locked: datetime, deadline: str | None, minutes
 #: reads the Base_Area of the city's cases. A field that stands nowhere here is refused, so a new one fails closed and
 #: `tests/test_nightly_rules.py` asks a person to sort it. What the PDF gave is in no scope.
 CITY_PROJECT = frozenset({"implementation", "implementation_by_area", "base_area", "rewards"})
-CITY_LINKS = frozenset({"taipei", "case_milestones", "case_schedules", "milestones_taipei", "milestones_source", "orphan_nodes", "superseded_by",
+CITY_LINKS = frozenset({"taipei", "case_milestones", "case_schedules", "milestones_taipei", "milestones_source", "orphan_nodes", "superseded_by", "stage", "stage_note",
                         "permit", "licences", "buildings", "view_verified_case_ids", "view_rejected", "candidate_names"})
 #: In addition, when the national page was asked too.
 PAGE_LINKS = frozenset({"milestones_national", "twur_name"})

@@ -166,6 +166,14 @@ def test_unflagged_run_is_byte_identical_to_pre_change(tmp_path, monkeypatch):
         doc = json.loads(text)
         doc.pop("generated_at", None)   # wall-clock emission timestamp
         doc.pop("source", None)         # the run's PDF path
+        # one-stage-for-each-unit (board step 35): the payload carries the stage on every
+        # project now; dropping it here proves the change adds exactly those two fields
+        # and nothing else
+        for pr in doc.get("projects", []):
+            links = pr.get("links")
+            if isinstance(links, dict):
+                links.pop("stage", None)
+                links.pop("stage_note", None)
         return json.dumps(doc, sort_keys=True, ensure_ascii=False)
 
     assert norm((out / "projects.json").read_text(encoding="utf-8")) == \

@@ -53,7 +53,7 @@ def project(pid="大安區-測試段一小段-1地號等3筆", district="大安�
     return {
         "project_id": pid, "district": district, "implementer": implementer,
         "nodes": nodes if nodes is not None else [{"date": "2026-01-15", "stage": "擬訂事業計畫"}],
-        "links": links, "implementation": impl or {},
+        "links": links, "implementation": impl or {}, "implementation_by_area": [],
     }
 
 
@@ -81,6 +81,17 @@ FIRST, PREPERMIT = "自申請至首次核定", "自申請至建照核發前之�
 
 
 def payload(projects, published=PUB):
+    # one-stage-for-each-unit (board step 35): the dashboard reads links.stage, so each
+    # fixture takes its stage from the pipeline's own rule at the last moment before the
+    # render — the emission's way. Scenarios that set links fields after project() stay
+    # covered, and the gazette bound (published_date) applies as in the payload.
+    from urtpe.links import stage_note, unit_stage
+    for p in projects:
+        p.setdefault("implementation_by_area", [])
+        p.setdefault("links", {})
+        p["published_date"] = published
+        p["links"]["stage"] = unit_stage(p)
+        p["links"]["stage_note"] = stage_note(p)
     return {
         "published_date": published,
         "generated_at": published + "T00:00:00+08:00",

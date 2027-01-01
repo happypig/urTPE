@@ -841,7 +841,7 @@
   </table>
   </div>
   <details class="more rule"><summary><span class="en">Rules of the job: </span><span class="zh">工作規則：</span><code>refresh_nightly.py</code></summary>
-    <p><span class="en"><code>refresh_nightly.py</code> publishes a change only when the questions of the night explain it. Only the asked projects may differ, and only in what the city's answers fill. No project may lose a case, its national link or a node, and no case may newly read 無. A project that breaks this rule gets its earlier data back, and the status page names it; the others are published. More than 5 such projects refuse the night. Before the first question the job stops when somebody's change is not published (<code>foreign_change</code>), when other work waits for a push (<code>unpushed_work</code>), when an emitted file is not committed (<code>dirty_tree</code>, exit 6), or when the city does not answer (exit 7). A night whose first three projects give no complete answer ends with exit 7 too. A run without <code>--publish</code> that found changes needs a run with it before the next Wednesday, or the guard of the sweep refuses. A refused night puts back the earlier data and the times of the answers, so the next night asks the same projects. After a stop of the computer the next run publishes the rest of the broken night. The job and the sweep exclude each other for their whole runs. The runbook is section 11.7 of <code>docs/pipeline/etl_process.md</code>.</span><span class="zh"><code>refresh_nightly.py</code> 只在當夜的查詢能解釋變動時才發布。只有已查詢的核定單元可以不同，且只限市府答覆所填的欄位。核定單元不得失去案件、國土署連結或節點，案件也不得新變為「無」。違反規則的核定單元會取回先前的資料，並列在狀態頁上；其餘照常發布。超過 5 個時，整夜不發布。在第一次查詢之前，遇到下列情況即停止：有未發布的其他變更（<code>foreign_change</code>）、有未推送的其他提交（<code>unpushed_work</code>）、輸出檔有未提交的變更（<code>dirty_tree</code>，結束碼 6），或市府沒有回應（結束碼 7）。若當夜最先查詢的三個核定單元都沒有完整回應，該夜同樣以結束碼 7 結束。未加 <code>--publish</code> 而發現變動的執行，必須在下一個週三之前再以該選項執行一次，否則掃描的守門檢查會拒絕。被拒絕的一夜會還原先前的資料與答覆時間，因此下一夜查詢相同的核定單元。電腦中途關機後，下一次執行會發布中斷那一夜的其餘部分。此工作與掃描在整個執行期間互斥。操作手冊見 <code>docs/pipeline/etl_process.md</code> 第 11.7 節。</span></p>
+    <p><span class="en"><code>refresh_nightly.py</code> publishes a change only when the questions of the night explain it. Only the asked projects may differ, and only in what the city's answers fill (<code>links.stage</code> and <code>links.stage_note</code> among them, step 35: a case that the city newly calls 施工中 can change the stage of an asked project). No project may lose a case, its national link or a node, and no case may newly read 無. A project that breaks this rule gets its earlier data back, and the status page names it; the others are published. More than 5 such projects refuse the night. Before the first question the job stops when somebody's change is not published (<code>foreign_change</code>), when other work waits for a push (<code>unpushed_work</code>), when an emitted file is not committed (<code>dirty_tree</code>, exit 6), or when the city does not answer (exit 7). A night whose first three projects give no complete answer ends with exit 7 too. A run without <code>--publish</code> that found changes needs a run with it before the next Wednesday, or the guard of the sweep refuses. A refused night puts back the earlier data and the times of the answers, so the next night asks the same projects. After a stop of the computer the next run publishes the rest of the broken night. The job and the sweep exclude each other for their whole runs. The runbook is section 11.7 of <code>docs/pipeline/etl_process.md</code>.</span><span class="zh"><code>refresh_nightly.py</code> 只在當夜的查詢能解釋變動時才發布。只有已查詢的核定單元可以不同，且只限市府答覆所填的欄位（含 <code>links.stage</code> 與 <code>links.stage_note</code>，步驟 35：市府把某案件新標為施工中時，已查詢單元的階段可以隨之改變）。核定單元不得失去案件、國土署連結或節點，案件也不得新變為「無」。違反規則的核定單元會取回先前的資料，並列在狀態頁上；其餘照常發布。超過 5 個時，整夜不發布。在第一次查詢之前，遇到下列情況即停止：有未發布的其他變更（<code>foreign_change</code>）、有未推送的其他提交（<code>unpushed_work</code>）、輸出檔有未提交的變更（<code>dirty_tree</code>，結束碼 6），或市府沒有回應（結束碼 7）。若當夜最先查詢的三個核定單元都沒有完整回應，該夜同樣以結束碼 7 結束。未加 <code>--publish</code> 而發現變動的執行，必須在下一個週三之前再以該選項執行一次，否則掃描的守門檢查會拒絕。被拒絕的一夜會還原先前的資料與答覆時間，因此下一夜查詢相同的核定單元。電腦中途關機後，下一次執行會發布中斷那一夜的其餘部分。此工作與掃描在整個執行期間互斥。操作手冊見 <code>docs/pipeline/etl_process.md</code> 第 11.7 節。</span></p>
   </details>
   <details class="more rule"><summary><span class="en">Rules of the job: </span><span class="zh">工作規則：</span><code>refresh_awaiting_caches.py</code>, <code>refresh_whole_corpus.py</code></summary>
     <p><span class="en">A refresh reads the 開工 and 使照 data of a case again while the case can still change: it is approved and not closed, it has no 使照 date, and its status is not 已完工 or 完成成果備查. A failed second reading, an empty reply and a block page keep what the cache holds and never fail the project. After 3 failures or 5 minutes, <code>refresh_awaiting_caches.py</code> reads no more of them in that run. On a gazette night this is 178 more requests (counted offline on 2026-12-24). That script asks only for the projects with a case that waits for an approval, so it reaches 51 of the 334 cases under construction with no 使照 date. A case has one of the two finished words when the city's header (目前辦理情形) says so: 更新案已完工 gives 已完工, and 更新案完成成果備查 gives 完成成果備查. Before that rule (2026-12-25) both headers gave 施工中 or no status, and a full refresh asked for the permit data of 206 finished cases. The cost: a 使照 date that the city adds after that word does not arrive. The header itself is read at every refresh, so a later word of the city wins. <code>correct_finished_statuses.py</code> corrects held statuses from the held headers without a request. A person runs it, no job does.</span><span class="zh">只要案件仍可能變動，刷新就會再次讀取它的開工與使照資料：案件已核定且未結案、沒有使照日期，且狀態不是「已完工」或「完成成果備查」。再次讀取失敗、回覆為空或收到阻擋頁面時，保留快取原有的資料，核定單元不算失敗。<code>refresh_awaiting_caches.py</code> 在 3 次失敗或 5 分鐘後，該次執行不再讀取其餘案件。新核定表之夜因此多 178 個請求（2026-12-24 離線計算）。該腳本只查詢仍有案件待核定的核定單元，因此 334 件施工中且無使照日期的案件只涵蓋 51 件。案件是否完工，以更新處的「目前辦理情形」為準：「更新案已完工」記為「已完工」，「更新案完成成果備查」記為「完成成果備查」。在此規則之前（2026-12-25），這兩種情形都記為「施工中」或沒有狀態，完整刷新一次會多查詢 206 件已完工案件的執行資料。代價是：更新處若在標示完工之後才補登使照日期，該日期不會再讀入。目前辦理情形本身每次刷新都會讀取，因此之後的變更仍會生效。<code>correct_finished_statuses.py</code> 依快取中已有的目前辦理情形更正狀態，不發出任何請求；由人執行，排程工作不會執行它。</span></p>
@@ -1042,9 +1042,9 @@
 
   <h3 id="link-stage"><span class="en">5.10 Stage 6: the link cache</span><span class="zh">5.10 第 6 階段：連結快取</span></h3>
   <p class="tags"><span class="tl"><span class="en">Source</span><span class="zh">來源</span></span><a class="tag" href="#lane-platform"><span class="en">Case platform</span><span class="zh">更新案件進度查詢</span><span class="org o-uro" title="臺北市都市更新處"><span class="en">都更處</span><span class="zh">都更處</span></span></a> <a class="tag" href="#lane-national"><span class="en">National portal</span><span class="zh">都市更新入口網</span><span class="org o-nlma" title="國土管理署"><span class="en">國土署</span><span class="zh">國土署</span></span></a> <a class="tag" href="#lane-permits"><span class="en">Use permits and building licences</span><span class="zh">使用執照與建造執照</span><span class="org o-bld" title="臺北市建築管理工程處"><span class="en">建管處</span><span class="zh">建管處</span></span></a></p>
-  <p><span class="en"><code>urtpe/links.py</code> (<span data-doc-field="links-lines-en">6,616</span> lines, both portal adapters) runs
+  <p><span class="en"><code>urtpe/links.py</code> (<span data-doc-field="links-lines-en">6,771</span> lines, both portal adapters) runs
     cache-first: a <code>result.json</code> hit means zero HTTP calls for that project.
-    <code>--links</code> is recommended and advisory by design (D5).</span><span class="zh"><code>urtpe/links.py</code>（<span data-doc-field="links-lines-zh">6,616</span> 行，兩個網站的介接器）以
+    <code>--links</code> is recommended and advisory by design (D5).</span><span class="zh"><code>urtpe/links.py</code>（<span data-doc-field="links-lines-zh">6,771</span> 行，兩個網站的介接器）以
     快取優先執行：<code>result.json</code> 命中即表示該核定單元零 HTTP 呼叫。
     <code>--links</code> 是建議且設計上僅供參考（D5）。</span></p>
   <p><span class="en">So an ingest does not renew the answers about a known project; the refresh jobs do (§9.1).</span><span class="zh">所以匯入不會更新已知核定單元的答覆，那是刷新工作的事（§9.1）。</span></p>
@@ -1354,7 +1354,13 @@
     interval as a fan (shortest-to-longest band, 25th-to-75th-percentile band, median line, straight
     segments) and the first-approval interval as one box per year (thin line, box, dot), with one
     tooltip per year listing the five values and the project count of both intervals. A percentile is
-    read by linear interpolation between the two nearest ranks, to one decimal. Unlike the viewer's
+    read by linear interpolation between the two nearest ranks, to one decimal. Since step 35
+    (<code>one-stage-for-each-unit</code>, decision O-D28) the pipeline calculates the one stage of
+    each unit and publishes it as <code>links.stage</code>; the dashboard and the graph list read the
+    same field, so the two pages cannot disagree. The stage reads the building licences, the use
+    permits and, for a unit with areas, the word of each area's own case; a licence of the unit counts
+    as a 建照 when the city states no date. A start date that stands before the building permit of one
+    case is kept and named in <code>links.stage_note</code>, and never corrected. Unlike the viewer's
     smoke script, this render path is in pytest: <code>tests/test_dashboard_rules.py</code> renders the
     real page through <code>node scripts/dashboard_smoke.js</code>.</span><span class="zh"><code>viewer/dashboard.html</code> + <code>viewer/dashboard.js</code> 以
     <code>index.html</code> 所指定的 <code>?v=</code> 載入 <code>projects.data.js</code>，
@@ -1364,7 +1370,12 @@
     中位數（預設）畫出兩段期間依首次核定年度的中位數；完整（<code>#review=full</code>）畫出中位數背後的分布 —
     自申請至建照核發前之核定為連續的扇形（最短至最長的淺色帶、第 25 至第 75 百分位的深色帶、中位數線，一律直線段），
     自申請至首次核定為每年一個箱形（細線、方塊、圓點），每個年度一個提示框，列出兩段期間各自的五個數值與核定單元數。
-    百分位以相鄰兩個排序位置之間的線性內插計算，取到小數一位。與檢視器的 smoke script 不同，
+    百分位以相鄰兩個排序位置之間的線性內插計算，取到小數一位。自步驟 35
+    （<code>one-stage-for-each-unit</code>，決議 O-D28）起，管線為每個核定單元算出唯一的階段，
+    以 <code>links.stage</code> 發布；儀表板與圖形清單讀同一個欄位，兩頁不會不一致。階段讀建照、
+    使用執照，以及有分區的單元中每個分區自己案件的字；市府未給日期時，單元的建照執照即視為建照。
+    開工日期早於同一案件的建照核發日時，日期保留不改，記在 <code>links.stage_note</code>。
+    與檢視器的 smoke script 不同，
     這條渲染路徑在 pytest 內：<code>tests/test_dashboard_rules.py</code> 透過
     <code>node scripts/dashboard_smoke.js</code> 渲染真實頁面。</span>
   </div>
@@ -1655,12 +1666,12 @@
     before deleting it) · never key anything durable on 編號 · manual corrections go in
     the ledger, not a dated script · <code>data/.link_cache/</code> is durable state, and so is
     <code>pending/platform_answers.jsonl</code>: do not clear them ·
-    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">4,990</span> collected; one deliberate skip at
+    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">5,004</span> collected; one deliberate skip at
     <code>tests/test_idempotent_flags.py:117</code>).</span><span class="zh">每個輸出樹一次執行（鎖在 6 小時後或 PID 已死即過期 — 刪除前先確認 PID）·
     絕不以 編號 作為任何持久鍵 · 人工更正進帳本，不寫日期版的一次性腳本 ·
     <code>data/.link_cache/</code> 是持久狀態，
     <code>pending/platform_answers.jsonl</code> 也是：不可清除 ·
-    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">4,990</span> 項；一項刻意 skip 於
+    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">5,004</span> 項；一項刻意 skip 於
     <code>tests/test_idempotent_flags.py:117</code>）。</span>
   </div>
 </section>
@@ -1676,7 +1687,7 @@
   Companion to <code>docs/pipeline/etl_process.md</code>, which remains the prose source of truth;
   companion pages <a href="domain-model.html">domain-model.html</a> and
   <a href="release-diff.html">release-diff.html</a>.
-  Self-contained — no external requests. <span data-doc-field="footer-provenance-en">Measured figures from the 2026-12-23 payload, synchronised 2027-01-01.</span></span>
+  Self-contained — no external requests. <span data-doc-field="footer-provenance-en">Measured figures from the 2026-12-23 payload, synchronised 2027-01-02.</span></span>
   <span class="zh">來源：<code>urtpe/cli.py</code>、<code>urtpe/extract.py</code>、<code>urtpe/cleanse.py</code>、
   <code>urtpe/ledger.py</code>、<code>urtpe/merge.py</code>、<code>urtpe/links.py</code>、
   <code>urtpe/graph.py</code>、<code>urtpe/viewer.py</code>、<code>urtpe/tripwire.py</code>、
@@ -1685,7 +1696,7 @@
   本檔為 <code>docs/pipeline/etl_process.md</code> 的附頁，後者仍為文字上的 source of truth；
   附頁 <a href="domain-model.html">domain-model.html</a> 與
   <a href="release-diff.html">release-diff.html</a>。
-  完全獨立，不連任何外部資源。<span data-doc-field="footer-provenance-zh">量測數字取自 2026-12-23 payload，於 2027-01-01 同步。</span></span>
+  完全獨立，不連任何外部資源。<span data-doc-field="footer-provenance-zh">量測數字取自 2026-12-23 payload，於 2027-01-02 同步。</span></span>
 </footer>
 
 <script>

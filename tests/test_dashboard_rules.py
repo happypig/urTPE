@@ -175,6 +175,25 @@ def test_the_completion_day_both_portals_state_outweighs_the_permit(ulic, nation
     assert re.search(r"至使用執照為 ([\d.]+) 年", sub).group(1) == years, sub
 
 
+# several-use-permits (board step 8z part 2, design D7): the unit is complete when its last building
+# finished. A record that names a licence of the project counts also when the portals agree on an
+# earlier day (南港566); one that only the parcels matched keeps the agreed-portals guard (福和165).
+@pytest.mark.parametrize("records, years", [
+    ([{"no": "113使字第0093號", "date": "2024-05-31", "by": "licence"},
+      {"no": "114使字第0136號", "date": "2025-08-29", "by": "licence"}], "19.7"),
+    ([{"no": "110使字第0068號", "date": "2021-05-20", "by": "parcels"}], "10.1"),
+])
+def test_the_second_building_finishes_later(records, years, tmp_path):
+    out = render(tmp_path, payload([project(
+        nodes=[node("2007-10-01")], cm={"申請計畫日期": "2006/01/01", "核定日期": "2007/10/01"},
+        impl={"Ulic_Date": "2024/05/31"} if records[0]["by"] == "licence" else {"Ulic_Date": "2016/01/26"},
+        mn={"使用核發日期": "113.05.31"} if records[0]["by"] == "licence" else {"使用核發日期": "105.01.26"},
+        permit={"permit_no": "110使字第0068號", "date": records[0]["date"], "permits": records})]))
+    assert stage_of(out) == "已完工"
+    sub = out["cards"][REVIEW]["sub"]
+    assert re.search(r"至使用執照為 ([\d.]+) 年", sub).group(1) == years, sub
+
+
 @pytest.mark.parametrize("source", ["cm", "eng"])
 def test_a_start_date_without_a_completion_date(source, tmp_path):
     kw = {"cm": {"建照核發日期": "2023-06-01"}, "impl": {}}

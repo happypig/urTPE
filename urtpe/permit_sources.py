@@ -185,7 +185,7 @@ def match_project_permits(index: dict, project_parcels: list[tuple[str, str, str
     (奇岩13's 2014-06-19, 龍泉712's 2006). Ties keep all (an area split
     issues one permit per area — 懷生931 東區/西區). No overlap → no witness from
     the parcels (榮星306, 德惠573 — the permit sits on parcels the gazette lists
-    under another number); `links._attach_permits_through_licences` then asks
+    under another number); `links._attach_own_permits` then asks
     the building licences of the project.
 
     Only permits that :func:`licensed_after_approval` accepts are counted: tested on the
@@ -256,6 +256,37 @@ def select_permit_witness(permits: list[PermitRecord], city_start_date: str
     if len(hits) == 1:
         return hits[0], False
     return None, True
+
+
+def select_permit_lead(permits: list[PermitRecord], city_permit_date: str, city_start_date: str,
+                       witness: PermitRecord | None = None) -> PermitRecord | None:
+    """The lead among the project's **own** use permits (several-use-permits, board step 8z part 2,
+    design D4): the one the page, the graph card and the dashboard read.
+
+    In this order: the permit whose day equals the city's 使照核發日期 when exactly one does (懷生931:
+    105使字第0086號, not the 104使字第8588號 of another building that the parcels chose); else the one
+    whose 開工日期 equals the city's 開工日期 when exactly one does (the citable D10 rule, extended to
+    the own permits); else the witness the parcel match chose; else none — the records alone show
+    (萬隆463: two permits share the city's day).
+
+    The lead is not the witness of the disagreement flag: a lead named by the city's own 使照 date
+    could not disagree with that date by construction, so `links._flag_permit` reads every own
+    permit (design D5). ``city_permit_date`` and ``city_start_date`` are ISO, from the milestone
+    source map; the caller orders the permits by day.
+    """
+    if not permits:
+        return None
+    if len(permits) == 1:
+        return permits[0]
+    day = (city_permit_date or "").strip()
+    hits = [p for p in permits if day and p.date == day]
+    if len(hits) == 1:
+        return hits[0]
+    start = (city_start_date or "").strip()
+    hits = [p for p in permits if start and p.construction_start == start]
+    if len(hits) == 1:
+        return hits[0]
+    return witness if witness in permits else None
 
 
 # --- the two files (openspec permit-files-renewed, board step 8n) ----------------------------------------
@@ -456,25 +487,30 @@ def portal_date_iso(v: str) -> str:
 
 
 def permit_review_flags(city: str, national: str, permits: list) -> list[str]:
-    """The 使照 disagreement flags (design D4). The permit is a witness, never
-    a repair: both portal values stay, the flag names the value the permit
-    confirms. city/national are the emitted 使照 values (slash-western or ISO
-    — normalised here); permits are the matched PermitRecords (may be empty).
+    """The 使照 disagreement flags (design D4; several-use-permits D5: one flag per confirming
+    permit). The permit is a witness, never a repair: both portal values stay, the flag names the
+    value the permit confirms. city/national are the emitted 使照 values (slash-western or ISO
+    — normalised here); permits are the project's own PermitRecords (may be empty), in the order
+    of their days.
 
     - both dates present and different:
-      a permit matching one value → 使照兩源不一致(城市X/國Y/執照Z證實X-or-Y)
-      a permit matching neither   → 使照兩源不一致(城市X/國Y/執照Z皆不符)
-      no permit                   → 使照兩源不一致(城市X/國Y/無執照佐證)
+      each permit matching one value → one flag 使照兩源不一致(城市X/國Y/執照Z證實X-or-Y) per
+        permit — 懷生931: 105使字第0011號 confirms the national value, 105使字第0086號 the city's
+      every permit matching neither   → 使照兩源不一致(城市X/國Y/執照Z皆不符)
+      no permit                       → 使照兩源不一致(城市X/國Y/無執照佐證)
     - one date or agreement: no flag (nothing to disagree with).
     """
     c, n = portal_date_iso(city), portal_date_iso(national)
     if not c or not n or c == n:
         return []
+    flags = []
     for p in permits or []:
         if p.date == c:
-            return [f"使照兩源不一致(城市{city}/國 {national}/執照{p.permit_no}證實城市值)"]
-        if p.date == n:
-            return [f"使照兩源不一致(城市{city}/國 {national}/執照{p.permit_no}證實國源值)"]
+            flags.append(f"使照兩源不一致(城市{city}/國 {national}/執照{p.permit_no}證實城市值)")
+        elif p.date == n:
+            flags.append(f"使照兩源不一致(城市{city}/國 {national}/執照{p.permit_no}證實國源值)")
+    if flags:
+        return flags
     if permits:
         nos = "、".join(p.permit_no for p in permits)
         return [f"使照兩源不一致(城市{city}/國 {national}/執照{nos}皆不符)"]

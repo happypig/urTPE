@@ -34,6 +34,7 @@ from urtpe.permit_sources import (
     permit_review_flags,
     records_of,
     section_name,
+    select_permit_lead,
     select_permit_witness,
 )
 from urtpe.taipei_playwright import TaipeiPlaywrightSearcher, TaipeiSearchResult
@@ -6187,7 +6188,7 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
         _attach_permit_witnesses(projects, disc_by_pid, permit_index)
     _attach_licences(projects, permit_index, licence_index)
     if permit_index:
-        _attach_permits_through_licences(projects, disc_by_pid, permit_index)
+        _attach_own_permits(projects, disc_by_pid, permit_index)
 
     # §6.8: after node anchoring, surface fragment families as merge
     # candidates (review flags on anchor records; no family mutation).
@@ -6271,12 +6272,15 @@ def _attach_permit_witnesses(projects: list[Project], disc_by_pid: dict, permit_
                 }
             elif ambiguous:
                 # no single permit: show the candidates rather than an
-                # arbitrary one
+                # arbitrary one. `ambiguous` and this intermediate shape are
+                # rewritten below by `_attach_own_permits`; only its record
+                # list reaches the emission.
                 project.links["permit"] = {
                     "ambiguous": True,
                     "permits": [p.permit_no for p in permits],
                 }
-        _flag_permit(project, permits)
+        # several-use-permits D5: the flag derives in `_attach_own_permits`,
+        # from the own permits of the project (a superset of these).
 
 
 def _flag_permit(project: Project, permits: list) -> None:
@@ -6323,26 +6327,58 @@ def _attach_licences(projects: list[Project], permit_index: dict | None, licence
             project.links["licences"] = found
 
 
-def _attach_permits_through_licences(projects: list[Project], disc_by_pid: dict, permit_index: dict) -> None:
-    """use-permit-through-the-licence: a project without a permit takes the one that names a licence of its own.
+def _attach_own_permits(projects: list[Project], disc_by_pid: dict, permit_index: dict) -> None:
+    """several-use-permits (board step 8z, part 2): each own use permit of the project shows, as a
+    record ``{no, date, by}`` in ``links.permit.permits``, in the order of their days.
 
-    After 權利變換 the plots of a unit get one new number. The use permit states it, the gazette and the licence the old
-    ones, so no parcel is shared (吉林705: the permit is on 923). The permit's 原核發執照 is the link, and it is no
-    inference: the record names the licence. It runs after `_attach_licences`, which does not run again, so the licences
-    never depend on a permit found here. Several permits mean several buildings, and `links.permit` holds one: they stay
-    without (the second part of board step 8z). No date of the city takes part."""
+    The own permits are the ones the project's licences name (use-permit-through-the-licence D1: the
+    record names its licence — no inference; after 權利變換 the plots of a unit get one new number, the
+    permit states it and the gazette and the licence the old ones, 吉林705: parcel 923), beside the
+    candidates the parcel match attached above (design D1). A permit that the guard of the neighbour
+    removed from the parcel match stays out: the licence of the neighbour is not in the project's
+    ``links.licences`` (福和165 and 福和10-1, measured 2027-01-01).
+
+    ``by`` says how the record was found — ``licence`` or ``parcels``: an own permit is a completion
+    date of the dashboard through the licence alone (design D7), so the agreed-portals guard keeps its
+    hold on the parcel-matched ones only. One of them is the **lead** (:func:`select_permit_lead`,
+    design D4) and rides ``permit_no``/``date``; with no lead the records alone show, and the key
+    ``ambiguous`` is gone (design D6): every record shows with its day, so 無法確定 states nothing the
+    list does not show better. The disagreement flag is derived here, from every own permit (design
+    D5) — never from the lead alone — and for a project with no own permit it still says 無執照佐證.
+
+    Runs after `_attach_licences`, which reads the plain-number candidates of the intermediate shape
+    above and does not run again: the licences never depend on a permit found here."""
+    by_no = {r.permit_no: r for r in records_of(permit_index)}
     named: dict[str, list] = {}
     for r in records_of(permit_index):
         if r.is_jianzi:
             named.setdefault(r.orig_permit, []).append(r)
     for project in projects:
-        if project.links.get("permit") or not disc_by_pid.get(project.project_id):
+        if not disc_by_pid.get(project.project_id):
             continue
-        found = [r for licence in project.links.get("licences") or [] for r in named.get(licence["no"], ())]
-        if len(found) != 1:
-            continue
-        project.links["permit"] = {"permit_no": found[0].permit_no, "date": found[0].date, "permits": [found[0].permit_no]}
-        _flag_permit(project, found)
+        linked = project.links.get("permit") or {}
+        own: dict = {}
+        for no in linked.get("permits") or []:
+            if no in by_no:
+                own.setdefault(no, by_no[no])
+        licence_nos = {lic["no"] for lic in project.links.get("licences") or []}
+        for licence_no in licence_nos:
+            for r in named.get(licence_no, ()):
+                own.setdefault(r.permit_no, r)
+        records = sorted(own.values(), key=lambda r: (r.date, r.permit_no))
+        if records:
+            witness = by_no.get(linked.get("permit_no") or "")
+            lead = select_permit_lead(records, _city_permit_date(project.links),
+                                      _city_construction_start(project.links),
+                                      witness if witness in records else None)
+            entry: dict = {"permits": [
+                {"no": r.permit_no, "date": r.date,
+                 "by": "licence" if r.orig_permit in licence_nos else "parcels"}
+                for r in records]}
+            if lead is not None:
+                entry["permit_no"], entry["date"] = lead.permit_no, lead.date
+            project.links["permit"] = entry
+        _flag_permit(project, records)
 
 
 def _city_construction_dates(links: dict) -> list[str]:
@@ -6366,26 +6402,37 @@ def _city_built_by(links: dict) -> str:
 
 
 def _city_construction_start(links: dict) -> str:
-    """The city's 開工日期, read from the milestone SOURCE MAP (D10).
+    """The city's 開工日期, read from the milestone SOURCE MAP (D10)."""
+    return _city_source_date(links, "開工日期")
 
-    The permit witness is chosen by the city's 開工 date, so the value must be
+
+def _city_permit_date(links: dict) -> str:
+    """The city's 使照核發日期, read the same way as the 開工 date (several-use-permits D4: both
+    lead rules read the source map, never the merged dict)."""
+    return _city_source_date(links, "使照核發日期")
+
+
+def _city_source_date(links: dict, label: str) -> str:
+    """A city milestone date, read from the milestone SOURCE MAP (D10).
+
+    The permit lead is chosen by the city's dates, so the value must be
     attributable and current. The merged ``milestones_taipei`` dict can be
     stale — that is what D7 found — while ``milestones_source`` names the case
     that holds each value. The same rule D4a established for the construction
     chain.
 
-    The date is normalised to ISO, because the permit record's
-    ``construction_start`` is ISO and the city's value may be slash-western.
+    The date is normalised to ISO, because the permit record's dates are ISO
+    and the city's value may be slash-western.
 
-    Returns "" when the project carries no 開工 date, or when the merged dict
-    holds one that no case in the source map backs.
+    Returns "" when the project carries no date for the label, or when the
+    merged dict holds one that no case in the source map backs.
     """
     merged = (links or {}).get("milestones_taipei") or {}
     source = (links or {}).get("milestones_source") or {}
-    raw = merged.get("開工日期", "")
+    raw = merged.get(label, "")
     if not raw:
         return ""
-    cid = source.get("開工日期")
+    cid = source.get(label)
     if not cid:
         # no source for the label: the value is unattributable, so it cannot
         # choose the witness

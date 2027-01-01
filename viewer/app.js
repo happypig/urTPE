@@ -384,17 +384,21 @@ const LICENCE_FILE_DAYS = 100;
 function withLicence(p, e) {
   if (!hasApplications()) return e;
   const links = p.links || {}, permit = links.permit || {}, used = e.label === "使照核發日期";
-  const all = e.label === "建照核發日期" ? links.licences || [] : used && permit.permit_no ? [{ no: permit.permit_no, date: permit.date }] : [];
+  // several-use-permits: the own use permits render as the licences do (a record each, with its
+  // day). A plain-number list is a payload of an earlier run: it reads as a record list, and the
+  // number that names the witness carries the witness's day.
+  const usePermits = (permit.permits || []).map(x => typeof x === "string"
+    ? { no: x, date: x === permit.permit_no ? permit.date : "" } : x);
+  const all = e.label === "建照核發日期" ? links.licences || [] : used ? usePermits : [];
   const full = l => l.date ? `${l.no}（${fmtDateReverse(l.date)}）` : l.no, short = l => l.date === e.date ? l.no : full(l);
   const lead = all.find(l => l.date === e.date) || all[all.length - 1];
-  const unclear = used && !!permit.ambiguous;
-  const missing = e.label !== "開工日期" && !all.length && !unclear, word = used ? "使用執照" : "建造執照";
+  const missing = e.label !== "開工日期" && !all.length, word = used ? "使用執照" : "建造執照";
   const fresh = missing && Date.parse((window.PROJECTS || {}).generated_at) - Date.parse(e.date) <= LICENCE_FILE_DAYS * 864e5;
   return {
     ...e,
     prov: fresh ? "執照尚未上傳" : all.length > 2 ? `${short(lead)} 等 ${all.length} 張` : all.map(short).join("、"),
     tip: [e.prov && `日期取自${e.prov}`, all.length && `${word}摘要：${all.map(full).join("、")}`,
-      missing && (fresh ? `建管處的${word}摘要尚無此執照` : `尚未對應到建管處的${word}`), unclear && `使用執照無法確定：${(permit.permits || []).join("、")}`].filter(Boolean).join("；"),
+      missing && (fresh ? `建管處的${word}摘要尚無此執照` : `尚未對應到建管處的${word}`)].filter(Boolean).join("；"),
   };
 }
 

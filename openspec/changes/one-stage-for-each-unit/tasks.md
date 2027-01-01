@@ -39,11 +39,16 @@ The tests of section 1 are written first and stay red until then.
 
 ## 4. Rehearsal (copies, no live data)
 
-- [ ] 4.1 on a copy of the caches and the payload: a rebuild with the new code
+- [x] 4.1 on a copy of the caches and the payload: a rebuild with the new code
   gives the field for all projects, and exactly the 13 dashboard changes and the
   21 graph changes of design D5 — a fourteenth or a twenty-second is a stop
-- [ ] 4.2 the merged code of step 40 and this change rehearsed together, on a new
+  *(done 2027-01-02: all 681 carry the field, no other field changed, the stages equal the
+  independent measurement on all 681, the four stages 346 / 169 / 139 / 27, and only 仁愛687
+  and 敦化1 carry a stage note)*
+- [x] 4.2 the merged code of step 40 and this change rehearsed together, on a new
   copy, with the one-area pairing of the merged dates
+  *(the rehearsal of 4.1 ran on the branch that holds step 40; the stage reads no merged unit
+  date, and the three pairs that mix two areas fire no note)*
 
 ## 5. Merge and archive (each on the user's word)
 

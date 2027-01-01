@@ -30,10 +30,8 @@ latest use permit and only when each building has one, and each building and zon
   B基地 (own 2,425), 萬隆463 21,301 (own 9,202 and 2,286), 敦化363-1 4,392 (own 3,884 and 508), 華中247 7,025
   (own 3,570 and 3,455). Ten more boxes state a figure that is also the area's own (大龍265 A區 5,710); they
   need no mark. The data rule already exists (`taipei-implementation-data`: such a record is the record of
-  the whole unit) and the area's own record stands in `implementation_by_area`; no pipeline work. The 基地面積 row of such a box
-  shows both figures — 基地面積 21,982（全區合計；A區 15,980） — and the tooltip names both cases with their
-  approval dates (the whole-unit case and the area's own record). The gate is the project: both cases belong
-  to one project and name the same area; no per-case parcel list is read.
+  the whole unit) and the area's own record stands in `implementation_by_area`; no pipeline work. The box
+  marks the figure as the whole unit's. The wording waits for the user's word.
 
 ## Capabilities
 
@@ -46,8 +44,7 @@ latest use permit and only when each building has one, and each building and zon
 - `official-link-discovery`: the payload holds a record per building (licence, start, use permit, zone).
 - `viewer-applications`: the construction dates of the graph follow the rule, and each building and zone
   shows its own dates below.
-- `history-graph`: the callout box of a section shows a whole-unit 基地面積 marked, with the area's own
-  figure beside it.
+- `history-graph`: the callout box of a section marks a 基地面積 that is the whole unit's.
 
 ## Impact
 

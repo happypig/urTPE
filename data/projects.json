@@ -225,7 +225,9 @@
             "permit_no": "112使字第0186號",
             "permit_date": "2023-12-20"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -798,7 +800,9 @@
             "permit_no": "105使字第0176號",
             "permit_date": "2016-08-29"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -1305,7 +1309,9 @@
             "permit_no": "109使字第0002號",
             "permit_date": "2020-01-02"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -1842,7 +1848,9 @@
             "date": "2022-08-16",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -2134,7 +2142,9 @@
             "permit_no": "104使字第0165號",
             "permit_date": "2015-06-23"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -2649,7 +2659,9 @@
             "date": "2021-10-07",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -3057,7 +3069,9 @@
             "permit_no": "109使字第0075號",
             "permit_date": "2020-04-28"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -3883,7 +3897,9 @@
             "permit_no": "110使字第0098號",
             "permit_date": "2021-08-23"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -4383,7 +4399,9 @@
             "date": "2022-11-16",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -4773,7 +4791,9 @@
             "permit_no": "111使字第5858號",
             "permit_date": "2022-11-17"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -5030,7 +5050,9 @@
         "twur_name": "擬訂臺北市中山區中山段二小段221-1地號等12筆土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "11408005"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -5272,7 +5294,9 @@
         "twur_name": "擬訂臺北市中山區中山段二小段234地號等4筆土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "10906051"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -5764,7 +5788,9 @@
             "permit_no": "097使字第0473號",
             "permit_date": "2008-11-24"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -6242,7 +6268,9 @@
             "permit_no": "113使字第0127號",
             "permit_date": "2024-07-15"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -6896,7 +6924,9 @@
             "permit_no": "113使字第0066號",
             "permit_date": "2024-04-24"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -7423,7 +7453,9 @@
             "permit_no": "115使字第0888號",
             "permit_date": "2026-03-26"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -7902,7 +7934,9 @@
               "概要核准日期": "2012/04/18"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -8252,7 +8286,9 @@
             "date": "2024-09-03",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -8710,7 +8746,9 @@
             "permit_no": "111使字第0053號",
             "permit_date": "2022-04-19"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -9389,7 +9427,9 @@
             "permit_no": "114使字第0063號",
             "permit_date": "2025-05-07"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -9773,7 +9813,9 @@
               "權變申請聽證日期": "2024/07/26"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -10787,7 +10829,9 @@
             "permit_no": "110使字第0159號",
             "permit_date": "2021-12-01"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -11105,7 +11149,9 @@
         "twur_name": "擬訂臺北市中山區吉林段一小段780-1地號等2筆土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "10706151"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -11521,7 +11567,9 @@
             "date": "2021-12-27",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -11808,7 +11856,9 @@
             "date": "2024-02-02",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -12493,7 +12543,9 @@
             "permit_no": "102使字第0298號",
             "permit_date": "2013-11-12"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -12820,7 +12872,9 @@
         "twur_name": "擬訂臺北市中山區吉林段三小段982-8地號等2筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [
           "11008091"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -13321,7 +13375,9 @@
             "permit_no": "106使字第0161號",
             "permit_date": "2017-09-27"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -13807,7 +13863,9 @@
             "date": "2024-03-18",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -14219,7 +14277,9 @@
             "permit_no": "103使字第0272號",
             "permit_date": "2014-10-29"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -14912,7 +14972,9 @@
             "permit_no": "106使字第0213號",
             "permit_date": "2017-12-08"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -15323,7 +15385,9 @@
             "permit_no": "103使字第0123號",
             "permit_date": "2014-05-29"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -15943,7 +16007,9 @@
             "permit_no": "098使字第0359號",
             "permit_date": "2009-09-16"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -16474,7 +16540,9 @@
             "start": "",
             "zone": "A區"
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -17420,7 +17488,9 @@
             "date": "2023-07-21",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -18041,7 +18111,9 @@
             "date": "2022-01-12",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -18537,7 +18609,9 @@
             "permit_no": "100使字第0247號",
             "permit_date": "2011-08-24"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -18946,7 +19020,9 @@
               "權變申請聽證日期": "2026/12/10"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -19796,7 +19872,9 @@
             "permit_no": "105使字第0056號",
             "permit_date": "2016-03-22"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -20578,7 +20656,9 @@
             "permit_no": "104使字第0181號",
             "permit_date": "2015-07-13"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -21187,7 +21267,9 @@
             "date": "2023-06-12",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -21885,7 +21967,9 @@
             "permit_no": "112使字第0013號",
             "permit_date": "2023-02-03"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -22345,7 +22429,9 @@
             "date": "2026-06-30",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -22696,7 +22782,9 @@
               "權變申請聽證日期": "2026/07/28"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -23201,7 +23289,9 @@
             "permit_no": "111使字第0119號",
             "permit_date": "2022-09-23"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -24281,7 +24371,9 @@
             "permit_no": "099使字第0320號",
             "permit_date": "2010-09-24"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -24747,7 +24839,9 @@
             "date": "2025-01-08",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -25201,7 +25295,9 @@
             "date": "2025-02-04",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -25712,7 +25808,9 @@
             "permit_no": "106使字第0051號",
             "permit_date": "2017-03-30"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -26257,7 +26355,9 @@
             "permit_no": "111使字第0029號",
             "permit_date": "2022-03-03"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -26587,7 +26687,9 @@
               "申請計畫日期": "2016/04/21"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -27284,7 +27386,9 @@
             "permit_no": "112使字第0150號",
             "permit_date": "2023-11-13"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -27673,7 +27777,9 @@
               "概要核准日期": "2013/08/13"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -28234,7 +28340,9 @@
             "date": "2024-02-06",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -28542,7 +28650,9 @@
             "date": "2024-10-07",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -29252,7 +29362,9 @@
             "permit_no": "113使字第0182號",
             "permit_date": "2024-10-18"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -29661,7 +29773,9 @@
             "permit_no": "103使字第0203號",
             "permit_date": "2014-08-26"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -30113,7 +30227,9 @@
             "permit_no": "114使字第0224號",
             "permit_date": "2025-12-18"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -30388,7 +30504,9 @@
             "date": "2025-09-11",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -30699,7 +30817,9 @@
               "權變召開聽證日期": "2026/09/21"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -31067,7 +31187,9 @@
             "permit_no": "101使字第0085號",
             "permit_date": "2012-04-09"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -31406,7 +31528,9 @@
             "permit_no": "093使字第0100號",
             "permit_date": "2004-03-30"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -31790,7 +31914,9 @@
             "permit_no": "110使字第0101號",
             "permit_date": "2021-08-30"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -32280,7 +32406,9 @@
             "permit_no": "096使字第0127號",
             "permit_date": "2007-04-19"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -32754,7 +32882,9 @@
             "permit_no": "107使字第0099號",
             "permit_date": "2018-05-11"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -33339,7 +33469,9 @@
             "permit_no": "107使字第0258號",
             "permit_date": "2018-12-13"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -33873,7 +34005,9 @@
             "permit_no": "107使字第0248號",
             "permit_date": "2018-11-29"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -34795,7 +34929,9 @@
             "permit_no": "112使字第0073號",
             "permit_date": "2023-05-31"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -35301,7 +35437,9 @@
             "permit_no": "105使字第0061號",
             "permit_date": "2016-03-30"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -35880,7 +36018,9 @@
             "permit_no": "115使字第0089號",
             "permit_date": "2026-06-01"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -36272,7 +36412,9 @@
             "date": "2025-07-28",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -36767,7 +36909,9 @@
             "date": "2023-03-23",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -37287,7 +37431,9 @@
               "召開聽證日期": "2025/11/17"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -37758,7 +37904,9 @@
             "permit_no": "115使字第0149號",
             "permit_date": "2026-08-19"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -38184,7 +38332,9 @@
             "permit_no": "111使字第0071號",
             "permit_date": "2022-06-21"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -38819,7 +38969,9 @@
             "permit_no": "108使字第0178號",
             "permit_date": "2019-10-16"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -39406,7 +39558,9 @@
             "permit_no": "107使字第0034號",
             "permit_date": "2018-02-07"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -39760,7 +39914,9 @@
             "date": "2024-01-25",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -40347,7 +40503,9 @@
             "permit_no": "098使字第0330號",
             "permit_date": "2009-09-01"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -40873,7 +41031,9 @@
             "date": "2025-03-19",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -41376,7 +41536,9 @@
         "view_verified_case_ids": [
           "10611241",
           "10611244"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -41670,7 +41832,9 @@
           "10612221": "已核准"
         },
         "twur_name": "擬訂臺北市中山區長春段二小段773地號等16筆土地都市更新事業計畫案",
-        "view_verified_case_ids": []
+        "view_verified_case_ids": [],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -42198,7 +42362,9 @@
             "permit_no": "114使字第0130號",
             "permit_date": "2025-08-19"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -42848,7 +43014,9 @@
               "權變申請核定日期": "2026/11/30"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -43474,7 +43642,9 @@
             "permit_no": "112使字第0078號",
             "permit_date": "2023-06-06"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -44191,7 +44361,9 @@
             "permit_no": "112使字第0047號",
             "permit_date": "2023-03-28"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -44735,7 +44907,9 @@
           "10406283": "已核准"
         },
         "twur_name": "擬訂臺北市中正區中正段一小段68地號等12筆土地都市更新事業計畫案",
-        "view_verified_case_ids": []
+        "view_verified_case_ids": [],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -45156,7 +45330,9 @@
               "權變召開審議會日期": "2026/11/23"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -45704,7 +45880,9 @@
             "permit_no": "096使字第0335號",
             "permit_date": "2007-08-27"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -46465,7 +46643,9 @@
             "permit_no": "110使字第0131號",
             "permit_date": "2021-10-13"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -46891,7 +47071,9 @@
             "date": "2025-09-05",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -47484,7 +47666,9 @@
             "permit_no": "114使字第0189號",
             "permit_date": "2025-10-30"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -48171,7 +48355,9 @@
             "date": "2026-06-02",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -48852,7 +49038,9 @@
             "permit_no": "097使字第0179號",
             "permit_date": "2008-05-13"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -49479,7 +49667,9 @@
             "date": "2024-11-20",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -49890,7 +50080,9 @@
             "date": "2023-04-24",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -50184,7 +50376,9 @@
             "permit_no": "109使字第0130號",
             "permit_date": "2020-08-11"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -50581,7 +50775,9 @@
             "permit_no": "105使字第0120號",
             "permit_date": "2016-06-22"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -51089,7 +51285,9 @@
           "11505038": "已核定",
           "11505037": "已核准"
         },
-        "view_verified_case_ids": []
+        "view_verified_case_ids": [],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -51613,7 +51811,9 @@
             "date": "2024-07-10",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -52090,7 +52290,9 @@
             "date": "2024-01-03",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -52368,7 +52570,9 @@
         "twur_name": "擬訂臺北市中正區永昌段一小段646地號等20筆土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "10506031"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -53866,7 +54070,9 @@
             "permit_no": "108使字第0205號",
             "permit_date": "2019-12-02"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -54483,7 +54689,9 @@
             "permit_no": "115使字第0130號",
             "permit_date": "2026-07-22"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -54848,7 +55056,9 @@
               "概要核准日期": "2007/12/03"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -55419,7 +55629,9 @@
             "date": "2026-11-11",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -56341,7 +56553,9 @@
             "permit_no": "101使字第0269號",
             "permit_date": "2012-09-19"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -56718,7 +56932,9 @@
               "申請權變日期": "2022/11/15"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -57163,7 +57379,9 @@
             "date": "2024-02-23",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -57709,7 +57927,9 @@
               "概要核准日期": "2006/04/28"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -58457,7 +58677,9 @@
             "date": "2022-09-16",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -59265,7 +59487,9 @@
             "permit_no": "114使字第0085號",
             "permit_date": "2025-06-05"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -59853,7 +60077,9 @@
               "申請權變日期": "2026/11/24"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -60543,7 +60769,9 @@
             "permit_no": "113使字第0124號",
             "permit_date": "2024-07-09"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -61028,7 +61256,9 @@
             "date": "2020-01-02",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -61802,7 +62032,9 @@
             "date": "2023-06-02",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -62840,7 +63072,9 @@
             "permit_no": "106使字第0069號",
             "permit_date": "2017-04-25"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -63288,7 +63522,9 @@
         "case_schedules": {
           "11205121": "已核定"
         },
-        "view_verified_case_ids": []
+        "view_verified_case_ids": [],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -63963,7 +64199,9 @@
             "permit_no": "109使字第0112號",
             "permit_date": "2020-07-10"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -64475,7 +64713,9 @@
             "permit_no": "110使字第0137號",
             "permit_date": "2021-10-25"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -64779,7 +65019,9 @@
             "permit_no": "110使字第0146號",
             "permit_date": "2021-11-08"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -65342,7 +65584,9 @@
             "permit_no": "106使字第0107號",
             "permit_date": "2017-07-04"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -66020,7 +66264,9 @@
             "permit_no": "110使字第0068號",
             "permit_date": "2021-05-20"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -66929,7 +67175,9 @@
             "permit_no": "105使字第0024號",
             "permit_date": "2016-01-26"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -67435,7 +67683,9 @@
             "permit_no": "107使字第0242號",
             "permit_date": "2018-11-22"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -67720,7 +67970,9 @@
             "date": "2026-07-17",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -68185,7 +68437,9 @@
             "date": "2023-10-16",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -68434,7 +68688,9 @@
               "權變召開幹事會日期": "2026/11/12"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -69159,7 +69415,9 @@
             "permit_no": "107使字第0042號",
             "permit_date": "2018-02-23"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -69786,7 +70044,9 @@
             "permit_no": "114使字第0168號",
             "permit_date": "2025-09-11"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -70450,7 +70710,9 @@
             "permit_no": "115使字第0165號",
             "permit_date": "2026-09-14"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -71169,7 +71431,9 @@
             "permit_no": "113使字第0064號",
             "permit_date": "2024-04-19"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -71658,7 +71922,9 @@
             "permit_no": "107使字第0132號",
             "permit_date": "2018-07-02"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -72050,7 +72316,9 @@
               "權變申請幹事會日期": "2026/12/17"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -72389,7 +72657,9 @@
             "date": "2024-12-30",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -73023,7 +73293,9 @@
             "permit_no": "112使字第0135號",
             "permit_date": "2023-09-28"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -73961,7 +74233,9 @@
             "permit_no": "112使字第0067號",
             "permit_date": "2023-05-23"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -74491,7 +74765,9 @@
             "permit_no": "114使字第0204號",
             "permit_date": "2025-11-25"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -74793,7 +75069,9 @@
             "date": "2024-03-08",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -74999,7 +75277,9 @@
               "申請聽證日期": "2026/08/28"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -75349,7 +75629,9 @@
               "申請概要日期": "2000/08/26"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -75926,7 +76208,9 @@
             "date": "2021-03-16",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -76610,7 +76894,9 @@
             "date": "2020-09-23",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -77370,7 +77656,9 @@
             "permit_no": "106使字第0156號",
             "permit_date": "2017-09-07"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -77863,7 +78151,9 @@
             "date": "2023-07-24",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -78372,7 +78662,9 @@
             "permit_no": "107使字第0178號",
             "permit_date": "2018-08-24"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -78666,7 +78958,9 @@
         "twur_name": "擬訂臺北市信義區永吉段三小段148地號等32筆土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "11409053"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -79102,7 +79396,9 @@
             "permit_no": "115使字第0028號",
             "permit_date": "2026-02-11"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -79522,7 +79818,9 @@
             "date": "2024-03-07",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -80460,7 +80758,9 @@
             "permit_no": "111使字第0155號",
             "permit_date": "2022-12-15"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -81196,7 +81496,9 @@
             "permit_no": "113使字第0211號",
             "permit_date": "2024-12-10"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -82105,7 +82407,9 @@
             "permit_no": "110使字第0005號",
             "permit_date": "2021-01-19"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -82763,7 +83067,9 @@
             "date": "2023-12-26",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -83438,7 +83744,9 @@
             "permit_no": "114使字第0084號",
             "permit_date": "2025-06-05"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -84180,7 +84488,9 @@
             "date": "2019-06-25",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -84723,7 +85033,9 @@
             "permit_no": "112使字第0183號",
             "permit_date": "2023-12-20"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -85232,7 +85544,9 @@
             "date": "2020-04-27",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -85496,7 +85810,9 @@
             "date": "2025-12-23",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -85641,7 +85957,9 @@
         "candidate_names": {
           "11308201": "擬訂臺北市信義區犁和段二小段302地號等8筆土地事業概要案"
         },
-        "view_verified_case_ids": []
+        "view_verified_case_ids": [],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -85855,7 +86173,9 @@
             "date": "2022-10-28",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -86329,7 +86649,9 @@
             "permit_no": "110使字第0052號",
             "permit_date": "2021-04-23"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -86696,7 +87018,9 @@
             "permit_no": "103使字第0334號",
             "permit_date": "2014-12-27"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -87342,7 +87666,9 @@
             "permit_no": "111使字第0140號",
             "permit_date": "2022-11-11"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -88658,7 +88984,9 @@
             "milestones_taipei": {},
             "milestones_taipei_case": {}
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -89384,7 +89712,9 @@
             "permit_no": "107使字第0013號",
             "permit_date": "2018-01-09"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -90008,7 +90338,9 @@
             "permit_no": "099使字第0259號",
             "permit_date": "2010-08-06"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -90468,7 +90800,9 @@
             "permit_no": "102使字第0044號",
             "permit_date": "2013-02-06"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -91368,7 +91702,9 @@
             "permit_no": "115使字第0103號",
             "permit_date": "2026-06-16"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -91812,7 +92148,9 @@
         "twur_name": "擬訂臺北市信義區逸仙段三小段657地號等10筆土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "10607211"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -92188,7 +92526,9 @@
           "10306152": "已核准"
         },
         "twur_name": "擬訂臺北市信義區逸仙段三小段766地號等14筆(原16筆)土地都市更新事業計畫案",
-        "view_verified_case_ids": []
+        "view_verified_case_ids": [],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -92552,7 +92892,9 @@
               "權變申請核定日期": "2026/11/06"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -93144,7 +93486,9 @@
             "permit_no": "105使字第0111號",
             "permit_date": "2016-06-13"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -94049,7 +94393,9 @@
             "permit_no": "107使字第0195號",
             "permit_date": "2018-09-20"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -94663,7 +95009,9 @@
             "date": "2022-12-13",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -94933,7 +95281,9 @@
               "權變申請幹事會日期": "2026/12/03"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -95161,7 +95511,9 @@
             "date": "2025-08-11",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -95493,7 +95845,9 @@
               "申請權變日期": "2026/08/17"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -95983,7 +96337,9 @@
             "date": "2024-11-28",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -96477,7 +96833,9 @@
             "date": "2023-12-20",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -96977,7 +97335,9 @@
               "權變召開審議會日期": "2026/01/19"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -97380,7 +97740,9 @@
             "date": "2024-03-21",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -97716,7 +98078,9 @@
         "twur_name": "擬訂臺北市信義區雅祥段一小段6地號等21筆(原16筆)土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [
           "11410011"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -98084,7 +98448,9 @@
             "permit_no": "102使字第0122號",
             "permit_date": "2013-05-10"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -98341,7 +98707,9 @@
           "10905281": "已核准"
         },
         "twur_name": "擬訂臺北市信義區雅祥段三小段361地號等1筆土地都市更新事業計畫案",
-        "view_verified_case_ids": []
+        "view_verified_case_ids": [],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -98707,7 +99075,9 @@
               "權變申請核定日期": "2026/10/02"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -99045,7 +99415,9 @@
               "申請計畫日期": "2025/04/22"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -99632,7 +100004,9 @@
             "date": "2023-12-25",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -99986,7 +100360,9 @@
         "twur_name": "擬訂臺北市信義區雅祥段四小段97地號等16筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [
           "11507026"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -100243,7 +100619,9 @@
             "date": "2026-05-20",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -100853,7 +101231,9 @@
             "date": "2025-10-23",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -101321,7 +101701,9 @@
             "permit_no": "099使字第0167號",
             "permit_date": "2010-05-18"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -102047,7 +102429,9 @@
             "date": "2022-01-26",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -102666,7 +103050,9 @@
             "permit_no": "101使字第0338號",
             "permit_date": "2012-11-21"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -103620,7 +104006,9 @@
             "permit_no": "106使字第0153號",
             "permit_date": "2017-09-05"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -103966,7 +104354,9 @@
         "twur_name": "擬訂臺北市內湖區康寧段三小段811地號等4筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [
           "11406017"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -104291,7 +104681,9 @@
             "date": "2025-09-23",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -104582,7 +104974,9 @@
             "permit_no": "110使字第0091號",
             "permit_date": "2021-08-06"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -105096,7 +105490,9 @@
             "permit_no": "108使字第0068號",
             "permit_date": "2019-04-18"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -105430,7 +105826,9 @@
             "permit_no": "106使字第0055號",
             "permit_date": "2017-04-07"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -105776,7 +106174,9 @@
               "權變申請聽證日期": "2026/09/30"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -106587,7 +106987,9 @@
             "permit_no": "103使字第0261號",
             "permit_date": "2014-10-23"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -107244,7 +107646,9 @@
             "permit_no": "109使字第0203號",
             "permit_date": "2020-12-24"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -107584,7 +107988,9 @@
               "概要核准日期": "2013/11/28"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -108137,7 +108543,9 @@
             "date": "2023-06-12",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -108585,7 +108993,9 @@
               "權變申請幹事會日期": "2026/10/20"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -109199,7 +109609,9 @@
             "permit_no": "115使字第0093號",
             "permit_date": "2026-06-05"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -109678,7 +110090,9 @@
             "date": "2022-07-19",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -110072,7 +110486,9 @@
             "date": "2022-03-22",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -110639,7 +111055,9 @@
             "permit_no": "102使字第0162號",
             "permit_date": "2013-06-25"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -111378,7 +111796,9 @@
             "permit_no": "109使字第0074號",
             "permit_date": "2020-04-24"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -111734,7 +112154,9 @@
         "twur_name": "擬訂臺北市內湖區東湖段一小段20-6地號1筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [
           "11408002"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -112125,7 +112547,9 @@
             "permit_no": "106使字第0045號",
             "permit_date": "2017-03-20"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -112446,7 +112870,9 @@
             "date": "2024-08-12",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -112716,7 +113142,9 @@
             "milestones_taipei": {},
             "milestones_taipei_case": {}
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -113034,7 +113462,9 @@
               "權變召開幹事複審日期": "2027/01/26"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -113631,7 +114061,9 @@
             "permit_no": "112使字第0001號",
             "permit_date": "2023-01-04"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -113892,7 +114324,9 @@
             "date": "2025-01-14",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -114253,7 +114687,9 @@
             "date": "2026-11-13",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -114684,7 +115120,9 @@
             "permit_no": "099使字第0223號",
             "permit_date": "2010-07-12"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -115167,7 +115605,9 @@
             "permit_no": "108使字第0079號",
             "permit_date": "2019-05-06"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -116252,7 +116692,9 @@
             "permit_no": "109使字第0098號",
             "permit_date": "2020-06-12"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -116882,7 +117324,9 @@
             "permit_no": "105使字第0888號",
             "permit_date": "2016-03-22"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -117524,7 +117968,9 @@
             "permit_no": "111使字第0062號",
             "permit_date": "2022-05-10"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -117996,7 +118442,9 @@
             "permit_no": "100使字第0054號",
             "permit_date": "2011-02-21"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -118462,7 +118910,9 @@
             "permit_no": "109使字第0008號",
             "permit_date": "2020-01-13"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -118933,7 +119383,9 @@
               "權變申請聽證日期": "2025/11/14"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -119522,7 +119974,9 @@
             "permit_no": "111使字第0058號",
             "permit_date": "2022-04-28"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -120068,7 +120522,9 @@
             "date": "2023-09-18",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -120457,7 +120913,9 @@
             "date": "2021-07-09",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -121044,7 +121502,9 @@
             "date": "2025-12-01",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -121846,7 +122306,9 @@
             "permit_no": "115使字第0131號",
             "permit_date": "2026-07-24"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -122225,7 +122687,9 @@
             "permit_no": "096使字第0061號",
             "permit_date": "2007-02-14"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -122890,7 +123354,9 @@
             "permit_no": "114使字第0112號",
             "permit_date": "2025-07-29"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -123495,7 +123961,9 @@
             "permit_no": "113使字第0110號",
             "permit_date": "2024-06-21"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -123833,7 +124301,9 @@
             "permit_no": "112使字第0138號",
             "permit_date": "2023-10-11"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -124148,7 +124618,9 @@
             "date": "2026-03-04",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -124463,7 +124935,9 @@
               "權變申請幹事複審日期": "2026/08/28"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -124854,7 +125328,9 @@
             "date": "2022-10-17",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -125522,7 +125998,9 @@
             "permit_no": "114使字第0100號",
             "permit_date": "2025-07-08"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -126264,7 +126742,9 @@
             "permit_no": "113使字第0030號",
             "permit_date": "2024-02-21"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -126683,7 +127163,9 @@
             "date": "2025-04-28",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -126924,7 +127406,9 @@
         "twur_name": "擬訂臺北市北投區奇岩段五小段615地號等5筆土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "11409010"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -127294,7 +127778,9 @@
             "permit_no": "108使字第0135號",
             "permit_date": "2019-07-25"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -127891,7 +128377,9 @@
             "permit_no": "103使字第0151號",
             "permit_date": "2014-06-19"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -128630,7 +129118,9 @@
             "permit_no": "110使字第0139號",
             "permit_date": "2021-10-27"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -129305,7 +129795,9 @@
             "permit_no": "108使字第0224號",
             "permit_date": "2019-12-26"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -129690,7 +130182,9 @@
               "權變公展公聽會日期": "2026/12/21"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -130139,7 +130633,9 @@
               "申請計畫日期": "2014/05/21"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -130513,7 +131009,9 @@
             "permit_no": "111使字第0164號",
             "permit_date": "2022-12-28"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -130946,7 +131444,9 @@
             "date": "2023-06-05",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -131460,7 +131960,9 @@
               "權變召開幹事會日期": "2027/01/19"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -131893,7 +132395,9 @@
               "申請權變日期": "2024/12/27"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -132771,7 +133275,9 @@
             "permit_no": "114使字第0051號",
             "permit_date": "2025-04-15"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -133118,7 +133624,9 @@
         "twur_name": "擬訂臺北市北投區振興段四小段166地號等7筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [
           "11305061"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -133725,7 +134233,9 @@
             "permit_no": "112使字第0096號",
             "permit_date": "2023-07-18"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -134016,7 +134526,9 @@
         "twur_name": "擬訂臺北市北投區振興段四小段400地號等11筆土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "11105271"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -134522,7 +135034,9 @@
             "permit_no": "114使字第0114號",
             "permit_date": "2025-07-30"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -134802,7 +135316,9 @@
         "view_verified_case_ids": [
           "10512261",
           "10512261"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -135375,7 +135891,9 @@
             "permit_no": "115使字第0021號",
             "permit_date": "2026-02-02"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -136003,7 +136521,9 @@
             "permit_no": "115使字第0012號",
             "permit_date": "2026-01-21"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -136361,7 +136881,9 @@
             "permit_no": "106使字第0028號",
             "permit_date": "2017-02-20"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -136782,7 +137304,9 @@
             "permit_no": "113使字第0143號",
             "permit_date": "2024-08-01"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -137520,7 +138044,9 @@
             "permit_no": "114使字第0013號",
             "permit_date": "2025-02-05"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -138012,7 +138538,9 @@
             "date": "2022-11-04",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -138526,7 +139054,9 @@
             "permit_no": "112使字第0122號",
             "permit_date": "2023-09-04"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -139070,7 +139600,9 @@
             "permit_no": "101使字第0218號",
             "permit_date": "2012-07-31"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -139436,7 +139968,9 @@
             "date": "2025-06-05",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -139710,7 +140244,9 @@
         "twur_name": "擬訂臺北市北投區桃源段五小段575地號1筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [
           "11407049"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -140018,7 +140554,9 @@
               "申請計畫日期": "2021/01/18"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -140475,7 +141013,9 @@
             "date": "2021-10-28",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -140890,7 +141430,9 @@
             "date": "2020-05-26",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -141203,7 +141745,9 @@
               "申請權變日期": "2026/05/27"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -141905,7 +142449,9 @@
             "permit_no": "113使字第0212號",
             "permit_date": "2024-12-12"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -142590,7 +143136,9 @@
             "permit_no": "106使字第0136號",
             "permit_date": "2017-08-15"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -143011,7 +143559,9 @@
             "permit_no": "112使字第0052號",
             "permit_date": "2023-04-13"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -143621,7 +144171,9 @@
             "permit_no": "113使字第0109號",
             "permit_date": "2024-06-20"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -144047,7 +144599,9 @@
             "permit_no": "111使字第0002號",
             "permit_date": "2022-01-06"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -144354,7 +144908,9 @@
             "permit_no": "110使字第0181號",
             "permit_date": "2021-12-29"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -144674,7 +145230,9 @@
         "twur_name": "擬訂臺北市北投區立農段五小段163-2地號等4筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [
           "11409026"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -145112,7 +145670,9 @@
             "permit_no": "113使字第0001號",
             "permit_date": "2024-01-02"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -145500,7 +146060,9 @@
               "權變召開幹事複審日期": "2026/09/22"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -145851,7 +146413,9 @@
               "概要核准日期": "2011/12/06"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -146120,7 +146684,9 @@
         "twur_name": "擬訂臺北市北投區行義段四小段326地號1筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [
           "11407030"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -146501,7 +147067,9 @@
             "permit_no": "094使字第0217號",
             "permit_date": "2005-07-28"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -146818,7 +147386,9 @@
             "permit_no": "110使字第0172號",
             "permit_date": "2021-12-16"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -147359,7 +147929,9 @@
             "date": "2021-04-26",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -147810,7 +148382,9 @@
             "permit_no": "102使字第0146號",
             "permit_date": "2013-06-03"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -148096,7 +148670,9 @@
             "permit_no": "101使字第0287號",
             "permit_date": "2012-10-03"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -148745,7 +149321,9 @@
             "permit_no": "102使字第0211號",
             "permit_date": "2013-08-08"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -149066,7 +149644,9 @@
             "permit_no": "100使字第0050號",
             "permit_date": "2011-02-16"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -149618,7 +150198,9 @@
             "permit_no": "113使字第0068號",
             "permit_date": "2024-04-29"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -149997,7 +150579,9 @@
             "date": "2023-09-20",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -150606,7 +151190,9 @@
             "permit_no": "106使字第0114號",
             "permit_date": "2017-07-07"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -151289,7 +151875,9 @@
               "概要核准日期": "2010/12/02"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -151979,7 +152567,9 @@
             "permit_no": "115使字第0178號",
             "permit_date": "2026-09-30"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -152606,7 +153196,9 @@
             "date": "2023-07-24",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -153253,7 +153845,9 @@
               "權變召開幹事會日期": "2026/02/26"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -153820,7 +154414,9 @@
             "permit_no": "101使字第0022號",
             "permit_date": "2012-01-19"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -154459,7 +155055,9 @@
             "permit_no": "105使字第0065號",
             "permit_date": "2016-04-11"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -154994,7 +155592,9 @@
             "permit_no": "100使字第0107號",
             "permit_date": "2011-04-14"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -155560,7 +156160,9 @@
             "date": "2026-07-01",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -156053,7 +156655,9 @@
             "permit_no": "102使字第0130號",
             "permit_date": "2013-05-21"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -156550,7 +157154,9 @@
             "permit_no": "100使字第0104號",
             "permit_date": "2011-04-12"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -157394,7 +158000,9 @@
             "permit_no": "111使字第0145號",
             "permit_date": "2022-11-29"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -157833,7 +158441,9 @@
             "permit_no": "098使字第0214號",
             "permit_date": "2009-06-11"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -158146,7 +158756,9 @@
             "date": "2025-08-19",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -158611,7 +159223,9 @@
               "權變公展公聽會日期": "2026/12/31"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -159086,7 +159700,9 @@
             "permit_no": "099使字第0133號",
             "permit_date": "2010-04-19"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -159629,7 +160245,9 @@
               "權變召開幹事會日期": "2026/12/22"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -160276,7 +160894,9 @@
             "permit_no": "113使字第0195號",
             "permit_date": "2024-11-06"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -160837,7 +161457,9 @@
             "date": "2024-05-29",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -161379,7 +162001,9 @@
             "permit_no": "114使字第0157號",
             "permit_date": "2025-09-18"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -161886,7 +162510,9 @@
             "permit_no": "113使字第0222號",
             "permit_date": "2024-12-30"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -162561,7 +163187,9 @@
             "date": "2024-09-19",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -163316,7 +163944,9 @@
             "start": "",
             "zone": "A區"
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -163839,7 +164469,9 @@
             "date": "2024-07-16",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -164254,7 +164886,9 @@
             "date": "2022-10-20",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -164590,7 +165224,9 @@
             "date": "2024-07-30",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -164856,7 +165492,9 @@
             "date": "2024-07-19",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -165359,7 +165997,9 @@
             "permit_no": "114使字第0136號",
             "permit_date": "2025-08-29"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -166020,7 +166660,9 @@
             "permit_no": "101使字第0061號",
             "permit_date": "2012-03-14"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -166460,7 +167102,9 @@
             "date": "2025-09-05",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -167477,7 +168121,9 @@
             "permit_no": "099使字第0115號",
             "permit_date": "2010-03-31"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -167936,7 +168582,9 @@
             "date": "2023-09-08",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -168209,7 +168857,9 @@
         "case_schedules": {
           "11202222": "已核定"
         },
-        "view_verified_case_ids": []
+        "view_verified_case_ids": [],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -168596,7 +169246,9 @@
               "權變召開聽證日期": "2022/06/09"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -168958,7 +169610,9 @@
               "申請權變日期": "2026/12/18"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -169289,7 +169943,9 @@
               "權變公展公聽會日期": "2026/06/16"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -169727,7 +170383,9 @@
             "date": "2020-11-05",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -170169,7 +170827,9 @@
             "start": "",
             "zone": "B區"
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -171175,7 +171835,9 @@
             "permit_no": "113使字第0059號",
             "permit_date": "2024-04-12"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -172145,7 +172807,9 @@
             "start": "",
             "zone": "B區"
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -172677,7 +173341,9 @@
             "date": "2022-03-09",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -173071,7 +173737,9 @@
             "date": "2022-03-09",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -173382,7 +174050,9 @@
         "twur_name": "擬訂臺北市南港區玉成段二小段360地號等5筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [
           "11402007"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -173999,7 +174669,9 @@
             "permit_no": "112使字第0105號",
             "permit_date": "2023-07-26"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -174281,7 +174953,9 @@
             "permit_no": "114使字第0116號",
             "permit_date": "2025-07-31"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -174640,7 +175314,9 @@
             "permit_no": "113使字第0020號",
             "permit_date": "2024-02-01"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -174997,7 +175673,9 @@
             "date": "2025-09-16",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -175305,7 +175983,9 @@
             "date": "2024-12-06",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -175761,7 +176441,9 @@
             "permit_no": "104使字第0081號",
             "permit_date": "2015-03-25"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -176340,7 +177022,9 @@
             "permit_no": "111使字第0074號",
             "permit_date": "2022-07-01"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -176812,7 +177496,9 @@
             "permit_no": "109使字第0173號",
             "permit_date": "2020-10-26"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -177220,7 +177906,9 @@
             "date": "2023-08-07",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -177783,7 +178471,9 @@
             "permit_no": "110使字第0022號",
             "permit_date": "2021-02-08"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -178228,7 +178918,9 @@
             "date": "2020-02-07",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -178507,7 +179199,9 @@
             "permit_no": "105使字第0192號",
             "permit_date": "2016-09-20"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -179027,7 +179721,9 @@
             "date": "2022-05-09",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -179485,7 +180181,9 @@
             "permit_no": "110使字第0045號",
             "permit_date": "2021-04-06"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -179800,7 +180498,9 @@
             "date": "2026-11-27",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -180383,7 +181083,9 @@
             "permit_no": "111使字第0043號",
             "permit_date": "2022-03-31"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -180671,7 +181373,9 @@
         "case_schedules": {
           "11501002": "已核定"
         },
-        "view_verified_case_ids": []
+        "view_verified_case_ids": [],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -180950,7 +181654,9 @@
               "概要核准日期": "2013/09/17"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -181472,7 +182178,9 @@
             "permit_no": "107使字第0106號",
             "permit_date": "2018-05-25"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -181894,7 +182602,9 @@
             "date": "2026-01-09",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -182376,7 +183086,9 @@
             "permit_no": "100使字第0300號",
             "permit_date": "2011-10-14"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -182875,7 +183587,9 @@
             "permit_no": "115使字第0113號",
             "permit_date": "2026-06-24"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -183111,7 +183825,9 @@
         "twur_name": "擬訂臺北市士林區光華段二小段761地號等2筆土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "11202081"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -183426,7 +184142,9 @@
         "twur_name": "擬訂臺北市士林區光華段二小段956地號等26筆(原22筆)土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [
           "11010141"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -183784,7 +184502,9 @@
             "date": "2018-12-25",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -184738,7 +185458,9 @@
             "permit_no": "114使字第0177號",
             "permit_date": "2025-10-15"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -185303,7 +186025,9 @@
             "permit_no": "113使字第0083號",
             "permit_date": "2024-05-22"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -185715,7 +186439,9 @@
             "date": "2020-03-30",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -186034,7 +186760,9 @@
             "date": "2022-12-05",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -186331,7 +187059,9 @@
             "date": "2025-02-21",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -186880,7 +187610,9 @@
             "permit_no": "109使字第0110號",
             "permit_date": "2020-07-03"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -187332,7 +188064,9 @@
             "permit_no": "113使字第0174號",
             "permit_date": "2024-10-01"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -187674,7 +188408,9 @@
             "date": "2025-07-29",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -188014,7 +188750,9 @@
               "申請權變日期": "2026/11/20"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -188350,7 +189088,9 @@
             "date": "2026-01-27",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -188659,7 +189399,9 @@
             "date": "2023-11-29",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -188919,7 +189661,9 @@
             "date": "2026-08-11",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -189230,7 +189974,9 @@
             "permit_no": "103使字第0133號",
             "permit_date": "2014-06-06"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -189733,7 +190479,9 @@
             "date": "2020-02-25",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -190055,7 +190803,9 @@
             "date": "2025-01-13",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -190446,7 +191196,9 @@
             "date": "2022-10-31",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -191188,7 +191940,9 @@
             "permit_no": "113使字第0089號",
             "permit_date": "2024-05-30"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -191550,7 +192304,9 @@
             "date": "2021-10-08",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -192158,7 +192914,9 @@
             "permit_no": "115使字第0031號",
             "permit_date": "2026-02-26"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -192606,7 +193364,9 @@
             "date": "2024-11-07",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -193339,7 +194099,9 @@
             "permit_no": "111使字第0888號",
             "permit_date": "2022-04-21"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -193930,7 +194692,9 @@
             "permit_no": "115使字第0059號",
             "permit_date": "2026-04-21"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -194287,7 +195051,9 @@
             "date": "2024-10-22",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -194600,7 +195366,9 @@
             "date": "2023-08-16",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -195099,7 +195867,9 @@
             "date": "2023-12-29",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -196119,7 +196889,9 @@
             "permit_no": "113使字第0158號",
             "permit_date": "2024-09-04"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -196735,7 +197507,9 @@
             "permit_no": "108使字第0136號",
             "permit_date": "2019-07-30"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -197331,7 +198105,9 @@
             "date": "2022-07-14",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -197859,7 +198635,9 @@
             "permit_no": "102使字第0179號",
             "permit_date": "2013-07-11"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -198455,7 +199233,9 @@
             "permit_no": "113使字第0014號",
             "permit_date": "2024-01-23"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -198820,7 +199600,9 @@
             "date": "2026-08-20",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -199553,7 +200335,9 @@
             "permit_no": "112使字第0064號",
             "permit_date": "2023-05-12"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -200048,7 +200832,9 @@
             "permit_no": "101使字第0344號",
             "permit_date": "2012-11-23"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -200386,7 +201172,9 @@
             "date": "2023-10-19",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -200782,7 +201570,9 @@
             "permit_no": "111使字第0076號",
             "permit_date": "2022-07-06"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -201210,7 +202000,9 @@
             "date": "2022-08-11",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -201576,7 +202368,9 @@
             "permit_no": "097使字第0173號",
             "permit_date": "2008-05-06"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -202105,7 +202899,9 @@
             "date": "2024-08-23",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -202493,7 +203289,9 @@
             "date": "2026-08-27",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -203167,7 +203965,9 @@
             "permit_no": "108使字第0063號",
             "permit_date": "2019-04-03"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -203572,7 +204372,9 @@
             "permit_no": "108使字第0002號",
             "permit_date": "2019-01-04"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -204126,7 +204928,9 @@
             "permit_no": "107使字第0133號",
             "permit_date": "2018-07-09"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -204754,7 +205558,9 @@
             "permit_no": "105使字第0200號",
             "permit_date": "2016-10-03"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -205356,7 +206162,9 @@
             "permit_no": "101使字第0133號",
             "permit_date": "2012-05-22"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -205968,7 +206776,9 @@
             "permit_no": "113使字第0067號",
             "permit_date": "2024-04-26"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -206514,7 +207324,9 @@
             "permit_no": "105使字第0088號",
             "permit_date": "2016-05-17"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -206811,7 +207623,9 @@
             "permit_no": "113使字第0135號",
             "permit_date": "2024-07-22"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -207200,7 +208014,9 @@
             "date": "2024-10-25",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -207793,7 +208609,9 @@
             "date": "2018-05-23",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -208346,7 +209164,9 @@
             "permit_no": "106使字第0159號",
             "permit_date": "2017-09-25"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -209031,7 +209851,9 @@
             "date": "2023-08-17",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -209803,7 +210625,9 @@
             "permit_no": "111使字第0057號",
             "permit_date": "2022-04-22"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -210052,7 +210876,9 @@
         "candidate_names": {
           "11201061": "擬訂臺北市大同區大同段二小段848地號等18筆土地事業概要案"
         },
-        "view_verified_case_ids": []
+        "view_verified_case_ids": [],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -210650,7 +211476,9 @@
             "permit_no": "101使字第0265號",
             "permit_date": "2012-09-18"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -211640,7 +212468,9 @@
             "permit_no": "115使字第0063號",
             "permit_date": "2026-04-24"
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -212277,7 +213107,9 @@
             "permit_no": "097使字第0184號",
             "permit_date": "2008-05-16"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -212775,7 +213607,9 @@
             "permit_no": "098使字第0411號",
             "permit_date": "2009-11-02"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -213296,7 +214130,9 @@
               "權變申請核定日期": "2026/06/22"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -213752,7 +214588,9 @@
               "權變召開幹事會日期": "2025/06/26"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -214567,7 +215405,9 @@
             "permit_no": "111使字第0124號",
             "permit_date": "2022-09-30"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -215256,7 +216096,9 @@
             "permit_no": "113使字第1188號",
             "permit_date": "2024-04-23"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -215566,7 +216408,9 @@
               "申請概要日期": "2024/08/09"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -215890,7 +216734,9 @@
               "公告公展日期": "2009/11/03"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -216445,7 +217291,9 @@
             "date": "2020-11-26",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -216761,7 +217609,9 @@
               "權變申請幹事會日期": "2026/07/28"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -217210,7 +218060,9 @@
             "permit_no": "112使字第0036號",
             "permit_date": "2023-03-09"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -217579,7 +218431,9 @@
               "權變召開幹事會日期": "2024/06/28"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -217971,7 +218825,9 @@
             "permit_no": "111使字第0020號",
             "permit_date": "2022-02-09"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -218178,7 +219034,9 @@
         "case_schedules": {
           "11306071": "已核准"
         },
-        "view_verified_case_ids": []
+        "view_verified_case_ids": [],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -218804,7 +219662,9 @@
             "permit_no": "111使字第0094號",
             "permit_date": "2022-08-02"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -219497,7 +220357,9 @@
             "permit_no": "110使字第0001號",
             "permit_date": "2021-01-06"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -219864,7 +220726,9 @@
             "date": "2025-10-17",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -220172,7 +221036,9 @@
             "permit_no": "109使字第0188號",
             "permit_date": "2020-11-19"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -220550,7 +221416,9 @@
             "permit_no": "108使字第8888號",
             "permit_date": "2019-06-25"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -221524,7 +222392,9 @@
             "permit_no": "101使字第0369號",
             "permit_date": "2012-12-14"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -222000,7 +222870,9 @@
             "permit_no": "110使字第0073號",
             "permit_date": "2021-06-11"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -222302,7 +223174,9 @@
             "date": "2024-11-21",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -222622,7 +223496,9 @@
             "permit_no": "113使字第0062號",
             "permit_date": "2024-04-18"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -223620,7 +224496,9 @@
             "permit_no": "112使字第0101號",
             "permit_date": "2023-03-13"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -224279,7 +225157,9 @@
             "permit_no": "115使字第0206號",
             "permit_date": "2026-11-12"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -224771,7 +225651,9 @@
               "概要核准日期": "2014/04/24"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -225353,7 +226235,9 @@
             "permit_no": "112使字第0070號",
             "permit_date": "2023-05-26"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -225857,7 +226741,9 @@
             "permit_no": "109使字第0182號",
             "permit_date": "2020-11-11"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -226566,7 +227452,9 @@
             "permit_no": "102使字第0209號",
             "permit_date": "2013-08-07"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -227537,7 +228425,9 @@
             "permit_no": "106使字第0125號",
             "permit_date": "2017-07-26"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -228028,7 +228918,9 @@
             "permit_no": "104使字第0258號",
             "permit_date": "2015-10-16"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -228367,7 +229259,9 @@
               "權變召開幹事複審日期": "2026/11/25"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -229339,7 +230233,9 @@
             "date": "2021-03-02",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -230057,7 +230953,9 @@
             "permit_no": "112使字第0010號",
             "permit_date": "2023-01-19"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -230607,7 +231505,9 @@
             "date": "2022-04-28",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -231075,7 +231975,9 @@
             "date": "2023-07-26",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -231701,7 +232603,9 @@
             "permit_no": "100使字第0078號",
             "permit_date": "2011-03-18"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -232308,7 +233212,9 @@
             "permit_no": "110使字第0179號",
             "permit_date": "2021-12-27"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -232841,7 +233747,9 @@
               "概要核准日期": "2007/06/12"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -233431,7 +234339,9 @@
             "date": "2024-10-11",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -233820,7 +234730,9 @@
             "date": "2025-05-06",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -234165,7 +235077,9 @@
               "申請計畫日期": "2017/12/28"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -234566,7 +235480,9 @@
             "date": "2025-01-17",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -234876,7 +235792,9 @@
             "date": "2026-07-01",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -235364,7 +236282,9 @@
             "permit_no": "099使字第0139號",
             "permit_date": "2010-04-23"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -235792,6 +236712,10 @@
             "date": "2022-05-17",
             "start": ""
           }
+        ],
+        "stage": "施工中",
+        "stage_note": [
+          "the start 2022-01-11 stands before the building permit 2022-05-17 of case 10411031"
         ]
       },
       "published_date": "2026-12-23",
@@ -236332,7 +237256,9 @@
             "date": "2024-03-18",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -236829,7 +237755,9 @@
             "permit_no": "109使字第0133號",
             "permit_date": "2020-08-17"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -237428,7 +238356,9 @@
             "permit_no": "113使字第0225號",
             "permit_date": "2024-12-31"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -237846,7 +238776,9 @@
             "permit_no": "103使字第0259號",
             "permit_date": "2014-10-21"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -238273,7 +239205,9 @@
             "permit_no": "115使字第0065號",
             "permit_date": "2026-04-27"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -238612,7 +239546,9 @@
             "permit_no": "094使字第0142號",
             "permit_date": "2005-06-03"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -239083,7 +240019,9 @@
             "permit_no": "106使字第0232號",
             "permit_date": "2017-12-28"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -239407,7 +240345,9 @@
             "date": "2022-02-24",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -239918,7 +240858,9 @@
             "date": "2025-05-27",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -240525,7 +241467,9 @@
             "permit_no": "110使字第0102號",
             "permit_date": "2021-08-31"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -240951,7 +241895,9 @@
               "權變召開聽證日期": "2026/10/02"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -241860,7 +242806,9 @@
             "permit_no": "113使字第0194號",
             "permit_date": "2024-11-06"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -242326,7 +243274,9 @@
             "date": "2020-05-22",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -242680,7 +243630,9 @@
             "date": "2024-11-20",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -243228,7 +244180,9 @@
             "permit_no": "115使字第0064號",
             "permit_date": "2026-04-27"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -243769,7 +244723,9 @@
             "permit_no": "114使字第0073號",
             "permit_date": "2025-05-21"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -244281,7 +245237,9 @@
             "permit_no": "105使字第0202號",
             "permit_date": "2016-10-05"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -244908,7 +245866,9 @@
             "permit_no": "114使字第0011號",
             "permit_date": "2025-01-22"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -245541,7 +246501,9 @@
             "date": "2022-06-22",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -245992,7 +246954,9 @@
             "permit_no": "105使字第0208號",
             "permit_date": "2016-10-14"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -246458,7 +247422,9 @@
             "permit_no": "109使字第0149號",
             "permit_date": "2020-09-09"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -246736,7 +247702,9 @@
               "權變召開幹事會日期": "2026/06/18"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -247165,7 +248133,9 @@
             "permit_no": "115使字第0159號",
             "permit_date": "2026-09-04"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -247733,7 +248703,9 @@
             "date": "2023-09-14",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -248180,7 +249152,9 @@
             "date": "2025-07-31",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -249075,7 +250049,9 @@
             "permit_no": "113使字第0121號",
             "permit_date": "2024-07-04"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -249438,7 +250414,9 @@
             "permit_no": "107使字第0014號",
             "permit_date": "2018-01-11"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -250579,7 +251557,9 @@
             "permit_no": "105使字第0086號",
             "permit_date": "2016-05-17"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -251532,7 +252512,9 @@
             "date": "2022-04-12",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -252066,7 +253048,9 @@
             "permit_no": "114使字第0032號",
             "permit_date": "2025-03-05"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -252611,7 +253595,9 @@
             "permit_no": "105使字第0198號",
             "permit_date": "2016-09-29"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -254060,7 +255046,9 @@
             "permit_no": "111使字第0040號",
             "permit_date": "2022-03-24"
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -255107,7 +256095,9 @@
             "permit_no": "112使字第0162號",
             "permit_date": "2023-11-29"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -255618,7 +256608,9 @@
             "permit_no": "109使字第0114號",
             "permit_date": "2020-07-20"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -255902,7 +256894,9 @@
               "權變召開幹事會日期": "2026/09/29"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -256354,7 +257348,9 @@
             "date": "2022-09-30",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -256917,7 +257913,9 @@
               "概要核准日期": "2007/12/06"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -257286,7 +258284,9 @@
               "權變召開審議會日期": "2026/11/23"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -257715,7 +258715,9 @@
             "date": "2024-04-11",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -258142,7 +259144,9 @@
               "核定日期": "2021/02/02"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -258483,7 +259487,9 @@
             "permit_no": "106使字第0008號",
             "permit_date": "2017-01-11"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -258746,7 +259752,9 @@
             "date": "2025-05-22",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -259309,7 +260317,9 @@
             "permit_no": "112使字第0012號",
             "permit_date": "2023-02-03"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -259824,7 +260834,9 @@
             "permit_no": "112使字第9898號",
             "permit_date": "2023-05-03"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -260669,7 +261681,9 @@
             "permit_no": "109使字第0128號",
             "permit_date": "2020-08-04"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -261169,7 +262183,9 @@
             "permit_no": "106使字第0160號",
             "permit_date": "2017-09-26"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -261622,7 +262638,9 @@
             "permit_no": "113使字第0172號",
             "permit_date": "2024-09-27"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -262379,7 +263397,9 @@
             "permit_no": "114使字第0138號",
             "permit_date": "2025-09-01"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -262928,7 +263948,9 @@
             "date": "2022-09-08",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -263307,7 +264329,9 @@
             "date": "2024-03-18",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -263804,7 +264828,9 @@
             "date": "2023-10-17",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -264512,7 +265538,9 @@
             "date": "2024-03-01",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -264844,7 +265872,9 @@
         "twur_name": "擬訂臺北市大安區通化段三小段84地號等7筆土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "10211152"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -265139,7 +266169,9 @@
             "date": "2025-12-18",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -265591,7 +266623,9 @@
             "date": "2026-04-21",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -266076,7 +267110,9 @@
             "date": "2024-11-11",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -266508,7 +267544,9 @@
             "permit_no": "112使字第0097號",
             "permit_date": "2023-07-18"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -266842,7 +267880,9 @@
         "twur_name": "擬訂臺北市大安區通化段五小段447地號等5筆土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "10912292"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -267095,7 +268135,9 @@
             "date": "2026-09-10",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -267544,7 +268586,9 @@
               "權變申請聽證日期": "2025/09/12"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -268020,7 +269064,9 @@
             "date": "2025-01-24",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -268606,7 +269652,9 @@
               "權變申請核定日期": "2026/07/28"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -269202,7 +270250,9 @@
             "date": "2023-04-27",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -269858,7 +270908,9 @@
             "permit_no": "114使字第0091號",
             "permit_date": "2025-06-18"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -270508,7 +271560,9 @@
             "permit_no": "115使字第0018號",
             "permit_date": "2026-01-28"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -271076,7 +272130,9 @@
             "permit_no": "108使字第0208號",
             "permit_date": "2019-12-06"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -271480,7 +272536,9 @@
             "permit_no": "106使字第0121號",
             "permit_date": "2017-07-25"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -271961,7 +273019,9 @@
             "permit_no": "103使字第0327號",
             "permit_date": "2014-12-24"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -272333,7 +273393,9 @@
               "權變公展公聽會日期": "2025/04/07"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -272836,7 +273898,9 @@
               "申請權變日期": "2021/03/30"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -273358,7 +274422,9 @@
             "permit_no": "108使字第0158號",
             "permit_date": "2019-09-10"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -274087,7 +275153,9 @@
             "permit_no": "114使字第0082號",
             "permit_date": "2025-06-04"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -274585,7 +275653,9 @@
               "權變公展公聽會日期": "2025/08/26"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -275218,7 +276288,9 @@
             "date": "2017-06-22",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -275535,7 +276607,9 @@
         "twur_name": "擬訂臺北市大安區龍泉段一小段217-7地號等21筆(原217-6地號等20筆)土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "10407121"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -275876,7 +276950,9 @@
               "權變公展公聽會日期": "2026/07/07"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -276087,7 +277163,9 @@
         "case_schedules": {
           "11201181": "已失效"
         },
-        "view_verified_case_ids": []
+        "view_verified_case_ids": [],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -276442,7 +277520,9 @@
             "permit_no": "094使字第0334號",
             "permit_date": "2005-11-04"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -276954,7 +278034,9 @@
             "date": "2021-03-17",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -277743,7 +278825,9 @@
             "permit_no": "105使字第0143號",
             "permit_date": "2016-07-21"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -278140,7 +279224,9 @@
             "permit_no": "115使字第0062號",
             "permit_date": "2026-04-23"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -278624,7 +279710,9 @@
             "date": "2022-11-07",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -279188,7 +280276,9 @@
             "permit_no": "105使字第0159號",
             "permit_date": "2016-08-05"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -279973,7 +281063,9 @@
             "permit_no": "109使字第0077號",
             "permit_date": "2020-04-30"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -280316,7 +281408,9 @@
         "twur_name": "擬訂臺北市文山區實踐段一小段298-4地號等5筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [
           "10401091"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -280752,7 +281846,9 @@
             "permit_no": "108使字第0032號",
             "permit_date": "2019-02-18"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -281028,7 +282124,9 @@
         "twur_name": "擬訂臺北市文山區實踐段二小段495-2地號等8筆土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "11204211"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -281296,7 +282394,9 @@
             "permit_no": "096使字第0436號",
             "permit_date": "2007-10-31"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -281776,7 +282876,9 @@
             "permit_no": "096使字第0364號",
             "permit_date": "2007-09-13"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -282327,7 +283429,9 @@
             "permit_no": "099使字第0324號",
             "permit_date": "2010-09-29"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -282669,7 +283773,9 @@
             "date": "2026-07-02",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -282981,7 +284087,9 @@
             "permit_no": "096使字第0051號",
             "permit_date": "2007-02-08"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -283424,7 +284532,9 @@
             "permit_no": "101使字第0323號",
             "permit_date": "2012-11-12"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -284195,7 +285305,9 @@
             "permit_no": "113使字第0097號",
             "permit_date": "2024-06-11"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -284872,7 +285984,9 @@
             "permit_no": "113使字第0213號",
             "permit_date": "2024-12-13"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -285242,7 +286356,9 @@
               "權變召開幹事複審日期": "2027/03/04"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -285875,7 +286991,9 @@
             "permit_no": "102使字第0006號",
             "permit_date": "2013-01-03"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -286476,7 +287594,9 @@
             "permit_no": "109使字第0028號",
             "permit_date": "2020-02-13"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -287847,7 +288967,9 @@
             "start": "",
             "zone": "A2基地"
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -288508,7 +289630,9 @@
               "申請權變日期": "2023/08/28"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -288808,7 +289932,9 @@
             "permit_no": "102使字第0302號",
             "permit_date": "2013-11-18"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -289167,7 +290293,9 @@
               "權變申請幹事複審日期": "2026/07/30"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -289528,7 +290656,9 @@
             "permit_no": "109使字第0010號",
             "permit_date": "2020-01-15"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -289823,7 +290953,9 @@
             "permit_no": "109使字第0138號",
             "permit_date": "2020-08-25"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -290365,7 +291497,9 @@
             "permit_no": "099使字第0068號",
             "permit_date": "2010-02-12"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -290673,7 +291807,9 @@
             "permit_no": "105使字第0199號",
             "permit_date": "2016-09-30"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -291047,7 +292183,9 @@
             "milestones_taipei": {},
             "milestones_taipei_case": {}
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -291715,7 +292853,9 @@
             "permit_no": "112使字第0091號",
             "permit_date": "2023-07-06"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -292219,7 +293359,9 @@
               "申請權變日期": "2026/09/17"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -292652,7 +293794,9 @@
               "權變召開聽證日期": "2025/05/09"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -293647,7 +294791,9 @@
             "permit_no": "102使字第0217號",
             "permit_date": "2013-08-12"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -294107,7 +295253,9 @@
             "permit_no": "106使字第0012號",
             "permit_date": "2017-01-12"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -294419,7 +295567,9 @@
             "permit_no": "108使字第0085號",
             "permit_date": "2019-05-08"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -294981,7 +296131,9 @@
             "permit_no": "107使字第0043號",
             "permit_date": "2018-02-23"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -295398,7 +296550,9 @@
             "date": "2026-04-13",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -295829,7 +296983,9 @@
             "permit_no": "096使字第0294號",
             "permit_date": "2007-07-31"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -296322,7 +297478,9 @@
             "permit_no": "099使字第0356號",
             "permit_date": "2010-10-22"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -296628,7 +297786,9 @@
         "twur_name": "擬訂臺北市文山區萬慶段二小段579地號42筆(原45筆)土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "09911061"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -297418,7 +298578,9 @@
             "permit_no": "111使字第0152號",
             "permit_date": "2022-12-15"
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -297895,7 +299057,9 @@
             "date": "2025-06-24",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -298264,7 +299428,9 @@
             "date": "2024-02-05",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -298780,7 +299946,9 @@
             "permit_no": "112使字第0075號",
             "permit_date": "2023-06-01"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -299311,7 +300479,9 @@
             "date": "2025-10-14",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -299985,7 +301155,9 @@
             "date": "2010-09-27",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -300416,7 +301588,9 @@
               "權變召開審議會日期": "2025/12/08"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -301013,7 +302187,9 @@
             "permit_no": "113使字第0088號",
             "permit_date": "2024-02-19"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -301515,7 +302691,9 @@
             "permit_no": "100使字第0013號",
             "permit_date": "2011-01-13"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -302333,7 +303511,9 @@
             "permit_no": "099使字第0376號",
             "permit_date": "2010-11-04"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -303282,7 +304462,9 @@
             "permit_no": "112使字第0056號",
             "permit_date": "2023-04-20"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -304043,7 +305225,9 @@
             "permit_no": "106使字第0197號",
             "permit_date": "2017-11-24"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -304544,7 +305728,9 @@
             "permit_no": "112使字第0125號",
             "permit_date": "2023-09-08"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -305038,7 +306224,9 @@
             "permit_no": "107使字第0062號",
             "permit_date": "2018-03-27"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -305420,7 +306608,9 @@
             "permit_no": "104使字第0322號",
             "permit_date": "2015-12-29"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -305992,7 +307182,9 @@
             "permit_no": "114使字第0094號",
             "permit_date": "2025-06-25"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -306526,7 +307718,9 @@
             "permit_no": "110使字第0038號",
             "permit_date": "2021-03-23"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -306948,7 +308142,9 @@
             "date": "2021-06-11",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -307437,7 +308633,9 @@
             "permit_no": "107使字第0206號",
             "permit_date": "2018-10-03"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -307903,7 +309101,9 @@
             "permit_no": "095使字第0117號",
             "permit_date": "2006-04-24"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -308350,7 +309550,9 @@
             "permit_no": "098使字第0278號",
             "permit_date": "2009-07-27"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -308913,7 +310115,9 @@
             "permit_no": "100使字第0201號",
             "permit_date": "2011-07-06"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -309375,7 +310579,9 @@
             "date": "2023-05-10",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -309841,7 +311047,9 @@
             "date": "2026-11-03",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -310190,7 +311398,9 @@
             "date": "2025-06-23",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -311122,7 +312332,9 @@
             "start": "",
             "zone": "A區"
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -311680,7 +312892,9 @@
             "permit_no": "093使字第0288號",
             "permit_date": "2004-09-07"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -312166,7 +313380,9 @@
             "permit_no": "098使字第0126號",
             "permit_date": "2009-03-31"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -312642,7 +313858,9 @@
             "date": "2019-01-25",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -313071,7 +314289,9 @@
             "permit_no": "101使字第0261號",
             "permit_date": "2012-09-11"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -313770,7 +314990,9 @@
             "permit_no": "110使字第0015號",
             "permit_date": "2021-02-03"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -314269,7 +315491,9 @@
             "date": "2025-11-25",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -314635,7 +315859,9 @@
             "date": "2024-07-31",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -315140,7 +316366,9 @@
             "permit_no": "110使字第0014號",
             "permit_date": "2021-02-03"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -315335,7 +316563,9 @@
         "candidate_names": {
           "11311291": "擬訂臺北市松山區延吉段三小段727地號等2筆土地事業概要案"
         },
-        "view_verified_case_ids": []
+        "view_verified_case_ids": [],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -315697,7 +316927,9 @@
             "permit_no": "103使字第0233號",
             "permit_date": "2014-09-17"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -316081,7 +317313,9 @@
             "permit_no": "114使字第0216號",
             "permit_date": "2025-12-05"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -316508,7 +317742,9 @@
             "date": "2023-05-24",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -316877,7 +318113,9 @@
               "申請權變日期": "2026/12/14"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -317143,7 +318381,9 @@
             "date": "2026-06-23",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -317706,7 +318946,9 @@
             "permit_no": "104使字第0277號",
             "permit_date": "2015-11-05"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -318010,7 +319252,9 @@
             "date": "2026-07-27",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -318486,7 +319730,9 @@
             "date": "2023-05-23",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -318877,7 +320123,9 @@
             "permit_no": "109使字第0001號",
             "permit_date": "2020-01-02"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -319214,7 +320462,9 @@
             "date": "2025-03-20",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -319639,6 +320889,10 @@
             "permit_no": "099使字第0183號",
             "permit_date": "2010-05-31"
           }
+        ],
+        "stage": "已完工",
+        "stage_note": [
+          "the start 2006-09-22 stands before the building permit 2006-12-18 of case 09308061"
         ]
       },
       "published_date": "2026-12-23",
@@ -320230,7 +321484,9 @@
             "permit_no": "112使字第0007號",
             "permit_date": "2023-01-17"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -320870,7 +322126,9 @@
             "permit_no": "107使字第0246號",
             "permit_date": "2018-11-26"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -321460,7 +322718,9 @@
             "date": "2023-02-01",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -321752,7 +323012,9 @@
         "twur_name": "擬訂臺北市松山區敦化段二小段528地號等9筆土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "10206182"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -322229,7 +323491,9 @@
             "permit_no": "115使字第0106號",
             "permit_date": "2026-06-16"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -323041,7 +324305,9 @@
             "permit_no": "114使字第0062號",
             "permit_date": "2025-05-06"
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -324056,7 +325322,9 @@
             "permit_no": "109使字第0170號",
             "permit_date": "2020-10-21"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -324490,7 +325758,9 @@
               "申請概要日期": "2024/02/29"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -324843,7 +326113,9 @@
             "date": "2024-11-14",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -325290,7 +326562,9 @@
             "date": "2025-11-07",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -325667,7 +326941,9 @@
               "申請計畫日期": "2009/09/17"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -326099,7 +327375,9 @@
             "permit_no": "113使字第0096號",
             "permit_date": "2024-06-07"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -326761,7 +328039,9 @@
             "date": "2026-03-31",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -327240,7 +328520,9 @@
             "permit_no": "115使字第0038號",
             "permit_date": "2026-03-10"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -327707,7 +328989,9 @@
             "permit_no": "099使字第0388號",
             "permit_date": "2010-11-12"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -328160,7 +329444,9 @@
             "milestones_taipei": {},
             "milestones_taipei_case": {}
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -328582,7 +329868,9 @@
             "date": "2021-09-10",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -329004,7 +330292,9 @@
             "date": "2022-03-14",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -329265,7 +330555,9 @@
         "twur_name": "擬訂臺北市松山區西松段二小段54地號等9筆土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "11505015"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -329676,7 +330968,9 @@
             "permit_no": "097使字第0005號",
             "permit_date": "2008-01-03"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -330204,7 +331498,9 @@
             "date": "2025-04-10",
             "start": ""
           }
-        ]
+        ],
+        "stage": "已領建照未開工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -330867,7 +332163,9 @@
             "permit_no": "112使字第0018號",
             "permit_date": "2023-02-13"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -332011,7 +333309,9 @@
             "permit_no": "106使字第0198號",
             "permit_date": "2017-11-27"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -332300,7 +333600,9 @@
         "twur_name": "擬訂臺北市萬華區漢中段二小段524地號等18筆土地都市更新事業計畫案",
         "view_verified_case_ids": [
           "10006211"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -332821,7 +334123,9 @@
             "permit_no": "113使字第0186號",
             "permit_date": "2024-10-22"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -333180,7 +334484,9 @@
               "權變召開審議會日期": "2026/08/24"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -333744,7 +335050,9 @@
             "date": "2022-05-19",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -334057,7 +335365,9 @@
             "permit_no": "111使字第0127號",
             "permit_date": "2022-10-06"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -334527,7 +335837,9 @@
             "date": "2018-11-30",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -334853,7 +336165,9 @@
             "date": "2022-03-17",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -335176,7 +336490,9 @@
         "twur_name": "擬訂臺北市萬華區福星段四小段393-1地號等18筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [
           "11508002"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -335866,7 +337182,9 @@
             "permit_no": "111使字第0073號",
             "permit_date": "2022-06-29"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -336503,7 +337821,9 @@
             "permit_no": "106使字第0230號",
             "permit_date": "2017-12-27"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -337113,7 +338433,9 @@
             "permit_no": "114使字第0068號",
             "permit_date": "2025-05-16"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -337445,7 +338767,9 @@
             "permit_no": "109使字第0115號",
             "permit_date": "2020-07-21"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -337876,7 +339200,9 @@
             "date": "2024-10-23",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -338396,7 +339722,9 @@
             "date": "2023-11-30",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -338787,7 +340115,9 @@
               "概要核准日期": "2012/03/14"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -339735,7 +341065,9 @@
               "概要核准日期": "2004/12/29"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -340464,7 +341796,9 @@
             "permit_no": "112使字第0050號",
             "permit_date": "2023-04-07"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -340887,7 +342221,9 @@
             "permit_no": "108使字第0067號",
             "permit_date": "2019-04-16"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -341206,7 +342542,9 @@
               "權變召開聽證日期": "2024/04/18"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -342038,7 +343376,9 @@
             "permit_no": "112使字第0173號",
             "permit_date": "2023-12-13"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -342464,7 +343804,9 @@
               "權變召開幹事會日期": "2024/06/13"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -342876,7 +344218,9 @@
             "permit_no": "107使字第0231號",
             "permit_date": "2018-11-05"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -343397,7 +344741,9 @@
             "permit_no": "104使字第0027號",
             "permit_date": "2015-02-06"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -343789,7 +345135,9 @@
             "date": "2025-01-09",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -344378,7 +345726,9 @@
             "date": "2022-02-09",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -344825,7 +346175,9 @@
             "date": "2023-03-28",
             "start": ""
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -345184,7 +346536,9 @@
         "twur_name": "擬訂臺北市萬華區萬華段二小段894地號等22筆土地都市更新事業計畫及權利變換計畫案",
         "view_verified_case_ids": [
           "11010191"
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -345565,7 +346919,9 @@
               "權變召開幹事會日期": "2025/03/11"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -345970,7 +347326,9 @@
             "permit_no": "111使字第0158號",
             "permit_date": "2022-12-16"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -347234,7 +348592,9 @@
             "permit_no": "106使字第0080號",
             "permit_date": "2017-05-15"
           }
-        ]
+        ],
+        "stage": "施工中",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -347802,7 +349162,9 @@
               "核定日期": "2026/01/20"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -348065,7 +349427,9 @@
             "permit_no": "113使字第0106號",
             "permit_date": "2024-06-18"
           }
-        ]
+        ],
+        "stage": "已完工",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {
@@ -348438,7 +349802,9 @@
               "概要核准日期": "2011/12/20"
             }
           }
-        ]
+        ],
+        "stage": "已核定未領建照",
+        "stage_note": []
       },
       "published_date": "2026-12-23",
       "implementation": {

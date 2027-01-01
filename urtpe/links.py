@@ -6186,6 +6186,8 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
     if permit_index:
         _attach_permit_witnesses(projects, disc_by_pid, permit_index)
     _attach_licences(projects, permit_index, licence_index)
+    if permit_index:
+        _attach_permits_through_licences(projects, disc_by_pid, permit_index)
 
     # §6.8: after node anchoring, surface fragment families as merge
     # candidates (review flags on anchor records; no family mutation).
@@ -6274,23 +6276,28 @@ def _attach_permit_witnesses(projects: list[Project], disc_by_pid: dict, permit_
                     "ambiguous": True,
                     "permits": [p.permit_no for p in permits],
                 }
-        mt = project.links.get("milestones_taipei") or {}
-        mn = project.links.get("milestones_national") or {}
-        flags = permit_review_flags(
-            mt.get("使照核發日期", ""), mn.get("使用核發日期", ""), permits)
-        # derived again at each emission: --from-js carries the old text, which can name
-        # a permit that is no candidate any more (permit-after-approval)
-        for member in project.members:
-            if any(f.startswith(_PERMIT_FLAG) and f not in flags for f in member.review_flags):
-                member.review_flags = [f for f in member.review_flags
-                                       if not f.startswith(_PERMIT_FLAG) or f in flags]
-        if flags:
-            anchor = next(
-                (m for m in project.members
-                 if m.recno == project.anchor_recno), project.members[0])
-            for flag in flags:
-                if flag not in anchor.review_flags:
-                    anchor.review_flags = list(anchor.review_flags) + [flag]
+        _flag_permit(project, permits)
+
+
+def _flag_permit(project: Project, permits: list) -> None:
+    """使照兩源不一致 of one project, for the permits that witness it."""
+    mt = project.links.get("milestones_taipei") or {}
+    mn = project.links.get("milestones_national") or {}
+    flags = permit_review_flags(
+        mt.get("使照核發日期", ""), mn.get("使用核發日期", ""), permits)
+    # derived again at each emission: --from-js carries the old text, which can name
+    # a permit that is no candidate any more (permit-after-approval)
+    for member in project.members:
+        if any(f.startswith(_PERMIT_FLAG) and f not in flags for f in member.review_flags):
+            member.review_flags = [f for f in member.review_flags
+                                   if not f.startswith(_PERMIT_FLAG) or f in flags]
+    if flags:
+        anchor = next(
+            (m for m in project.members
+             if m.recno == project.anchor_recno), project.members[0])
+        for flag in flags:
+            if flag not in anchor.review_flags:
+                anchor.review_flags = list(anchor.review_flags) + [flag]
 
 
 def _attach_licences(projects: list[Project], permit_index: dict | None, licence_index) -> None:
@@ -6314,6 +6321,28 @@ def _attach_licences(projects: list[Project], permit_index: dict | None, licence
                                  named=[permits[no].orig_permit for no in own if no in permits], used=used)
         if found:
             project.links["licences"] = found
+
+
+def _attach_permits_through_licences(projects: list[Project], disc_by_pid: dict, permit_index: dict) -> None:
+    """use-permit-through-the-licence: a project without a permit takes the one that names a licence of its own.
+
+    After 權利變換 the plots of a unit get one new number. The use permit states it, the gazette and the licence the old
+    ones, so no parcel is shared (吉林705: the permit is on 923). The permit's 原核發執照 is the link, and it is no
+    inference: the record names the licence. It runs after `_attach_licences`, which does not run again, so the licences
+    never depend on a permit found here. Several permits mean several buildings, and `links.permit` holds one: they stay
+    without (the second part of board step 8z). No date of the city takes part."""
+    named: dict[str, list] = {}
+    for r in records_of(permit_index):
+        if r.is_jianzi:
+            named.setdefault(r.orig_permit, []).append(r)
+    for project in projects:
+        if project.links.get("permit") or not disc_by_pid.get(project.project_id):
+            continue
+        found = [r for licence in project.links.get("licences") or [] for r in named.get(licence["no"], ())]
+        if len(found) != 1:
+            continue
+        project.links["permit"] = {"permit_no": found[0].permit_no, "date": found[0].date, "permits": [found[0].permit_no]}
+        _flag_permit(project, found)
 
 
 def _city_construction_dates(links: dict) -> list[str]:

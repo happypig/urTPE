@@ -900,8 +900,9 @@ The raw PDFs do not show this fault: read alone, all 16 archived PDFs keep the c
 *Added 2026-12-31, from the user's word on the graph: show 「執照尚未上傳」 where the city has a date and 建管處 has no number. Proposed.*
 
 16 projects have a 使照核發日期 and no use permit in the payload. The text would be false for all of them. Each permit stands in the held files, with the day of the city, and its `原核發執照` is the building licence that
-`links.licences` holds already: 中山812, 吉林705, 德惠573, 榮星306, 長安63, 南海687, 福和165, 虎林629, 東湖245, 石潭479, 立農566, 百齡354, 陽明771, 圓環385, 市府858 and 大安184. The match of the use permits compares parcels and missed them; nobody
-has looked for the reason yet.
+`links.licences` holds already: 中山812, 吉林705, 德惠573, 榮星306, 長安63, 南海687, 福和165, 虎林629, 東湖245, 石潭479, 立農566, 百齡354, 陽明771, 圓環385, 市府858 and 大安184. The match of the use permits compares parcels and missed them; the reason is below.
+
+*Added 2027-01-01.* The reason: after 權利變換 the plots of a unit get one new number. The permit states it, and the gazette and the licence state the old ones (吉林705: parcel 923). Change `use-permit-through-the-licence` takes the one permit that names a licence of the unit. In a rehearsal with no network, 17 units gain a number: the 16, each on the day of the city, and 學府段一小段281, which the city does not date yet. One flag changes (榮星306). The units with several permits wait for a second part.
 
 The same search over all projects gives more:
 

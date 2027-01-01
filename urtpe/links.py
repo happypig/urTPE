@@ -6573,8 +6573,10 @@ def _city_built_by(links: dict) -> str:
 def _attach_buildings(projects: list[Project], disc_by_pid: dict, permit_index: dict, licence_index) -> None:
     """building-dates-on-the-graph (board step 40): `links.buildings`, one record per building.
 
-    A building is one licence. The record holds the licence (number, day), its zone, its start of
-    construction and the use permit that closed it. The zone pairs by the site area of the licence
+    A building is one licence. The record holds the licence (number, day), its zone, the case ids that
+    state its site figure (`cases`, board step 42 part 2 — the evidence list, every round included; it
+    does not take the zone's one-area gate), its start of construction and the use permit that closed it.
+    The zone pairs by the site area of the licence
     (其他基地面積 + 騎樓基地面積 of the files) against the `Base_Area` of the project's city cases, to
     0.03 m², by AREA: every case that states the licence's figure must name one area (`area_of_case` of
     the case name), and that area is the zone — several rounds of one area state the same figure
@@ -6627,6 +6629,7 @@ def _attach_buildings(projects: list[Project], disc_by_pid: dict, permit_index: 
                 start = min(starts) if starts else ""
             buildings.append({"no": lic["no"], "date": lic["date"], "start": start,
                               **({"zone": zone} if zone else {}),
+                              **({"cases": sorted(paired)} if paired else {}),
                               **({"permit_no": ps[-1].permit_no, "permit_date": ps[-1].date} if ps else {})})
         project.links["buildings"] = buildings
 

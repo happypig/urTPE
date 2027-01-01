@@ -179,3 +179,38 @@ def test_a_moved_rule_date_names_no_case_and_draws_no_edge(page):
     got = events(detail)["建照核發日期"]
     assert "日期取自案" not in got["tip"]
     assert '<line class="event-edge' not in detail
+
+
+MOVED_CASES = {"buildings": [
+    {"no": A_LIC, "date": DA_LIC, "zone": "A區", "start": "2022-04-27",
+     "permit_no": A_PER, "permit_date": "2026-11-20", "cases": ["11112063"]},
+    {"no": B_LIC, "date": "2022-01-04", "zone": "B區", "start": "2022-06-14",
+     "permit_no": B_PER, "permit_date": "2026-04-24", "cases": []},
+]}
+
+
+def test_the_moved_rule_date_names_the_supplying_building_s_cases(page):
+    """O32 part 2: a moved rule date takes its provenance from the building the row leads with —
+    the tooltip names every paired case with the 編號 of the first one's node."""
+    got = drawn(page, **MOVED_CASES,
+                milestones_taipei={"建照核發日期": "2024/11/08"},
+                milestones_source={"建照核發日期": "11112063"})["建照核發日期"]
+    assert "日期取自案11112063·編號211" in got["tip"]
+
+
+def test_the_moved_rule_date_draws_the_edge_of_its_building(page):
+    detail = page.detail(FROM_FILE, projects=payload(
+        **MOVED_CASES,
+        milestones_taipei={"建照核發日期": "2024/11/08"},
+        milestones_source={"建照核發日期": "11112063"}))
+    assert '<line class="event-edge taipei"' in detail
+
+
+def test_the_city_backed_rule_date_keeps_the_city_s_case(page):
+    """D3: when the city value backs the rule date, `milestones_source` names the case and `cases`
+    is not consulted."""
+    got = drawn(page, **MOVED_CASES,
+                milestones_taipei={"建照核發日期": "2021/12/20"},
+                milestones_source={"建照核發日期": "11112063"})["建照核發日期"]
+    assert "日期取自案11112063" in got["tip"]
+    assert "99999999" not in got["tip"]

@@ -1234,3 +1234,27 @@ does not draw them, because the badge and the filter would then say another stag
 On 玉成166 the box of the graph node of 2026-02-03 shows 基地面積 21982 for A區 and for B區. The city's record holds this number for each of the two cases. The number is the sum of the two zones. The card below says that the current case has no figures for each zone.
 
 No fault of our code is known: the box shows the record of the case. A reader can take the number for the area of each zone. First measure how many projects show the same area under two zones. Then propose what the box says.
+
+### O30 — the dates of each building and zone on the graph
+
+*Added 2027-01-01 (step 40). Proposed; no code.*
+
+The graph shows one 建照, one 開工 and one 使照 date for a unit. A unit can have several buildings or zones, and each has its own dates. The graph draws no 使照 line for 圓環103-2, 大龍265 and 木柵623, because no city case and no national page states that date. Their use permits state it.
+
+**The rule for the unit dates (accepted by the user, 2027-01-01).**
+
+| Unit date | Value |
+| --- | --- |
+| 建照 | the earliest building licence |
+| 開工 | the earliest date of the use permits and of the city cases |
+| 使照 | the latest use permit, only when each building has one (on `main` since `several-use-permits`, for the dashboard) |
+
+A building is one licence. With several use permits, its 使照 date is the latest of them. Each building and zone keeps its own dates on the graph.
+
+**The layouts that the user drew.** For one zone with several buildings, one line for each building (棟1 to 棟N) below each unit date, and 「使照尚未取得」 for a building without a use permit. For several zones, one column for each zone (A區, B區).
+
+**What the data lacks.** The 開工 date of a use permit is read and not published. No field links a licence to a zone or a city case; the site area matched for the 5 zones of 大龍265 and 木柵623, and was not tested on other projects. The 建管處 files give no 開工 for a building without a use permit, and no building name.
+
+**Measured.** 20 projects have two or more licences. The city's 建照 date is the latest of the licences in 12 of the 15 projects where they differ, and the earliest in 3. The city's 開工 date of a unit with one use permit is the day of the permit in 282 of 336 projects. The projects with several zones are not counted.
+
+**Open for the plan:** the label and order of the buildings, and what shows when no zone matches.

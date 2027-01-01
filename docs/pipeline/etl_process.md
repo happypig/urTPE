@@ -338,8 +338,11 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
    and the cause says that the file did not change. An ingest or a rebuild never asks
    for a licence file. Without a readable file, of the licences or of the use permits, a rebuild prints one `[WARN]` and keeps the numbers that
    the payload holds. An ingest holds none, and the rebuild after it gives them.
-    After 權利變換 the plots of a unit get one new number, and the permit states it. So a unit that the parcels give no permit takes
-    the one permit that names a licence of the unit (`原核發執照`); when several permits do so, it takes none.
+    After 權利變換 the plots of a unit get one new number, and the permit states it. The permits that a licence of the unit names are its own
+    (`原核發執照`), beside the ones the parcels matched. Each own permit shows in `links.permit.permits` as a record (number, day, and how it was
+    found — `licence` or `parcels`), in the order of their days; one of them leads on `permit_no` (the city's 使照 day when exactly one matches,
+    else its 開工 day, else the parcel witness), and with no lead the records alone show (`several-use-permits`, board step 8z part 2). The
+    disagreement flag reads every own permit, one flag per confirming permit, never the lead alone.
 
 ---
 

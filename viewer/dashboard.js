@@ -275,8 +275,26 @@
       const portals = allOf("使照核發日期").concat(keep([pd(im.Ulic_Date), pd(shown["使照核發日期"])]));
       const national = pd(mn["使用核發日期"]);
       const agreed = national != null && portals.length > 0 && portals.every((d) => d === national);
-      const comps = portals.concat(keep([national, agreed ? null : pd((l.permit || {}).date)]));
-      const comp = max(comps);
+      // several-use-permits (board step 8z part 2, design D7): the unit is complete when its last
+      // building finished. A record that names a licence of the project counts also when the
+      // portals agree on an earlier day (南港566: the second permit is 2025-08-29); one that only
+      // the parcels matched keeps the agreed-portals guard (福和165 held the 2021 permit of its
+      // neighbour). A plain-number list is a payload of an earlier run: the witness's day stands.
+      const pr = l.permit || {};
+      const ownDays = [];
+      for (const x of (pr.permits || [])) {
+        if (!x || typeof x !== "object") continue;
+        if (x.by === "parcels" && agreed) continue;
+        ownDays.push(pd(x.date));
+      }
+      const comps = portals.concat(keep([national].concat(
+        ownDays.length ? ownDays : (agreed ? [] : [pd(pr.date)]))));
+      // A licence is a building. A unit with own use permits is complete only when each of its licences has one,
+      // whatever date a portal states: it states the day of one building (木柵623 has a third building without one).
+      // Records of an earlier run name no licence, and then nothing is known.
+      const closed = (pr.permits || []).map((x) => x && x.licence).filter(Boolean);
+      const open = closed.length > 0 && (l.licences || []).some((x) => closed.indexOf(x.no) < 0);
+      const comp = open ? null : max(comps);
       const everything = nd.concat(
         keep(cm.flatMap((c) => Object.values(c).map(pd))),
         keep(Object.values(mn).map(pd)), comps, starts);

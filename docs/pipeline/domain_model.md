@@ -913,10 +913,9 @@ classDiagram
     }
 
     class PermitWitness {
-        str permit_no
+        str permit_no "the lead, when one of the records is"
         str date
-        list permits "every candidate"
-        bool ambiguous "then without a number and a date"
+        list permits "records: no, date, by (licence · parcels), licence"
     }
 
     class LicenceRecord {
@@ -961,10 +960,16 @@ classDiagram
   covers most of its parcels, and it is chosen only after the links of all projects exist. It
   goes to the neighbour when another project holds more of its parcels **and** its
   building licence is of a later year than both construction dates of the city.
-- When several permits fit equally, the only one with the city's 開工日期 is taken. When that
-  decides nothing, `ambiguous` is true and the candidates are named.
-- The 使照 date of a portal never takes part in the choice, because the permit is its
-  witness. A difference is a review flag, and nothing is repaired.
+- When several permits fit equally, the only one with the city's 開工日期 is taken as the witness of the parcels.
+- **Each own permit shows** (`links._attach_own_permits`, board step 8z part 2): the permits that a
+  licence of the project names, beside the parcel-matched candidates, are its own. `links.permit.permits`
+  holds a record per own permit — number, day, and `by` (`licence`: its building licence is the project's
+  by its own parcels; `parcels`: only the parcel match supports it) — in the order of their days, and `ambiguous` is gone. One of them is the lead on `permit_no`: the permit of the
+  city's 使照 day when exactly one matches, else of its 開工 day, else the witness of the parcels.
+  The lead never witnesses the disagreement flag — the flag reads every own permit, one flag per
+  confirming permit — so a lead named by the city's own day can never hide a disagreement.
+- The 使照 date of a portal never chooses the witness of the flag, because the permit is its
+  witness. It names at most the lead. A difference is a review flag, and nothing is repaired.
 - Section names go through `permit_sources.section_name()` before a comparison, because the
   files write some of them in another way.
 

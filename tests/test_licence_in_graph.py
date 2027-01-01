@@ -87,9 +87,41 @@ def test_the_use_permit_has_the_same_style(page, day, line):
     assert "案11112063" in got["tip"] and f"使用執照摘要：115使字第0009號（{day.replace('-', '/')}）" in got["tip"]
 
 
-def test_a_use_permit_that_nobody_can_choose_is_no_number(page):
-    got = used(page, {"ambiguous": True, "permits": ["101使字第0158號", "103使字第0151號"]})
-    assert got["below"] == "" and "尚未" not in got["tip"] and "無法確定：101使字第0158號、103使字第0151號" in got["tip"]
+def test_a_use_permit_that_nobody_can_choose_shows_every_own_permit(page):
+    """several-use-permits: the list replaces the word 無法確定 — 萬隆463 holds three own permits, two
+    of the city's day, and no 開工 date decides."""
+    got = used(page, {"permits": [
+        {"no": "099使字第0375號", "date": "2010-11-04", "by": "licence"},
+        {"no": "099使字第0376號", "date": "2010-11-04", "by": "licence"},
+        {"no": "099使字第0378號", "date": "2010-11-05", "by": "licence"}]}, day="2010/11/04")
+    assert got["below"] == "099使字第0375號 等 3 張"
+    assert "無法確定" not in got["tip"] and "尚未" not in got["tip"]
+    for part in ("099使字第0375號（2010/11/04）", "099使字第0376號（2010/11/04）", "099使字第0378號（2010/11/05）"):
+        assert part in got["tip"]
+
+
+def test_two_own_permits_of_two_licences_both_show(page):
+    """敦化363-1: the permit of the date above shows without a day, the other one with its day."""
+    got = used(page, {"permit_no": "114使字第0058號", "date": "2025-04-29", "permits": [
+        {"no": "114使字第0058號", "date": "2025-04-29", "by": "licence"},
+        {"no": "114使字第0062號", "date": "2025-05-06", "by": "licence"}]}, day="2025/04/29")
+    assert got["below"] == "114使字第0058號、114使字第0062號（2025/05/06）"
+    assert "使用執照摘要：114使字第0058號（2025/04/29）、114使字第0062號（2025/05/06）" in got["tip"]
+
+
+def test_the_permit_of_another_building_no_longer_stands_alone(page):
+    """懷生931: three own permits, the lead of the city's day and 「等 3 張」."""
+    got = used(page, {"permits": [
+        {"no": "104使字第8588號", "date": "2015-05-22", "by": "parcels"},
+        {"no": "105使字第0011號", "date": "2016-01-11", "by": "licence"},
+        {"no": "105使字第0086號", "date": "2016-05-17", "by": "licence"}]}, day="2016/05/17")
+    assert got["below"] == "105使字第0086號 等 3 張"
+    assert "使用執照摘要" in got["tip"] and "105使字第0086號（2016/05/17）" in got["tip"]
+
+
+def test_a_plain_number_list_of_an_earlier_payload_still_renders(page):
+    got = used(page, {"permit_no": "115使字第0009號", "date": "2026-03-02", "permits": ["115使字第0009號"]})
+    assert got["below"] == "115使字第0009號" and "115使字第0009號" in got["tip"]
 
 
 @pytest.mark.parametrize("day, line", [("2026/12/01", "執照尚未上傳"), ("2026/09/23", "執照尚未上傳"), ("2026/09/01", ""), ("2016/03/22", "")])

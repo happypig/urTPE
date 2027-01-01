@@ -175,6 +175,45 @@ def test_the_completion_day_both_portals_state_outweighs_the_permit(ulic, nation
     assert re.search(r"至使用執照為 ([\d.]+) 年", sub).group(1) == years, sub
 
 
+# several-use-permits (board step 8z part 2, design D7): the unit is complete when its last building
+# finished. A record that names a licence of the project counts also when the portals agree on an
+# earlier day (南港566); one that only the parcels matched keeps the agreed-portals guard (福和165).
+@pytest.mark.parametrize("records, years", [
+    ([{"no": "113使字第0093號", "date": "2024-05-31", "by": "licence"},
+      {"no": "114使字第0136號", "date": "2025-08-29", "by": "licence"}], "19.7"),
+    ([{"no": "110使字第0068號", "date": "2021-05-20", "by": "parcels"}], "10.1"),
+])
+def test_the_second_building_finishes_later(records, years, tmp_path):
+    out = render(tmp_path, payload([project(
+        nodes=[node("2007-10-01")], cm={"申請計畫日期": "2006/01/01", "核定日期": "2007/10/01"},
+        impl={"Ulic_Date": "2024/05/31"} if records[0]["by"] == "licence" else {"Ulic_Date": "2016/01/26"},
+        mn={"使用核發日期": "113.05.31"} if records[0]["by"] == "licence" else {"使用核發日期": "105.01.26"},
+        permit={"permit_no": "110使字第0068號", "date": records[0]["date"], "permits": records})]))
+    assert stage_of(out) == "已完工"
+    sub = out["cards"][REVIEW]["sub"]
+    assert re.search(r"至使用執照為 ([\d.]+) 年", sub).group(1) == years, sub
+
+
+# A licence is a building (board step 8z part 2, decided 2027-01-01): a unit with own use permits is complete only when each
+# of its licences has one. 木柵623 has a third licence without a use permit, and the city says 施工中 for each of its cases.
+@pytest.mark.parametrize("named, stage", [(["A", "B"], "已完工"), (["A"], "施工中"), ([None, None], "已完工")],
+                         ids=["each-building", "one-open", "records-of-an-earlier-run"])
+def test_a_unit_with_an_open_building_is_not_complete(named, stage, tmp_path):
+    records = [{"no": f"115使字第000{i}號", "date": "2026-05-01", "by": "licence", **({"licence": x} if x else {})}
+               for i, x in enumerate(named)]
+    p = project(cm={"建照核發日期": "2023-06-01", "開工日期": "2024-03-01"},
+                permit={"permit_no": records[0]["no"], "date": "2026-05-01", "permits": records})
+    p["links"]["licences"] = [{"no": "A"}, {"no": "B"}]
+    assert stage_of(render(tmp_path, payload([p]))) == stage
+
+
+def test_a_portal_date_does_not_close_an_open_building(tmp_path):
+    p = project(cm={"建照核發日期": "2023-06-01", "使照核發日期": "2026-05-01"}, impl={"Eng_Start_Date": "2024-03-01"},
+                permit={"permits": [{"no": "115使字第0001號", "date": "2026-05-01", "by": "licence", "licence": "A"}]})
+    p["links"]["licences"] = [{"no": "A"}, {"no": "B"}]
+    assert stage_of(render(tmp_path, payload([p]))) == "施工中"
+
+
 @pytest.mark.parametrize("source", ["cm", "eng"])
 def test_a_start_date_without_a_completion_date(source, tmp_path):
     kw = {"cm": {"建照核發日期": "2023-06-01"}, "impl": {}}

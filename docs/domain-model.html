@@ -1003,18 +1003,23 @@
 
   <h3><span class="en">The use permit</span><span class="zh">使用執照</span></h3>
   <p class="note-line"><span class="en">The building authority (建築管理工程處) publishes two files of 使用執照摘要. They stand in
-    <code>permits/</code> of the archive. <code>links.permit</code> of a project holds <code>permit_no</code>, <code>date</code>
-    and <code>permits</code> (every candidate), or <code>ambiguous</code> with the candidates alone.</span>
+    <code>permits/</code> of the archive. <code>links.permit</code> of a project holds <code>permits</code>, a record per own
+    permit — <code>no</code>, <code>date</code>, <code>by</code> (how it was found) — and the lead on <code>permit_no</code>
+    and <code>date</code> when one of the records is.</span>
     <span class="zh">建築管理工程處公開兩份使用執照摘要，存放在檔案庫的 <code>permits/</code>。核定單元的 <code>links.permit</code>
-    記錄 <code>permit_no</code>、<code>date</code> 與 <code>permits</code>（所有候選）；無法選定時，只有 <code>ambiguous</code> 與候選清單。</span></p>
+    以 <code>permits</code> 記錄每件自有使照（<code>no</code>、<code>date</code>、<code>by</code> 尋得的方式）；
+    其中一件為領頭時，記在 <code>permit_no</code> 與 <code>date</code>。</span></p>
   <table>
     <tbody>
       <tr><td><span class="en"><b>The parcels choose the permit,</b> after the links of all projects exist. Only a permit that closed a 建字 licence counts. The one that covers most parcels of the project wins.</span>
         <span class="zh"><b>由地號選出執照，</b>而且要等所有核定單元的連結都建立之後。只採計由建字執照完工而來的使用執照，涵蓋該核定單元最多地號者優先。</span></td></tr>
       <tr><td><span class="en"><b>It goes to the neighbour</b> when another project holds more of its parcels <b>and</b> its building licence is of a later year than both construction dates of the city. The parcels alone are not enough: a gazette can split one unit into two projects.</span>
         <span class="zh"><b>歸給鄰案的條件</b>是另一個核定單元持有它更多的地號，<b>而且</b>其建造執照的年度晚於市府的兩個施工日期。只看地號不夠：核定表可能把一個單元拆成兩個核定單元。</span></td></tr>
-      <tr><td><span class="en"><b>開工日期 decides between equal permits.</b> The 使照 date of a portal never takes part, because the permit is its witness.</span>
-        <span class="zh"><b>條件相同時以開工日期決定。</b>網站的使照日期不參與選擇，因為執照正是用來佐證它的。</span></td></tr>
+      <tr><td><span class="en"><b>開工日期 decides between equal permits.</b> The 使照 date of a portal never chooses the witness
+        of the disagreement flag, because the permit is its witness; it names at most the lead (the permit of the city's 使照 day,
+        else of its 開工 day, else the witness of the parcels), and every own permit shows with its day.</span>
+        <span class="zh"><b>條件相同時以開工日期決定。</b>網站的使照日期不參與選擇待查標記的佐證，因為執照正是用來佐證它的；它最多只決定領頭者
+        （與市府使照日相同者，其次與開工日期相同者，再其次為依地號對上者），而每件自有使照都連同其日期列出。</span></td></tr>
       <tr><td><span class="en"><b>A witness repairs nothing.</b> A difference is a review flag.</span>
         <span class="zh"><b>佐證不修正任何資料。</b>有差異時只加上待查標記。</span></td></tr>
     </tbody>

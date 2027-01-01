@@ -18,9 +18,11 @@
 
 ## 3. Checks and publication (all acts on the user's word of 2027-01-02, after the O9 signal)
 
-- [ ] 3.1 Rehearsal on copies with the sockets refused: the only payload change is `links.buildings` gaining
-      `cases`; count the projects whose records change
-- [ ] 3.2 `node scripts/viewer_smoke.js` on the rebuilt page
+- [x] 3.1 Rehearsal on copies with the sockets refused (2027-01-02, offline rebuild, 0 network tries): 681
+      projects, ids and order equal; 478 projects changed, 494 building records gained `cases`, **0 other
+      diffs** — exactly the measured pairing (the first attempt ran the wrong tree's code through the wrapper's
+      cwd and was redone; the wrapper prints which cli.py it loads)
+- [x] 3.2 `node scripts/viewer_smoke.js` on the rebuilt rehearsal page: all checks passed
 - [ ] 3.3 Full suite in its O9 turn (after 8f's step 35 and step 42 part 1's suite); the worktree link cache
       copied in first
 - [ ] 3.4 Merge, live rebuild and publication in one sitting; board rows (step 42 part 2); tell O9 and 8f

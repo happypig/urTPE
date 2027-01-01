@@ -22,20 +22,20 @@ The tests of section 1 are written first and stay red until then.
 
 ## 2. Rule (after step 40 is on `main`)
 
-- [ ] 2.1 `urtpe/links.py`: `unit_stage(project)` (D2, D3) and `stage_note`
+- [x] 2.1 `urtpe/links.py`: `unit_stage(project)` (D2, D3) and `stage_note`
   (D6), pure, reading the project object; called where the links are attached;
   assigned on every run
-- [ ] 2.2 the emission publishes `links.stage` and `links.stage_note` for every
+- [x] 2.2 the emission publishes `links.stage` and `links.stage_note` for every
   project; `--from-js` restores them and the next run renews them
-- [ ] 2.3 the tests of section 1 pass; the touched test files pass
+- [x] 2.3 the tests of section 1 pass; the touched test files pass
 
 ## 3. Pages (after step 40 is on `main`)
 
-- [ ] 3.1 `dashboard.js` reads `links.stage`; its own stage block goes; the idle
+- [x] 3.1 `dashboard.js` reads `links.stage`; its own stage block goes; the idle
   flags keep the dates; `python -m urtpe.viewer` after the change
-- [ ] 3.2 `app.js`: the list badge shows the stage word (D4, or the user's answer
+- [x] 3.2 `app.js`: the list badge shows the stage word (D4, or the user's answer
   to question 1); the filter reads the field (or the answer to question 2)
-- [ ] 3.3 the red tests of 1.4 pass green; `node scripts/viewer_smoke.js` passes
+- [x] 3.3 the red tests of 1.4 pass green; `node scripts/viewer_smoke.js` passes
 
 ## 4. Rehearsal (copies, no live data)
 

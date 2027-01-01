@@ -6474,7 +6474,7 @@ def _attach_buildings(projects: list[Project], disc_by_pid: dict, permit_index: 
                 start = min(starts) if starts else ""
             buildings.append({"no": lic["no"], "date": lic["date"], "start": start,
                               **({"zone": zone} if zone else {}),
-                              **({"cases": list(paired)} if paired else {}),
+                              **({"cases": sorted(paired)} if paired else {}),
                               **({"permit_no": ps[-1].permit_no, "permit_date": ps[-1].date} if ps else {})})
         project.links["buildings"] = buildings
 

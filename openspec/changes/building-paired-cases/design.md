@@ -27,8 +27,11 @@ absent (not empty) when no case states the figure, like `zone`.
 last one with a day). The row's tooltip gains 「日期取自案…·編號N」 from `lead.cases`; the event carries
 `case`/`anchored`/`ownerRecno` from the first case of that list, so the existing edge renderer draws the line
 from that node with no new rendering rule. Several paired cases are all named in the tooltip; the edge goes to
-the node of the first one (the payload's case order — the city's own order of the rounds; 木柵623's B基地 lists
-09907222 of 2019 first, which is the node the user's sketch connects).
+the node of the first one. The list is **sorted by case id**, so the edge's node cannot move when a cache
+re-order shuffles the discovery's map; 木柵623's B基地 sorts 09907222 (2019) first, which is the node the
+user's sketch connects. (Aligned 2027-01-02 with step 43, `zone-colour-tie-step43`, which had drafted the
+same pairing as a zone-gated `zone_cases`: one field, `cases`, written whenever the pairing is non-empty —
+when `zone` exists its value is exactly the drafted `zone_cases`; step 43's viewer reads `cases`.)
 
 **D3. Part 1's rule is untouched and wins where both apply.** When the rule date equals the city value, the
 city's `milestones_source` names the case and part 1's provenance stands; `cases` is not consulted. The

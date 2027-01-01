@@ -178,12 +178,10 @@ setTimeout(() => {
   check("left pane rendered items", (listEl.children || []).length > 0,
     `${(listEl.children || []).length} children`);
 
-  // Stage chips come from p.links.milestones_taipei, so they are only expected when
-  // the dataset actually carries milestone data. A fixture with no portal fields must
-  // still render, just without the chips.
-  const expectBadges = doc.projects.some((p) =>
-    (p.links || {}).milestones_taipei &&
-    Object.keys(p.links.milestones_taipei).length > 0);
+  // Stage chips come from the pipeline's p.links.stage (one-stage-for-each-unit, board
+  // step 35), so they are only expected when the dataset carries the field. A fixture
+  // without it must still render, just without the chips.
+  const expectBadges = doc.projects.some((p) => (p.links || {}).stage);
   const badgeCount = items.reduce(
     (n, el) => n + ((String(el.innerHTML).match(/stage-badge/g) || []).length), 0);
   if (expectBadges) {

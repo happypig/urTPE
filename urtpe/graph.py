@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from urtpe.links import attach_links_to_projects
+from urtpe.links import attach_links_to_projects, stage_note, unit_stage
 from urtpe.models import CleanRecord, Project
 
 
@@ -182,6 +182,11 @@ def build_project_graph(project: Project, implementer: str, name: str, published
         graph["implementation_by_area"] = project.implementation_by_area
     if getattr(project, "base_area", None):
         graph["base_area"] = project.base_area
+    # one-stage-for-each-unit (board step 35, O-D28): the one stage of the unit, calculated once here
+    # and read by both pages. Assigned on every run (rebuild-renews-cached-values): the loader restores
+    # every links field, so a conditional write would keep an old stage for days.
+    project_links["stage"] = unit_stage(graph)
+    project_links["stage_note"] = stage_note(graph)
     return graph
 
 

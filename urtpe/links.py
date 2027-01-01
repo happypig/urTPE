@@ -4080,6 +4080,161 @@ def merged_case_dates(case_ids, case_milestones: dict,
     return dates, source
 
 
+# --- one-stage-for-each-unit (board step 35, O25, decision O-D28) ---------------------------------
+# One stage per unit, calculated here once and read by both pages. A Python port of the
+# old viewer/dashboard.js rule (it equalled the real dashboard on all 681 projects of the
+# payload of 2027-01-01), with the two additions of O-D28: a licence of the unit is a 建照
+# when the city states no date, and a split unit shows the state of its current areas,
+# because no field links a licence to an area and a parcel-matched permit can name
+# yesterday's building on tomorrow's land (大龍265). The stage never reads the merged unit
+# dates, so the inversions of design D6 cannot reach it.
+
+_STAGE_FINISHED = ("已完工", "完成成果備查")
+
+
+def _stage_day(value, asof=None):
+    """A comparable (y, m, d) for one payload date — ISO, slash-western or ROC — else None.
+
+    The same guards as the dashboard's old parser: a day that does not exist reads as no
+    date (2026/2/30), so does a year before 1995 and a day after the gazette's own 統計至
+    (`published_date`): a use permit dated after the gazette neither completes the unit
+    nor moves its last activity.
+    """
+    if not value:
+        return None
+    text = str(value).strip()
+    m = re.match(r"^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$", text)
+    if m:
+        y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    else:
+        m = re.match(r"^(\d{2,3})\.(\d{1,2})\.(\d{1,2})$", text)
+        if not m:
+            return None
+        y, mo, d = 1911 + int(m.group(1)), int(m.group(2)), int(m.group(3))
+    try:
+        import datetime as _dt
+        day = _dt.date(y, mo, d)
+    except ValueError:
+        return None
+    if y < 1995 or (asof is not None and (y, mo, d) > asof):
+        return None
+    return (y, mo, d)
+
+
+def _stage_keep(days):
+    return [d for d in days if d is not None]
+
+
+def _stage_min(days):
+    days = _stage_keep(days)
+    return min(days) if days else None
+
+
+def _stage_max(days):
+    days = _stage_keep(days)
+    return max(days) if days else None
+
+
+def _single_area_stage(links: dict, implementation: dict, asof=None) -> str:
+    """The stage of a unit that is not split into areas: the measured dashboard rule, with the licence step."""
+    _day = lambda v: _stage_day(v, asof)
+    cm = list((links.get("case_milestones") or {}).values())
+    shown = links.get("milestones_taipei") or {}
+    national = links.get("milestones_national") or {}
+
+    def all_of(label):
+        return _stage_keep(_day(c.get(label)) for c in cm)
+
+    permit = _stage_min(all_of("建照核發日期"))
+    starts = all_of("開工日期") + _stage_keep([
+        _day(implementation.get("Eng_Start_Date")), _day(shown.get("開工日期"))])
+    start = _stage_min(starts)
+    portals = all_of("使照核發日期") + _stage_keep([
+        _day(implementation.get("Ulic_Date")), _day(shown.get("使照核發日期"))])
+    national_day = _day(national.get("使用核發日期"))
+    # the agreed-portals guard: two independent records outweigh a permit matched by parcel
+    agreed = national_day is not None and len(portals) > 0 and all(d == national_day for d in portals)
+    pr = links.get("permit") or {}
+    own_days = []
+    for x in (pr.get("permits") or []):
+        if not isinstance(x, dict):
+            continue
+        if x.get("by") == "parcels" and agreed:
+            continue
+        own_days.append(_day(x.get("date")))
+    comps = portals + _stage_keep([national_day] + (own_days if own_days else ([] if agreed else [_day(pr.get("date"))])))
+    # a licence is a building: complete only when each of them has a use permit (step 8z part 2)
+    closed = [x.get("licence") for x in (pr.get("permits") or []) if isinstance(x, dict) and x.get("licence")]
+    licence_nos = [x.get("no") for x in (links.get("licences") or []) if isinstance(x, dict)]
+    open_building = len(closed) > 0 and any(no not in closed for no in licence_nos)
+    comp = None if open_building else _stage_max(comps)
+    if comp is not None:
+        return "已完工"
+    if start is not None:
+        return "施工中"
+    if permit is not None or links.get("licences"):
+        return "已領建照未開工"
+    return "已核定未領建照"
+
+
+def unit_stage(project: dict) -> str:
+    """The one stage of a unit: 已完工 / 施工中 / 已領建照未開工 / 已核定未領建照.
+
+    A split unit (two or more records in ``implementation_by_area``) reads the state of its
+    current areas: any case of the unit that reads 施工中 is a live site (the city's word,
+    also when it belongs to an older case: 大龍265's 10908271); otherwise 已完工 only when
+    every area's own case reads a finished word; otherwise the areas stand at their own
+    word (懷生16). The permits and licences of a split unit do not decide its stage.
+
+    A single-area unit keeps the use permit as the harder fact: an old 施工中 word of a
+    case does not block it (長春764, the O24 review).
+    """
+    links = project.get("links") or {}
+    implementation = project.get("implementation") or {}
+    asof = _stage_day(project.get("published_date")) if project.get("published_date") else None
+    ib = project.get("implementation_by_area") or {}
+    areas = list(ib.values()) if isinstance(ib, dict) else list(ib)
+    areas = [a for a in areas if isinstance(a, dict) and a.get("area")]
+    if len(areas) >= 2:
+        schedules = links.get("case_schedules") or {}
+        if any(w == "施工中" for w in schedules.values()):
+            return "施工中"
+        if all(schedules.get(a.get("case_id")) in _STAGE_FINISHED for a in areas):
+            return "已完工"
+        return "已核定未領建照"
+    return _single_area_stage(links, implementation, asof)
+
+
+def stage_note(project: dict) -> list[str]:
+    """A start date that stands before the building permit of the same case: kept, never
+    corrected (the user's word, O25 design D6). The three pairs that mix two areas (木柵623,
+    吉林508, 萬慶6) name no note here — the pairing of the merged dates belongs to step 40 —
+    so the note fires only when both dates are the city's own dates of one case
+    (仁愛687 `10411031`, 敦化1 `09308061`).
+    """
+    links = project.get("links") or {}
+    asof = _stage_day(project.get("published_date")) if project.get("published_date") else None
+    shown = links.get("milestones_taipei") or {}
+    source = links.get("milestones_source") or {}
+    start = _stage_day(shown.get("開工日期"), asof)
+    permit = _stage_day(shown.get("建照核發日期"), asof)
+    if start is None or permit is None or start >= permit:
+        return []
+    case = source.get("開工日期") or ""
+    if case:
+        if source.get("建照核發日期") != case:
+            return []  # the permit comes from another case: two areas, step 40 owns the pairing
+    else:
+        # no recorded source: exactly one case must hold both dates
+        holders = [cid for cid, ms in (links.get("case_milestones") or {}).items()
+                   if _stage_day(ms.get("開工日期"), asof) == start and _stage_day(ms.get("建照核發日期"), asof) == permit]
+        if len(holders) != 1:
+            return []
+        case = holders[0]
+    fmt = lambda d: "%04d-%02d-%02d" % d
+    return ["the start %s stands before the building permit %s of case %s" % (fmt(start), fmt(permit), case)]
+
+
 def schedule_from_top(top_row: dict) -> str:
     """Map a get_project168_top.ashx row (phase/NAME) to the search-response
     schedule vocabulary — for cases discovered outside the parcel search

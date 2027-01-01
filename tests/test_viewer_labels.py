@@ -384,15 +384,18 @@ def test_callout_sections_render_per_case():
     assert "prevSection" in js, "the diff comparison is not keyed by section"
 
 def test_list_stage_badge():
+    """one-stage-for-each-unit (board step 35, O-D28): the badge reads the pipeline's
+    links.stage, the same field the dashboard reads — not the latest-date derivation."""
     js = _js()
-    m = re.search(r"function constructionStage\s*\([^)]*\)\s*\{[\s\S]*?\n\}", js)
-    assert m, "constructionStage derivation not found in viewer/app.js"
+    assert "constructionStage" not in js, "the date-word chip derivation is retired"
+    m = re.search(r"const stageChip = p => \{[\s\S]*?\n    \};", js)
+    assert m, "stageChip not found in viewer/app.js"
     body = m.group(0)
-    for slot in ("建照核發日期", "開工日期", "使照核發日期"):
-        assert slot in body, f"stage derivation must consider {slot}"
-    assert "使用核發日期" in body, "使照 must fall back to the national 使用核發日期"
+    assert "links || {}).stage" in body, "the chip must read links.stage"
+    for word in ("已完工", "施工中", "已領建照未開工"):
+        assert word in js, f"the chip must be able to show {word}"
     assert "stage-badge" in js, "list items must render the stage-badge chip"
-    # colours: 建照 orange, 開工 red, 使照 green
+    # colours follow the old slots: 已領建照未開工 orange, 施工中 red, 已完工 green
     for color in ("#f59e0b", "#dc2626", "#16a34a"):
         assert color in js, f"badge colour {color} missing"
 
@@ -403,7 +406,7 @@ def test_stage_filter_dimension():
     assert m, "DIMS not found in viewer/app.js"
     assert 'key: "stage"' in m.group(0), "DIMS must include the stage dimension"
     assert 'label: "計畫與執行"' in m.group(0), "stage dimension labelled 計畫與執行 (D4d)"
-    for opt in ("建照", "開工", "使照"):
+    for opt in ("已完工", "施工中", "已領建照未開工"):
         assert f'"{opt}"' in m.group(0), f"stage option {opt} missing"
     i = js.find("function matches(p)")
     assert i >= 0, "matches() not found"
@@ -817,33 +820,37 @@ def test_filter_dimensions_after_d4d():
     assert "施工階段" not in js, "施工階段 label must be gone"
     m2 = re.search(r'key: "stage", label: "計畫與執行", options: \[([^\]]*)\]', js)
     assert m2, "計畫與執行 options list not found"
-    for o in ("建照", "開工", "使照", "已失效", "自行撤回", "已駁回",
+    for o in ("已完工", "施工中", "已領建照未開工", "已失效", "自行撤回", "已駁回",
               "事業概要", "事業計畫", "事業計畫、權利變換", "權利變換"):
         assert o in m2.group(1), f"計畫與執行 must offer {o}"
 
 
 def test_execution_state_is_exclusive():
-    """D4d: a project matches at most one 計畫與執行 state — construction
-    first, then dead end, then the exact current-node track."""
+    """D4d + one-stage-for-each-unit (board step 35): a project matches at most one
+    計畫與執行 state — the pipeline's links.stage first (the three decided construction
+    words), then dead end, then the exact current-node track."""
     import subprocess, json
     node = shutil.which("node")
     if not node:
         pytest.skip("node not available")
     jsn = _js().replace("\r\n", "\n")
-    for name in (r"const isDeadEnd = [\s\S]*?;\n", r"function constructionStage[\s\S]*?\n\}\n",
+    for name in (r"const isDeadEnd = [\s\S]*?;\n",
                  r"function execStateOf[\s\S]*?\n\}\n"):
         assert re.search(name, jsn), f"{name} not found (execStateOf implements the exclusive state)"
     prog = "".join(re.search(n, jsn).group(0) for n in (
-        r"const isDeadEnd = [\s\S]*?;\n", r"function constructionStage[\s\S]*?\n\}\n",
-        r"function execStateOf[\s\S]*?\n\}\n")) + """
-const mk = (mt, cur, cs) => ({links: {milestones_taipei: mt || {}, milestones_national: {}, case_schedules: cs || {}},
+        r"const isDeadEnd = [\s\S]*?;\n", r"function execStateOf[\s\S]*?\n\}\n")) + """
+const mk = (stage, cur, cs) => ({links: {stage: stage || "", case_schedules: cs || {}},
   nodes: cur ? [{is_current: true, track: cur, links: {taipei: ["10000001"]}}] : []});
 const cases = [
-  [mk({"開工日期": "2020/01/01"}, "事業計畫", {}), "開工"],
-  [mk({}, "事業概要", {"10000001": "已失效"}), "已失效"],
-  [mk({}, "事業計畫、權利變換", {}), "事業計畫、權利變換"],
-  [mk({}, "權利變換", {}), "權利變換"],
-  [mk({}, "事業計畫", {"10000001": "已核准"}), "事業計畫"],
+  [mk("施工中", "事業計畫", {}), "施工中"],
+  [mk("已完工", "事業計畫", {}), "已完工"],
+  [mk("已領建照未開工", "事業計畫", {}), "已領建照未開工"],
+  [mk("已核定未領建照", "事業計畫", {"10000001": "已失效"}), "已失效"],
+  [mk("已核定未領建照", "事業概要", {"10000001": "已失效"}), "已失效"],
+  [mk("已核定未領建照", "事業計畫、權利變換", {}), "事業計畫、權利變換"],
+  [mk("已核定未領建照", "權利變換", {}), "權利變換"],
+  [mk("已核定未領建照", "事業計畫", {"10000001": "已核准"}), "事業計畫"],
+  [mk("", "事業計畫", {}), "事業計畫"],
 ];
 for (const [p, want] of cases) {
   const got = execStateOf(p);

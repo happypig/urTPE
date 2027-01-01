@@ -300,7 +300,10 @@
         keep(Object.values(mn).map(pd)), comps, starts);
       const last = max(everything);
 
-      const status = comp != null ? "已完工" : start != null ? "施工中" : permit != null ? "已領建照未開工" : "已核定未領建照";
+      // one-stage-for-each-unit (board step 35, O-D28): the pipeline calculates the stage; the
+      // dates above still feed the idle flags and the review times. An older payload without
+      // the field reads as the base stage.
+      const status = l.stage || "已核定未領建照";
       const idle = yrs(last, asof);
       const flag = status === "已完工" ? "" : idle != null && idle >= 5 ? IDLE5 : idle != null && idle >= 3 ? IDLE3 : "推進中";
       const base = num(im.Base_Area);

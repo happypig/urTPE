@@ -8,7 +8,7 @@ then. Two building licences SHALL both show, in the order of their days. Of more
 
 The line below 使照核發日期 SHALL render the project's own use permits from `links.permit.permits` — each record a number with its day — exactly as the line below 建照核發日期 renders `links.licences`:
 two own use permits SHALL both show, in the order of their days, and of more than two the line SHALL show the first one of the city's day, or the newest when no day agrees, and 「等 N 張」. The page SHALL
-read a list of plain numbers as a record without a day, so a payload of an earlier run does not break the page.
+read a list of plain numbers as a record list, and the number that names the witness SHALL carry the witness's day, so a payload of an earlier run does not break the page.
 
 No execution date SHALL have a line with the case or the 編號. So 開工日期 has no line. Below 建照核發日期 or 使照核發日期 without a number the line SHALL be 「執照尚未上傳」 when
 the date is at most 100 days before the generation of the payload. An older date without a number SHALL have no line, and its tooltip SHALL say that the licence is not matched yet. The tooltip of a date SHALL name the case that gave it, with the 編號 of

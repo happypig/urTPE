@@ -22,6 +22,13 @@ latest use permit and only when each building has one, and each building and zon
 - Measured on the live payload: 98 projects change a graph date (17 with several buildings, 81 with one), and
   8 gain a 使照 line that no city date gave.
 
+- Board step 39 (O29) folds into this change: the callout box of a joined node names the area in its
+  header (`[A區]`) and can state the 基地面積 of the whole unit under that header, because the city writes
+  whole figures also under the name of one area. Measured: 4 projects, 2 cases each (玉成166: 21,982 under
+  A區 and B區; 萬隆463: 21,301; 敦化363-1: 4,392; 華中247: 7,025). The data rule already exists
+  (`taipei-implementation-data`: such a record is the record of the whole unit); the box does not apply it.
+  No pipeline work: the box marks the figure as the whole unit's. The wording waits for the user's word.
+
 ## Capabilities
 
 ### New Capabilities
@@ -33,6 +40,7 @@ latest use permit and only when each building has one, and each building and zon
 - `official-link-discovery`: the payload holds a record per building (licence, start, use permit, zone).
 - `viewer-applications`: the construction dates of the graph follow the rule, and each building and zone
   shows its own dates below.
+- `history-graph`: the callout box of a section marks a 基地面積 that is the whole unit's.
 
 ## Impact
 

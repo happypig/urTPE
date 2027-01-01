@@ -41,6 +41,14 @@ with (the 建照 of the case) can show without the label, as in the sample. Seve
 each with its three dates. A building without a use permit shows 「使照尚未取得」 below 使照核發日期. The rows keep
 their sources and tooltips (step 38); the 執照尚未上傳 rule keeps its 100-day limit.
 
+**D7. O29: the box marks a whole-unit 基地面積 (board step 39, folded in).** Measured: 4 projects, 2 cases
+each, state the whole unit's 基地面積 under the name of one area (玉成166 21,982, 萬隆463 21,301, 敦化363-1 4,392,
+華中247 7,025; 中正446-1 does not, because its whole-unit record carries no area in its name). The payload already
+knows the shape (`implementation_by_area` refuses such a record; `base_area` names the areas or 整個單元), so no
+pipeline work is needed: the box of a section whose case is the record of the whole unit marks the 基地面積 row —
+proposed wording 「21,982（全區合計）」 or 「21,982（整個單元）」, following the `of` vocabulary of `base_area`; the
+alternative is to show the area's own current figure with the whole-unit figure beside it. The user decides.
+
 **D6. Open questions, decided by the user before the code.**
 - The 98 date changes reach 81 one-building projects. Apply the rule to all units, or only to units with two
   or more buildings (then 17 change)? The rule as accepted has no such limit; a limit would make the graph
@@ -59,6 +67,7 @@ their sources and tooltips (step 38); the 執照尚未上傳 rule keeps its 100-
 - 81 units with one building change a date (開工 55, 建照 14, 使照 20).
 - 8 units gain a 使照 line: 圓環103-2, 大龍265, 木柵623, and 5 with one building whose permit day no portal states.
 - 20 units hold zones; 13 pair every licence with a case, 2 hold an unpaired licence, 1 holds no case figures.
+- 4 units state the whole unit's 基地面積 under the name of one area (O29): 玉成166, 萬隆463, 敦化363-1, 華中247.
 
 ## Risks
 

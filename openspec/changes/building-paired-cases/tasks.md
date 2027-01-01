@@ -23,7 +23,9 @@
       diffs** — exactly the measured pairing (the first attempt ran the wrong tree's code through the wrapper's
       cwd and was redone; the wrapper prints which cli.py it loads)
 - [x] 3.2 `node scripts/viewer_smoke.js` on the rebuilt rehearsal page: all checks passed
-- [ ] 3.3 Full suite in its O9 turn (after 8f's step 35 and step 42 part 1's suite); the worktree link cache
-      copied in first
-- [ ] 3.4 Merge, live rebuild and publication in one sitting; board rows (step 42 part 2); tell O9 and 8f
-      before taking main
+- [x] 3.3 Full suite: part 2's own turn 4,992 passed (1 deliberate skip, 2 xfailed); the joined tree
+      (step 35 + parts 1 and 2) 5,008 passed, 1 skip, 2 xfailed (2027-01-02)
+- [x] 3.4 Merge, live rebuild and publication in one sitting (2027-01-02, the user's standing word after the
+      O9 signal): part 1 `ebc3d50`, part 2 `76b5570` (+`b3f744a`, one dashboard page resolved), emission
+      `eb379bb` — the live rebuild equals the rehearsal byte for byte; post_ingest_check green; board rows
+      pushed (`d675db5`); the way back is `git revert eb379bb`

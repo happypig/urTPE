@@ -1258,3 +1258,17 @@ A building is one licence. With several use permits, its 使照 date is the late
 **Measured.** 20 projects have two or more licences. The city's 建照 date is the latest of the licences in 12 of the 15 projects where they differ, and the earliest in 3. The city's 開工 date of a unit with one use permit is the day of the permit in 282 of 336 projects. The projects with several zones are not counted.
 
 **Open for the plan:** the label and order of the buildings, and what shows when no zone matches.
+
+### O31 — one newest status for a case in the graph, the table and the detail
+
+*Added 2027-01-01 (step 41), from a question of the user on 2026-12-31. Proposed; no code.*
+
+The page holds two copies of a case under review: one in the gazette payload and one in the daily file. The table and the detail take the status from the daily file. The graph takes the words beside a dashed circle from the payload when the payload holds the case, so they can be old. The page joins the two copies by case number and 行政區 and does not compare their times.
+
+Measured 2026-12-31 on 548 dashed cases in both files: all application dates are equal; three names and one 事業種類 differ; in five cases the copies do not agree whether the case ended. One is out of date: `11508013` (雙連段三小段1). The payload reads 「無」, both city pages read 「業已提出申請審查」. The payload was built later than the reading of the daily file, so the build time does not say which status is newer.
+
+**Proposed.**
+
+1. Find why the payload still reads 「無」 for `11508013`.
+2. The graph takes the status of a dashed circle from the daily file, and from the payload only when the daily file does not hold the case.
+3. The facts of an approval (編號, 核定日期, 階段 and 案名 as printed) stay from the 核定表.

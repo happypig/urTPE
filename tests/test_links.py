@@ -812,9 +812,12 @@ class TestImplementationEmission:
         # date, not position) ride the emitted links too, and since
         # keep-latest-case-date so does their source map: it is computed at
         # emission, so a result without a stored map no longer emits without one.
+        # one-stage-for-each-unit (board step 35): the stage and its note are assigned on
+        # every run, so a project without payloads carries them too (the stage is the base word)
         assert set(emitted["links"].keys()) == {
             "twur", "taipei", "milestones_national", "milestones_taipei",
-            "case_milestones", "milestones_source"}
+            "case_milestones", "milestones_source", "stage", "stage_note"}
+        assert emitted["links"]["stage"] == "已核定未領建照" and emitted["links"]["stage_note"] == []
 
     def test_conflicting_payloads_flagged_in_emitted_object(self):
         project = self._make_project()

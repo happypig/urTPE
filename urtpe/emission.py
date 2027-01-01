@@ -133,7 +133,10 @@ def _badge_flag_faults(projects: Sequence[dict[str, Any]]) -> list[str]:
     silent: list[str] = []
     stale: list[str] = []
     for project in projects:
-        if not _links(project):
+        # one-stage-for-each-unit: the stage and its note are assigned on every run and
+        # are no discovery data — a links dict that holds only them is still the empty
+        # link set of a project the portals do not cover
+        if not {k: v for k, v in _links(project).items() if k not in ("stage", "stage_note")}:
             continue  # discovery found nothing for this project
         pid = project.get("project_id", "?")
         for node in project.get("nodes") or ():

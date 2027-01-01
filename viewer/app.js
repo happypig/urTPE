@@ -389,6 +389,35 @@ function withLicence(p, e) {
   // number that names the witness carries the witness's day.
   const usePermits = (permit.permits || []).map(x => typeof x === "string"
     ? { no: x, date: x === permit.permit_no ? permit.date : "" } : x);
+  // Board step 40: with a building list each row shows one entry per building. One zone names them
+  // 棟1 to 棟N; several zones name each with its zone word; a building that no zone pairs with shows
+  // under no name. Of more than two, the line shows the first one of the row's day, or the newest
+  // when no day agrees, and 「等 N 棟」; the tooltip names every building. A building without a use
+  // permit shows 使照尚未取得. The bracket rule holds: the day in brackets when it is not the date above.
+  const blds = links.buildings || [];
+  if (blds.length) {
+    const useZones = blds.some(b => b.zone);           // a unit with zone information names each building
+    const tagged = blds.map((b, i) => ({ ...b, tag: useZones ? (b.zone || "") : `棟${i + 1}` }));
+    const key = e.label === "建照核發日期" ? "licence" : used ? "permit" : "start";
+    const dayOf = b => key === "permit" ? b.permit_date : key === "licence" ? b.date : b.start;
+    const noOf = b => key === "permit" ? (b.permit_no || "使照尚未取得") : b.no;
+    const entry = b => { const day = dayOf(b); const head = b.tag ? `${b.tag} ` : "";
+      return key === "start" ? `${head}${day ? fmtDateReverse(day) : "—"}` : `${head}${noOf(b)}${day && day !== e.date ? `（${fmtDateReverse(day)}）` : ""}`; };
+    const full = b => { const day = dayOf(b); const head = b.tag ? `${b.tag} ` : "";
+      return key === "start" ? `${head}${day ? fmtDateReverse(day) : "無"}` : `${head}${noOf(b)}${day ? `（${fmtDateReverse(day)}）` : ""}`; };
+    const days = tagged.map(dayOf).filter(Boolean);
+    const lead = tagged.find(b => dayOf(b) === e.date) || tagged.filter(b => dayOf(b)).slice(-1)[0];
+    const detail = tagged.map(full).join("、");
+    const tipParts = [e.prov && `日期取自${e.prov}`,
+      key !== "start" && `${used ? "使用執照摘要" : "建造執照摘要"}：${detail}`,
+      key === "start" && detail && `各棟開工：${detail}`];
+    return {
+      ...e,
+      prov: key === "start" ? (tagged.some(b => b.start) ? (tagged.length > 2 ? `${entry(lead)} 等 ${tagged.length} 棟` : tagged.map(entry).join("、")) : "")
+        : tagged.length > 2 ? `${entry(lead)} 等 ${tagged.length} 棟` : tagged.map(entry).join("、"),
+      tip: tipParts.filter(Boolean).join("；"),
+    };
+  }
   const all = e.label === "建照核發日期" ? links.licences || [] : used ? usePermits : [];
   const full = l => l.date ? `${l.no}（${fmtDateReverse(l.date)}）` : l.no, short = l => l.date === e.date ? l.no : full(l);
   const lead = all.find(l => l.date === e.date) || all[all.length - 1];
@@ -422,16 +451,43 @@ function buildConstructionChain(p) {
     for (const cid of ((n.links || {}).taipei || [])) anchoredByCase[cid] = n.recno;
   }
   const out = [];
+  // Board step 40 (building-dates-on-the-graph): with a building list the three rows read the dates of
+  // the rule — the earliest licence, the earliest start of the records and of the city cases, and the
+  // latest permit when every building holds one. While one building is open, the 使照 row shows without a
+  // date, positioned at the latest permit day (the user's decision of 2027-01-01). The provenance of a
+  // rule date is the 建管處 files, not a case, so the 案 provenance of the city value steps aside.
+  const blds = links.buildings || [];
+  const isoOf = v => { const s = String(v || ""); let m = s.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+    if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+    m = s.match(/^(\d{2,3})\.(\d{1,2})\.(\d{1,2})$/);
+    return m ? `${1911 + Number(m[1])}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : s; };
+  const ruleDates = blds.length ? {
+    "建照核發日期": blds.every(b => b.date) ? blds.map(b => b.date).sort()[0] : "",
+    "開工日期": (() => { const ds = blds.map(b => b.start).filter(Boolean).map(isoOf)
+        .concat(taipei["開工日期"] ? [isoOf(taipei["開工日期"])] : []);
+      return ds.length ? ds.sort()[0] : ""; })(),
+    "使照核發日期": (() => { const ds = blds.map(b => b.permit_date).filter(Boolean);
+      if (blds.every(b => b.permit_date)) return ds.sort().slice(-1)[0];
+      return ds.length ? ds.sort().slice(-1)[0] : ""; })(),
+  } : null;
+  const openBuilding = blds.length > 0 && !blds.every(b => b.permit_date);
   for (const slot of CONSTRUCTION_CHAIN_SLOTS) {
     let value = taipei[slot] || "";
+    let dateless = false, byRule = false;
+    if (ruleDates && ruleDates[slot]) { value = ruleDates[slot]; byRule = true; }
+    if (ruleDates && slot === "使照核發日期" && openBuilding) {
+      if (ruleDates[slot]) { value = ruleDates[slot]; dateless = byRule = true; }
+      else continue;                       // no permit at all: the row hides, as today
+    }
     const natLabel = NATIONAL_MAPPED_LABELS[slot];
     // D4a (inspection-batchD): the national source group is "使照 filled solely
     // from 使用核發日期" (history-graph spec). A national page hit alongside a
     // city date is corroboration (it keeps the 國 badge via natCorroborated),
     // not a source: 287 corpus events drew a wrong 現況 → 使照 green edge
-    // because this flag ignored the city date.
-    const natCorroborated = !!natLabel && !!national[natLabel] && !!value;
-    const nationalHit = !value && !!(natLabel && national[natLabel]);
+    // because this flag ignored the city date. With the rule dates the 建管處
+    // files are the source, and no portal stands beside them.
+    const natCorroborated = !byRule && !!natLabel && !!national[natLabel] && !!value;
+    const nationalHit = !byRule && !value && !!(natLabel && national[natLabel]);
     if (nationalHit) value = national[natLabel];
     if (!value) continue;
     const natOnly = nationalHit;
@@ -458,7 +514,7 @@ function buildConstructionChain(p) {
     // when the source map does not name the slot. Trying the payload first let
     // 潭美579's 開工 jump to a different case (recno 1052) and split the chain.
     let provCase = "";
-    if (!natOnly) {
+    if (!natOnly && !byRule) {
       if (sourceMap[slot] && taipei[slot] === value) provCase = sourceMap[slot];
       else {
         const implField = IMPL_SOURCE_FIELDS[slot];
@@ -470,15 +526,16 @@ function buildConstructionChain(p) {
     const anchored = ownerRecno !== null;
     const prov = provCase ? `案${provCase}${anchored ? `·編號${ownerRecno}` : ""}` : "";
     out.push({
-      label: slot, date: dateStr, national: nationalHit, prov,
+      label: slot, date: dateStr, national: nationalHit, prov, dateless,
       // E5 (inspection-batchE, user decision 2026-11-12): the 國 badge means
       // "this date came from the national page because the city had none" —
       // nationalHit alone drives it. natCorroborated (a national hit beside a
       // city date; 288 corpus events) no longer badges: the two portals'
       // agreement is corroboration, not a second witness (§3.6: 267 of 288
-      // agree).
+      // agree). A rule date carries no 國 badge either: the 建管處 files are
+      // its source.
       case: provCase, anchored, ownerRecno,
-      natCorroborated: natCorroborated || nationalHit,
+      natCorroborated: (natCorroborated || nationalHit) && !byRule,
       slot_idx: CONSTRUCTION_CHAIN_SLOTS.indexOf(slot),
     });
   }
@@ -502,7 +559,7 @@ function calloutGrid(sections) {
 function calloutGridHtml(sections) {
   const { labels, columns } = calloutGrid(sections);
   const head = `<span></span>` + columns.map(k => `<span class="impl-callout-section">${escapeHtml(k.head)}</span>`).join("");
-  const cell = r => r ? `<b class="${r.changed ? "callout-diff" : ""}" title="${escapeHtml(r.value)}">${escapeHtml(r.value)}</b>` : "<b>—</b>";
+  const cell = r => r ? `<b class="${r.changed ? "callout-diff" : ""}" title="${escapeHtml(r.tip || r.value)}">${escapeHtml(r.value)}</b>` : "<b>—</b>";
   const rows = labels.map((l, i) => `<span>${escapeHtml(l)}</span>` + columns.map(k => cell(k.cells[i])).join("")).join("");
   return `<div class="impl-callout-grid" style="grid-template-columns:repeat(${columns.length + 1},max-content)">${head}${rows}</div>`;
 }
@@ -521,6 +578,27 @@ function buildImplCallout(impl) {
     .map(v => abbreviateZone(v)))];
   if (zones.length) rows.push({ label: "使用分區", value: zones.join("/") });
   return rows;
+}
+
+// Board step 39 (O29, folded into building-dates-on-the-graph): a section whose case states the figure of
+// the whole unit (`base_area`) shows both figures — 基地面積 21,982（全區合計；A區 15,980） — with a tooltip
+// naming both cases and their approval dates. The gate is the project: the box case and the area's own
+// record (`implementation_by_area`) are cases of one project and name the same area; no per-case parcel
+// list is read. A box whose figure is also its area's own needs no mark (大龍265 A區 5,710).
+function markWholeUnitArea(p, cid, impl, nodeDate, rows) {
+  const numBA = v => { const f = parseFloat(String(v == null ? "" : v).replace(/,/g, "")); return Number.isFinite(f) ? f : null; };
+  const wholeBA = numBA((p.base_area || {}).value);
+  const area = nodeAreaLabel(((p.links || {}).candidate_names || {})[cid] || "").slice(1, -1);
+  if (wholeBA == null || !area) return rows;
+  const own = (p.implementation_by_area || []).find(a => a.area === area);
+  if (!own) return rows;
+  const boxBA = numBA(impl.Base_Area), ownBA = numBA(own.Base_Area);
+  if (boxBA == null || ownBA == null || Math.abs(boxBA - wholeBA) > 0.03 || Math.abs(ownBA - wholeBA) <= 0.03) return rows;
+  return rows.map(r => r.label !== "基地面積" ? r : {
+    ...r,
+    value: `${r.value}（全區合計；${area} ${own.Base_Area}）`,
+    tip: `${r.value}（全區合計）＝案${cid}（${nodeDate || "日不明"}）；${area} ${own.Base_Area}＝案${own.case_id}（${own.approved || "日不明"}）`,
+  });
 }
 
 // Zone abbreviation: 第三種住宅區 → 住三, 第三之一種住宅區 → 住三之一,
@@ -1298,14 +1376,15 @@ function init() {
       if (!n.implementation) return;
       const byCase = n.implementation_by_case || null;
       const sections = byCase
-        ? Object.entries(byCase).map(([cid, impl]) => ({ ...partOf(cid), rows: buildImplCallout(impl) }))
+        ? Object.entries(byCase).map(([cid, impl]) => ({ ...partOf(cid), rows: markWholeUnitArea(p, cid, impl, n.date, buildImplCallout(impl)) }))
         : [{ ...partOf((n.implementation || {}).case_id || ((n.links || {}).taipei || [])[0] || ""),
-             rows: buildImplCallout(n.implementation) }];
+             rows: markWholeUnitArea(p, (n.implementation || {}).case_id || ((n.links || {}).taipei || [])[0] || "", n.implementation, n.date, buildImplCallout(n.implementation)) }];
       let anyChanged = false;
       const built = sections.map(sec => {
         const rows = sec.rows.map(r => ({
           label: r.label,
           value: r.value,
+          tip: r.tip,
           changed: !!(prevSection[sec.key] !== undefined
                       && prevSection[sec.key][r.label] !== undefined &&
                       normForCompare(r.label, prevSection[sec.key][r.label]) !== normForCompare(r.label, r.value)),
@@ -1339,7 +1418,7 @@ function init() {
       };
     };
     const permit = (p.links || {}).permit || null;
-    const eventText = (e) => `${e.label}：${fmtDateReverse(e.date)}` +
+    const eventText = (e) => `${e.label}：${e.dateless ? "" : fmtDateReverse(e.date)}` +
       (!withApps && e.label === "使照核發日期" && permit && permit.permit_no
         ? `　執照${permit.permit_no}${permit.date ? `（${fmtDateReverse(permit.date)}）` : ""}` : "");
 
@@ -1598,7 +1677,7 @@ function init() {
     callouts.forEach(c => {
       const r = c.rect;
       const rowsHtml = c.sections.length > 1 ? calloutGridHtml(c.sections) : c.sections[0].rows.map(row =>
-        `<div class="impl-callout-row"><span>${escapeHtml(row.label)}</span><b class="${row.changed ? "callout-diff" : ""}" title="${escapeHtml(row.value)}">${escapeHtml(row.value)}</b></div>`
+        `<div class="impl-callout-row"><span>${escapeHtml(row.label)}</span><b class="${row.changed ? "callout-diff" : ""}" title="${escapeHtml(row.tip || row.value)}">${escapeHtml(row.value)}</b></div>`
       ).join("");
       s += `<path class="callout-leader" d="M${c.line.map(q => q.join(",")).join("L")}"></path>`;
       s += `<foreignObject x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"><div xmlns="http://www.w3.org/1999/xhtml" class="impl-callout">${rowsHtml}</div></foreignObject>`;

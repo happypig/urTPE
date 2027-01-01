@@ -895,7 +895,7 @@
       <tr><th scope="row"><span class="en">What is refused</span><span class="zh">拒絕的內容</span></th>
         <td><span class="en">A pair of files that lost a held number or a filled field of it. A value that cannot be read stays empty</span><span class="zh">一組檔案若遺失任何已有的字號或其已填的欄位，整組拒絕。無法讀取的值留白</span></td></tr>
       <tr><th scope="row"><span class="en">Join</span><span class="zh">併入</span></th>
-        <td><span class="en">Use permit: </span><span class="zh">使用執照：</span><span class="en">The permit of a new building that shares the most parcels and is later than the approval. A permit that names a building licence of the project is its own too. Each own permit shows; the lead is the one of the city's use-permit day, else of its construction start, else the parcel witness</span><span class="zh">與核定單元共有最多地號、且晚於核定的新建使照；凡載有本單元建照的使照亦屬本單元。每件自有使照皆列出，領頭者為與市府使照日相同者，其次與開工日期相同者，再其次為依地號對上者</span><br><span class="en">Building licence: </span><span class="zh">建造執照：</span><span class="en">The licence that a use permit of the project names. Or a licence for a new building, not before the first approval, with at least half of its parcels in the project</span><span class="zh">核定單元的使照所載的建照；或新建類建照，不早於首次核定，且至少一半的地號在核定單元內</span></td></tr>
+        <td><span class="en">Use permit: </span><span class="zh">使用執照：</span><span class="en">The permit of a new building that shares the most parcels and is later than the approval. A permit that names a building licence of the project is its own too. Each own permit shows; the lead is the one of the city's use-permit day, else of its construction start, else the parcel witness</span><span class="zh">與核定單元共有最多地號、且晚於核定的新建使照；凡載有本單元建照的使照亦屬本單元。每件自有使照皆列出，領頭者為與市府使照日相同者，其次與開工日期相同者，再其次為依地號對上者</span><br><span class="en">Building licence: </span><span class="zh">建造執照：</span><span class="en">The licence that a use permit of the project names. Or a licence for a new building, not before the first approval, with at least half of its parcels in the project. The graph reads the rule dates from `links.buildings` — one record per licence with its zone, start and use permit — and draws each building below the date</span><span class="zh">核定單元的使照所載的建照；或新建類建照，不早於首次核定，且至少一半的地號在核定單元內。圖表自 <code>links.buildings</code> 讀取規則日期（每張建照一筆：區位、開工、使照），並在日期下逐棟列出</span></td></tr>
       <tr><th scope="row"><span class="en">When it does not fit</span><span class="zh">不符合時</span></th>
         <td><span class="en">Use permit: </span><span class="zh">使用執照：</span><span class="en">A permit that another project holds with more parcels, and with a later licence, goes to that one</span><span class="zh">若另一核定單元持有該使照更多的地號，且其建照年份較晚，則歸該核定單元</span><br><span class="en">Building licence: </span><span class="zh">建造執照：</span><span class="en">A licence that a later one replaced on the same parcels stands only in <code>replaces</code></span><span class="zh">在相同地號上被後來的建照取代者，只列在 <code>replaces</code></span></td></tr>
       <tr><th scope="row"><span class="en">What is kept</span><span class="zh">保存的內容</span></th>
@@ -1042,9 +1042,9 @@
 
   <h3 id="link-stage"><span class="en">5.10 Stage 6: the link cache</span><span class="zh">5.10 第 6 階段：連結快取</span></h3>
   <p class="tags"><span class="tl"><span class="en">Source</span><span class="zh">來源</span></span><a class="tag" href="#lane-platform"><span class="en">Case platform</span><span class="zh">更新案件進度查詢</span><span class="org o-uro" title="臺北市都市更新處"><span class="en">都更處</span><span class="zh">都更處</span></span></a> <a class="tag" href="#lane-national"><span class="en">National portal</span><span class="zh">都市更新入口網</span><span class="org o-nlma" title="國土管理署"><span class="en">國土署</span><span class="zh">國土署</span></span></a> <a class="tag" href="#lane-permits"><span class="en">Use permits and building licences</span><span class="zh">使用執照與建造執照</span><span class="org o-bld" title="臺北市建築管理工程處"><span class="en">建管處</span><span class="zh">建管處</span></span></a></p>
-  <p><span class="en"><code>urtpe/links.py</code> (<span data-doc-field="links-lines-en">6,553</span> lines, both portal adapters) runs
+  <p><span class="en"><code>urtpe/links.py</code> (<span data-doc-field="links-lines-en">6,616</span> lines, both portal adapters) runs
     cache-first: a <code>result.json</code> hit means zero HTTP calls for that project.
-    <code>--links</code> is recommended and advisory by design (D5).</span><span class="zh"><code>urtpe/links.py</code>（<span data-doc-field="links-lines-zh">6,553</span> 行，兩個網站的介接器）以
+    <code>--links</code> is recommended and advisory by design (D5).</span><span class="zh"><code>urtpe/links.py</code>（<span data-doc-field="links-lines-zh">6,616</span> 行，兩個網站的介接器）以
     快取優先執行：<code>result.json</code> 命中即表示該核定單元零 HTTP 呼叫。
     <code>--links</code> 是建議且設計上僅供參考（D5）。</span></p>
   <p><span class="en">So an ingest does not renew the answers about a known project; the refresh jobs do (§9.1).</span><span class="zh">所以匯入不會更新已知核定單元的答覆，那是刷新工作的事（§9.1）。</span></p>
@@ -1655,12 +1655,12 @@
     before deleting it) · never key anything durable on 編號 · manual corrections go in
     the ledger, not a dated script · <code>data/.link_cache/</code> is durable state, and so is
     <code>pending/platform_answers.jsonl</code>: do not clear them ·
-    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">4,972</span> collected; one deliberate skip at
+    tests: <code>python -m pytest</code> (<span data-doc-field="test-count-en">4,990</span> collected; one deliberate skip at
     <code>tests/test_idempotent_flags.py:117</code>).</span><span class="zh">每個輸出樹一次執行（鎖在 6 小時後或 PID 已死即過期 — 刪除前先確認 PID）·
     絕不以 編號 作為任何持久鍵 · 人工更正進帳本，不寫日期版的一次性腳本 ·
     <code>data/.link_cache/</code> 是持久狀態，
     <code>pending/platform_answers.jsonl</code> 也是：不可清除 ·
-    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">4,972</span> 項；一項刻意 skip 於
+    測試：<code>python -m pytest</code>（蒐集 <span data-doc-field="test-count-zh">4,990</span> 項；一項刻意 skip 於
     <code>tests/test_idempotent_flags.py:117</code>）。</span>
   </div>
 </section>

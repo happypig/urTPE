@@ -32,6 +32,7 @@ class LicenceRecord:
     date: str                      # ISO, "" when absent
     kind: str                      # 建造類別
     parcels: list[tuple[str, str, str]] = field(default_factory=list)
+    site: float | None = None      # 其他基地面積 + 騎樓基地面積, m² (board step 40: pairs the building with its area)
 
 
 @dataclass(frozen=True)
@@ -61,8 +62,12 @@ def licence_records(source: bytes | Path) -> list[LicenceRecord]:
                 continue
             number = (el.findtext("執照號碼") or "").strip()
             if number and "建字" in number:           # a file of the use permits has the same form
+                try:
+                    site = round(float(el.findtext("其他基地面積") or "") + float(el.findtext("騎樓基地面積") or ""), 2)
+                except ValueError:
+                    site = None
                 records.append(LicenceRecord(number, permit_date_iso(el.findtext("發照日期") or ""), (el.findtext("建造類別") or "").strip(),
-                                             [p for lot in el.iterfind("地段地號/地段號") if (p := _parcel(lot.text or ""))]))
+                                             [p for lot in el.iterfind("地段地號/地段號") if (p := _parcel(lot.text or ""))], site))
             el.clear()
     except ET.ParseError as exc:
         raise ValueError("no readable document: %s" % exc) from exc

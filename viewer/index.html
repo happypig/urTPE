@@ -8,7 +8,7 @@
      cache-bust as the scripts — without it a browser paired a fixed app.js
      with a stale cached app.css and re-wrapped callout rows the box height
      no longer reserved. urtpe/viewer.py rewrites every ?v= in this file. -->
-<link rel="stylesheet" href="app.css?v=2026122304a06a51">
+<link rel="stylesheet" href="app.css?v=202612233a97e1cf">
 </head>
 <body>
 <header>
@@ -39,8 +39,8 @@
      come before applications.js, which asks once if the data is there. scripts/publish_applications.py writes both. -->
 <script>document.write("<script src='applications.stamp.js?t=" + Math.floor(Date.now() / 36e5) + "'><\/script>");</script>
 <script>if (/^[0-9a-f]{64}$/.test((window.APPLICATIONS_STAMP || {}).data_sha256)) document.write("<script src='applications.data.js?v=" + window.APPLICATIONS_STAMP.data_sha256.slice(0, 16) + "'><\/script>");</script>
-<script src="ui.js?v=2026122304a06a51"></script>
-<script src="applications.js?v=2026122304a06a51"></script>
-<script src="app.js?v=2026122304a06a51"></script>
+<script src="ui.js?v=202612233a97e1cf"></script>
+<script src="applications.js?v=202612233a97e1cf"></script>
+<script src="app.js?v=202612233a97e1cf"></script>
 </body>
 </html>

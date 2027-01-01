@@ -1229,7 +1229,9 @@ does not draw them, because the badge and the filter would then say another stag
 
 ### O29 — the sum of two zones stands below each zone
 
-*Added 2027-01-01 (step 39). Proposed; no code.*
+*Added 2027-01-01 (step 39). Folded into step 40 on the user's word (the same box); no code of its own.*
+
+*Measured 2027-01-01: 11 boxes in 6 projects (玉成166, 懷生931, 木柵623, 萬隆463, 敦化363-1, 華中247) state the whole unit's 基地面積 under the name of one area. The box shows both figures — 「21,982（全區合計；A區 15,980）」 — with the two cases and their approval dates in the tooltip. Decided by the user: option B, gated on one project and one area name.*
 
 On 玉成166 the box of the graph node of 2026-02-03 shows 基地面積 21982 for A區 and for B區. The city's record holds this number for each of the two cases. The number is the sum of the two zones. The card below says that the current case has no figures for each zone.
 
@@ -1237,7 +1239,7 @@ No fault of our code is known: the box shows the record of the case. A reader ca
 
 ### O30 — the dates of each building and zone on the graph
 
-*Added 2027-01-01 (step 40). Proposed; no code.*
+*Added 2027-01-01 (step 40). On `main` and public since 2027-01-01 (`1cade7a`, `1fea8cb`): the payload holds `links.buildings` (545 projects, 569 records, 31 with a zone), the graph reads the rule dates and draws each building, and the open building keeps the 使照 row without a date. Decisions D8 to D9 of the design hold the user's answers of 2027-01-01. Open: the archive, after `several-use-permits`; the browser look of the three projects waits for the Chrome extension.*
 
 The graph shows one 建照, one 開工 and one 使照 date for a unit. A unit can have several buildings or zones, and each has its own dates. The graph draws no 使照 line for 圓環103-2, 大龍265 and 木柵623, because no city case and no national page states that date. Their use permits state it.
 

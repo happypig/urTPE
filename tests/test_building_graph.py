@@ -149,3 +149,33 @@ def test_the_box_of_an_own_figure_stays_as_it_is(page):
     p["links"]["candidate_names"] = {"11411016": "變更(第二次)臺北市大同區大龍段一小段265地號等30筆(原27筆)土地都市更新事業計畫及變更權利變換計畫案-A區"}
     detail = page.detail(FROM_FILE, projects=doc)
     assert "全區合計" not in detail
+
+
+def test_a_rule_date_that_the_city_value_backs_keeps_its_case(page):
+    """O32 part 1: the 案 provenance of the city value stays when the rule date IS the city value.
+    The comparison is normalised — the files give ISO, the page gives slash-western — so a string
+    drift never drops the provenance (537 projects had it before step 40)."""
+    got = drawn(page, **TWO_ZONES,
+                milestones_taipei={"建照核發日期": "2021/12/20"},
+                milestones_source={"建照核發日期": "11112063"})["建照核發日期"]
+    assert "日期取自案11112063" in got["tip"]
+
+
+def test_a_backed_rule_date_draws_its_edge_again(page):
+    detail = page.detail(FROM_FILE, projects=payload(
+        **TWO_ZONES,
+        milestones_taipei={"建照核發日期": "2021/12/20"},
+        milestones_source={"建照核發日期": "11112063"}))
+    assert '<line class="event-edge taipei"' in detail
+
+
+def test_a_moved_rule_date_names_no_case_and_draws_no_edge(page):
+    """A rule date that moved away from the city value names no case: its provenance is the
+    建管處 files (the buildings below the row), and part 2 names the building's own round."""
+    detail = page.detail(FROM_FILE, projects=payload(
+        **TWO_ZONES,
+        milestones_taipei={"建照核發日期": "2024/11/08"},
+        milestones_source={"建照核發日期": "11112063"}))
+    got = events(detail)["建照核發日期"]
+    assert "日期取自案" not in got["tip"]
+    assert '<line class="event-edge' not in detail

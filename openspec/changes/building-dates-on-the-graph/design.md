@@ -77,6 +77,17 @@ implementation of D7 stays the detector: the case's 基地面積 equals `base_ar
 - 20 units hold zones; 13 pair every licence with a case, 2 hold an unpaired licence, 1 holds no case figures.
 - 4 units state the whole unit's 基地面積 under the name of one area (O29): 玉成166, 萬隆463, 敦化363-1, 華中247.
 
+**D10. The user's sketch of 2027-01-02 (O32, board step 42): the connection returns, backed.** Step 40
+cut the case provenance of the three rows on every project with buildings (537 of 545): the edge from the
+擬訂 node, the 案 line, the 日期取自 tooltip part and the case-page link all went, because a rule date names
+no case. The user's decision: the connection is not a rule question — it returns wherever a source backs
+the shown date. The city's own `milestones_source` (or the implementation record) backs it whenever the
+rule date equals the city value, compared normalised (the files give ISO, the page gives slash-western;
+a string drift must not drop the provenance). A rule date that moved away — 90 projects changed a date —
+names no case, and part 2 of step 42 (a separate change, `links.buildings` carries the paired cases; 494
+of 569 buildings pair with a case by area figure, 75 with none) will name the building's own round from
+its node. Measured on the live payload 2027-01-02; the mock is in the artifact 「The 擬訂 edge」.
+
 ## Risks
 
 - `licence-numbers-in-the-graph` and `one-form-for-every-row` are open changes on the same graph; this change

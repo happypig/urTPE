@@ -112,13 +112,14 @@ decided to open only by address; a normal reader sees no extra mark.
   dashboard: they read the dates, which do not move.
 - No filter for the areas, no fifth group. Step 33 owns the filter layout.
 
-## D8 — open questions for the user (asked 2027-01-01, before any code)
+## D8 — the user's answers (2027-01-01, before any code)
 
-1. The badge words on the graph list: the four stage words in full (D4), or keep
-   the date words beside the stage?
-2. The filter: switch its construction options to the four words now (D4), or
-   leave the filter until step 33?
-3. D3.3: 懷生16, 萬慶6, 敦化363-1 stand at 已核定未領建照 (the areas' own word),
-   not 施工中. Confirm?
-4. D6: the one-area pairing of the merged dates goes to step 40; this change only
-   records the two kept inversions in `links.stage_note`. Confirm?
+1. The badge shows the four stage words in full, with today's colours (D4).
+2. The filter options change to the four stage words with this change; step 33
+   regroups them later.
+3. The split-unit fall stands: 懷生16, 萬慶6, 敦化363-1 read 已核定未領建照 (D3.3).
+4. The one-area pairing of the merged dates belongs to step 40; this change
+   records the two kept inversions in `links.stage_note` and corrects nothing
+   (D6).
+
+No question is left open. The tests of section 1 encode these answers.

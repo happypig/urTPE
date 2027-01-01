@@ -3,8 +3,9 @@
 - [ ] 1.1 `tests/test_building_dates.py`, red — the building records (licence, start, use permit, zone), the
       site-area pairing and its refusals (玉成166, 萬隆463, 玉成560), the open building, several permits of one
       licence, and the assign-on-every-run rule
-- [ ] 1.2 O29: the box of a section marks a 基地面積 that equals the sum of the areas (玉成166), and a box
-      whose case states its own area's figure stays as it is
+- [ ] 1.2 O29: the box of a section states the whole-unit 基地面積 marked, with the area's own figure beside
+      it and the tooltip naming both cases (玉成166); a box whose own figure equals the whole figure stays as
+      it is (大龍265); the gate is one project and one area name, and no parcel list of a case is read
 - [ ] 1.3 The graph tests: the unit dates of the rule, the 棟 lines of one zone, the zone columns, a building
       without a use permit, a unit that keeps its city dates, and the eight units that gain a 使照 line
 - [ ] 1.4 A test that the dashboard and the flags still read `milestones_taipei`, and no figure of theirs moves

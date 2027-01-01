@@ -6189,6 +6189,7 @@ def attach_links_to_projects(projects: list[Project], discovered: dict,
     _attach_licences(projects, permit_index, licence_index)
     if permit_index:
         _attach_own_permits(projects, disc_by_pid, permit_index, licence_index)
+        _attach_buildings(projects, disc_by_pid, permit_index, licence_index)
 
     # §6.8: after node anchoring, surface fragment families as merge
     # candidates (review flags on anchor records; no family mutation).
@@ -6412,6 +6413,68 @@ def _city_building_since(links: dict) -> str:
 def _city_built_by(links: dict) -> str:
     """The later of the two, or "": the limit for a licence that is too late (permit-of-another-project D2)."""
     return max(_city_construction_dates(links), default="")
+
+
+def _attach_buildings(projects: list[Project], disc_by_pid: dict, permit_index: dict, licence_index) -> None:
+    """building-dates-on-the-graph (board step 40): `links.buildings`, one record per building.
+
+    A building is one licence. The record holds the licence (number, day), its zone, its start of
+    construction and the use permit that closed it. The zone pairs by the site area of the licence
+    (其他基地面積 + 騎樓基地面積 of the files) against the `Base_Area` of the project's city cases, to
+    0.03 m², by AREA: every case that states the licence's figure must name one area (`area_of_case` of
+    the case name), and that area is the zone — several rounds of one area state the same figure
+    legitimately (木柵623: 09907222 of 2019 and 11509004 of 2026 both state 2,425 for B基地). A figure that
+    cases of two different areas state pairs with neither, and a figure that no case states pairs with
+    nothing (玉成166 110建字第0360號 13,079 m²) — evidence, not inference. The start is the
+    earliest 開工日期 of the licence's use permits, else the earliest one of the paired cases. Several use permits of
+    one licence are one building (南港566): the later day and the earlier start. The zone name is
+    `area_of_case` of the paired case's name. The list is derived and assigned on every run that reads the
+    permit files; the milestones, the licences and the permit records do not change because of it, so the
+    dashboard and the disagreement flags keep reading what they read. Runs after `_attach_own_permits`."""
+    by_licence: dict[str, list] = {}
+    for r in records_of(permit_index):
+        if r.is_jianzi and r.orig_permit:
+            by_licence.setdefault(r.orig_permit, []).append(r)
+    for project in projects:
+        disc = disc_by_pid.get(project.project_id)
+        licences = project.links.get("licences") or []
+        if not disc or not licences:
+            continue
+        figures: dict[float, list[str]] = {}
+        for cid, im in (disc.implementation or {}).items():
+            try:
+                figures.setdefault(round(float(im.get("Base_Area")), 2), []).append(cid)
+            except (TypeError, ValueError):
+                continue
+        names = disc.candidate_names or {}
+        case_start = {}
+        for cid, ms in (getattr(disc, "case_milestones", None) or {}).items():
+            d = portal_date_iso(ms.get("開工日期", ""))
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", d):
+                case_start[cid] = d
+        buildings = []
+        for lic in licences:
+            site = getattr(licence_index.by_number.get(lic["no"]), "site", None) if licence_index is not None else None
+            paired = figures.get(site, []) if site is not None else []
+            # The pairing is by AREA, not by case: several approval rounds of one area state the same
+            # figure legitimately (木柵623: 09907222 of 2019 and 11509004 of 2026 both state 2,425 for
+            # B基地). The licence takes the area when every case that states its figure names that one
+            # area; a figure that cases of two different areas state pairs with neither.
+            zone = ""
+            if paired:
+                areas = {area_of_case(names.get(cid, "")) for cid in paired} - {""}
+                if len(areas) == 1:
+                    zone = next(iter(areas))
+            ps = sorted(by_licence.get(lic["no"], ()), key=lambda r: (r.date, r.permit_no))
+            start = min((r.construction_start for r in ps if r.construction_start), default="")
+            if not start and zone:
+                starts = [case_start[c] for c in paired if c in case_start]
+                start = min(starts) if starts else ""
+            buildings.append({"no": lic["no"], "date": lic["date"], "start": start,
+                              **({"zone": zone} if zone else {}),
+                              **({"permit_no": ps[-1].permit_no, "permit_date": ps[-1].date} if ps else {})})
+        project.links["buildings"] = buildings
+
 
 
 def _city_construction_start(links: dict) -> str:

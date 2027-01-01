@@ -338,6 +338,9 @@ scripts of past incidents and the one-shot `probe_*.py` are not part of this rul
    and the cause says that the file did not change. An ingest or a rebuild never asks
    for a licence file. Without a readable file, of the licences or of the use permits, a rebuild prints one `[WARN]` and keeps the numbers that
    the payload holds. An ingest holds none, and the rebuild after it gives them.
+    A building is one licence. `links.buildings` holds a record per licence — number, day, zone, start, and the use permit that closed it. The zone pairs by the site area of the licence against the `Base_Area` of the
+    city cases, by area: every case that states the figure must name one area, and a figure that cases of two areas state pairs with neither (board step 40). The graph reads the rule dates from the records — the
+    earliest licence, the earliest start, the latest permit when each building has one — and draws each building below each row; an open building keeps the 使照 row without a date and shows 「使照尚未取得」.
     After 權利變換 the plots of a unit get one new number, and the permit states it. The permits that a licence of the unit names are its own
     (`原核發執照`), beside the ones the parcels matched. Each own permit shows in `links.permit.permits` as a record (number, day, and how it was
     found — `licence` or `parcels`), in the order of their days; one of them leads on `permit_no` (the city's 使照 day when exactly one matches,

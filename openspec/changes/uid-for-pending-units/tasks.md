@@ -38,6 +38,6 @@
 ## 6. Release
 
 - [x] 6.1 The operator, after a picture of the page and after steps 25 and 28 are on `main`: merge by day. The merged tree needs a full suite of its own *(2026-12-30, on the user's word, in the evening and after step 8s. The code is the tree `trial-22-with-8s` `c73b5c8`, full suite 4,031 passed, 1 skipped, 2 xfailed of 4,034; only `docs/`, `openspec/` and `AGENTS.md` differ from it)*
-- [ ] 6.2 The operator, after one good night and after the 60 and the 72 entries: draft the units with the reading of that day, look at the ones for a person, append
+- [x] 6.2 The operator, after one good night and after the 60 and the 72 entries: draft the units with the reading of that day, look at the ones for a person, append *(2027-01-01, on the user's word: 473 entries, ledger 1,981)*
 - [ ] 6.3 Observe the next publication: the uids are in the file, one link of each form opens on the public page
 - [ ] 6.4 The operator: archive, after the four changes before it; rehearse it on a copy first

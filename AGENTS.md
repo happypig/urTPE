@@ -319,7 +319,7 @@ Violating any of these corrupts output silently rather than raising.
   `append`, and no scheduled task calls the script. A line that cannot be read stops the reader (a skipped one would
   make a known unit look new). Two uids in one project, or one uid on two, is reported and never resolved. **The status page names a uid on two projects and a project with two uids**
   (`split-unit-on-the-status-page`; `cycle_status.compare_units`, which imports `urtpe.identity` inside the function, because the page must load no adapter). It only warns: the ingest does not read this ledger. **The live
-  file holds 1,368 entries since 2026-12-27**, and each of the 680 projects has one uid (its first 23 came on 2026-12-24, board item O7). `draft --only <project_id>` (repeatable) limits a
+  file holds 1,981 entries since 2027-01-01**: each of the 681 projects has one uid (the first 23 came on 2026-12-24, board item O7), and 473 uids stand on units under review. `draft --only <project_id>` (repeatable) limits a
   draft to named units, and `--reading <file>` adds their applications in entries of their own (`draft-named-units`). The
   drafts of these entries and the evidence are in `docs/inspections/identity-draft-2026-12-24/` and `…-2026-12-27/`: they are appended, so do not append them again.
   `draft --application <case_id> --strength <code>` joins a case that names a parcel of the project with another parcel count (`joined-application-notice`, O15). The code is

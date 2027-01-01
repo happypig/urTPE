@@ -267,12 +267,12 @@ Without application data the page SHALL show no uid, as `The page without applic
 
 #### Scenario: A unit without an approval
 
-- **WHEN** the reader opens a unit that has applications only
+- **WHEN** the reader opens a unit that has applications only, and the file names no uid for it
 - **THEN** its detail shows no uid
 
 ### Requirement: A link with a uid opens the project after its name changed
 
-Selecting a project that has a uid SHALL write `#project=<project_id>&uid=<uid>`, in place of the rule of `history-graph` that writes `#project=<project_id>` alone; the write stays a `replaceState`. A project without a uid keeps `#project=<project_id>`, and the link of a unit does not change. When a link holds a uid, the page SHALL follow a retired uid to the one that holds the
+Selecting a project that has a uid SHALL write `#project=<project_id>&uid=<uid>`, in place of the rule of `history-graph` that writes `#project=<project_id>` alone; the write stays a `replaceState`. A project without a uid keeps `#project=<project_id>`, and so does a unit without a uid keep the link of its newest application. When a link holds a uid, the page SHALL follow a retired uid to the one that holds the
 unit now, and SHALL open the project of that uid. When the page knows no project for the uid, it SHALL open the project that the link names by its `project_id`. When both name a project and the two differ, the uid SHALL decide. When neither names one, the page SHALL say so and SHALL NOT open another project.
 
 #### Scenario: A gazette renamed the project
@@ -375,4 +375,30 @@ a project.
 
 - **WHEN** no application of the page was joined with a strength
 - **THEN** the page is the same as before, except that 標記 names the new filter with the number 0
+
+### Requirement: The page shows, finds and opens a unit by its uid
+
+When the application file names a uid for a unit, the detail SHALL show it beside the title, as for a project, with a text that says that the number stays in principle, also when the unit is approved or the city corrects a case number. Neither this text nor the one of a project SHALL promise more, because a merge of two units retires one number; a link with the retired one still opens. The search by a text that starts with `u-` SHALL find the unit by it, and by each retired uid that leads to it. The row of the list SHALL NOT show it.
+
+Selecting such a unit SHALL write `#application=<id>&uid=<uid>`, with its newest application. When a link holds both, the page SHALL open the row that holds the application, and SHALL follow the uid only when no row holds it. A link that holds only the uid SHALL open the unit, and after its approval the project. A unit without a uid SHALL look and link as before.
+
+#### Scenario: A unit with a uid
+
+- **WHEN** the reader opens a unit for which the file names a uid
+- **THEN** the uid stands beside the title, and the address holds the application and the uid
+
+#### Scenario: The number of the application was corrected
+
+- **WHEN** a reader kept `#application=<old id>&uid=<uid>`, and the list does not print that application any more
+- **THEN** the unit of the uid opens
+
+#### Scenario: The unit was approved
+
+- **WHEN** a reader kept `#uid=<uid>` of a unit, and the file now names a project for this uid
+- **THEN** that project opens
+
+#### Scenario: Neither is known
+
+- **WHEN** the page knows neither the application nor the uid of the link
+- **THEN** the detail says that the application was not found, and no row is selected
 

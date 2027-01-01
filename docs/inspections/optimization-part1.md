@@ -912,4 +912,6 @@ The same search over all projects gives more:
 - **Only candidates.** 奇岩13, 南港566 and 萬隆463 show no number, because the match could not choose. The licences and the city's day decide the first two; 萬隆463 has three permits.
 - **Another building.** 懷生931 shows 104使字第8588號 of 2015-05-22. The city states 2016-05-17, and 105使字第0086號 has that day.
 
+*Added 2027-01-01, part 2.* Change `several-use-permits` (branch of the same name, not on `main`). Each own use permit shows. In an offline rehearsal 15 projects change content and 2 flag texts change (懷生931, 奇岩13). Open: 圓環103-2 would count as 已完工 although one of its four licences has no use permit.
+
 **Open for the plan:**福和165 lost a permit of its neighbour on purpose (step 8m), so the rule must not bring it back. `select_permit_witness()` gives one permit, and the page and the dashboard read `permit_no`; a list needs a new field.

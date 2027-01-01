@@ -59,9 +59,12 @@ replaced by the list. The viewer's 無法確定 tooltip goes with it; the number
 
 **D7. The dashboard takes the latest own-permit day as its completion candidate.** The unit is complete when
 its last building finished (南港566: 2025-08-29, not the portals' agreed 2024-05-31). The 8m rule stays: a
-`parcels` record of another day that both portals outweigh is not a completion date; a `licence` record (D3) is one. Measured, no project's stage changes but 南港566 and any project whose
-second building is licensed after the payload's day (none today); the completion dates of the 16 move for
-the ones with a later own permit (南港566, 圓環103-2).
+`parcels` record of another day that both portals outweigh is not a completion date; a `licence` record (D3) is one. Rehearsal of 2027-01-01 (both dashboards on both payloads): 9 rows change. One stage changes: 圓環103-2 goes from
+施工中 to 已完工, and that is **wrong**: its licence 107建字第0091號 has no use permit and the city says 施工中. This
+rule waits for the user's decision (see D10).
+
+**D10. Open: a unit with a licence that no use permit names.** 圓環103-2 (4 licences, 3 permits) and 木柵623 (3 and 2;
+already 已完工 before this change through one permit).
 
 **D8. Decided by the user, 2027-01-01, on the three open points of the first draft.**
 - D4's 開工-day rule over the own permits stays: 大龍265 and 雙園505 change their lead with 懷生931.

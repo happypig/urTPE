@@ -27,9 +27,9 @@
 
 ## 3. Checks and documents
 
-- [ ] 3.1 Rehearsal on two copies with the network blocked: base equals the live payload; the changes are
+- [x] 3.1 Rehearsal on two copies with the network blocked: base equals the live payload; the changes are
       the 16 projects of design.md, the two flag changes, and the shape change of the other 336
-- [ ] 3.2 `node scripts/viewer_smoke.js` on the rebuilt page
+- [x] 3.2 `node scripts/viewer_smoke.js` on the rebuilt page
 - [ ] 3.3 AGENTS.md, the two ETL documents, the board rows (step 8z part 2)
 - [ ] 3.4 Full suite, in the turn that the session of the pending lane gives
 - [ ] 3.5 Merge, rebuild and publication in one sitting, on the user's word

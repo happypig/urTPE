@@ -48,8 +48,7 @@ figure that is also the area's own (大龍265 A區 5,710; 蘭雅52 北區/南區
 payload only: the case's 基地面積 equals `base_area.value` and the area's own record (`implementation_by_area`)
 states a different figure. The area's own record exists for all 11, but its age differs from the box's case by up to
 five years (玉成166: 2021 against 2026; 木柵623: newer, 2026 against 2021), and the 執行階段 card already shows each
-area's own figures side by side. So the box marks and does not copy the card. Proposed wording:
-基地面積 21,982（全區合計）, the tooltip names the areas of `of`; the user decides between this and both figures.
+area's own figures side by side. The row shows both figures with the whole-unit mark (D9).
 
 **D8. Decided by the user, 2027-01-01.**
 - Q2: the date rule applies to **all** units, also with one building (98 change), because a unit with one
@@ -58,10 +57,15 @@ area's own figures side by side. So the box marks and does not copy the card. Pr
 - Q4: the unit 使照 row **shows with no date** when a building is open, with each building below
   (「使照尚未取得」 for the open one), as the sample draws it.
 
-**D9. Open: the box wording of O29 (Q1).** Measured (D7): 11 boxes in 6 projects; the area's own record
-exists for all, with age gaps up to five years, and the 執行階段 card already shows each area's own figures.
-Option A marks the figure (基地面積 21,982（全區合計）); option B shows both figures in the row. The
-measurement says the own figure is always available but never of the box's date; the user decides.
+**D9. Decided by the user, 2027-01-01: Option B — the row shows both figures.** The 基地面積 row of such a box
+reads 基地面積 21,982（全區合計；A區 15,980）, and the tooltip names both cases with their approval dates
+(the whole-unit case and the area's own record). The gate is the **project**, not the parcel list of a case:
+both cases belong to one project and name the same area (`links.area_of_case`); the area's own record states a
+different figure than the whole unit. Measured, the 11 boxes all pass this gate; every pair names the same
+declared land (one pair, 大龍265, names an older round's count — 等筆 note of an earlier approval — and still
+belongs to the same project and area). No per-case parcel list is read and no live step is needed. The
+implementation of D7 stays the detector: the case's 基地面積 equals `base_area.value`, the area's own record
+(`implementation_by_area`) states a different figure, and both cases name the same area of the project.
 
 ## The projects that change
 

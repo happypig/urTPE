@@ -1,6 +1,6 @@
 ## 1. Tests
 
-- [ ] 1.1 `tests/test_building_dates.py`, red — the building records (licence, start, use permit, zone), the
+- [x] 1.1 `tests/test_building_dates.py`, red — the building records (licence, start, use permit, zone), the
       site-area pairing and its refusals (玉成166, 萬隆463, 玉成560), the open building, several permits of one
       licence, and the assign-on-every-run rule
 - [ ] 1.2 O29: the box of a section states the whole-unit 基地面積 marked, with the area's own figure and

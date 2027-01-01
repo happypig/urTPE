@@ -13,5 +13,5 @@
 - [x] 3.2 `viewer_smoke.js` on the rebuilt page
 - [ ] 3.3 AGENTS.md, the two ETL documents, the board rows
 - [x] 3.4 Full suite: 4,949 tests, all green (2027-01-01)
-- [ ] 3.5 Merge, rebuild and publication in one sitting, on the user's word
+- [x] 3.5 Merge, rebuild and publication in one sitting, on the user's word (2027-01-01 09:10: merge `6a3ccfd`, emission `afe46fa`; the live rebuild equals the rehearsal project by project, no request refused)
 - [ ] 3.6 Archive, after `permit-files-renewed` and `building-licence-numbers`

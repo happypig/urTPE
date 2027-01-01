@@ -904,6 +904,8 @@ The raw PDFs do not show this fault: read alone, all 16 archived PDFs keep the c
 
 *Added 2027-01-01.* The reason: after 權利變換 the plots of a unit get one new number. The permit states it, and the gazette and the licence state the old ones (吉林705: parcel 923). Change `use-permit-through-the-licence` takes the one permit that names a licence of the unit. In a rehearsal with no network, 17 units gain a number: the 16, each on the day of the city, and 學府段一小段281, which the city does not date yet. One flag changes (榮星306). The units with several permits wait for a second part.
 
+*Added 2027-01-01, later.* The change is on `main` (`6a3ccfd`). The live rebuild equals the rehearsal, project by project, and the publisher pushed it (`afe46fa`).
+
 The same search over all projects gives more:
 
 - **Several buildings.** 13 projects have two or three permits through their licences, and the page shows one or none. 敦化363-1 has 114使字第0058號 (2025-04-29) and 114使字第0062號 (2025-05-06).

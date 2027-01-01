@@ -60,13 +60,15 @@ is one only through `links.licences`. Measured, no project's stage changes but �
 second building is licensed after the payload's day (none today); the completion dates of the 16 move for
 the ones with a later own permit (南港566, 圓環103-2).
 
-**D8. Open questions, decided by the user before the code.**
-- D4's 開工-day extension changes two leads beyond the motivating case (大龍265, 雙園505). Alternative: keep the
-  parcel witness ahead of the 開工 rule; then only 懷生931 changes.
-- D5's per-permit flag doubles the flag text of 奇岩13 and 懷生931. Alternative: keep one flag naming the
-  first confirming permit, as today.
-- D7 moves the completion of a two-building unit to the later permit. Alternative: the dashboard keeps the
-  lead's day (then the `policy-dashboard` delta is dropped from this change).
+**D8. Decided by the user, 2027-01-01, on the three open points of the first draft.**
+- D4's 開工-day rule over the own permits stays: 大龍265 and 雙園505 change their lead with 懷生931.
+- D5's per-permit flag stays: one flag per confirming permit (奇岩13 and 懷生931 carry two each).
+- D7 stays: the dashboard's completion date is the latest own-permit day, and the `policy-dashboard`
+  delta is part of this change.
+
+**D9. The record list is the surface that step 35 reads.** The pending lane's plan (board step 35) reads the
+same use permits; the record shape `{no, date}` of `links.permit.permits` is what it must consume, so no
+second list field is added later.
 
 ## The projects that change
 

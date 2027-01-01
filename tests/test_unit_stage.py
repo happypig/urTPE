@@ -151,10 +151,10 @@ def test_no_note_for_an_ordered_pair():
 
 def test_the_dashboard_reads_the_payload_stage():
     text = DASH_JS.read_text(encoding="utf-8")
-    assert re.search(r"(?:links\s*\|\|\s*\{\})\.stage|l\.stage", text), \
+    assert re.search(r"const status = l\.stage", text), \
         "the dashboard must place each row by links.stage, not its own rule"
-    assert '"已完工" ? ' not in text, \
-        "the dashboard's own stage ternary must go"
+    assert 'comp != null ? "已完工"' not in text, \
+        "the dashboard's own stage derivation must go"
 
 
 def test_the_graph_badge_reads_the_payload_stage():

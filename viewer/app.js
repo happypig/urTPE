@@ -32,28 +32,12 @@ const IMPLEMENTATION_CALLOUT_FIELDS = {
   Old_Doors: "原戶數",
 };
 
-// Left-list stage chip: the latest of 建照/開工/使照 (使照 falls back to the
-// national 使用核發日期). Colours: 建照 orange, 開工 red, 使照 green.
-function constructionStage(p) {
-  const STAGE_SLOTS = [
-    { label: "建照核發日期", short: "建照", color: "#f59e0b" },
-    { label: "開工日期", short: "開工", color: "#dc2626" },
-    { label: "使照核發日期", short: "使照", color: "#16a34a", natKey: "使用核發日期" },
-  ];
-  const mt = (p.links || {}).milestones_taipei || {};
-  const mn = (p.links || {}).milestones_national || {};
-  let best = null;
-  for (const s of STAGE_SLOTS) {
-    let v = mt[s.label] || "";
-    if (!v && s.natKey) v = mn[s.natKey] || "";
-    if (!v) continue;
-    let iso = String(v).replace(/\//g, "-");
-    const roc = iso.match(/^(\d{2,3})\.(\d{1,2})\.(\d{1,2})$/);
-    if (roc) iso = `${1911 + Number(roc[1])}-${roc[2]}-${roc[3]}`;
-    if (!best || iso > best.iso) best = { short: s.short, color: s.color, iso };
-  }
-  return best;
-}
+// Left-list stage chip (one-stage-for-each-unit, board step 35, decision O-D28): the
+// pipeline calculates one stage per unit and both pages read it, so the badge here can
+// never disagree with the dashboard. The date-word derivation (the latest of
+// 建照/開工/使照) is retired with it. Colours follow the old slots:
+// 已領建照未開工 orange, 施工中 red, 已完工 green; 已核定未領建照 renders no badge.
+const STAGE_COLORS = { "已完工": "#16a34a", "施工中": "#dc2626", "已領建照未開工": "#f59e0b" };
 
 // Track column positions: left, middle, right
 // §5.2.5 區段 token from the case_name tail: -東區/-西區/-北區/-南區, bare
@@ -659,8 +643,11 @@ const scheduleBadgeText = s => (!s || s === "已核准" || s === "已核定") ? 
 // fact), then the current node's own dead-end schedule, else the current
 // node's exact track (事業計畫、權利變換 matches only its own option).
 function execStateOf(p) {
-  const st = constructionStage(p);
-  if (st) return st.short;
+  const st = (p.links || {}).stage || "";
+  // the three decided construction words come first; 已核定未領建照 is the residual
+  // state and falls through to the dead-end and planning words as before — an option
+  // of its own would displace them (they exist today), and step 33 regroups the filter.
+  if (st && st !== "已核定未領建照") return st;
   const cur = p.nodes.find(n => n.is_current);
   const cid = cur && cur.links && cur.links.taipei ? (cur.links.taipei[0] || "") : "";
   const sched = cid ? (((p.links || {}).case_schedules || {})[cid] || "") : "";
@@ -1018,7 +1005,7 @@ function init() {
     // D4d (user decision 2026-11-05): 計畫與執行 — every project matches at
     // most one state (construction > dead end > exact current-node track);
     // 其他/都市更新計畫 dropped from 事業種類 (0 nodes each).
-    { key: "stage", label: "計畫與執行", options: ["建照", "開工", "使照", "已失效", "自行撤回", "已駁回", "事業概要", "事業計畫", "事業計畫、權利變換", "權利變換"], box: "核定" },
+    { key: "stage", label: "計畫與執行", options: ["已完工", "施工中", "已領建照未開工", "已失效", "自行撤回", "已駁回", "事業概要", "事業計畫", "事業計畫、權利變換", "權利變換"], box: "核定" },
   ];
 
   if (withApps) DIMS.push(...applicationDims(projects, own));
@@ -1078,11 +1065,11 @@ function init() {
     const shown = withApps ? inOrder(fit.filter(p => view.kinds[rowKind(p)]), view.order, curRecno)
       : fit.sort((a, b) => curRecno(a) - curRecno(b));
     shownRows = shown;
-    // ... each item carries a 2-char construction stage chip: the latest of
-    // 建照/開工/使照 (使照 falls back to the national 使用核發日期).
+    // ... each item carries the stage chip of the pipeline's links.stage.
     const stageChip = p => {
-      const st = constructionStage(p);
-      return st ? `<span class="stage-badge" style="color:${st.color}">${st.short}</span>` : "";
+      const st = (p.links || {}).stage;
+      const color = STAGE_COLORS[st];
+      return color ? `<span class="stage-badge" style="color:${color}">${st}</span>` : "";
     };
     if (withApps) {
       rcount.innerHTML = `顯示 ${shown.length.toLocaleString("en")} / ${total.toLocaleString("en")}` +

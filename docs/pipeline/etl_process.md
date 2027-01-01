@@ -991,7 +991,14 @@ A second page over the same payload. It loads `projects.data.js` with the
 browser (stage, idle time, the two review intervals, households, public
 land) and computes every figure at render time — nothing on the page is
 typed by hand, so the figures move with the payload (`policy-dashboard`
-spec). Four sections: stalled cases, review workload and speed, relocation
+spec). Since step 35 (`one-stage-for-each-unit`, decision O-D28) the pipeline
+calculates the one stage of each unit and publishes it as `links.stage`; the
+dashboard and the graph list read the same field, so the two pages cannot
+disagree. The stage reads the building licences, the use permits and, for a
+unit with areas, the word of each area's own case; a licence of the unit
+counts as a 建照 when the city states no date. A start date that stands before
+the building permit of one case is kept and named in `links.stage_note`, and
+never corrected. Four sections: stalled cases, review workload and speed, relocation
 demand, public land. Its state — district, language, review view — lives in
 the URL hash, so a view can be linked.
 
@@ -1452,7 +1459,7 @@ answer (`pending/changes.jsonl`) come first, at most 30. A project that gave no 
 
 **What it may publish.** `publish_emission.py --asked data/.link_cache/asked_projects.json` accepts a change only when all of this is true:
 
-- Only the asked projects differ, and only in fields that the city's answers fill (`urtpe/nightly.py` lists them).
+- Only the asked projects differ, and only in fields that the city's answers fill (`urtpe/nightly.py` lists them). `links.stage` and `links.stage_note` belong to them (step 35): a case that the city newly calls 施工中 can change the stage of an asked project.
 - No project loses a case, its national link or a node, and no case newly reads 無.
 - The project ids, their order and every top-level field are the same.
 - `main` holds no commit of other work that waits for a push.

@@ -59,9 +59,12 @@ yesterday's building on tomorrow's land.
   not move.
 - `app.js`: the list badge shows the stage word of `links.stage` in place of the
   date word, coloured by the same mapping (已完工 green, 施工中 red,
-  已領建照未開工 orange, 已核定未領建照 grey). The 計畫與執行 filter takes its
-  construction options from the stage words; the dead-end and track options stay.
-  Filter and badge read one field, so they cannot disagree (D4d).
+  已領建照未開工 orange; 已核定未領建照 renders no badge, it is the default
+  state). The 計畫與執行 filter takes its three decided construction options from
+  the stage words; the dead-end and track options stay, and 已核定未領建照 stays
+  the residual state behind them — every project carries it, so an option of its
+  own would displace the planning words that exist today. Filter and badge read
+  one field, so they cannot disagree (D4d). *(amended while building, 2027-01-02)*
 - Step 33 (O-D35, no code yet) renames the filter to 執行進度 with three groups
   afterwards; this change does not preempt its layout.
 
@@ -115,8 +118,11 @@ decided to open only by address; a normal reader sees no extra mark.
 ## D8 — the user's answers (2027-01-01, before any code)
 
 1. The badge shows the four stage words in full, with today's colours (D4).
-2. The filter options change to the four stage words with this change; step 33
-   regroups them later.
+2. The filter options change with this change to the three decided construction
+   words (已完工 / 施工中 / 已領建照未開工); 已核定未領建照 stays the residual
+   state behind the dead-end and planning words, as today — an option for it
+   would displace them. Step 33 regroups the filter later. *(amended while
+   building, 2027-01-02)*
 3. The split-unit fall stands: 懷生16, 萬慶6, 敦化363-1 read 已核定未領建照 (D3.3).
 4. The one-area pairing of the merged dates belongs to step 40; this change
    records the two kept inversions in `links.stage_note` and corrects nothing

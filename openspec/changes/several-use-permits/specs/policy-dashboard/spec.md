@@ -32,6 +32,11 @@ building licence that is the project's by that licence's own parcels
 day, because the unit is complete when its last building finished. The dates
 are compared as days, not as text.
 
+A licence is a building. When a project's own use permits name their licences and `links.licences` holds a licence that
+none of them names, a building is open: the project has **no completion date**, whatever day a portal or a record states.
+The days of its use permits still count as recorded activity. A project without a use permit record, or with records that
+name no licence, is not touched by this rule.
+
 A project's completion date is the latest of its completion dates; its start
 date and its permit date are the earliest of each. The stage SHALL read from
 the project level, never from the stage label of its latest approval node,
@@ -88,6 +93,16 @@ permit", "Permit issued, not started", "Under construction", "Completed".
 
 - **WHEN** a split unit's implementation record is the one of the whole unit and holds no `Eng_Start_Date`, and its `links.milestones_taipei` holds the 開工日期 of an area
 - **THEN** its stage is 施工中
+
+#### Scenario: A building without a use permit
+
+- **WHEN** a project has a start date, three licences, and use permits that name two of them (木柵623)
+- **THEN** it has no completion date and its stage is 施工中
+
+#### Scenario: A portal date does not close an open building
+
+- **WHEN** the city states a 使照核發日期 and one licence has no use permit among the records
+- **THEN** the project has no completion date
 
 #### Scenario: The second building finishes later
 

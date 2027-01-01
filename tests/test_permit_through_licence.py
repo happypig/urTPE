@@ -3,6 +3,8 @@ permit states the new number, the gazette and the building licence the old ones,
 names its licence (原核發執照), and the unit holds that licence already (16 units, measured 2026-12-31; 吉林705: parcel 923)."""
 from __future__ import annotations
 
+from unittest.mock import ANY
+
 import pytest
 
 from urtpe import links as L
@@ -42,7 +44,7 @@ def _unit(permits, licences=None, national="", city="2016/03/22", flags=()):
 def test_the_permit_of_the_joined_parcel_is_found_through_the_licence():
     project = _unit([_permit("105使字第0056號", "101建字第0053號")])
     assert project.links["permit"] == {"permit_no": "105使字第0056號", "date": "2016-03-22",
-                                      "permits": [{"no": "105使字第0056號", "date": "2016-03-22", "by": "licence"}]}
+                                      "permits": [{"no": "105使字第0056號", "date": "2016-03-22", "by": "licence", "licence": ANY}]}
 
 
 def test_the_licences_do_not_change():
@@ -76,8 +78,8 @@ def test_a_permit_that_the_parcels_found_stays():
     project = _unit([_permit("099使字第0001號", "097建字第0001號", parcels=(705,), date="2010-01-01"),
                      _permit("105使字第0056號", "101建字第0053號")])
     assert project.links["permit"]["permits"] == [
-        {"no": "099使字第0001號", "date": "2010-01-01", "by": "parcels"},
-        {"no": "105使字第0056號", "date": "2016-03-22", "by": "licence"}]
+        {"no": "099使字第0001號", "date": "2010-01-01", "by": "parcels", "licence": ANY},
+        {"no": "105使字第0056號", "date": "2016-03-22", "by": "licence", "licence": ANY}]
     assert project.links["permit"]["permit_no"] == "105使字第0056號"
 
 

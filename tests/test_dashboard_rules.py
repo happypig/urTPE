@@ -194,6 +194,26 @@ def test_the_second_building_finishes_later(records, years, tmp_path):
     assert re.search(r"至使用執照為 ([\d.]+) 年", sub).group(1) == years, sub
 
 
+# A licence is a building (board step 8z part 2, decided 2027-01-01): a unit with own use permits is complete only when each
+# of its licences has one. 木柵623 has a third licence without a use permit, and the city says 施工中 for each of its cases.
+@pytest.mark.parametrize("named, stage", [(["A", "B"], "已完工"), (["A"], "施工中"), ([None, None], "已完工")],
+                         ids=["each-building", "one-open", "records-of-an-earlier-run"])
+def test_a_unit_with_an_open_building_is_not_complete(named, stage, tmp_path):
+    records = [{"no": f"115使字第000{i}號", "date": "2026-05-01", "by": "licence", **({"licence": x} if x else {})}
+               for i, x in enumerate(named)]
+    p = project(cm={"建照核發日期": "2023-06-01", "開工日期": "2024-03-01"},
+                permit={"permit_no": records[0]["no"], "date": "2026-05-01", "permits": records})
+    p["links"]["licences"] = [{"no": "A"}, {"no": "B"}]
+    assert stage_of(render(tmp_path, payload([p]))) == stage
+
+
+def test_a_portal_date_does_not_close_an_open_building(tmp_path):
+    p = project(cm={"建照核發日期": "2023-06-01", "使照核發日期": "2026-05-01"}, impl={"Eng_Start_Date": "2024-03-01"},
+                permit={"permits": [{"no": "115使字第0001號", "date": "2026-05-01", "by": "licence", "licence": "A"}]})
+    p["links"]["licences"] = [{"no": "A"}, {"no": "B"}]
+    assert stage_of(render(tmp_path, payload([p]))) == "施工中"
+
+
 @pytest.mark.parametrize("source", ["cm", "eng"])
 def test_a_start_date_without_a_completion_date(source, tmp_path):
     kw = {"cm": {"建照核發日期": "2023-06-01"}, "impl": {}}

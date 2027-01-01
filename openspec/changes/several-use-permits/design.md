@@ -19,7 +19,7 @@ through the licence `106建字第0107號`, which `project_licences` gives only t
 `101建字第0025號` alone). The `most_held` guard removed it from the parcel match before the union, so it
 enters neither the list nor the lead. A test pins this with the two projects side by side.
 
-**D3. `links.permit.permits` becomes a list of records `{no, date, by}`, ordered by day.
+**D3. `links.permit.permits` becomes a list of records `{no, date, by, licence}`, ordered by day.
 `by` is `licence` when the permit's building licence is the project's by the licence's own parcels (新建, not before
 the first approval, at least half of them), and `parcels` when only the parcel match of use permits supports it. A
 licence that stands in the list only because the permit names it is no support: that is circular (356 of 356 records).
@@ -59,22 +59,17 @@ replaced by the list. The viewer's 無法確定 tooltip goes with it; the number
 
 **D7. The dashboard takes the latest own-permit day as its completion candidate.** The unit is complete when
 its last building finished (南港566: 2025-08-29, not the portals' agreed 2024-05-31). The 8m rule stays: a
-`parcels` record of another day that both portals outweigh is not a completion date; a `licence` record (D3) is one. Rehearsal of 2027-01-01 (both dashboards on both payloads): 9 rows change. One stage changes: 圓環103-2 goes from
-施工中 to 已完工, and that is **wrong**: its licence 107建字第0091號 has no use permit and the city says 施工中. This
-rule waits for the user's decision (see D10).
+`parcels` record of another day that both portals outweigh is not a completion date; a `licence` record (D3) is one. Rehearsal of 2027-01-01 (both dashboards on both payloads) showed one wrong stage: 圓環103-2 went to 已完工 with a
+building open (see D10).
 
-**D10. Open: a unit with a licence that no use permit names.** 圓環103-2 (4 licences, 3 permits) and 木柵623 (3 and 2;
-already 已完工 before this change through one permit).
+**D10. Decided by the user, 2027-01-01: a unit is complete only when each building has a use permit.** A licence is a
+building. 圓環103-2 has four licences that split its 48 parcels with no overlap, and one of them (107建字第0091號) has no use
+permit. 木柵623 has three, and one has none; it changes from 已完工 to 施工中. The rule holds also against a portal date,
+which states one building. Limit: the files name no cancelled licence, so such a licence keeps a unit open.
 
-**D8. Decided by the user, 2027-01-01, on the three open points of the first draft.**
-- D4's 開工-day rule over the own permits stays: 大龍265 and 雙園505 change their lead with 懷生931.
-- D5's per-permit flag stays: one flag per confirming permit (奇岩13 and 懷生931 carry two each).
-- D7 stays: the dashboard's completion date is the latest own-permit day, and the `policy-dashboard`
-  delta is part of this change.
-
-**D9. The record list is the surface that step 35 reads.** The pending lane's plan (board step 35) reads the
-same use permits; the record shape `{no, date, by}` of `links.permit.permits` is what it must consume, so no
-second list field is added later.
+**D11. Accepted by the user, 2027-01-01, for a separate change:** the unit dates 建照 (earliest licence) and 開工 (earliest
+of the use permits and the city cases), and the dates of each building and zone on the graph. 開工 of a building stands in
+the 建管處 files only when it has a use permit.
 
 ## The projects that change
 

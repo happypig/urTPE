@@ -38,7 +38,8 @@ permit that another project's own permit or the guard of the neighbour
 (`most_held` with the later licence) removed from the parcel match SHALL NOT
 come back through the licences: the licence of the neighbour is not in the
 project's `links.licences` (福和165 and 福和10-1). `links.permit.permits` SHALL
-hold each own permit as a record `{no, date, by}` in the order of their days. `by`
+hold each own permit as a record `{no, date, by, licence}` in the order of their days; `licence` is the permit's
+`原核發執照`. `by`
 SHALL be `licence` when the permit's building licence is the project's by that licence's own parcels, and `parcels`
 when only the parcel match of use permits supports the record. The list
 SHALL be derived and assigned on every run that reads the permit files, so a

@@ -6384,7 +6384,9 @@ def _attach_own_permits(projects: list[Project], disc_by_pid: dict, permit_index
                 independent = {r.orig_permit for r in records if r.permit_no not in candidates}
             entry: dict = {"permits": [
                 {"no": r.permit_no, "date": r.date,
-                 "by": "licence" if r.orig_permit in independent else "parcels"}
+                 "by": "licence" if r.orig_permit in independent else "parcels",
+                 # the building that the permit closes: a licence that no record names is an open building
+                 "licence": r.orig_permit}
                 for r in records]}
             if lead is not None:
                 entry["permit_no"], entry["date"] = lead.permit_no, lead.date

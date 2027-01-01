@@ -9,6 +9,8 @@ lead and the records alone show. The flag reads every own permit (D5), so a lead
 own day can never hide a disagreement."""
 from __future__ import annotations
 
+from unittest.mock import ANY
+
 from urtpe import links as L
 from urtpe.building_licences import NEW_BUILDING, LicenceRecord, build_licence_index
 from urtpe.permit_sources import PermitRecord, build_permit_index
@@ -59,8 +61,8 @@ def test_two_own_permits_show_each_and_the_city_day_leads():
     project = _unit(permits, licences, city="2025/04/29")
     assert project.links["permit"] == {
         "permit_no": "114使字第0058號", "date": "2025-04-29",
-        "permits": [{"no": "114使字第0058號", "date": "2025-04-29", "by": "licence"},
-                    {"no": "114使字第0062號", "date": "2025-05-06", "by": "licence"}]}
+        "permits": [{"no": "114使字第0058號", "date": "2025-04-29", "by": "licence", "licence": ANY},
+                    {"no": "114使字第0062號", "date": "2025-05-06", "by": "licence", "licence": ANY}]}
 
 
 def test_the_permit_of_another_building_no_longer_stands_alone():
@@ -149,7 +151,7 @@ def test_a_permit_the_parcels_found_without_a_licence_is_marked_parcels():
     project = _unit([own], [], city="2016/01/26")
     assert project.links["permit"] == {
         "permit_no": "105使字第0024號", "date": "2016-01-26",
-        "permits": [{"no": "105使字第0024號", "date": "2016-01-26", "by": "parcels"}]}
+        "permits": [{"no": "105使字第0024號", "date": "2016-01-26", "by": "parcels", "licence": ANY}]}
 
 
 def test_the_citys_day_names_the_lead_among_parcel_candidates():
@@ -181,7 +183,7 @@ def test_a_project_without_a_licence_list_keeps_its_witness():
     project = _unit([own], [_licence("101建字第0025號", (705, 706, 707))], city="2016/01/26")
     assert project.links["permit"] == {
         "permit_no": "105使字第0024號", "date": "2016-01-26",
-        "permits": [{"no": "105使字第0024號", "date": "2016-01-26", "by": "licence"}]}
+        "permits": [{"no": "105使字第0024號", "date": "2016-01-26", "by": "licence", "licence": ANY}]}
 
 
 def test_a_licence_that_only_its_own_permit_names_is_no_independent_support():
@@ -192,3 +194,9 @@ def test_a_licence_that_only_its_own_permit_names_is_no_independent_support():
     project = _unit([weak], [_licence("106建字第0107號", (705, 1, 2))], city="2016/01/26")
     assert [x["no"] for x in project.links["licences"]] == ["106建字第0107號"]
     assert [(r["no"], r["by"]) for r in _records(project)] == [("110使字第0068號", "parcels")]
+
+
+def test_each_record_names_the_licence_that_the_permit_closes():
+    permits, licences = _two_buildings()
+    project = _unit(permits, licences, city="2025/04/29")
+    assert [r["licence"] for r in _records(project)] == ["111建字第0042號", "111建字第0055號"]

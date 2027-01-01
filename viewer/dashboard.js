@@ -289,7 +289,12 @@
       }
       const comps = portals.concat(keep([national].concat(
         ownDays.length ? ownDays : (agreed ? [] : [pd(pr.date)]))));
-      const comp = max(comps);
+      // A licence is a building. A unit with own use permits is complete only when each of its licences has one,
+      // whatever date a portal states: it states the day of one building (木柵623 has a third building without one).
+      // Records of an earlier run name no licence, and then nothing is known.
+      const closed = (pr.permits || []).map((x) => x && x.licence).filter(Boolean);
+      const open = closed.length > 0 && (l.licences || []).some((x) => closed.indexOf(x.no) < 0);
+      const comp = open ? null : max(comps);
       const everything = nd.concat(
         keep(cm.flatMap((c) => Object.values(c).map(pd))),
         keep(Object.values(mn).map(pd)), comps, starts);

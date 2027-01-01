@@ -915,7 +915,7 @@ classDiagram
     class PermitWitness {
         str permit_no "the lead, when one of the records is"
         str date
-        list permits "records: no, date, by (licence · parcels)"
+        list permits "records: no, date, by (licence · parcels), licence"
     }
 
     class LicenceRecord {
